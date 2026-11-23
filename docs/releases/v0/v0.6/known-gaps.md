@@ -2,8 +2,8 @@
 
 **Project**: MileStone
 **Status**: in-progress
-**Last updated**: 2026-11-21
-**Open items**: 39
+**Last updated**: 2026-11-22
+**Open items**: 38
 
 ## v0.6.0
 
@@ -14,7 +14,7 @@
 | Not implemented (NI) | 0 | 0 |
 | Deferred (DF) | 38 | 0 |
 | Bugs / regressions (BG) | 0 | 0 |
-| Warnings (WN) | 1 | 0 |
+| Warnings (WN) | 0 | 1 |
 | Missing tests / coverage gaps (MT) | 0 | 0 |
 | Quality-gate gaps (QG) | 0 | 0 |
 
@@ -570,6 +570,12 @@
 - **Migrated from**: v0.5.0#DF-39 on 2026-11-21 (reason: user-deferred)
 - **Migration evidence**: left open by v0.5.0, the last plan of v0.5
 
+### Resolved
+
+| ID | Title | Resolved in | Notes |
+|---|---|---|---|
+| WN-1 | Hosted Search benchmark p95 sits near its 200 ms limit | Search stability prerequisite, PR31 | Four guest CPUs and verified runtime compilation; first required hosted CI passes at p95 103.092919 ms, unchanged 200 ms limit. [Evidence](development/search-latency-stability.md). |
+
 #### WN-1 - Hosted Search benchmark p95 sits near its 200 ms limit
 
 - **Source phase**: v0.5.0 release readiness, PR #23 attempt 1 (run 44883878887, 2026-11-21)
@@ -577,7 +583,4 @@
 - **Reason**: On unchanged Search code the hosted API 36 emulator measured p95 211.686723 ms (one run) and 185.321134 / 185.95769 ms (others), against the unchanged 200 ms limit; v0.4 hosted runs measured 170.9 to 182.8 ms. Interleaved local runs show no v0.5 regression (release head 115.1 and 138.0 ms, Phase 5 84.6 and 141.1 ms). The margin on hosted runners is about 15 ms, so ordinary runner variance can fail a release.
 - **Suggested next step**: Profile the `all_entities` query (about 120 ms to results and 110 ms to draw in the hosted diagnostics) and cut main-thread work in result preparation or drawing, so hosted p95 has a clear margin without raising the limit.
 
-### Resolved
-
-| ID | Title | Resolved in | Notes |
-|---|---|---|---|
+- **Resolution**: PR31 integrated as 774a87b after required green run 45044336925. Scheduler evidence identified guest CPU contention; the benchmark now verifies four guest CPUs and AOT compilation. Hosted p95 is 103.092919 ms; a deliberate 250 ms delay still fails locally. The original warning and proposed investigation above are retained as history, not current open work. This single successful hosted qualification does not guarantee absence of all future runner variance.
