@@ -21,3 +21,7 @@ No requested Phase 2 document has a lifespan-placement contradiction. This scope
 ## Phase 3
 
 Audit only. The current inventory and reference graph use the installed helper with additional in-process exclusions for fixtures-private, reports, native local records and generated handbook source copies. No private capture contents were read. reports/phase3-docs-audit/ retains the outputs; active v0.6 lifespan contradictions are zero. The new phase history stays in the active release tree; architecture and Search guides stay in living handbook roots. README, DEVLOG, todos and generated handbook output remain in their established locations. No document moves or deletions occurred, and no scratch/private material is staged. This is placement/link evidence, not a whole-tree content review or release-closure claim.
+
+## Phase 4
+
+Audit only. The installed inventory, reference graph and lifespan-contradictions helper ran against tracked/public review-candidate files. Ignored reports, private fixtures, signing/local configuration and captured source copies were excluded before content reads. `reports/phase4-docs-audit/` retains the outputs; lifespan contradictions are zero. The new phase history and public-source qualification record belong in the active v0.6 release tree. Persistent architecture behavior remains in the living overview and generated HTML; the plan, gaps, DEVLOG and todos retain their established roots. No document was moved or deleted. Existing historical observations remain evidence, with the final phase checkpoint stating current status.

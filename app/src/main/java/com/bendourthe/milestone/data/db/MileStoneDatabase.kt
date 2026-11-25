@@ -23,8 +23,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         OfferSnapshotEntity::class,
         OfferAdditionEntity::class,
         OfferSourcePresenceEntity::class,
+        OfferAutomationStateEntity::class,
+        OfferCardControlEntity::class,
+        OfferActionWorkEntity::class,
+        OfferCampaignReservationEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = MileStoneDatabase.RemoveManualEntry::class),
@@ -36,6 +40,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
+        AutoMigration(from = 8, to = 9),
     ],
 )
 abstract class MileStoneDatabase : RoomDatabase() {
@@ -44,6 +49,7 @@ abstract class MileStoneDatabase : RoomDatabase() {
     abstract fun cardDao(): CardDao
 
     abstract fun offerCardLinkDao(): OfferCardLinkDao
+    abstract fun offerActionDao(): OfferActionDao
     abstract fun offersDao(): OffersDao
 
     /** Version 2 drops manual entry (ADR-0003): hand-typed balances and their history rows are cleared. */

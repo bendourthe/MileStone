@@ -1,0 +1,64 @@
+package com.bendourthe.milestone.sync.webview
+
+import com.bendourthe.milestone.domain.*
+import org.junit.Assert.*
+import org.junit.Test
+
+class ChaseOfferActionPolicyTest {
+    private val now=1_700_000_000_000L
+    private val day=Math.floorDiv(now,86_400_000L)
+    private fun offer(terms:String?="Earn cash back on a qualifying purchase. Offer expires next month.")=
+        MerchantOffer(CardKey("chase","c_0000000000000001"),"o_"+"1".repeat(32),"Fixture merchant","Exclusive fixture offer",
+            enrollment=OfferEnrollment.NOT_ADDED,terms=terms,expiryEpochDay=day+1,sourceFresh=true,campaignHash="a".repeat(64))
+    private fun classify(offer:MerchantOffer=offer(),control:Boolean=true)=ChaseOfferActionPolicy.restriction(offer,control,now)
+    @Test fun ordinaryMatchingCampaignRemainsIndependentForEveryExactCard(){
+        val first=offer();val second=first.copy(card=CardKey("chase","c_0000000000000002"))
+        assertSame(OfferRestriction.Ordinary,classify(first));assertSame(OfferRestriction.Ordinary,classify(second))
+    }
+    @Test fun staleUnknownExpiredOrMissingControlNeverGrantsOrdinaryAction(){
+        for(value in listOf(offer().copy(sourceFresh=false),offer().copy(expiryEpochDay=null),offer().copy(expiryEpochDay=day-1),
+            offer().copy(enrollment=OfferEnrollment.UNKNOWN),offer().copy(enrollment=OfferEnrollment.ADDED)))
+            assertSame(OfferRestriction.Unverified,classify(value))
+        assertSame(OfferRestriction.Unverified,classify(control=false))
+        assertSame(OfferRestriction.Ordinary,classify(offer().copy(expiryEpochDay=day)))
+    }
+    @Test fun missingEmptyAndUnrecognizedLanguageStayPending(){
+        for(value in listOf(null,"","   ","Unknown conditions","Offre valable pour un achat.","Offer c\u0430rd selection"))
+            assertSame(OfferRestriction.Unverified,classify(offer(value)))
+    }
+    @Test fun explicitCardSelectionAndSharedAccountRulesStayPending(){
+        for(value in listOf("Offer limited to one card.","Offer limited to a single eligible account.",
+            "Offer available on either card.","Offer available only once per household.","Offer is account-wide.",
+            "Offer can be shared across your cards.","Choose your card for this offer.","This offer requires selection of a card."))
+            assertSame(value,OfferRestriction.Unverified,classify(offer(value)))
+    }
+    @Test fun numericAndPluralCardLimitsCannotSelectACardByDiscoveryOrder(){
+        for(value in listOf("This offer is limited to 1 eligible card.","Offer has a maximum of 1 card.",
+            "Offer limited to 2 qualifying cards.","Offer valid on two eligible cards.","Offer valid on one of your cards.",
+            "Offer limited to 1-card only.","Offer valid for \uFF11 eligible card.","Pick a card for this offer.","Offer applies to the card of your choice."))
+            assertSame(value,OfferRestriction.Unverified,classify(offer(value)))
+        assertSame(OfferRestriction.Ordinary,classify(offer("Earn 10% cash back on a qualifying purchase. Offer expires next month.")))
+    }
+    @Test fun unsupportedBrandsAndQualifiersCannotConcealCardCountRestrictions(){
+        for(value in listOf("Offer limited to 1 Visa card.","Offer limited to 1 U.S. Bank credit card.",
+            "Offer has a maximum of 2 unfamiliar-network cards.","Offer available on 1 premium Visa Signature card."))
+            assertSame(value,OfferRestriction.Unverified,classify(offer(value)))
+        assertSame(OfferRestriction.Ordinary,classify(offer("Earn 10% cash back when paying with your card. Offer expires next month.")))
+        assertSame(OfferRestriction.Ordinary,classify(offer("Offer has a maximum of $10 cash back per card.")))
+    }
+    @Test fun unsupportedActivationOrContractClausesStayPending(){
+        for(value in listOf("By adding this offer you agree to a fee.","Enroll in a membership to activate this offer.",
+            "Register this offer with the merchant.","Link your account to claim this offer.","Assign the offer to a profile."))
+            assertSame(value,OfferRestriction.Unverified,classify(offer(value)))
+    }
+    @Test fun knownBeforePurchaseRequirementDoesNotChooseACardOrEnrollAService(){
+        assertSame(OfferRestriction.Ordinary,classify(offer("You must add this offer to your card before making a qualifying purchase. Offer expires next month.")))
+    }
+    @Test fun oneTimeRedemptionAndExclusiveMarketingDoNotCreateACrossCardReservation(){
+        assertSame(OfferRestriction.Ordinary,classify(offer("Exclusive offer. Offer valid one time. Earn cash back on a purchase.")))
+    }
+    @Test fun invisibleDirectionalTextAndOtherIssuerRemainUnsupported(){
+        assertSame(OfferRestriction.Unverified,classify(offer("Offer for one c\u200bard")))
+        assertSame(OfferRestriction.Unverified,classify(offer().copy(card=CardKey("amex","c_0000000000000001"))))
+    }
+}

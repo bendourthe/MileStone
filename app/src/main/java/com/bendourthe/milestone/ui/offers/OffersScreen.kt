@@ -52,6 +52,10 @@ fun OffersScreen(
             is OffersUiState.Ready -> {
                 if (programId != null && selected == null) OffersMessage("Institution is no longer available", Modifier.padding(padding))
                 else Column(Modifier.fillMaxSize().padding(padding)) {
+                    if (viewModel.automationAvailable && (programId == null || programId == "chase") &&
+                        programs.any { it.program.programId == "chase" }) {
+                        OfferAutomationPanel(viewModel, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    }
                     FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = !allOffers, onClick = { allOffers = false }, label = { Text("By program") })
                         FilterChip(selected = allOffers, onClick = { allOffers = true }, label = { Text("All offers") })
@@ -154,6 +158,7 @@ fun CardOffersScreen(viewModel: OffersViewModel, key: CardKey?, onBack: () -> Un
                      onOpenOffer: (MerchantOffer) -> Unit = {}) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val tile = (state as? OffersUiState.Ready)?.programs?.flatMap { it.cards }?.firstOrNull { it.card.key == key }
+    val work by remember(viewModel, key) { viewModel.actionWork(key) }.collectAsStateWithLifecycle(initialValue = emptyList())
     Scaffold(topBar = { BenefitsHeader(tile?.title ?: "Card offers", showMark = false,
         actions = { onSearch?.let { SearchAction(it) } }, navigationIcon = { OffersBack(onBack) }) }) { padding ->
         if (tile == null) OffersMessage(when (state) {
@@ -163,11 +168,66 @@ fun CardOffersScreen(viewModel: OffersViewModel, key: CardKey?, onBack: () -> Un
         }, Modifier.padding(padding))
         else LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("cardOffers"), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (viewModel.automationAvailable && tile.card.programId == "chase")
+                item { OfferAutomationPanel(viewModel, tile.card.key) }
             item { Text(tile.summary, style = MaterialTheme.typography.labelLarge) }
             tile.message?.let { message -> item { Text(message, style = MaterialTheme.typography.bodyLarge) } }
             items(tile.snapshot.offers, key = { it.id }) { offer ->
-                StoredOfferTile(offer, tile.title) { onOpenOffer(offer) }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StoredOfferTile(offer, tile.title) { onOpenOffer(offer) }
+                    work.firstOrNull { it.target.key.offerId == offer.id && it.target.key.sourceVersion == offer.sourceVersion }
+                        ?.let { action -> Text(actionMessage(action), style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(horizontal = 12.dp).testTag("offerActionReason")) }
+                }
             }
+        }
+    }
+}
+
+private fun actionMessage(work: OfferActionWork): String = when (work.state) {
+    OfferActionState.ADDED -> "Addition confirmed by issuer"
+    OfferActionState.ATTEMPTED, OfferActionState.UNKNOWN -> "Addition outcome unknown. Awaiting issuer confirmation."
+    OfferActionState.FAILED -> "Addition failed. Awaiting a fresh check."
+    OfferActionState.UNSUPPORTED -> "Automatic adding is unavailable for this offer"
+    OfferActionState.RESERVED -> "Preparing addition"
+    OfferActionState.PENDING -> when (work.reason) {
+        OfferPendingReason.ROLE_UNVERIFIED -> "Pending: cardholder eligibility verification"
+        OfferPendingReason.RESTRICTION_UNVERIFIED -> "Pending: issuer restriction verification"
+        OfferPendingReason.SELECTION_REQUIRED -> "Pending: card selection for this restricted offer"
+        OfferPendingReason.CAMPAIGN_HELD -> "Pending: restricted offer outcome on another card"
+        OfferPendingReason.PAUSED -> "Paused for all cards"
+        OfferPendingReason.CARD_OFF -> "Automatic adding is off for this card"
+        OfferPendingReason.IDENTITY_CHANGED -> "Pending: card identity verification"
+        OfferPendingReason.EXPIRED -> "Offer expired before automatic adding"
+        OfferPendingReason.UNAVAILABLE -> "Offer is currently unavailable"
+        OfferPendingReason.DISPATCH_FAILED -> "Addition unavailable. Awaiting a fresh check."
+        OfferPendingReason.NEEDS_CONFIRMATION -> "Pending: issuer confirmation"
+        OfferPendingReason.SOURCE_UNVERIFIED, null -> "Pending: source verification"
+    }
+}
+
+@Composable
+private fun OfferAutomationPanel(viewModel: OffersViewModel, card: CardKey? = null, modifier: Modifier = Modifier) {
+    val controlFlow = remember(viewModel, card) { viewModel.automationControls(card) }
+    val controls by controlFlow.collectAsStateWithLifecycle(initialValue = null)
+    val counts by viewModel.actionCounts.collectAsStateWithLifecycle(initialValue = OfferActionCounts())
+    val error by viewModel.automationError.collectAsStateWithLifecycle()
+    val title = if (card == null) "Automatically add Chase offers" else "Automatically add offers on this card"
+    OutlinedCard(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Switch(checked = controls?.let { if (card == null) it.enabled else it.cardEnabled } ?: false,
+                    enabled = controls != null, onCheckedChange = { viewModel.setAutomation(it, card) },
+                    modifier = Modifier.testTag(if (card == null) "offersAutomationGlobal" else "offersAutomationCard")
+                        .semantics { contentDescription = title })
+            }
+            Text(if (controls?.enabled == false) "Paused for all cards. Previous additions are kept."
+                else if (card != null && controls?.cardEnabled == false) "Off for this card. Previous additions are kept."
+                else "Only verified eligible offers are added. Unverified offers stay pending.", style = MaterialTheme.typography.bodySmall)
+            if (card == null) Text("Added ${counts.added} | Pending ${counts.pending} | Unknown ${counts.unknown} | Failed ${counts.failed}",
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("offersActionCounts"))
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }

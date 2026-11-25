@@ -89,14 +89,14 @@ class OffersNavigationTest {
         db.close()
     }
 
-    private fun launchApp(fontScale: Float = 1f, suppliedOffers: Boolean = true) {
+    private fun launchApp(fontScale: Float = 1f, suppliedOffers: Boolean = true, automation: Boolean = false) {
         val dashboard = DashboardViewModel(catalog, ObserveDashboard(accounts, catalog), settings, accounts,
             MutableStateFlow<Map<String, ProgramSyncState>>(emptyMap())).also { models.put("dashboard", it) }
         val benefits = BenefitsViewModel(cards, catalog, accounts).also { models.put("benefits", it) }
         val add = CatalogViewModel(catalog, accounts, debounceMs = 0).also { models.put("catalog", it) }
         val prefs = SettingsViewModel(settings).also { models.put("settings", it) }
         val source = OffersRepository { key -> snapshots.map { it[key] ?: OfferSnapshot(key) } }
-        val offers = (if (suppliedOffers) OffersViewModel(cards, catalog, accounts, source)
+        val offers = (if (suppliedOffers) OffersViewModel(cards, catalog, accounts, source, actions = if (automation) RoomOfferActionLedger(db) else null)
             else OffersViewModel(cards, catalog, accounts)).also { models.put("offers", it) }
         rule.setContent {
             nav = rememberNavController()
@@ -286,5 +286,72 @@ class OffersNavigationTest {
         rule.runOnIdle { assertTrue(nav.currentDestination!!.hasRoute(Search::class)) }
         rule.onNodeWithTag("globalSearchQuery").assertTextContains("fixture")
         rule.onAllNodesWithText("Add offer", substring = false).assertCountEquals(0)
+    }
+
+    private fun prepareAutomation(): RoomOfferActionLedger = runBlocking {
+        cards.addConnection(Connection("chase", "chase", CardSegment.PERSONAL, 0, 1))
+        listOf(first, second, unknown).forEachIndexed { index, key ->
+            db.cardDao().upsertCoverage(CardCoverageEntity("chase", "chase", key.cardId, (index + 1).toString().repeat(64), 1))
+        }
+        RoomOfferActionLedger(db)
+    }
+    @Test fun automaticAddingControlsPersistAcrossRoutesAndKeepCardOff() {
+        val actions = prepareAutomation()
+        launchApp(automation = true); tab("Offers"); waitTag("offersAutomationGlobal")
+        rule.waitUntil(10_000) { rule.onNodeWithTag("offersAutomationGlobal").isOn() }
+        rule.onNodeWithTag("offersAutomationGlobal").performClick()
+        rule.waitUntil(10_000) { !runBlocking { actions.controls(first).enabled } }
+        rule.onNodeWithTag("offersAutomationGlobal").assertIsOff()
+        rule.onNodeWithTag("offersProgram_chase").performClick(); waitTag("offersCards"); openCard(first)
+        waitTag("offersAutomationCard"); rule.onNodeWithTag("offersAutomationCard").assertIsOn().performClick()
+        rule.waitUntil(10_000) { !runBlocking { actions.controls(first).cardEnabled } }
+        rule.onNodeWithTag("offersAutomationCard").assertIsOff()
+        rule.runOnIdle { nav.popBackStack(); nav.popBackStack() }
+        waitTag("offersAutomationGlobal"); rule.onNodeWithTag("offersAutomationGlobal").assertIsOff().performClick()
+        rule.waitUntil(10_000) { runBlocking { actions.controls(first).enabled } }
+        rule.onNodeWithTag("offersProgram_chase").performClick(); waitTag("offersCards"); openCard(first)
+        waitTag("offersAutomationCard"); rule.onNodeWithTag("offersAutomationCard").assertIsOff()
+        assertTrue(runBlocking { actions.controls(second).cardEnabled })
+        snapshot("automation-card-off")
+    }
+    @Test fun actionOutcomeCountsRemainDistinctAtDoubleFontSize() {
+        prepareAutomation()
+        runBlocking {
+            listOf("ADDED", "PENDING", "UNKNOWN", "FAILED").forEachIndexed { index, state ->
+                db.offerActionDao().insert(OfferActionWorkEntity(programId = "chase", bankCardHash = "1".repeat(64),
+                    offerId = "o_" + index.toString().padStart(32, '0'), sourceVersion = "", cardId = first.cardId,
+                    connectionId = "chase", sourceKind = "CHASE_ACCOUNT", accountHash = "a".repeat(64), generation = 1,
+                    state = state, createdEpochMs = 1, updatedEpochMs = 1))
+            }
+        }
+        launchApp(fontScale = 2f, automation = true); tab("Offers"); waitTag("offersActionCounts")
+        waitText("Added 1 | Pending 1 | Unknown 1 | Failed 1")
+        rule.onNodeWithTag("offersAutomationGlobal").assertIsDisplayed()
+        rule.onNodeWithTag("offersActionCounts").assertIsDisplayed()
+        rule.onNodeWithText("Only verified eligible offers are added. Unverified offers stay pending.").assertIsDisplayed()
+        snapshot("automation-double-font")
+    }
+    private fun SemanticsNodeInteraction.isOn(): Boolean = try { assertIsOn(); true } catch (_: AssertionError) { false }
+
+    @Test fun pendingReasonAppearsOnlyOnItsExactStoredOfferVersion() {
+        prepareAutomation()
+        val id = "o_" + "1".repeat(32)
+        snapshots.value = mapOf(first to OfferSnapshot(first, OfferReadStatus.COMPLETE,
+            listOf(MerchantOffer(first, id, "Fixture merchant", "Fixture offer", sourceVersion = "v1"))))
+        runBlocking {
+            db.offerActionDao().insert(OfferActionWorkEntity(programId = "chase", bankCardHash = "1".repeat(64),
+                offerId = id, sourceVersion = "v1", cardId = first.cardId, connectionId = "chase",
+                sourceKind = "CHASE_ACCOUNT", accountHash = "a".repeat(64), generation = 1,
+                state = "PENDING", reason = "ROLE_UNVERIFIED", createdEpochMs = 1, updatedEpochMs = 1))
+            db.offerActionDao().insert(OfferActionWorkEntity(programId = "chase", bankCardHash = "1".repeat(64),
+                offerId = id, sourceVersion = "older", cardId = first.cardId, connectionId = "chase",
+                sourceKind = "CHASE_ACCOUNT", accountHash = "a".repeat(64), generation = 1,
+                state = "UNKNOWN", createdEpochMs = 1, updatedEpochMs = 1))
+        }
+        launchApp(automation = true); chase(); openCard(first)
+        waitText("Pending: cardholder eligibility verification")
+        rule.onNodeWithText("Pending: cardholder eligibility verification").assertIsDisplayed()
+        rule.onNodeWithText("Addition outcome unknown. Awaiting issuer confirmation.").assertDoesNotExist()
+        snapshot("automation-pending-reason")
     }
 }

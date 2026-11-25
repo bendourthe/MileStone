@@ -8,11 +8,16 @@ import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bendourthe.milestone.data.catalog.StaticCatalogRepository
+import com.bendourthe.milestone.data.db.*
+import com.bendourthe.milestone.data.RoomAccountRepository
+import androidx.room.Room
+import kotlinx.coroutines.flow.first
 import com.bendourthe.milestone.data.session.SessionRecord
 import com.bendourthe.milestone.data.session.SessionStore
 import com.bendourthe.milestone.domain.*
 import com.bendourthe.milestone.sync.WebViewHost
 import com.bendourthe.milestone.sync.extract.BindingHasher
+import com.bendourthe.milestone.sync.extract.ChaseOffersEnvelope
 import com.bendourthe.milestone.sync.offers.OfferReadContinuation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
@@ -37,11 +42,21 @@ class ChaseOffersSourceTest {
     private val sources = controls.map { OfferSourceKey("chase", OfferSourceKind.CHASE_ACCOUNT, keys.hash("chase:offers-account", it)) }
     private val observations = mutableMapOf<OfferSourceKey, PendingOfferCard>()
     private val reads = mutableListOf<OfferRead>()
+    private val queued = mutableListOf<OfferRead>()
+    private var storedResult = OfferWrite.APPLIED
     private val requests = CopyOnWriteArrayList<String>()
     private var linked = true
     private var signedIn = true
     private var offerCount = 301
     private var virtual = false
+    private var networkRead = false
+    private var wrongRoutingAccount = false
+    private var changedRenderer = false
+    private var issuerState = "ACTIVATED"
+    private var poisonBootstrapCache = false
+    private val cacheModes = mutableListOf<Int>()
+    private val rendererRequests = CopyOnWriteArrayList<Int>()
+    private var initialEvidence = emptyMap<ChaseOffersFreshnessState, Int>()
     private var timestamp = 1000L
     private val links = object : OfferCardLinkRepository {
         override fun observePending(programId: String) = flowOf(emptyList<PendingOfferCard>())
@@ -59,7 +74,7 @@ class ChaseOffersSourceTest {
         override suspend fun applyRead(read: OfferRead): OfferWrite {
             assertEquals(observations[read.source]?.generation, read.generation)
             assertEquals(links.resolve(read.source)?.card, read.card)
-            reads += read; return OfferWrite.APPLIED
+            reads += read; return storedResult
         }
     }
     private val sessions = object : SessionStore {
@@ -74,13 +89,16 @@ class ChaseOffersSourceTest {
         override suspend fun <T> withAttachedWebView(block: suspend (WebView) -> T): T = withContext(Dispatchers.Main) {
             lateinit var view: WebView
             activity.scenario.onActivity { owner -> view = WebView(owner); owner.setContentView(view) }
-            try { block(view) } finally { view.destroy() }
+            try { block(view) } finally { cacheModes += view.settings.cacheMode; view.destroy() }
         }
     }
     private fun html(): String = """<html><body>
         <button id="account" data-testid="account-selector-trigger">Fixture</button>
         <div class="offerTileGridSectionContainer"><div class="carouselExploreMoreGridContainer" id="grid"></div></div>
         ${if (virtual) "<div class='carouselExploreMoreVirtualGridContainer'></div>" else ""}
+        ${if (networkRead) ChaseOffersFreshness.RENDERERS.joinToString("") { name ->
+            "<script src='https://asset.chase.com/web/library/moip/${if (changedRenderer) "changed-$name" else name}'></script>"
+        } else ""}
         <script>
         const key='__reactFiber'+'${'$'}'+'fixture';
         const controls=['fixture-account-alpha','fixture-account-beta'];
@@ -88,27 +106,44 @@ class ChaseOffersSourceTest {
         const accounts=controls.map(id=>({digitalAccountIdentifier:id,accountNickname:'Fixture card',maskedAccountNumber:'1234'}));
         for(const a of accounts)Object.defineProperty(a,'accountBalance',{get(){throw Error('Private getter');}});
         document.getElementById('account')[key]={dependencies:{firstContext:{memoizedValue:{digitalProfileAccounts:accounts}}}};
+        if($poisonBootstrapCache && !location.hash.includes('accountId='))window.fixtureOptimisticState='ACTIVATED';
+        async function populate(){
+        let serverState='ACTIVATED';
+        if($networkRead){
+          const route={enterprisePartyIdentifier:'fixture-party',primaryDigitalAccountIdentifierList:[$wrongRoutingAccount?'fixture-wrong-account':selected]};
+          const response=await fetch('${ChaseOffersFreshness.READ_PATHS.first()}',{headers:{'path-params':JSON.stringify(route)}});
+          serverState=(await response.json()).state;
+        }
         for(let i=0;i<$offerCount;i++){
           const tile=document.createElement('div');tile.setAttribute('data-testid','commerce-tile');tile.id='fixture-offer-'+i;
           tile.setAttribute('aria-label',(i+1)+' of $offerCount Fixture');
           tile.onclick=()=>{throw Error('Unexpected enrollment');};
-          tile[key]={memoizedProps:{accountId:selected,moipMerchantOffer:{offerIdentifier:tile.id,offerStatus:'ACTIVATED',
+          tile[key]={memoizedProps:{accountId:selected,moipMerchantOffer:{offerIdentifier:tile.id,offerStatusName:window.fixtureOptimisticState||serverState,
             merchantDetails:{merchantName:'Fixture merchant'},offerDisplayDetails:{offerHeaderText:'Fixture offer '+i}}}};
           document.getElementById('grid').appendChild(tile);
         }
+        }
+        populate();
         </script></body></html>"""
-    private suspend fun runSource() {
-        val source = ChaseOffersSource(WebViewProfileBackend(), sessions, { listOf(connection) }, links, store,
+    private fun createSource(links: OfferCardLinkRepository = this.links, store: OfferStore = this.store,
+                             onReadStored: suspend (OfferRead) -> Unit = { queued += it }) =
+        ChaseOffersSource(WebViewProfileBackend(), sessions, { listOf(connection) }, links, store,
             OfferReadContinuation(context.getSharedPreferences(preferenceName, Context.MODE_PRIVATE)), { keys }, { ++timestamp },
             interceptor = { request ->
                 val url = request.url.toString()
+                if (request.url.lastPathSegment in ChaseOffersFreshness.RENDERERS) rendererRequests += requests.size
                 if (request.isForMainFrame && request.url.host == "secure.chase.com") {
                     requests += url
                     WebResourceResponse("text/html", "UTF-8", ByteArrayInputStream(html().toByteArray()))
-                } else WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(ByteArray(0)))
-            })
+                } else if (networkRead && request.url.path in ChaseOffersFreshness.READ_PATHS) {
+                    WebResourceResponse("application/json", "UTF-8", ByteArrayInputStream("{\"state\":\"$issuerState\"}".toByteArray()))
+                } else WebResourceResponse("application/javascript", "UTF-8", ByteArrayInputStream(ByteArray(0)))
+            }, onReadStored = onReadStored)
+    private suspend fun runSource() {
+        val source = createSource()
         val program = requireNotNull(StaticCatalogRepository().program("chase"))
         source.read(program, host, 60_000)
+        initialEvidence = source.initialReadEvidence
     }
     @After fun close() { context.deleteSharedPreferences(preferenceName) }
 
@@ -117,6 +152,7 @@ class ChaseOffersSourceTest {
         assertEquals(2, observations.size)
         assertEquals(cards.toSet(), reads.map { it.card }.toSet())
         assertEquals(2, reads.size)
+        assertEquals(reads, queued)
         assertTrue("Each target loads a separate document", requests.size >= 3)
         assertTrue(reads.all { it.status == OfferReadStatus.COMPLETE && it.offers.size == 301 })
         assertTrue(reads.flatMap { it.offers }.all { it.enrollment == OfferEnrollment.UNKNOWN && it.eligibility == OfferEligibility.UNKNOWN })
@@ -126,17 +162,94 @@ class ChaseOffersSourceTest {
         linked = false; offerCount = 2
         runSource()
         assertEquals(2, observations.size)
-        assertTrue(reads.isEmpty())
+        assertTrue(reads.isEmpty()); assertTrue(queued.isEmpty())
     }
     @Test fun unsupportedLayoutStaysPartialAndPriorKnownCardsLoseFreshness() = runBlocking {
-        offerCount = 3; runSource(); reads.clear(); virtual = true
+        offerCount = 3; runSource(); reads.clear(); queued.clear(); virtual = true
         runSource()
         assertEquals(2, reads.count { it.status == OfferReadStatus.FAILED })
+        assertEquals(reads.filter { it.status != OfferReadStatus.FAILED }, queued)
         assertEquals(2, reads.count { it.status == OfferReadStatus.PARTIAL && it.offers.size == 3 })
         assertTrue(reads.filter { it.status == OfferReadStatus.FAILED }.all { it.offers.isEmpty() })
     }
     @Test fun disconnectedSignInNeverOpensAnIssuerPage() = runBlocking {
         signedIn = false; runSource()
         assertTrue(requests.isEmpty()); assertTrue(reads.isEmpty()); assertTrue(observations.isEmpty())
+    }
+
+    @Test fun rejectedStoredReadNeverQueuesActionWork() = runBlocking {
+        offerCount = 2
+        for (rejected in listOf(OfferWrite.STALE, OfferWrite.BINDING)) {
+            storedResult = rejected; reads.clear(); queued.clear()
+            runSource()
+            assertTrue(reads.any { it.offers.isNotEmpty() })
+            assertTrue(queued.isEmpty())
+        }
+    }
+
+    @Test fun freshUncachedInitialReadConfirmsAddedWithoutAnyEnrollmentAction() = runBlocking {
+        networkRead = true; offerCount = 2
+        runSource()
+        assertEquals(2, reads.size)
+        assertTrue(reads.all { it.offers.size == 2 && it.status == OfferReadStatus.COMPLETE })
+        assertTrue("Initial-read evidence: $initialEvidence; script requests by document: ${rendererRequests.groupingBy { it }.eachCount()}", reads.flatMap { it.offers }.all { it.enrollment == OfferEnrollment.ADDED })
+        assertTrue(reads.flatMap { it.offers }.all { it.eligibility == OfferEligibility.UNKNOWN })
+        assertTrue(cacheModes.all { it == android.webkit.WebSettings.LOAD_NO_CACHE })
+    }
+    @Test fun recreatedDocumentDropsOldOptimisticStateBeforeConfirmingNotAdded() = runBlocking {
+        networkRead = true; poisonBootstrapCache = true; issuerState = "SERVED"; offerCount = 2
+        runSource()
+        assertEquals(2, reads.size)
+        assertTrue(reads.all { it.offers.size == 2 && it.status == OfferReadStatus.COMPLETE })
+        assertTrue("Initial-read evidence: $initialEvidence; script requests by document: ${rendererRequests.groupingBy { it }.eachCount()}", reads.flatMap { it.offers }.all { it.enrollment == OfferEnrollment.NOT_ADDED })
+        assertTrue(requests.size >= 3)
+    }
+    @Test fun wrongAccountRequestAndChangedRendererCannotConfirmCachedAddedState() = runBlocking {
+        networkRead = true; wrongRoutingAccount = true; offerCount = 2
+        runSource()
+        assertEquals(2, reads.size)
+        assertTrue(reads.flatMap { it.offers }.all { it.enrollment == OfferEnrollment.UNKNOWN })
+        reads.clear(); queued.clear(); wrongRoutingAccount = false; changedRenderer = true
+        runSource()
+        assertEquals("Stored counts/statuses: ${reads.map { it.status to it.offers.size }}; documents: ${requests.size}; evidence: $initialEvidence", 2, reads.count { it.offers.isNotEmpty() })
+        assertTrue(reads.flatMap { it.offers }.all { it.enrollment == OfferEnrollment.UNKNOWN })
+    }
+
+    @Test fun freshWebViewReadReconcilesPersistedUnknownThroughTheProductionStoreCallback() = runBlocking {
+        networkRead = true; offerCount = 2
+        val db = Room.inMemoryDatabaseBuilder(context, MileStoneDatabase::class.java).build()
+        try {
+            RoomAccountRepository(db).addAccount("chase", AccountStatus.CONNECTED, 1)
+            val cardStore = RoomCardRepository(db)
+            cardStore.addConnection(connection)
+            val actualLinks = RoomOfferCardLinkRepository(db)
+            val physicalHashes = listOf("a".repeat(64), "b".repeat(64))
+            for ((index, key) in cards.withIndex()) {
+                db.cardDao().upsertCard(CardEntity("chase", key.cardId, "1234", "Fixture card", index, 1, null))
+                db.cardDao().upsertCoverage(CardCoverageEntity("chase", "chase", key.cardId, physicalHashes[index], 1))
+                actualLinks.recordSource(PendingOfferCard(sources[index], 1, 1, "Fixture card", "1234"))
+                assertEquals(OfferLinkConfirmation.CONFIRMED, actualLinks.confirmByUser(sources[index], 1, key))
+            }
+            val store = RoomOffersRepository(db)
+            val ledger = RoomOfferActionLedger(db)
+            val id = ChaseOffersEnvelope.localId(keys, "fixture-offer-0")
+            val initial = OfferRead(sources[0], cards[0], 1, 900, OfferReadStatus.COMPLETE,
+                listOf(MerchantOffer(cards[0], id, "Fixture merchant", "Fixture offer",
+                    eligibility = OfferEligibility.ELIGIBLE, enrollment = OfferEnrollment.NOT_ADDED, sourceFresh = true)))
+            assertEquals(OfferWrite.APPLIED, store.applyRead(initial))
+            ledger.enqueueRead(initial)
+            val work = ledger.next(1).single()
+            val request = "r_" + "1".repeat(32)
+            assertTrue(ledger.reserve(work.id, request, OfferRestriction.Ordinary, 901) is OfferReservation.Reserved)
+            assertTrue(ledger.markAttempted(work.id, request, 1, 902))
+            ledger.markUnknown(work.id, request, 903)
+            assertEquals("UNKNOWN", db.offerActionDao().work(work.id)!!.state)
+            val source = createSource(actualLinks, store, ledger::enqueueRead)
+            source.read(requireNotNull(StaticCatalogRepository().program("chase")), host, 60_000)
+            assertEquals("ADDED", db.offerActionDao().work(work.id)!!.state)
+            assertEquals(OfferActionCounts(added = 4), ledger.observeCounts("chase").first())
+            assertEquals(2, store.observeOffers(cards[0]).first().additionHistory.size)
+            assertEquals(2, store.observeOffers(cards[1]).first().additionHistory.size)
+        } finally { db.close() }
     }
 }

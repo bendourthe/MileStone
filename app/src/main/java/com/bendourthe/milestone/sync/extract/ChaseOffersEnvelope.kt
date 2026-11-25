@@ -22,6 +22,15 @@ internal class ChaseOffersEnvelope private constructor(
     val rowIds: Set<String> get() = rows.mapTo(mutableSetOf()) { it.fields.getValue("id")!! }
     override fun toString() = "ChaseOffersEnvelope(complete=$complete, count=${ids.size}, rows=${rows.size})"
 
+    /** Ephemeral witness from a typed, nonce-bound row. Never persist or log this object. */
+    internal fun actionWitness(rawId: String): org.json.JSONObject? {
+        val row = rows.singleOrNull { it.fields["id"] == rawId } ?: return null
+        return org.json.JSONObject().put("terms", row.fields["terms"] ?: org.json.JSONObject.NULL)
+            .put("endDate", row.fields["endDate"] ?: org.json.JSONObject.NULL)
+            .put("endTimestamp", row.fields["endTimestamp"] ?: org.json.JSONObject.NULL)
+            .put("state", row.fields["state"]).put("add", row.add).put("check", row.check)
+    }
+
     fun offers(card: CardKey, keys: BindingHasher, serverReadFresh: Boolean): List<MerchantOffer> = rows.map { row ->
         val raw = row.fields.getValue("id")!!
         val status = row.fields.getValue("state")

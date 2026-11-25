@@ -70,6 +70,39 @@ class OfferStoreMigrationTest {
         } finally { db.close() }
     }
 
+    @Test fun version9AddsAutomationWithoutChangingStoredOffersOrSourceEvidence() {
+        val before = helper.createDatabase(8)
+        before.execSQL("INSERT INTO loyalty_accounts (programId, consecutiveFailures, sortOrder, status, addedEpochMs) VALUES ('chase', 0, 0, 'CONNECTED', 1)")
+        before.execSQL("INSERT INTO cards (programId, cardId, lastDigits, name, sortOrder, benefitsReadGeneration) VALUES ('chase', 'c_0000000000000001', '1008', 'Fixture card', 0, 3)")
+        before.execSQL("INSERT INTO issuer_connections (connectionId, programId, segment, sortOrder, addedEpochMs, inventoryComplete) VALUES ('chase', 'chase', 'PERSONAL', 0, 1, 1)")
+        before.execSQL("INSERT INTO merchant_offers (programId, cardId, offerId, merchant, title, eligibility, enrollment, sourceVersion, presence, sourceFresh, lastSeenEpochMs, lastConfirmedAddedEpochMs) VALUES ('chase', 'c_0000000000000001', 'fixture-offer', 'Fixture merchant', 'Fixture offer', 'UNKNOWN', 'ADDED', 'v1', 'LISTED', 1, 10, 10)")
+        before.execSQL("INSERT INTO offer_snapshots VALUES ('chase', 'c_0000000000000001', 'chase', 1, 10, 'COMPLETE')")
+        before.execSQL("INSERT INTO offer_additions VALUES ('chase', 'c_0000000000000001', 'fixture-offer', 'v1', 10)")
+        before.execSQL("INSERT INTO offer_source_presence VALUES ('chase', 'c_0000000000000001', 'fixture-offer', 'fixture-source', 1, 'v1')")
+        val tables = listOf("merchant_offers" to 18, "offer_snapshots" to 6, "offer_additions" to 5, "offer_source_presence" to 6)
+        val expected = tables.associate { (table, columns) -> table to before.rows("SELECT * FROM $table", columns) }
+        before.close()
+        val after = helper.runMigrationsAndValidate(9)
+        for ((table, columns) in tables) assertEquals(expected[table], after.rows("SELECT * FROM $table", columns))
+        for (table in listOf("offer_automation_state", "offer_card_controls", "offer_action_work", "offer_campaign_reservations"))
+            assertEquals(listOf(listOf("0")), after.rows("SELECT COUNT(*) FROM $table", 1))
+        assertEquals(emptyList<List<String?>>(), after.rows("PRAGMA foreign_key_check", 4))
+        after.close()
+        val db = androidx.room.Room.databaseBuilder(instrumentation.targetContext, MileStoneDatabase::class.java,
+            "offer-store-migration-test.db").allowMainThreadQueries().build()
+        try {
+            kotlinx.coroutines.runBlocking {
+                val ledger = com.bendourthe.milestone.data.db.RoomOfferActionLedger(db)
+                // Reading the global default creates its row, but grants no unknown card identity.
+                val controls = ledger.controls(com.bendourthe.milestone.domain.CardKey("chase", "c_0000000000000001"))
+                org.junit.Assert.assertTrue(controls.enabled)
+                org.junit.Assert.assertFalse(controls.cardEnabled)
+                assertEquals(1L, controls.revision)
+                assertEquals(com.bendourthe.milestone.domain.OfferActionCounts(), ledger.observeCounts("chase").first())
+            }
+        } finally { db.close() }
+    }
+
     private fun SQLiteConnection.rows(sql: String, columns: Int): List<List<String?>> = prepare(sql).use { statement ->
         buildList { while (statement.step()) add((0 until columns).map { if (statement.isNull(it)) null else statement.getText(it) }) }
     }

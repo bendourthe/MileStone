@@ -88,6 +88,9 @@ class AppContainer(context: Context) {
     val offers: com.bendourthe.milestone.domain.OfferStore by lazy {
         com.bendourthe.milestone.data.db.RoomOffersRepository(database)
     }
+    val offerActions: com.bendourthe.milestone.domain.OfferActionLedger by lazy {
+        com.bendourthe.milestone.data.db.RoomOfferActionLedger(database)
+    }
     val settings: SettingsRepository by lazy { DataStoreSettingsRepository(appContext.settingsStore) }
     val benefitsDisplaySettings: BenefitsDisplaySettings by lazy { DataStoreBenefitsDisplaySettings(appContext.settingsStore) }
     val observeDashboard: ObserveDashboard by lazy { ObserveDashboard(accounts, catalog) }
@@ -191,11 +194,30 @@ class AppContainer(context: Context) {
             onCardBenefitsStored = benefitsDisplaySettings::recordReadOutcome,
             offersSource = com.bendourthe.milestone.sync.webview.ChaseOffersSource(
                 profiles, sessions, connections = { program -> connections.connections(program.programId) },
-                links = offerCardLinks, store = offers,
+                links = offerCardLinks, store = offers, onReadStored = offerActions::enqueueRead,
                 cursor = com.bendourthe.milestone.sync.offers.OfferReadContinuation(
                     appContext.getSharedPreferences("offer_read_progress", Context.MODE_PRIVATE)),
                 hasher = { bindingHasher },
             ),
+            offersAutomation = object : com.bendourthe.milestone.sync.OffersAutomation {
+                override fun enabled(program: Program, host: WebViewHost): Boolean =
+                    program.programId == "chase" && webViewHost === host &&
+                        BuildConfig.BUILD_TYPE !in setOf("capture", "benchmark")
+                override suspend fun run(program: Program, host: WebViewHost, budgetMs: Long) {
+                    if (!enabled(program, host)) return
+                    val mode = when (BuildConfig.BUILD_TYPE) {
+                        "capture" -> com.bendourthe.milestone.sync.extract.OfferExecutionMode.CAPTURE
+                        "benchmark" -> com.bendourthe.milestone.sync.extract.OfferExecutionMode.TEST
+                        else -> com.bendourthe.milestone.sync.extract.OfferExecutionMode.PRODUCTION
+                    }
+                    val foreground = { webViewHost === host }
+                    val port = com.bendourthe.milestone.sync.webview.ChaseOfferActionPort(host, profiles, sessions,
+                        connections = { connections.connections("chase") }, links = offerCardLinks, store = offers,
+                        ledger = offerActions, keys = bindingHasher, foreground = foreground, mode = mode)
+                    com.bendourthe.milestone.sync.offers.OfferAutomationRunner(offerActions, port, foreground)
+                        .run(maxTargets = 20, budgetMs = budgetMs.coerceIn(1, 30_000))
+                }
+            },
         )
     }
 

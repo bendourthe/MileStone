@@ -58,18 +58,20 @@ class RoomOffersRepository(private val db: MileStoneDatabase) : OfferStore {
                     enrollment = if (old.lastConfirmedAddedEpochMs != null) OfferEnrollment.ADDED.name else OfferEnrollment.UNKNOWN.name,
                     sourceFresh = false)
             }
+            // Storage cannot turn an unqualified display read into issuer-state evidence.
+            val observedEnrollment = if (offer.sourceFresh) offer.enrollment else OfferEnrollment.UNKNOWN
             val retainedAddition = old?.lastConfirmedAddedEpochMs?.takeUnless { newVersion }
-            val conflict = retainedAddition != null && offer.enrollment != OfferEnrollment.ADDED
-            val confirmed = if (conflict) retainedAddition else if (offer.enrollment == OfferEnrollment.ADDED) retainedAddition ?: read.observedEpochMs else null
+            val conflict = retainedAddition != null && observedEnrollment != OfferEnrollment.ADDED
+            val confirmed = if (conflict) retainedAddition else if (observedEnrollment == OfferEnrollment.ADDED) retainedAddition ?: read.observedEpochMs else null
             val enrollment = if (conflict) {
                 if (retainedAddition != null) OfferEnrollment.ADDED else OfferEnrollment.UNKNOWN
-            } else offer.enrollment
+            } else observedEnrollment
             val version = if (conflict) old?.sourceVersion else offer.sourceVersion
-            if (!conflict && offer.enrollment == OfferEnrollment.ADDED) dao.addHistory(OfferAdditionEntity(key.programId, key.cardId,
+            if (!conflict && observedEnrollment == OfferEnrollment.ADDED) dao.addHistory(OfferAdditionEntity(key.programId, key.cardId,
                 offer.id, version.orEmpty(), confirmed ?: read.observedEpochMs))
             MerchantOfferEntity(key.programId, key.cardId, offer.id, offer.merchant, offer.title, offer.description,
-                (if (conflict) OfferEligibility.UNKNOWN else offer.eligibility).name, enrollment.name, offer.expiryLabel, version, offer.campaignHash, offer.terms,
-                offer.category, offer.expiryEpochDay, OfferPresence.LISTED.name, !conflict,
+                (if (conflict || !offer.sourceFresh) OfferEligibility.UNKNOWN else offer.eligibility).name, enrollment.name, offer.expiryLabel, version, offer.campaignHash, offer.terms,
+                offer.category, offer.expiryEpochDay, OfferPresence.LISTED.name, !conflict && offer.sourceFresh,
                 read.observedEpochMs, confirmed)
         }
         dao.upsertOffers(updates)

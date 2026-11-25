@@ -65,11 +65,19 @@
     if(scalar(own(props,'accountId'))!==account){mismatch=true;return null;}
     return {id,offer};
   }
-  function insert(value,controls){
+  function actionFields(offer){
+    const display=own(offer,'offerDisplayDetails'),details=own(offer,'offerDetails'),state=own(offer,'offerStatusName');
+    return [typeof state==='string'?state:'UNKNOWN',text(own(display,'termsAndConditionsText'),16384),
+      text(own(details,'offerEndDate'),64),text(own(details,'offerEndTimestamp'),64)];
+  }
+  function insert(value,controls,ambiguous=false){
     if(!value)return;
-    const previous=offers.get(value.id);
-    if(previous&&own(previous.offer,'offerStatusName')!==own(value.offer,'offerStatusName'))complete=false;
-    offers.set(value.id,{...value,controls:controls||previous?.controls||null});
+    const previous=offers.get(value.id),fields=actionFields(value.offer),prior=previous&&actionFields(previous.offer);
+    const conflict=ambiguous||previous?.conflict===true||!!prior&&fields.some((field,index)=>field!==prior[index]);
+    if(conflict)complete=false;
+    // The clicked grid owns its metadata. A conflicting carousel cannot certify its terms/state.
+    const canonical=previous?.controls&&!controls?previous:value;
+    offers.set(value.id,{...canonical,controls:controls||previous?.controls||null,conflict});
   }
   for(const tile of grid){
     const root=scalar(tile.getAttribute('id')),match=/^(\d{1,6}) of (\d{1,6})(?:\s|$)/.exec(tile.getAttribute('aria-label')||'');
@@ -78,10 +86,10 @@
     const candidates=fibers(tile).map(source).filter(x=>x&&x.id===root);
     if(!root||candidates.length===0){complete=false;continue;}
     if(offers.has(root))complete=false;
-    const value=candidates[0];
-    if(candidates.some(x=>own(x.offer,'offerStatusName')!==own(value.offer,'offerStatusName')))complete=false;
+    const value=candidates[0],fields=actionFields(value.offer);
+    const ambiguous=candidates.some(x=>actionFields(x.offer).some((field,index)=>field!==fields[index]));
     insert(value,{add:tile.querySelectorAll('[data-testid="commerce-tile-button"]').length===1,
-      check:tile.querySelectorAll('[data-testid="commerce-tile-icon"]').length===1});
+      check:tile.querySelectorAll('[data-testid="commerce-tile-icon"]').length===1},ambiguous);
   }
   function children(props){
     const found=[],seen=new WeakSet();let nodes=0,hitLimit=false;
@@ -127,7 +135,8 @@
     rows.push({id,category,merchant:text(own(merchant,'merchantName'),256),title:text(own(display,'offerHeaderText'),1024),
       description:text(own(display,'marketingCopyText'),8192),terms:text(own(display,'termsAndConditionsText'),16384),
       endDate:text(own(details,'offerEndDate'),64),endTimestamp:text(own(details,'offerEndTimestamp'),64),
-      state:['ACTIVATED','NEW','SERVED'].includes(state)?state:'UNKNOWN',add:item.controls?.add===true,check:item.controls?.check===true});
+      state:!item.conflict&&['ACTIVATED','NEW','SERVED'].includes(state)?state:'UNKNOWN',
+      add:!item.conflict&&item.controls?.add===true,check:!item.conflict&&item.controls?.check===true});
   }
   const result=JSON.stringify({version:1,nonce:request.nonce,complete,limited,accountsComplete:sourceAccountData.complete,accounts:sourceAccounts,ids,rows});
   return result.length<=2097152?result:null;

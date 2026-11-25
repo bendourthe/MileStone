@@ -42,7 +42,7 @@ class RoomOffersRepositoryTest {
     @After fun close() = db.close()
     private fun offer(id: String = "fixture-offer", added: Boolean = false, version: String? = null) =
         MerchantOffer(card, id, "Fixture merchant", "Fixture offer", eligibility = OfferEligibility.ELIGIBLE,
-            enrollment = if (added) OfferEnrollment.ADDED else OfferEnrollment.NOT_ADDED, sourceVersion = version)
+            enrollment = if (added) OfferEnrollment.ADDED else OfferEnrollment.NOT_ADDED, sourceVersion = version, sourceFresh = true)
     private suspend fun apply(time: Long, status: OfferReadStatus, vararg rows: MerchantOffer,
                               target: CardKey = card, generation: Long = 1, verifiedNewVersions: Map<String, String> = emptyMap()) =
         store.applyRead(OfferRead(source, target, generation, time, status, rows.toList(), verifiedNewVersions))
@@ -55,6 +55,25 @@ class RoomOffersRepositoryTest {
         links.recordSource(PendingOfferCard(second, 1, 1))
         assertEquals(OfferLinkConfirmation.CONFIRMED, links.confirmByUser(second, 1, card))
         return second
+    }
+
+    @Test fun unqualifiedDisplayReadCannotCreateFreshEnrollmentOrHistory() = runTest {
+        assertEquals(OfferWrite.APPLIED, apply(10, OfferReadStatus.COMPLETE, offer(added=true).copy(sourceFresh=false)))
+        val saved=snapshot()
+        assertFalse(saved.offers.single().sourceFresh)
+        assertEquals(OfferEnrollment.UNKNOWN,saved.offers.single().enrollment)
+        assertEquals(OfferEligibility.UNKNOWN,saved.offers.single().eligibility)
+        assertTrue(saved.additionHistory.isEmpty())
+        assertFalse(db.offersDao().offers(card.programId,card.cardId).single().sourceFresh)
+    }
+    @Test fun unqualifiedReadPreservesEarlierConfirmedAdditionWithoutClaimingFreshness() = runTest {
+        apply(10,OfferReadStatus.COMPLETE,offer(added=true))
+        apply(20,OfferReadStatus.COMPLETE,offer().copy(sourceFresh=false))
+        val saved=snapshot()
+        assertEquals(OfferEnrollment.ADDED,saved.offers.single().enrollment)
+        assertFalse(saved.offers.single().sourceFresh)
+        assertEquals(1,saved.additionHistory.size)
+        assertEquals(10L,saved.additionHistory.single().confirmedEpochMs)
     }
 
     @Test fun olderVersionPresenceCannotKeepANewVersionVisibleOrRestoreOldContent() = runTest {

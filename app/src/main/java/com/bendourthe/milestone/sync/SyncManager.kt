@@ -35,6 +35,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
@@ -62,6 +63,7 @@ class SyncManager(
     /** Called only after a known card's covered sections were saved successfully. */
     private val onCardBenefitsStored: (suspend (CardKey, Long, Long, Set<BenefitSection>) -> Unit)? = null,
     private val offersSource: OffersSource? = null,
+    private val offersAutomation: OffersAutomation? = null,
 ) {
     private val _state = MutableStateFlow<Map<String, ProgramSyncState>>(emptyMap())
     val state: StateFlow<Map<String, ProgramSyncState>> = _state.asStateFlow()
@@ -284,14 +286,23 @@ class SyncManager(
         try {
             permits.withPermit {
                 val webViewHost = host() ?: return
-                withTimeout(120_000) { source.read(program, webViewHost, 120_000) }
+                val automation = offersAutomation?.takeIf { it.enabled(program, webViewHost) }
+                withTimeout(120_000) {
+                    if (automation == null) source.read(program, webViewHost, 120_000)
+                    else {
+                        // Preserve the total Offers ceiling while reserving an actual action turn.
+                        withTimeoutOrNull(90_000) { source.read(program, webViewHost, 90_000) }
+                        if (automation.enabled(program, webViewHost))
+                            withTimeout(30_000) { automation.run(program, webViewHost, 30_000) }
+                    }
+                }
             }
         } catch (_: TimeoutCancellationException) {
-            DiagnosticLog.i(TAG, "Offers read for ${program.programId} used its budget; prior data kept")
+            DiagnosticLog.i(TAG, "Offers refresh for ${program.programId} used its budget; prior data kept")
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            DiagnosticLog.w(TAG, "Offers read for ${program.programId} unavailable; prior data kept")
+            DiagnosticLog.w(TAG, "Offers refresh for ${program.programId} unavailable; prior data kept")
         }
     }
 

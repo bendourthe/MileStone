@@ -52,7 +52,28 @@ class OffersViewModel(
     accounts: AccountRepository,
     private val offers: OffersRepository = NotCheckedOffersRepository,
     private val cardLinks: OfferCardLinkRepository? = null,
+    private val actions: OfferActionLedger? = null,
 ) : ViewModel() {
+    val automationAvailable: Boolean get() = actions != null
+    private val controlError = MutableStateFlow<String?>(null)
+    val automationError: StateFlow<String?> = controlError.asStateFlow()
+    fun automationControls(card: CardKey? = null): Flow<OfferAutomationControls> =
+        actions?.observeControls(card) ?: flowOf(OfferAutomationControls(enabled = false, cardEnabled = false))
+    fun actionWork(card: CardKey?): Flow<List<OfferActionWork>> = if (card == null) flowOf(emptyList())
+        else actions?.observeCardWork(card) ?: flowOf(emptyList())
+    val actionCounts: Flow<OfferActionCounts> = actions?.observeCounts("chase") ?: flowOf(OfferActionCounts())
+    fun setAutomation(enabled: Boolean, card: CardKey? = null) {
+        val ledger = actions ?: return
+        viewModelScope.launch {
+            try {
+                if (card == null) ledger.setEnabled(enabled) else ledger.setCardEnabled(card, enabled)
+                controlError.value = null
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                controlError.value = "Automatic adding setting couldn't be saved"
+            }
+        }
+    }
     // Issuer coverage is a product capability, never a captured card/product inventory.
     private val supported = setOf("amex", "chase")
 

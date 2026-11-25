@@ -1,0 +1,50 @@
+{
+  "scope": "Read-only initial issuer enrollment state; not activation admission",
+  "public_loader": {
+    "url": "https://asset.chase.com/web/library/moip/moip-web-microapp/latest/remoteEntry.1.53.26.js",
+    "bytes": 31013,
+    "sha256": "f9bcacd5ea8e55ac79b949ae3f27fc4ca5ea18e43ad420a931a4e962a8fd0f7c",
+    "cookies_sent": false,
+    "credentials_sent": false
+  },
+  "public_chunks": [
+    {
+      "chunk": "1135",
+      "filename": "1135.0747fd42168d0b222214.js",
+      "url": "https://asset.chase.com/web/library/moip/moip-web-microapp/latest/1135.0747fd42168d0b222214.js",
+      "sha256": "fe3690a35967af40025202837fbcd54690eb4a36ec44e061f0499b7c2005edb1",
+      "bytes": 84302,
+      "local_file": "public-current-offers-1135-0747fd42168d0b222214.js"
+    },
+    {
+      "chunk": "8743",
+      "filename": "8743.565ff64536591b578dcf.js",
+      "url": "https://asset.chase.com/web/library/moip/moip-web-microapp/latest/8743.565ff64536591b578dcf.js",
+      "sha256": "a70fc689baa8b36eb12ae59bcd6b3983338e1bd5212f5d81c7b7a7c3b5af69c8",
+      "bytes": 387869,
+      "local_file": "public-current-offers-8743-565ff64536591b578dcf.js"
+    }
+  ],
+  "content_matches_prior_reviewed_sources": true,
+  "cache_contract": [
+    "The pinned renderer initializes its optimistic global offer state with createGlobalState(void 0).",
+    "Its initial customer-offers query uses a query function; the two pinned chunks contain no initialData field.",
+    "A native blank-document commit precedes each exact account route, and browser cache mode is LOAD_NO_CACHE.",
+    "The read must observe both mapped renderer resources and the pinned GET customer-offers request whose sole routed account matches the current native keyed account hash.",
+    "The native reader separately validates top-frame origin, current route/account, generation, nonce, manifest and row bindings.",
+    "This network evidence is not permission by itself. Missing, stale, wrong-account or changed-resource evidence leaves enrollment unknown."
+  ],
+  "role_source": {
+    "url": "https://www.chase.com/personal/merchant-offers/faqs",
+    "verified_rule": "Authorized users cannot view or add offers on personal/business credit card accounts.",
+    "inference": "A genuinely fresh issuer response granting Offers viewing access to the exact card can supply role-access evidence without interpreting undocumented role codes.",
+    "limitation": "A DOM snapshot or observed request by itself does not establish role permission. Per-target terms, eligibility, stop controls and native action admission remain separate."
+  },
+  "privacy": [
+    "No cookies or credentials sent to fetch the public loader/chunks.",
+    "Native observation reads only the path-params routing header value; it never reads authentication header values.",
+    "Only the keyed account hash and bounded flags are retained.",
+    "No private capture body was read in this source review."
+  ],
+  "qualification": "Phase 4 guarded foreground implementation and local scoped gate complete:104 JVM and41 native cases,lint/debug/Capture/fast/handbook rendering pass. Native-module review corrections independently validated. No live issuer activation, whole-plan approval, integration or release is claimed. Phase 5 final qualification and the separate QG-1 prerequisite remain open."
+}

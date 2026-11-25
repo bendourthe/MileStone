@@ -1,10 +1,10 @@
 # MileStone: Progress Dashboard
 
-**Execution state:** Phase 3 local verification is complete and its single local commit is being recorded. The implementation run continues to Phase 4. No owner capture, sign-in, decision or approval is pending.
+**Execution state:** Phase 4 is locally verified and ready for its single local commit. T007-T009 are checked; Phase 5 is next. No owner capture, sign-in, decision or approval is pending for local continuation.
 
 **Latest checkpoint:** The read-only live observation covers all 168 reported ordinary-grid positions without gaps or duplicates. The full loaded carousel contains 20 unique items, all bound to the current route account and all already present in that grid. The route remained unchanged, one unambiguous source collection matched, and no traversal limit was reached. No issuer action occurred.
 
-**Current work:** Complete the Phase 3 commit, then implement default-on adding under fresh native eligibility, role/restriction clearance, action reservation and bank confirmation. Stored discovery, source/version-scoped lifecycle, grouped browsing, exact destinations, Shared Search and fair continuation have focused proof. No issuer mutation adapter is enabled yet. QG-1 remains the native publication/closure prerequisite.
+**Current work:** Chase-only automatic adding is connected to foreground refresh, with persistent default-on global/card controls, a 90-second read plus 30-second action allocation, fresh exact-card ordinary-control checks, separate uncached confirmation, fair work rotation and Unknown recovery without blind resend. Card-limit and conflicting tile/carousel metadata stay unverified. The current phase passes 104 focused JVM and 41 scoped native cases, lint, debug/test/Capture builds, fast validation and handbook rendering. Bounded native review corrections have no unresolved finding. No real bank activation, phone test, push or remote CI is claimed. Phase 5 owns full validation/coverage/timing, whole-plan review, live acceptance and publication. QG-1 remains the separate publication/closure prerequisite; the implementation goal stays active.
 
 **Verification:** Phase 3 covers 164 unique focused JVM and 31 emulator cases with zero remaining failures, errors or skips, plus 21 unchanged asset diagnostic cases. Lint, debug/Capture builds and the canonical fast profile pass. Room migration 6/7 to 8 preserves existing data; separate source/version presence prevents cross-sign-in absence and older-version contamination. No phone tests, bank actions, push or remote CI.
 
