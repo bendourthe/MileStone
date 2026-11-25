@@ -85,6 +85,9 @@ class AppContainer(context: Context) {
             com.bendourthe.milestone.domain.OfferSourceKind.CHASE_ACCOUNT, account.bindingHash(bindingHasher))
         offerCardLinks.recordSource(com.bendourthe.milestone.domain.PendingOfferCard(key, now, now, context.label))
     }
+    val offers: com.bendourthe.milestone.domain.OfferStore by lazy {
+        com.bendourthe.milestone.data.db.RoomOffersRepository(database)
+    }
     val settings: SettingsRepository by lazy { DataStoreSettingsRepository(appContext.settingsStore) }
     val benefitsDisplaySettings: BenefitsDisplaySettings by lazy { DataStoreBenefitsDisplaySettings(appContext.settingsStore) }
     val observeDashboard: ObserveDashboard by lazy { ObserveDashboard(accounts, catalog) }
@@ -186,6 +189,13 @@ class AppContainer(context: Context) {
             ),
             cards = cards,
             onCardBenefitsStored = benefitsDisplaySettings::recordReadOutcome,
+            offersSource = com.bendourthe.milestone.sync.webview.ChaseOffersSource(
+                profiles, sessions, connections = { program -> connections.connections(program.programId) },
+                links = offerCardLinks, store = offers,
+                cursor = com.bendourthe.milestone.sync.offers.OfferReadContinuation(
+                    appContext.getSharedPreferences("offer_read_progress", Context.MODE_PRIVATE)),
+                hasher = { bindingHasher },
+            ),
         )
     }
 

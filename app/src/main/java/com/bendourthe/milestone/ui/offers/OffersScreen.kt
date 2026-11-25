@@ -24,6 +24,7 @@ import com.bendourthe.milestone.ui.components.ProgramBadge
 import com.bendourthe.milestone.ui.search.SearchAction
 
 /** Local offer browsing and identity confirmation. These screens issue no issuer commands. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OffersScreen(
     viewModel: OffersViewModel,
@@ -32,11 +33,13 @@ fun OffersScreen(
     programId: String? = null,
     onBack: () -> Unit = {},
     onSearch: (() -> Unit)? = null,
+    onOpenOffer: (MerchantOffer) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val programs = (state as? OffersUiState.Ready)?.programs.orEmpty()
     val selected = programs.firstOrNull { it.program.programId == programId }
     val matching by viewModel.matchState.collectAsStateWithLifecycle()
+    var allOffers by rememberSaveable(programId) { mutableStateOf(false) }
     Scaffold(topBar = {
         BenefitsHeader(if (programId == null) "Offers" else selected?.program?.displayName ?: "Card offers",
             showMark = programId == null, actions = { onSearch?.let { SearchAction(it) } },
@@ -48,7 +51,14 @@ fun OffersScreen(
             OffersUiState.NoPrograms -> OffersMessage("Add a supported card program on Rewards to see its stored cards here", Modifier.padding(padding))
             is OffersUiState.Ready -> {
                 if (programId != null && selected == null) OffersMessage("Institution is no longer available", Modifier.padding(padding))
-                else OffersList(programs, selected, onOpenProgram, onOpenCard, viewModel::beginMatch, Modifier.padding(padding))
+                else Column(Modifier.fillMaxSize().padding(padding)) {
+                    FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !allOffers, onClick = { allOffers = false }, label = { Text("By program") })
+                        FilterChip(selected = allOffers, onClick = { allOffers = true }, label = { Text("All offers") })
+                    }
+                    if (allOffers) StoredOffersBrowser(if (selected == null) programs else listOf(selected), onOpenOffer, Modifier.weight(1f))
+                    else OffersList(programs, selected, onOpenProgram, onOpenCard, viewModel::beginMatch, Modifier.weight(1f))
+                }
             }
         }
     }
@@ -140,7 +150,8 @@ private fun OffersCardTile(tile: OffersCardUi, color: Long, onOpen: () -> Unit) 
 }
 
 @Composable
-fun CardOffersScreen(viewModel: OffersViewModel, key: CardKey?, onBack: () -> Unit, onSearch: (() -> Unit)? = null) {
+fun CardOffersScreen(viewModel: OffersViewModel, key: CardKey?, onBack: () -> Unit, onSearch: (() -> Unit)? = null,
+                     onOpenOffer: (MerchantOffer) -> Unit = {}) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val tile = (state as? OffersUiState.Ready)?.programs?.flatMap { it.cards }?.firstOrNull { it.card.key == key }
     Scaffold(topBar = { BenefitsHeader(tile?.title ?: "Card offers", showMark = false,
@@ -155,24 +166,7 @@ fun CardOffersScreen(viewModel: OffersViewModel, key: CardKey?, onBack: () -> Un
             item { Text(tile.summary, style = MaterialTheme.typography.labelLarge) }
             tile.message?.let { message -> item { Text(message, style = MaterialTheme.typography.bodyLarge) } }
             items(tile.snapshot.offers, key = { it.id }) { offer ->
-                ElevatedCard(Modifier.fillMaxWidth().testTag("merchantOffer")) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(offer.merchant, style = MaterialTheme.typography.titleMedium)
-                        Text(offer.title, style = MaterialTheme.typography.bodyLarge)
-                        offer.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                        offer.expiryLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                        Text(when (offer.enrollment) {
-                            OfferEnrollment.UNKNOWN -> "Enrollment not checked"
-                            OfferEnrollment.NOT_ADDED -> "Not added"
-                            OfferEnrollment.ADDED -> "Added"
-                        }, style = MaterialTheme.typography.labelMedium)
-                        Text(when (offer.eligibility) {
-                            OfferEligibility.UNKNOWN -> "Eligibility not checked"
-                            OfferEligibility.ELIGIBLE -> "Eligible"
-                            OfferEligibility.INELIGIBLE -> "Not eligible"
-                        }, style = MaterialTheme.typography.labelMedium)
-                    }
-                }
+                StoredOfferTile(offer, tile.title) { onOpenOffer(offer) }
             }
         }
     }

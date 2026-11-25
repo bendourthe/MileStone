@@ -19,6 +19,9 @@ interface OfferCardLinkDao {
     @Query("SELECT COUNT(*) > 0 FROM offer_card_sources WHERE connectionId = :connectionId AND sourceKind = :kind AND accountHash != :hash AND boundConnectionId = :connectionId AND boundProgramId = :programId AND boundCardId = :cardId AND linkMethod IN ('OWNER', 'ISSUER')")
     suspend fun cardAssignedElsewhere(connectionId: String, programId: String, kind: String, hash: String, cardId: String): Boolean
 
+    @Query("SELECT * FROM offer_card_sources WHERE connectionId = :connectionId ORDER BY accountHash")
+    suspend fun sources(connectionId: String): List<OfferCardSourceEntity>
+
     @Upsert
     suspend fun upsert(source: OfferCardSourceEntity)
 }

@@ -19,6 +19,9 @@ class RoomOfferCardLinkRepository(private val db: MileStoneDatabase) : OfferCard
             ids.filter { CardKey.isValidCardId(it) && !CardKey.isValidLastDigits(it) }.map { CardKey(source.programId, it) }
         }
 
+    override suspend fun sources(connectionId: String): List<PendingOfferCard> =
+        dao.sources(connectionId).map { PendingOfferCard(it.key(), it.generation, it.observedEpochMs, it.label, it.lastDigits) }
+
     override suspend fun recordSource(source: PendingOfferCard): OfferSourceWrite = db.withTransaction {
         val key = source.key
         if (cards.connection(key.connectionId)?.programId != key.programId) return@withTransaction OfferSourceWrite.UNKNOWN_CONNECTION

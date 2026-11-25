@@ -127,7 +127,7 @@ internal fun SearchContent(query: String, state: SearchUiState, listState: LazyL
                 SearchTab.entries.forEach { tab ->
                     val count = (state as? SearchUiState.Results)?.results?.count(tab) ?: 0
                     Tab(selected = activeTab == tab, onClick = { onTab(tab) },
-                        modifier = Modifier.testTag("searchTab${tab.name}"), text = { Text("${tab.label} ($count)") })
+                        modifier = Modifier.testTag("searchTab${tab.name}"), text = { Text("${tab.label} ($count)", maxLines = 1, overflow = TextOverflow.Ellipsis) })
                 }
             }
             if (selecting) {
@@ -145,7 +145,7 @@ internal fun SearchContent(query: String, state: SearchUiState, listState: LazyL
                     LinearProgressIndicator(Modifier.fillMaxWidth().testTag("searchLoading"))
                     Text("Reading stored items", Modifier.padding(16.dp))
                 }
-                SearchUiState.Start -> Text(if (updating) "Updating results" else "Search programs, cards, and benefits", Modifier.padding(16.dp))
+                SearchUiState.Start -> Text(if (updating) "Updating results" else "Search programs, cards, benefits, and offers", Modifier.padding(16.dp))
                 SearchUiState.Empty -> Text(if (updating) "Updating results" else "No matches in your stored items",
                     Modifier.padding(16.dp).testTag(if (updating) "searchUpdating" else "searchEmpty"))
                 SearchUiState.ReadError -> Column(Modifier.padding(16.dp)) {
@@ -181,7 +181,11 @@ private fun ColumnScope.SearchResultList(results: SearchResults, listState: Lazy
                         Modifier.testTag("searchProgramGroup"), program = true, display = group.programDisplay, onToggle = { onToggleGroup(programKey) })
                 }
                 if (programKey !in collapsed) {
-                    results.cards(group.programId).forEach { cardGroup ->
+                    if (activeTab == SearchTab.OFFERS) {
+                        items(group.hits, key = { it.entry.id }, contentType = { "offer" }) { hit ->
+                            CompactOfferResult(hit, enabled = !selecting) { onSelect(hit.entry.target) }
+                        }
+                    } else results.cards(group.programId).forEach { cardGroup ->
                         val card = cardGroup.card
                         val first = cardGroup.context
                         val cardHit = cardGroup.cardHit
@@ -254,6 +258,22 @@ private fun SearchCardHeader(name: String, card: CardKey, digits: String?, count
                 Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                     contentDescription = "${if (expanded) "Collapse" else "Expand"} matches for $name ($count)")
             }
+        }
+    }
+}
+
+
+@Composable
+private fun CompactOfferResult(hit: SearchHit, enabled: Boolean, onClick: () -> Unit) {
+    val entry = hit.entry
+    val target = entry.target as SearchTarget.OfferTarget
+    Surface(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("searchOffer"),
+        shape = MaterialTheme.shapes.small, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(entry.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("${entry.cardName.orEmpty()} | Ending ${entry.cardDigits ?: target.card.displayDigits ?: "unavailable"}", style = MaterialTheme.typography.bodySmall)
+            entry.enrollment?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
+            entry.freshnessNote?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }

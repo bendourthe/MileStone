@@ -106,6 +106,7 @@ private fun forwardRoute(entry: NavBackStackEntry): Any? = with(entry.destinatio
         hasRoute(CardBenefits::class) -> entry.toRoute<CardBenefits>()
         hasRoute(ProgramOffers::class) -> entry.toRoute<ProgramOffers>()
         hasRoute(CardOffers::class) -> entry.toRoute<CardOffers>()
+        hasRoute(OfferDetails::class) -> entry.toRoute<OfferDetails>()
         else -> null
     }
 }

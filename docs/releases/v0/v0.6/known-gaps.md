@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-11-24
-**Open items**: 38
+**Open items**: 39
 
 ## v0.6.0
 

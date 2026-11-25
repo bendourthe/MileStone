@@ -8,6 +8,8 @@ v0.5.0 adds Chase card benefits. MileStone reads each Chase card's benefits, cre
 
 v0.4.0 added a top-right Search icon for added programs and stored cards and benefits. A program-only query such as Amex includes all its stored card benefits. Selecting a match opens and briefly highlights its exact destination; Back retains the search context. Search runs locally without requesting a refresh or sign-in.
 
+The v0.6 development branch adds stored Chase offers, local offer search, card/merchant/category groups, state filters, and exact offer details. Partial and unavailable updates retain saved data and addition history. Automatic adding remains under implementation; Amex Offers is deferred.
+
 See the [Search handbook](docs/handbooks/global-search.md) for matching, navigation and privacy details.
 
 ## What's in v0.3.1

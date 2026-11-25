@@ -115,7 +115,7 @@ class SearchScreenTest {
     @Test fun groupedContextClearAndFreshEntryUseRealNavigation() {
         launchApp()
         rule.onNodeWithContentDescription("Search").performClick()
-        waitText("Search programs, cards, and benefits")
+        waitText("Search programs, cards, benefits, and offers")
         rule.onNodeWithTag("searchTabREWARDS").assertIsDisplayed()
         rule.onNodeWithTag("searchTabBENEFITS").assertIsDisplayed()
         rule.onNodeWithTag("globalSearchQuery").performTextInput("Delta lounge")
@@ -126,12 +126,12 @@ class SearchScreenTest {
         rule.onNodeWithText("Delta SkyMiles Gold").assertIsDisplayed()
         snapshot("context")
         rule.onNodeWithContentDescription("Clear search").performClick()
-        waitText("Search programs, cards, and benefits")
+        waitText("Search programs, cards, benefits, and offers")
         rule.onNodeWithTag("globalSearchQuery").performTextInput("no-such-item")
         waitText("No matches in your stored items")
         rule.onNodeWithContentDescription("Back", useUnmergedTree = true).performClick()
         rule.onNodeWithContentDescription("Search").performClick()
-        waitText("Search programs, cards, and benefits")
+        waitText("Search programs, cards, benefits, and offers")
         rule.onNodeWithTag("globalSearchQuery").assertTextContains("")
         rule.onNodeWithContentDescription("Clear search").assertDoesNotExist()
     }
@@ -348,7 +348,7 @@ class SearchScreenTest {
         rule.onNodeWithText("Lounge Credit").assertIsDisplayed()
         snapshot("font200")
         rule.onNodeWithContentDescription("Clear search").performClick()
-        waitText("Search programs, cards, and benefits")
+        waitText("Search programs, cards, benefits, and offers")
     }
 
     @Test fun keyboardBackDismissesImeBeforeLeavingSearch() {

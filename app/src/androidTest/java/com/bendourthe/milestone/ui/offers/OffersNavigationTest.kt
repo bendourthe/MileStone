@@ -95,16 +95,16 @@ class OffersNavigationTest {
         val benefits = BenefitsViewModel(cards, catalog, accounts).also { models.put("benefits", it) }
         val add = CatalogViewModel(catalog, accounts, debounceMs = 0).also { models.put("catalog", it) }
         val prefs = SettingsViewModel(settings).also { models.put("settings", it) }
-        val offers = (if (suppliedOffers) OffersViewModel(cards, catalog, accounts, OffersRepository { key ->
-            snapshots.map { it[key] ?: OfferSnapshot(key) }
-        }) else OffersViewModel(cards, catalog, accounts)).also { models.put("offers", it) }
+        val source = OffersRepository { key -> snapshots.map { it[key] ?: OfferSnapshot(key) } }
+        val offers = (if (suppliedOffers) OffersViewModel(cards, catalog, accounts, source)
+            else OffersViewModel(cards, catalog, accounts)).also { models.put("offers", it) }
         rule.setContent {
             nav = rememberNavController()
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 MileStoneTheme { AuroraBackground(Modifier.fillMaxSize()) {
                     MileStoneApp(dashboard, add, prefs, catalog, "fixture", nav, benefitsViewModel = benefits,
-                        createSearchViewModel = { SearchViewModel(accounts, cards, catalog) }, offersViewModel = offers)
+                        createSearchViewModel = { SearchViewModel(accounts, cards, catalog, offers = source.takeIf { suppliedOffers }) }, offersViewModel = offers)
                 } }
             }
         }
@@ -194,8 +194,8 @@ class OffersNavigationTest {
         rule.runOnIdle { snapshots.value = snapshots.value + (unknown to OfferSnapshot(unknown, OfferReadStatus.PARTIAL,
             listOf(MerchantOffer(unknown, "opaque", literal, "javascript:fixture()")))) }
         waitText(literal)
-        rule.onNodeWithText(literal).assertIsDisplayed().assertHasNoClickAction()
-        rule.onNodeWithText("javascript:fixture()").assertIsDisplayed().assertHasNoClickAction()
+        rule.onNodeWithText(literal, useUnmergedTree = true).assertIsDisplayed().assertHasNoClickAction()
+        rule.onNodeWithText("javascript:fixture()", useUnmergedTree = true).assertIsDisplayed().assertHasNoClickAction()
         rule.onNodeWithText("Eligibility not checked").assertIsDisplayed()
         rule.onNodeWithText("Enrollment not checked").assertIsDisplayed()
         snapshot("literal-text")
@@ -217,5 +217,74 @@ class OffersNavigationTest {
         waitText("Card is no longer available")
         tab("Offers"); waitTag("offersProgram_amex")
         rule.onNodeWithTag("offersProgram_chase").assertDoesNotExist()
+    }
+
+    @Test fun allCardBrowsePreservesExactOfferAndQueryOnBack() {
+        launchApp(); tab("Offers"); waitTag("offersInstitutions")
+        rule.onNodeWithText("All offers", substring = false).performClick(); waitTag("storedOffers")
+        rule.onNodeWithTag("offersQuery").performTextInput("first")
+        rule.onNodeWithText("By card", substring = false).performClick()
+        rule.onNodeWithText("By merchant", substring = false).performClick()
+        rule.onNodeWithTag("offersQuery").performTextInput("fixture")
+        rule.onNodeWithTag("storedOffers").performScrollToNode(hasText("Second card offer"))
+        rule.onNodeWithText("Second card offer").performClick(); waitTag("offerDetails")
+        rule.runOnIdle {
+            val route = nav.currentBackStackEntry!!.toRoute<OfferDetails>()
+            assertEquals(second.cardId, route.cardId)
+            assertEquals("shared-campaign", route.offerId)
+        }
+        rule.onNodeWithContentDescription("Back").performClick(); waitTag("storedOffers")
+        rule.onNodeWithTag("offersQuery").assertTextContains("fixture")
+        rule.onNodeWithText("By merchant", substring = false).assertIsDisplayed()
+        rule.onNodeWithText("By merchant", substring = false).performClick()
+        rule.onNodeWithText("By card", substring = false).performClick()
+        rule.onNodeWithTag("offersQuery").assertTextContains("first")
+        rule.onNodeWithTag("storedOffers").performScrollToNode(hasText("First card offer"))
+        rule.onNodeWithText("First card offer").performClick(); waitTag("offerDetails")
+        rule.runOnIdle { assertEquals(first.cardId, nav.currentBackStackEntry!!.toRoute<OfferDetails>().cardId) }
+        rule.runOnIdle { snapshots.value = snapshots.value + (first to OfferSnapshot(first, OfferReadStatus.PARTIAL,
+            listOf(MerchantOffer(first, "shared-campaign", "Fixture merchant", "Changed version", sourceVersion = "v2")))) }
+        waitText("This offer changed or is no longer available")
+        rule.onNodeWithText("Changed version").assertDoesNotExist()
+        assertEquals(3, runBlocking { cards.observeCards("chase").first().size })
+    }
+
+    @Test fun allCardBrowserAtDoubleFontKeepsControlsAndRemovedDestinationsHonest() {
+        launchApp(fontScale = 2f); tab("Offers"); waitTag("offersInstitutions")
+        rule.onNodeWithText("All offers", substring = false).performClick(); waitTag("storedOffers")
+        rule.onNodeWithTag("offersQuery").assertIsDisplayed()
+        rule.onNodeWithText("By card", substring = false).assertIsDisplayed()
+        val labelLayout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        rule.onNodeWithText("Rewards", useUnmergedTree = true).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(labelLayout) }
+        snapshot("all-offers-double-font")
+        assertEquals(1, labelLayout.single().lineCount)
+        assertTrue(labelLayout.single().getLineBottom(0) <= labelLayout.single().size.height + 1f)
+        rule.onNodeWithTag("storedOffers").performScrollToNode(hasText("First card offer"))
+        rule.onNodeWithText("First card offer").performClick(); waitTag("offerDetails")
+        runBlocking { accounts.removeAccount("chase") }
+        waitText("This offer changed or is no longer available")
+        rule.onNodeWithContentDescription("Back").performClick(); waitTag("storedOffers")
+        rule.onNodeWithText("First card offer").assertDoesNotExist()
+    }
+
+    @Test fun sharedSearchKeepsExactOfferIdentityAndRejectsChangedVersion() {
+        launchApp(); tab("Offers"); waitTag("offersInstitutions")
+        rule.onNodeWithContentDescription("Search").performClick(); waitTag("globalSearchQuery")
+        rule.onNodeWithTag("globalSearchQuery").performTextInput("fixture")
+        waitTag("searchOffer")
+        rule.onNodeWithTag("searchTabOFFERS").assertIsSelected()
+        rule.onNodeWithTag("searchResults").performScrollToNode(hasText("Fixture merchant: Second card offer"))
+        rule.onNodeWithText("Fixture merchant: Second card offer").performClick(); waitTag("offerDetails")
+        rule.runOnIdle { assertEquals(second.cardId, nav.currentBackStackEntry!!.toRoute<OfferDetails>().cardId) }
+        rule.onNodeWithContentDescription("Back").performClick(); waitTag("globalSearchQuery")
+        rule.onNodeWithTag("globalSearchQuery").assertTextContains("fixture")
+        rule.onNodeWithTag("searchTabOFFERS").assertIsSelected()
+        rule.onNodeWithText("Fixture merchant: Second card offer").performClick(); waitTag("offerDetails")
+        rule.runOnIdle { snapshots.value = snapshots.value + (second to OfferSnapshot(second, OfferReadStatus.PARTIAL,
+            listOf(MerchantOffer(second, "shared-campaign", "Fixture merchant", "Revised saved offer", sourceVersion = "v2")))) }
+        waitTag("globalSearchQuery")
+        rule.runOnIdle { assertTrue(nav.currentDestination!!.hasRoute(Search::class)) }
+        rule.onNodeWithTag("globalSearchQuery").assertTextContains("fixture")
+        rule.onAllNodesWithText("Add offer", substring = false).assertCountEquals(0)
     }
 }

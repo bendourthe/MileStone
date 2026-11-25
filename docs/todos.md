@@ -1,14 +1,14 @@
 # MileStone: Progress Dashboard
 
-**Execution state:** Phase 2 local gate passed; recording its single local commit before Phase 3. The phone availability request is fulfilled; no owner action or decision is pending.
+**Execution state:** Phase 3 local verification is complete and its single local commit is being recorded. The implementation run continues to Phase 4. No owner capture, sign-in, decision or approval is pending.
 
 **Latest checkpoint:** The read-only live observation covers all 168 reported ordinary-grid positions without gaps or duplicates. The full loaded carousel contains 20 unique items, all bound to the current route account and all already present in that grid. The route remained unchanged, one unambiguous source collection matched, and no traversal limit was reached. No issuer action occurred.
 
-**Current work:** Save the qualified source/action contract and card-matching work in one local commit, then implement Phase 3 storage, lifecycle and bounded discovery. One unmapped issuer status stays unknown; no activation adapter is enabled.
+**Current work:** Complete the Phase 3 commit, then implement default-on adding under fresh native eligibility, role/restriction clearance, action reservation and bank confirmation. Stored discovery, source/version-scoped lifecycle, grouped browsing, exact destinations, Shared Search and fair continuation have focused proof. No issuer mutation adapter is enabled yet. QG-1 remains the native publication/closure prerequisite.
 
-**Verification:** Current gate passes 58 JVM and 23 emulator cases without failures, errors or skips, lint/debug/Capture builds, 30 inspector cases, 12 current diagnostic cases and fast validation. Representative Capture and Room/Compose boundaries are recorded. No phone tests, issuer actions, push or remote CI.
+**Verification:** Phase 3 covers 164 unique focused JVM and 31 emulator cases with zero remaining failures, errors or skips, plus 21 unchanged asset diagnostic cases. Lint, debug/Capture builds and the canonical fast profile pass. Room migration 6/7 to 8 preserves existing data; separate source/version presence prevents cross-sign-in absence and older-version contamination. No phone tests, bank actions, push or remote CI.
 
-**Evidence:** releases/v0/v0.6/development/planning/phase2-qualification-20261124.json; releases/v0/v0.6/development/history/v0.6.0-phase-2-evidence.md.
+**Evidence:** releases/v0/v0.6/development/history/v0.6.0-phase-3-evidence.md; reports/phase3-local-gate-summary.json; reports/phase3-closure-gate/verification.json.
 
 **Deferred historical cleanup:** The requested v0.5 cleanup dry run completed on 2026-11-24: four eligible local/remote branch refs, 41 kept, nothing removed. The private/ignored-data worktree and active v0.6 worktree remain protected. reports/v0.5-cleanup-dry-run-20261124/verification.json records the observed result. Application remains deferred until a concrete owner-approved cleanup step; it does not block the current source capture.
 

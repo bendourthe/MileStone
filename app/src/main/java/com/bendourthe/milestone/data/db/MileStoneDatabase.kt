@@ -19,8 +19,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ConnectionEntity::class,
         CardCoverageEntity::class,
         OfferCardSourceEntity::class,
+        MerchantOfferEntity::class,
+        OfferSnapshotEntity::class,
+        OfferAdditionEntity::class,
+        OfferSourcePresenceEntity::class,
     ],
-    version = 6,
+    version = 8,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = MileStoneDatabase.RemoveManualEntry::class),
@@ -30,6 +34,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AutoMigration(from = 3, to = 4),
         // Offers source aliases reference existing coverage; no existing card or Benefits row changes.
         AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 7, to = 8),
     ],
 )
 abstract class MileStoneDatabase : RoomDatabase() {
@@ -38,6 +44,7 @@ abstract class MileStoneDatabase : RoomDatabase() {
     abstract fun cardDao(): CardDao
 
     abstract fun offerCardLinkDao(): OfferCardLinkDao
+    abstract fun offersDao(): OffersDao
 
     /** Version 2 drops manual entry (ADR-0003): hand-typed balances and their history rows are cleared. */
     @DeleteColumn(tableName = "loyalty_accounts", columnName = "lastManualEditEpochMs")

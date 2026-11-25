@@ -1,4 +1,6 @@
-# Documentation Audit | v0.6.0 Phase 2
+# Documentation Audit | v0.6.0
+
+## Phase 2
 
 **Mode**: Audit only. No document moves or deletions.
 
@@ -15,3 +17,7 @@ The installed docs-layout-refactor inventory and reference graph ran against doc
 | Previously archived releases | Closed release evidence | Outside this phase; leave unchanged |
 
 No requested Phase 2 document has a lifespan-placement contradiction. This scoped audit does not claim content review of captured source assets or closed releases. Link and handbook freshness remain covered by existing validation. No destructive cleanup is authorized or performed here.
+
+## Phase 3
+
+Audit only. The current inventory and reference graph use the installed helper with additional in-process exclusions for fixtures-private, reports, native local records and generated handbook source copies. No private capture contents were read. reports/phase3-docs-audit/ retains the outputs; active v0.6 lifespan contradictions are zero. The new phase history stays in the active release tree; architecture and Search guides stay in living handbook roots. README, DEVLOG, todos and generated handbook output remain in their established locations. No document moves or deletions occurred, and no scratch/private material is staged. This is placement/link evidence, not a whole-tree content review or release-closure claim.

@@ -19,10 +19,14 @@ sealed interface SearchTarget {
                              override val revision: SearchRevision) : SearchTarget {
         override val programId get() = card.programId
     }
+    data class OfferTarget(val card: CardKey, val offerId: String, val sourceVersion: String?,
+                           override val revision: SearchRevision) : SearchTarget {
+        override val programId get() = card.programId
+    }
 }
 
-enum class SearchKind(val label: String) { PROGRAM("Program"), CARD("Card"), BENEFIT("Benefit") }
-enum class SearchTab(val label: String) { REWARDS("Rewards"), BENEFITS("Benefits") }
+enum class SearchKind(val label: String) { PROGRAM("Program"), CARD("Card"), BENEFIT("Benefit"), OFFER("Offer") }
+enum class SearchTab(val label: String) { REWARDS("Rewards"), BENEFITS("Benefits"), OFFERS("Offers") }
 
 /** Only display fields enter matching. Identifiers and current monetary values never enter the corpus. */
 data class SearchProgramDisplay(val monogram: String, val logoKey: String?, val brandColorArgb: Long, val balance: String)
@@ -47,11 +51,13 @@ data class SearchEntry(
         is SearchTarget.ProgramTarget -> SearchKind.PROGRAM
         is SearchTarget.CardTarget -> SearchKind.CARD
         is SearchTarget.BenefitTarget -> SearchKind.BENEFIT
+        is SearchTarget.OfferTarget -> SearchKind.OFFER
     }
     val id: String = when (val t = target) {
         is SearchTarget.ProgramTarget -> "program:${t.programId}"
         is SearchTarget.CardTarget -> "card:${t.card.programId}:${t.card.cardId}"
         is SearchTarget.BenefitTarget -> "benefit:${t.card.programId}:${t.card.cardId}:${t.benefitKey}"
+        is SearchTarget.OfferTarget -> "offer:${t.card.programId}:${t.card.cardId}:${t.offerId}"
     }
     // Snapshot fields do not change between keystrokes; avoid allocations in sort comparisons and lazy keys.
     internal val sortTitle = title.lowercase(Locale.ROOT)
@@ -61,6 +67,7 @@ data class SearchEntry(
             is SearchTarget.ProgramTarget -> null
             is SearchTarget.CardTarget -> cardDigits ?: t.card.displayDigits
             is SearchTarget.BenefitTarget -> cardDigits ?: t.card.displayDigits
+            is SearchTarget.OfferTarget -> cardDigits ?: t.card.displayDigits
         }
         return GlobalSearch.normalize(if (digits == null) text else text.replace(digits, " "))
     }
@@ -70,12 +77,14 @@ data class SearchEntry(
         is SearchTarget.ProgramTarget -> ""
         is SearchTarget.CardTarget -> programName
         is SearchTarget.BenefitTarget -> "$programName ${cardName.orEmpty()}"
+        is SearchTarget.OfferTarget -> "$programName ${cardName.orEmpty()}"
     })
     internal val contextSources = GlobalSearch.contextSources(title, description, aliases)
     internal val cardIdentity get() = when (val t = target) {
         is SearchTarget.ProgramTarget -> ""
         is SearchTarget.CardTarget -> (cardDigits ?: t.card.displayDigits).orEmpty()
         is SearchTarget.BenefitTarget -> (cardDigits ?: t.card.displayDigits).orEmpty()
+        is SearchTarget.OfferTarget -> (cardDigits ?: t.card.displayDigits).orEmpty()
     }
 }
 
@@ -91,24 +100,31 @@ data class SearchResults(val groups: List<SearchGroup>) {
     val count: Int = groups.sumOf { it.hits.size }
     private val rewards = partition(SearchTab.REWARDS)
     private val benefits = partition(SearchTab.BENEFITS)
+    private val offers = partition(SearchTab.OFFERS)
     private val rewardsCount = rewards.sumOf { it.hits.size }
     private val benefitsCount = benefits.sumOf { it.hits.size }
+    private val offersCount = offers.sumOf { it.hits.size }
     private val cards = benefits.associate { group -> group.programId to group.hits.groupBy { hit ->
         when (val target = hit.entry.target) {
             is SearchTarget.CardTarget -> target.card
             is SearchTarget.BenefitTarget -> target.card
             is SearchTarget.ProgramTarget -> error("Rewards result in Benefits")
+            is SearchTarget.OfferTarget -> error("Offers result in Benefits")
         }
     }.map { (card, hits) -> SearchCardGroup(card, hits.first().entry,
         hits.firstOrNull { it.entry.kind == SearchKind.CARD }, hits.filter { it.entry.kind == SearchKind.BENEFIT }) } }
     private fun partition(tab: SearchTab): List<SearchGroup> = groups.mapNotNull { group ->
-        val hits = group.hits.filter { (it.entry.kind == SearchKind.PROGRAM) == (tab == SearchTab.REWARDS) }
+        val hits = group.hits.filter { hit -> when (tab) {
+            SearchTab.REWARDS -> hit.entry.kind == SearchKind.PROGRAM
+            SearchTab.BENEFITS -> hit.entry.kind == SearchKind.CARD || hit.entry.kind == SearchKind.BENEFIT
+            SearchTab.OFFERS -> hit.entry.kind == SearchKind.OFFER
+        } }
         group.copy(hits = hits).takeIf { hits.isNotEmpty() }
     }
-    fun groups(tab: SearchTab): List<SearchGroup> = if (tab == SearchTab.REWARDS) rewards else benefits
-    fun count(tab: SearchTab): Int = if (tab == SearchTab.REWARDS) rewardsCount else benefitsCount
+    fun groups(tab: SearchTab): List<SearchGroup> = when (tab) { SearchTab.REWARDS -> rewards; SearchTab.BENEFITS -> benefits; SearchTab.OFFERS -> offers }
+    fun count(tab: SearchTab): Int = when (tab) { SearchTab.REWARDS -> rewardsCount; SearchTab.BENEFITS -> benefitsCount; SearchTab.OFFERS -> offersCount }
     fun cards(programId: String): List<SearchCardGroup> = cards[programId].orEmpty()
-    val initialTab: SearchTab = if (rewards.isEmpty()) SearchTab.BENEFITS else SearchTab.REWARDS
+    val initialTab: SearchTab = when { rewards.isNotEmpty() -> SearchTab.REWARDS; benefits.isNotEmpty() -> SearchTab.BENEFITS; else -> SearchTab.OFFERS }
 }
 
 object GlobalSearch {
@@ -135,9 +151,9 @@ object GlobalSearch {
     )
 
     private val entryOrdering = compareBy<SearchEntry> { it.kind.ordinal }
-        .thenBy { if (it.kind == SearchKind.BENEFIT) it.sortCardName else "" }
-        .thenBy { if (it.kind == SearchKind.BENEFIT) it.cardIdentity else "" }
-        .thenBy { if (it.kind == SearchKind.BENEFIT) it.displayOrder else 0 }
+        .thenBy { if (it.kind == SearchKind.BENEFIT || it.kind == SearchKind.OFFER) it.sortCardName else "" }
+        .thenBy { if (it.kind == SearchKind.BENEFIT || it.kind == SearchKind.OFFER) it.cardIdentity else "" }
+        .thenBy { if (it.kind == SearchKind.BENEFIT || it.kind == SearchKind.OFFER) it.displayOrder else 0 }
         .thenBy { it.sortTitle }.thenBy { it.id }
     private val hitOrdering = Comparator<SearchHit> { left, right -> entryOrdering.compare(left.entry, right.entry) }
 

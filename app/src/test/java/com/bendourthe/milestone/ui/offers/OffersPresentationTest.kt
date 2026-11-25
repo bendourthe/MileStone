@@ -36,5 +36,13 @@ class OffersPresentationTest {
             assertFalse(projected.message == "No offers")
         }
         assertEquals("No offers", OffersViewModel.card(card, program, OfferSnapshot(card.key, OfferReadStatus.COMPLETE)).message)
+        val history = MerchantOffer(card.key, "fixture-history", "Fixture merchant", "Fixture offer",
+            enrollment = OfferEnrollment.ADDED, presence = OfferPresence.NO_LONGER_LISTED)
+        for (status in listOf(OfferReadStatus.PARTIAL, OfferReadStatus.FAILED)) {
+            assertTrue(OffersViewModel.card(card, program, OfferSnapshot(card.key, status, listOf(history))).summary.startsWith("1 saved offer"))
+        }
+        val complete = OffersViewModel.card(card, program, OfferSnapshot(card.key, OfferReadStatus.COMPLETE, listOf(history)))
+        assertEquals("0 offers", complete.summary)
+        assertEquals("No current offers. Saved history is retained.", complete.message)
     }
 }

@@ -61,6 +61,7 @@ class SyncManager(
     private val zone: ZoneId = ZoneId.systemDefault(),
     /** Called only after a known card's covered sections were saved successfully. */
     private val onCardBenefitsStored: (suspend (CardKey, Long, Long, Set<BenefitSection>) -> Unit)? = null,
+    private val offersSource: OffersSource? = null,
 ) {
     private val _state = MutableStateFlow<Map<String, ProgramSyncState>>(emptyMap())
     val state: StateFlow<Map<String, ProgramSyncState>> = _state.asStateFlow()
@@ -267,10 +268,30 @@ class SyncManager(
         synchronized(inFlight) {
             if (benefitsJobs[program.programId]?.isActive == true) return
             benefitsInterrupted -= program.programId
-            val job = scope.launch(start = CoroutineStart.LAZY) { runBenefits(program) }
+            val job = scope.launch(start = CoroutineStart.LAZY) {
+                runBenefits(program)
+                runOffers(program)
+            }
             benefitsJobs[program.programId] = job
             job.invokeOnCompletion { synchronized(inFlight) { if (benefitsJobs[program.programId] === job) benefitsJobs.remove(program.programId) } }
             job.start()
+        }
+    }
+
+    private suspend fun runOffers(program: Program) {
+        val source = offersSource ?: return
+        if (program.programId != "chase") return
+        try {
+            permits.withPermit {
+                val webViewHost = host() ?: return
+                withTimeout(120_000) { source.read(program, webViewHost, 120_000) }
+            }
+        } catch (_: TimeoutCancellationException) {
+            DiagnosticLog.i(TAG, "Offers read for ${program.programId} used its budget; prior data kept")
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            DiagnosticLog.w(TAG, "Offers read for ${program.programId} unavailable; prior data kept")
         }
     }
 

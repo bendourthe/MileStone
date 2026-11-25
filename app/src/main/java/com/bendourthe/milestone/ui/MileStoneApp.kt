@@ -53,6 +53,7 @@ import com.bendourthe.milestone.ui.search.message
 import androidx.compose.runtime.remember
 import androidx.navigation.NavBackStackEntry
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -102,6 +103,9 @@ data class ProgramOffers(val programId: String)
 data class CardOffers(val programId: String, val cardId: String)
 
 @Serializable
+data class OfferDetails(val programId: String, val cardId: String, val offerId: String, val sourceVersion: String? = null)
+
+@Serializable
 data class ProgramBenefits(val programId: String)
 
 /** One card's benefits page; the card is named by its program and last digits only. */
@@ -121,7 +125,7 @@ private data class TopLevel(
 private val topLevels = listOf(
     TopLevel(Dashboard, Dashboard::class, "Rewards", Icons.Filled.Loyalty, Icons.Outlined.Loyalty),
     TopLevel(Benefits, Benefits::class, "Benefits", Icons.Filled.CreditCard, Icons.Outlined.CreditCard, listOf(ProgramBenefits::class, CardBenefits::class)),
-    TopLevel(Offers, Offers::class, "Offers", Icons.Filled.LocalOffer, Icons.Outlined.LocalOffer, listOf(ProgramOffers::class, CardOffers::class)),
+    TopLevel(Offers, Offers::class, "Offers", Icons.Filled.LocalOffer, Icons.Outlined.LocalOffer, listOf(ProgramOffers::class, CardOffers::class, OfferDetails::class)),
     TopLevel(Settings, Settings::class, "Settings", Icons.Filled.Settings, Icons.Outlined.Settings),
 )
 
@@ -175,7 +179,7 @@ fun MileStoneApp(
                                 }
                             },
                             icon = { Icon(if (selected) top.selected else top.unselected, contentDescription = null) },
-                            label = { Text(top.label) },
+                            label = { Text(top.label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
                             alwaysShowLabel = true,
                         )
                     }
@@ -248,7 +252,8 @@ fun MileStoneApp(
                 DestinationInsets(bottom) {
                     com.bendourthe.milestone.ui.offers.OffersScreen(offersViewModel ?: appOffersViewModel(),
                         onOpenProgram = { navController.navigate(ProgramOffers(it)) { launchSingleTop = true } },
-                        onOpenCard = { navController.navigate(CardOffers(it.programId, it.cardId)) { launchSingleTop = true } }, onSearch = openSearch)
+                        onOpenCard = { navController.navigate(CardOffers(it.programId, it.cardId)) { launchSingleTop = true } }, onSearch = openSearch,
+                        onOpenOffer = { navController.navigate(OfferDetails(it.card.programId, it.card.cardId, it.id, it.sourceVersion)) { launchSingleTop = true } })
                 }
             }
             composable<ProgramOffers> { entry ->
@@ -257,7 +262,8 @@ fun MileStoneApp(
                     com.bendourthe.milestone.ui.offers.OffersScreen(offersViewModel ?: appOffersViewModel(),
                         onOpenProgram = { navController.navigate(ProgramOffers(it)) { launchSingleTop = true } },
                         onOpenCard = { navController.navigate(CardOffers(it.programId, it.cardId)) { launchSingleTop = true } },
-                        programId = route.programId, onBack = { navController.popBackStack() }, onSearch = openSearch)
+                        programId = route.programId, onBack = { navController.popBackStack() }, onSearch = openSearch,
+                        onOpenOffer = { navController.navigate(OfferDetails(it.card.programId, it.card.cardId, it.id, it.sourceVersion)) { launchSingleTop = true } })
                 }
             }
             composable<CardOffers> { entry ->
@@ -265,7 +271,27 @@ fun MileStoneApp(
                     val route = entry.toRoute<CardOffers>()
                     val key = remember(route) { runCatching { CardKey(route.programId, route.cardId) }.getOrNull() }
                     com.bendourthe.milestone.ui.offers.CardOffersScreen(offersViewModel ?: appOffersViewModel(), key,
-                        onBack = { navController.popBackStack() }, onSearch = openSearch)
+                        onBack = { navController.popBackStack() }, onSearch = openSearch,
+                        onOpenOffer = { navController.navigate(OfferDetails(it.card.programId, it.card.cardId, it.id, it.sourceVersion)) { launchSingleTop = true } })
+                }
+            }
+            composable<OfferDetails> { entry ->
+                DestinationInsets(bottom) {
+                    val route = entry.toRoute<OfferDetails>()
+                    val key = remember(route) { runCatching { CardKey(route.programId, route.cardId) }.getOrNull() }
+                    val resultSearch = resultSearchViewModel(navController, entry, createSearchViewModel)
+                    val request = resultSearch?.reveal?.takeIf {
+                        val target = it.target as? SearchTarget.OfferTarget
+                        target != null && target.card == key && target.offerId == route.offerId && target.sourceVersion == route.sourceVersion
+                    }
+                    com.bendourthe.milestone.ui.offers.OfferDetailsScreen(offersViewModel ?: appOffersViewModel(), key,
+                        route.offerId, route.sourceVersion, onBack = { navController.popBackStack() }, reveal = request,
+                        validateReveal = { resultSearch?.validateReveal(it) ?: SearchValidation.READ_ERROR },
+                        onRevealInvalid = { result -> navigationScope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) {
+                            request?.invalidate()
+                            resultSearch?.report(result)
+                            if (navController.currentBackStackEntry == entry) navController.popBackStack()
+                        } })
                 }
             }
             composable<Benefits> {
@@ -296,6 +322,7 @@ fun MileStoneApp(
                         is SearchTarget.ProgramTarget -> false
                         is SearchTarget.CardTarget -> target.card == key
                         is SearchTarget.BenefitTarget -> target.card == key
+                        is SearchTarget.OfferTarget -> false
                     } }
                     val invalid: (SearchValidation) -> Unit = { result -> navigationScope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) {
                         val alreadyShown = request?.consumed == true
@@ -339,6 +366,7 @@ fun MileStoneApp(
                                                 is SearchTarget.ProgramTarget -> Dashboard
                                                 is SearchTarget.CardTarget -> CardBenefits(target.card.programId, target.card.cardId)
                                                 is SearchTarget.BenefitTarget -> CardBenefits(target.card.programId, target.card.cardId)
+                                                is SearchTarget.OfferTarget -> OfferDetails(target.card.programId, target.card.cardId, target.offerId, target.sourceVersion)
                                             }
                                             navController.navigate(route) { launchSingleTop = true }
                                         }
@@ -400,7 +428,7 @@ private fun appOffersViewModel(): com.bendourthe.milestone.ui.offers.OffersViewM
     val owner = LocalActivity.current as ViewModelStoreOwner
     return viewModel(viewModelStoreOwner = owner) {
         com.bendourthe.milestone.ui.offers.OffersViewModel(container.cards, container.catalog, container.accounts,
-            cardLinks = container.offerCardLinks)
+            offers = container.offers, cardLinks = container.offerCardLinks)
     }
 }
 
@@ -416,7 +444,7 @@ private fun resultSearchViewModel(nav: NavHostController, entry: androidx.naviga
 private fun appSearchViewModel(owner: ViewModelStoreOwner, create: (() -> com.bendourthe.milestone.ui.search.SearchViewModel)?): com.bendourthe.milestone.ui.search.SearchViewModel {
     val container = if (create == null) (LocalContext.current.applicationContext as MileStoneApplication).container else null
     return viewModel(viewModelStoreOwner = owner) {
-        create?.invoke() ?: com.bendourthe.milestone.ui.search.SearchViewModel(container!!.accounts, container.cards, container.catalog, container.benefitsDisplaySettings)
+        create?.invoke() ?: com.bendourthe.milestone.ui.search.SearchViewModel(container!!.accounts, container.cards, container.catalog, container.benefitsDisplaySettings, offers = container.offers)
     }
 }
 

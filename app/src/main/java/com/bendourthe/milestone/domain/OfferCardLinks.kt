@@ -42,6 +42,7 @@ enum class OfferLinkConfirmation { CONFIRMED, ALREADY_CONFIRMED, STALE, MISSING_
 interface OfferCardLinkRepository {
     fun observePending(programId: String): Flow<List<PendingOfferCard>>
     fun observeCandidates(source: OfferSourceKey): Flow<List<CardKey>>
+    suspend fun sources(connectionId: String): List<PendingOfferCard>
     suspend fun recordSource(source: PendingOfferCard): OfferSourceWrite
     /** Called from the native confirmation UI only. Does not issue an issuer command. */
     suspend fun confirmByUser(source: OfferSourceKey, generation: Long, card: CardKey): OfferLinkConfirmation

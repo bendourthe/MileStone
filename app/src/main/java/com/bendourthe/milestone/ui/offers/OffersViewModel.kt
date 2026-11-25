@@ -26,18 +26,22 @@ sealed interface OfferCardMatchState {
 }
 
 data class OffersCardUi(val card: Card, val title: String, val snapshot: OfferSnapshot) {
-    private val countLabel = "${snapshot.offers.size} ${if (snapshot.offers.size == 1) "offer" else "offers"}"
+    private val listedCount = snapshot.offers.count { it.presence == OfferPresence.LISTED }
+    private val countLabel = "${listedCount} ${if (listedCount == 1) "offer" else "offers"}"
+    private val savedCountLabel = "${snapshot.offers.size} saved ${if (snapshot.offers.size == 1) "offer" else "offers"}"
     val summary = when (snapshot.status) {
         OfferReadStatus.NOT_CHECKED -> "Not checked"
-        OfferReadStatus.PARTIAL -> "${snapshot.offers.size} shown; list incomplete"
+        OfferReadStatus.PARTIAL -> "$savedCountLabel; update incomplete"
         OfferReadStatus.COMPLETE -> countLabel
-        OfferReadStatus.FAILED -> if (snapshot.offers.isEmpty()) "Update unavailable" else "$countLabel saved; update unavailable"
+        OfferReadStatus.FAILED -> if (snapshot.offers.isEmpty()) "Update unavailable" else "$savedCountLabel; update unavailable"
     }
     val message: String? = when (snapshot.status) {
         OfferReadStatus.NOT_CHECKED -> "Offers have not been checked"
         OfferReadStatus.PARTIAL -> "Offers list is incomplete"
         OfferReadStatus.FAILED -> "Offers couldn't be updated"
-        OfferReadStatus.COMPLETE -> if (snapshot.confirmedEmpty) "No offers" else null
+        OfferReadStatus.COMPLETE -> if (snapshot.confirmedEmpty) {
+            if (snapshot.offers.isEmpty()) "No offers" else "No current offers. Saved history is retained."
+        } else null
     }
 }
 
