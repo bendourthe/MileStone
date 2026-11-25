@@ -18,8 +18,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ReminderRecordEntity::class,
         ConnectionEntity::class,
         CardCoverageEntity::class,
+        OfferCardSourceEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = MileStoneDatabase.RemoveManualEntry::class),
@@ -27,12 +28,16 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AutoMigration(from = 2, to = 3),
         // Version 4 preserves every row and adds a successful-write generation for freshness binding.
         AutoMigration(from = 3, to = 4),
+        // Offers source aliases reference existing coverage; no existing card or Benefits row changes.
+        AutoMigration(from = 5, to = 6),
     ],
 )
 abstract class MileStoneDatabase : RoomDatabase() {
     abstract fun loyaltyDao(): LoyaltyDao
 
     abstract fun cardDao(): CardDao
+
+    abstract fun offerCardLinkDao(): OfferCardLinkDao
 
     /** Version 2 drops manual entry (ADR-0003): hand-typed balances and their history rows are cleared. */
     @DeleteColumn(tableName = "loyalty_accounts", columnName = "lastManualEditEpochMs")

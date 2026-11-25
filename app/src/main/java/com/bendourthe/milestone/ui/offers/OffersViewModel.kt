@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.bendourthe.milestone.domain.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.*
 
 sealed interface OffersUiState {
@@ -14,7 +16,14 @@ sealed interface OffersUiState {
     data class Ready(val programs: List<OffersProgramUi>) : OffersUiState
 }
 
-data class OffersProgramUi(val program: Program, val cards: List<OffersCardUi>)
+data class OffersProgramUi(val program: Program, val cards: List<OffersCardUi>, val pending: List<PendingOfferCard> = emptyList())
+
+data class OfferMatchCandidate(val card: Card, val title: String)
+sealed interface OfferCardMatchState {
+    data object Closed : OfferCardMatchState
+    data class Open(val source: PendingOfferCard, val candidates: List<OfferMatchCandidate> = emptyList(),
+                    val loading: Boolean = true, val busy: Boolean = false, val error: String? = null) : OfferCardMatchState
+}
 
 data class OffersCardUi(val card: Card, val title: String, val snapshot: OfferSnapshot) {
     private val countLabel = "${snapshot.offers.size} ${if (snapshot.offers.size == 1) "offer" else "offers"}"
@@ -38,11 +47,12 @@ class OffersViewModel(
     private val catalog: CatalogRepository,
     accounts: AccountRepository,
     private val offers: OffersRepository = NotCheckedOffersRepository,
+    private val cardLinks: OfferCardLinkRepository? = null,
 ) : ViewModel() {
     // Issuer coverage is a product capability, never a captured card/product inventory.
     private val supported = setOf("amex", "chase")
 
-    private fun observeProgram(program: Program): Flow<OffersProgramUi> = cards.observeCards(program.programId).flatMapLatest { stored ->
+    private fun observeProgramCards(program: Program): Flow<OffersProgramUi> = cards.observeCards(program.programId).flatMapLatest { stored ->
         if (stored.isEmpty()) flowOf(OffersProgramUi(program, emptyList())) else combine(stored.map { current ->
             offers.observeOffers(current.key).map { snapshot ->
                 card(current, program, snapshot.takeIf { it.card == current.key } ?: OfferSnapshot(current.key, OfferReadStatus.FAILED))
@@ -51,6 +61,73 @@ class OffersViewModel(
                 emit(card(current, program, OfferSnapshot(current.key, OfferReadStatus.FAILED)))
             }
         }) { projected -> OffersProgramUi(program, projected.toList()) }
+    }
+
+    private fun observeProgram(program: Program): Flow<OffersProgramUi> = combine(observeProgramCards(program),
+        cardLinks?.observePending(program.programId) ?: flowOf(emptyList())) { group, pending -> group.copy(pending = pending) }
+
+    private val match = MutableStateFlow<OfferCardMatchState>(OfferCardMatchState.Closed)
+    val matchState: StateFlow<OfferCardMatchState> = match.asStateFlow()
+    private var candidateJob: Job? = null
+
+    fun beginMatch(key: OfferSourceKey) {
+        val repository = cardLinks ?: return
+        val source = (uiState.value as? OffersUiState.Ready)?.programs?.flatMap { it.pending }?.firstOrNull { it.key == key } ?: return
+        candidateJob?.cancel()
+        match.value = OfferCardMatchState.Open(source)
+        candidateJob = viewModelScope.launch {
+            try {
+                combine(repository.observeCandidates(key), cards.observeCards(key.programId), repository.observePending(key.programId)) { allowed, stored, pending ->
+                    val program = catalog.program(key.programId)
+                    val choices = stored.filter { it.key in allowed }.map {
+                        OfferMatchCandidate(it, CardNames.display(it.programId, program?.displayName ?: "Card", it.name))
+                    }
+                    choices to pending.firstOrNull { it.key == key }
+                }.collect { (choices, latest) ->
+                    val current = match.value as? OfferCardMatchState.Open ?: return@collect
+                    if (current.source.key != key) return@collect
+                    if (latest == null) closeMatch()
+                    else match.value = current.copy(source = latest, candidates = choices, loading = false,
+                        busy = if (latest.generation != current.source.generation) false else current.busy,
+                        error = if (latest.generation != current.source.generation) "Card data changed. Review your selection again." else current.error)
+                }
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                val current = match.value as? OfferCardMatchState.Open
+                if (current?.source?.key == key) match.value = current.copy(loading = false, candidates = emptyList(), error = "Card matching couldn't be loaded")
+            }
+        }
+    }
+
+    fun closeMatch() {
+        candidateJob?.cancel()
+        candidateJob = null
+        match.value = OfferCardMatchState.Closed
+    }
+
+    fun confirmMatch(card: CardKey) {
+        val repository = cardLinks ?: return
+        val current = match.value as? OfferCardMatchState.Open ?: return
+        if (current.busy || current.loading || current.candidates.none { it.card.key == card } ||
+            (current.source.label.isNullOrBlank() && current.source.lastDigits == null)) return
+        match.value = current.copy(busy = true, error = null)
+        viewModelScope.launch {
+            val result = try { repository.confirmByUser(current.source.key, current.source.generation, card) }
+            catch (error: Exception) {
+                if (error is CancellationException) throw error
+                null
+            }
+            val shown = match.value as? OfferCardMatchState.Open ?: return@launch
+            if (shown.source.key != current.source.key || shown.source.generation != current.source.generation) return@launch
+            if (result == OfferLinkConfirmation.CONFIRMED || result == OfferLinkConfirmation.ALREADY_CONFIRMED) closeMatch()
+            else match.value = shown.copy(busy = false, error = when (result) {
+                OfferLinkConfirmation.STALE -> "Card data changed. Reopen card matching."
+                OfferLinkConfirmation.INVALID_CARD -> "That card is no longer available for this sign-in."
+                OfferLinkConfirmation.CONFLICT -> "Card matching changed. Reopen it and review the available cards."
+                OfferLinkConfirmation.MISSING_SOURCE -> "This source card is no longer available."
+                else -> "The card couldn't be matched. Try again."
+            })
+        }
     }
 
     val uiState: StateFlow<OffersUiState> = accounts.observeAccounts()

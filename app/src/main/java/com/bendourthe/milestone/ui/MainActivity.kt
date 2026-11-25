@@ -133,6 +133,9 @@ class MainActivity : ComponentActivity() {
                                 WebView(context), program, container.profiles,
                                 autoSignIn = if (connection == null) container.autoSignIn(program) else AutoSignInSupport.NONE,
                                 sessionKey = connection ?: program.programId,
+                                onChaseOffersPage = if (program.programId == "chase" && BuildConfig.BUILD_TYPE != "capture") {
+                                    { account, observation -> container.recordChaseOffersSource(connection ?: program.programId, account, observation) }
+                                } else null,
                             )
                         },
                         connections = viewModel<ConnectionsViewModel>(factory = factory),

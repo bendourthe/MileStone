@@ -72,6 +72,19 @@ class AppContainer(context: Context) {
     private val cardStore by lazy { RoomCardRepository(database) }
     val cards: CardRepository get() = cardStore
     val connections: ConnectionRepository get() = cardStore
+    val offerCardLinks: com.bendourthe.milestone.domain.OfferCardLinkRepository by lazy {
+        com.bendourthe.milestone.data.db.RoomOfferCardLinkRepository(database)
+    }
+    /** Records an observed account only. It cannot resolve a card, admit a source, or add an offer. */
+    suspend fun recordChaseOffersSource(connectionId: String,
+        account: com.bendourthe.milestone.sync.extract.ChaseOfferAccount,
+        context: com.bendourthe.milestone.sync.extract.ChaseOfferObservation) {
+        if (connections.connections("chase").none { it.connectionId == connectionId }) return
+        val now = System.currentTimeMillis().coerceAtLeast(1)
+        val key = com.bendourthe.milestone.domain.OfferSourceKey(connectionId,
+            com.bendourthe.milestone.domain.OfferSourceKind.CHASE_ACCOUNT, account.bindingHash(bindingHasher))
+        offerCardLinks.recordSource(com.bendourthe.milestone.domain.PendingOfferCard(key, now, now, context.label))
+    }
     val settings: SettingsRepository by lazy { DataStoreSettingsRepository(appContext.settingsStore) }
     val benefitsDisplaySettings: BenefitsDisplaySettings by lazy { DataStoreBenefitsDisplaySettings(appContext.settingsStore) }
     val observeDashboard: ObserveDashboard by lazy { ObserveDashboard(accounts, catalog) }

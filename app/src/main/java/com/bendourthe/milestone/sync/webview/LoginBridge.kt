@@ -48,6 +48,9 @@ class LoginBridge(
     startAtLogin: Boolean = false,
     /** Whose session this is: the program itself, or one of its additional sign-ins (ADR-0009). */
     sessionKey: String = program.programId,
+    /** Read-only pending-card discovery; omitted for Capture and headless balance reads. */
+    private val onChaseOffersPage: (suspend (com.bendourthe.milestone.sync.extract.ChaseOfferAccount,
+        com.bendourthe.milestone.sync.extract.ChaseOfferObservation) -> Unit)? = null,
 ) {
     private val session = BridgeSession(program, headless, scriptTimeoutMs, autoSignIn = autoSignIn.plan, startAtLogin = startAtLogin)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -60,6 +63,8 @@ class LoginBridge(
     private val _progress = MutableStateFlow(0)
     private val _canGoBack = MutableStateFlow(false)
     private var destroyed = false
+    private var documentGeneration = 0L
+    internal val captureGeneration get() = documentGeneration
     private var loggedSignInErrors = 0
     private var serverErrorReloads = 0
 
@@ -71,7 +76,7 @@ class LoginBridge(
     val progress: StateFlow<Int> = _progress.asStateFlow()
     val canGoBack: StateFlow<Boolean> = _canGoBack.asStateFlow()
 
-    fun start() {
+    fun start(beforeLoad: () -> Unit = {}) {
         WebViewConfig.configure(webView, profileName)
         profiles.register(profileName, webView)
         if (!session.isSupported ||
@@ -91,7 +96,28 @@ class LoginBridge(
                 _progress.value = newProgress
             }
         }
+        beforeLoad()
         webView.loadUrl(session.firstUrl)
+        if (program.programId == "chase" && onChaseOffersPage != null) scope.launch {
+            val observer = ChaseOfferPageObserver(webView)
+            var lastUrl: String? = null
+            var lastLabel: String? = null
+            while (!destroyed) {
+                try {
+                    val read = observer.read { documentGeneration }
+                    if (read != null && (lastUrl != webView.url || read.context.label != null && read.context.label != lastLabel)) {
+                        onChaseOffersPage.invoke(read.account, read.context)
+                        lastUrl = webView.url
+                        lastLabel = read.context.label
+                    }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                catch (_: Exception) {
+                    DiagnosticLog.w(TAG, "${program.programId} Offers observation stopped")
+                    break
+                }
+                kotlinx.coroutines.delay(1_500)
+            }
+        }
     }
 
     /** Opens a copied sign-in link when it belongs to this program; returns false otherwise. */
@@ -213,6 +239,7 @@ class LoginBridge(
         override fun onPageFinished(view: WebView, url: String) = flushCookies()
 
         private fun navigated(view: WebView, url: String) {
+            documentGeneration++
             session.onNavigated(url)
             _host.value = HostPolicy.httpsHost(url) ?: url.toUri().host
             _canGoBack.value = view.canGoBack()

@@ -399,7 +399,8 @@ private fun appOffersViewModel(): com.bendourthe.milestone.ui.offers.OffersViewM
     val container = (LocalContext.current.applicationContext as MileStoneApplication).container
     val owner = LocalActivity.current as ViewModelStoreOwner
     return viewModel(viewModelStoreOwner = owner) {
-        com.bendourthe.milestone.ui.offers.OffersViewModel(container.cards, container.catalog, container.accounts)
+        com.bendourthe.milestone.ui.offers.OffersViewModel(container.cards, container.catalog, container.accounts,
+            cardLinks = container.offerCardLinks)
     }
 }
 

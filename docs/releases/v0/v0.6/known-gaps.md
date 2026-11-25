@@ -2,7 +2,7 @@
 
 **Project**: MileStone
 **Status**: in-progress
-**Last updated**: 2026-11-22
+**Last updated**: 2026-11-24
 **Open items**: 38
 
 ## v0.6.0
@@ -16,7 +16,7 @@
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 1 |
 | Missing tests / coverage gaps (MT) | 0 | 0 |
-| Quality-gate gaps (QG) | 0 | 0 |
+| Quality-gate gaps (QG) | 1 | 0 |
 
 ### Open Items
 
@@ -569,6 +569,15 @@
 
 - **Migrated from**: v0.5.0#DF-39 on 2026-11-21 (reason: user-deferred)
 - **Migration evidence**: left open by v0.5.0, the last plan of v0.5
+
+### Quality-Gate Gaps
+
+#### QG-1 - Fulfilled technical Capture blocker has no recorded repair probe
+
+- **Source phase**: v0.6.0 Phase 2 native continuation check.
+- **Plan reference**: T003 and final native completion/publication gate.
+- **Reason**: The saved platform-unavailable blocker requests Capture identity/coverage evidence and has an empty request object. That evidence is now obtained, but the installed record resolve command requires the exact previously recorded verification command. No such command exists; the legacy Continue resolver is limited to no-progress blockers. Do not invent a probe, forge an answer or edit the signed record. The owner request is fulfilled and no manual capture remains.
+- **Suggested next step**: Use or repair the supported native continuation path for this exact legacy technical blocker. Retain the new phase qualification receipt. Authorized reversible local work can continue, but publication and native plan closure must verify after the record is repaired. This is not an accepted final-gate waiver.
 
 ### Resolved
 

@@ -23,7 +23,7 @@ import com.bendourthe.milestone.ui.components.CollapsibleSectionHeader
 import com.bendourthe.milestone.ui.components.ProgramBadge
 import com.bendourthe.milestone.ui.search.SearchAction
 
-/** Read-only foundation. Only locally supplied snapshots enter these screens. */
+/** Local offer browsing and identity confirmation. These screens issue no issuer commands. */
 @Composable
 fun OffersScreen(
     viewModel: OffersViewModel,
@@ -36,6 +36,7 @@ fun OffersScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val programs = (state as? OffersUiState.Ready)?.programs.orEmpty()
     val selected = programs.firstOrNull { it.program.programId == programId }
+    val matching by viewModel.matchState.collectAsStateWithLifecycle()
     Scaffold(topBar = {
         BenefitsHeader(if (programId == null) "Offers" else selected?.program?.displayName ?: "Card offers",
             showMark = programId == null, actions = { onSearch?.let { SearchAction(it) } },
@@ -47,22 +48,26 @@ fun OffersScreen(
             OffersUiState.NoPrograms -> OffersMessage("Add a supported card program on Rewards to see its stored cards here", Modifier.padding(padding))
             is OffersUiState.Ready -> {
                 if (programId != null && selected == null) OffersMessage("Institution is no longer available", Modifier.padding(padding))
-                else OffersList(programs, selected, onOpenProgram, onOpenCard, Modifier.padding(padding))
+                else OffersList(programs, selected, onOpenProgram, onOpenCard, viewModel::beginMatch, Modifier.padding(padding))
             }
         }
+    }
+    (matching as? OfferCardMatchState.Open)?.let { match ->
+        OfferCardMatchDialog(match, viewModel::closeMatch, viewModel::confirmMatch)
     }
 }
 
 @Composable
 private fun OffersList(programs: List<OffersProgramUi>, selected: OffersProgramUi?, onOpenProgram: (String) -> Unit,
-                       onOpenCard: (CardKey) -> Unit, modifier: Modifier) {
+                       onOpenCard: (CardKey) -> Unit, onMatch: (OfferSourceKey) -> Unit, modifier: Modifier) {
     val programId = selected?.program?.programId
     var collapsed by rememberSaveable(programId) { mutableStateOf(emptyList<String>()) }
     LazyColumn(modifier.fillMaxSize().testTag(if (selected == null) "offersInstitutions" else "offersCards"),
         contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (selected == null) items(programs, key = { it.program.programId }) { group ->
             val program = group.program
-            val count = "${group.cards.size} ${if (group.cards.size == 1) "card" else "cards"}"
+            val count = "${group.cards.size} ${if (group.cards.size == 1) "card" else "cards"}" +
+                if (group.pending.isEmpty()) "" else ", ${group.pending.size} ${if (group.pending.size == 1) "account needs" else "accounts need"} matching"
             ElevatedCard(onClick = { onOpenProgram(program.programId) }, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 80.dp)
                 .testTag("offersProgram_${program.programId}").clearAndSetSemantics {
                     contentDescription = "${program.displayName}, $count"
@@ -78,9 +83,22 @@ private fun OffersList(programs: List<OffersProgramUi>, selected: OffersProgramU
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
                 }
             }
-        } else if (selected.cards.isEmpty()) {
-            item { Text("No stored cards yet", style = MaterialTheme.typography.bodyLarge) }
         } else {
+            if (selected.pending.isNotEmpty()) {
+                item { Text("Match Offers cards", style = MaterialTheme.typography.titleMedium) }
+                item { Text("Confirm which MileStone card each account belongs to. Unmatched accounts stay pending.", style = MaterialTheme.typography.bodyMedium) }
+                items(selected.pending, key = { "pending_${it.key.connectionId}_${it.key.kind}_${it.key.accountHash}" }) { source ->
+                    ElevatedCard(onClick = { onMatch(source.key) }, modifier = Modifier.fillMaxWidth().testTag("pendingOfferCard")) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(source.label ?: "Card details unavailable", style = MaterialTheme.typography.titleSmall)
+                            source.lastDigits?.let { Text("Ending $it", style = MaterialTheme.typography.bodySmall) }
+                            Text("Match card", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
+            if (selected.cards.isEmpty()) item { Text("No stored cards yet", style = MaterialTheme.typography.bodyLarge) }
+            else {
             val sections = listOf("Personal" to CardSegment.PERSONAL, "Business" to CardSegment.BUSINESS, "Unclassified" to null)
             for ((label, segment) in sections) {
                 val cards = selected.cards.filter { it.card.segment == segment }
@@ -93,6 +111,7 @@ private fun OffersList(programs: List<OffersProgramUi>, selected: OffersProgramU
                 if (label !in collapsed) items(cards, key = { it.card.key.cardId }) { card ->
                     OffersCardTile(card, selected.program.brandColorArgb) { onOpenCard(card.card.key) }
                 }
+            }
             }
         }
     }
