@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Status-bar icon: a milestone post, drawn in one color as Android requires. -->
+<!-- Monochrome stone and airplane mark; transparent gaps preserve status-bar detail. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M8,21V9.5C8,7 9.8,5 12,5s4,2 4,4.5V21H8zM10,11h4v2h-4zM6,21h12v1.5H6z" />
+    <group>
+        <clip-path android:pathData="M2,17L10,2L12,1L21,7L23,10L15,23H7L2,20Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M2,17L10,2L12,1L21,7L23,10L15,23H7L2,20Z M20,2.2C21.3,1.3 23.3,1.3 23,3C22.8,4.2 21,6.6 18.4,8.8L20,13.6L18.2,15.3L14.6,12.3L10.5,15.6L10.9,18.8L9.3,20.4L6.7,16.4L3,14.7L4.8,12.8L7.4,13L11.3,9.4L7.8,5.3L9.8,3.5L14.9,5.4Z" />
+    </group>
+    <group android:pivotX="13" android:pivotY="11" android:scaleX="0.83" android:scaleY="0.83">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M20,2.2C21.3,1.3 23.3,1.3 23,3C22.8,4.2 21,6.6 18.4,8.8L20,13.6L18.2,15.3L14.6,12.3L10.5,15.6L10.9,18.8L9.3,20.4L6.7,16.4L3,14.7L4.8,12.8L7.4,13L11.3,9.4L7.8,5.3L9.8,3.5L14.9,5.4Z" />
+    </group>
 </vector>
