@@ -47,6 +47,28 @@ class ChaseOffersEnvelopeTest {
         assertNotEquals(offer.card, other.card)
     }
 
+    @Test fun timestampOnlyExpiryUsesTheIssuerCalendarDate() {
+        for (timestamp in listOf("2026-12-31T23:59:59Z", "2026-12-31T23:59:59.999-08:00", "2026-12-31T23:59:59")) {
+            val value = row().put("endDate", JSONObject.NULL).put("endTimestamp", timestamp)
+            val offer = requireNotNull(decode(packet(JSONArray().put(value)))).offers(card, keys, true).single()
+            assertEquals(timestamp, offer.expiryLabel)
+            assertEquals(LocalDate.of(2026, 12, 31).toEpochDay(), offer.expiryEpochDay)
+            assertEquals(OfferEligibility.UNKNOWN, offer.eligibility)
+        }
+    }
+
+    @Test fun malformedDatesStayUnknownAndTimestampCannotOverrideExplicitDate() {
+        for (timestamp in listOf("2026-02-30T23:59:59Z", "2026-12-31T25:00:00Z", "2026-12-31T23:59:59Z trailing", "1798761599000", "12/31/2026", "")) {
+            val value = row().put("endDate", JSONObject.NULL).put("endTimestamp", timestamp)
+            assertNull(requireNotNull(decode(packet(JSONArray().put(value)))).offers(card, keys, true).single().expiryEpochDay)
+        }
+        val validTimestamp = "2099-12-31T23:59:59Z"
+        val invalidDate = row().put("endDate", "invalid").put("endTimestamp", validTimestamp)
+        assertNull(requireNotNull(decode(packet(JSONArray().put(invalidDate)))).offers(card, keys, true).single().expiryEpochDay)
+        val explicitDate = row().put("endTimestamp", validTimestamp)
+        assertEquals(LocalDate.of(2026, 12, 31).toEpochDay(), requireNotNull(decode(packet(JSONArray().put(explicitDate)))).offers(card, keys, true).single().expiryEpochDay)
+    }
+
     @Test fun optimisticOrUnknownStatesCannotBecomeConfirmedAdded() {
         val added = requireNotNull(decode(packet(JSONArray().put(row("ACTIVATED", false, true)))))
         assertEquals(OfferEnrollment.ADDED, added.offers(card, keys, true).single().enrollment)

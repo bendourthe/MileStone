@@ -26,6 +26,10 @@ sealed interface ExtractionSpec {
         val loginUrlPattern: Regex,
         /** A CSS selector for the control that shows the balance (Marriott's account panel), pressed once if needed. */
         val revealSelector: String? = null,
+        /** Explicit signed-out account state; a generic sign-in link is not sufficient. */
+        val signedOutSelector: String? = null,
+        /** Probe the existing issuer login route when a home page has no reliable signed-out signal. Never grants credential filling. */
+        val checkSessionAtLogin: Boolean = false,
     ) : ExtractionSpec
 }
 
@@ -201,11 +205,14 @@ sealed class FailureReason(val code: String) {
     /** The site asked for a texted code that MileStone could not enter. */
     data object CodeMissing : FailureReason("code_missing")
 
+    /** The issuer requires app approval or a verification method the user must complete. */
+    data object VerificationRequired : FailureReason("verification_required")
+
     /** MileStone's sign-in stopped on a page it does not recognize, or found no form to fill. */
     data object SignInUnfinished : FailureReason("signin_unfinished")
 
     /** A stopped automatic sign-in, as opposed to a failure reading the balance. */
-    val isSignInStop: Boolean get() = this == PasswordRefused || this == CodeMissing || this == SignInUnfinished
+    val isSignInStop: Boolean get() = this == PasswordRefused || this == CodeMissing || this == VerificationRequired || this == SignInUnfinished
 
     companion object {
         /** Maps a stored code back to a reason; unknown codes become [Unexpected]. */
@@ -221,6 +228,7 @@ sealed class FailureReason(val code: String) {
             RendererGone.code -> RendererGone
             PasswordRefused.code -> PasswordRefused
             CodeMissing.code -> CodeMissing
+            VerificationRequired.code -> VerificationRequired
             SignInUnfinished.code -> SignInUnfinished
             else -> Unexpected
         }

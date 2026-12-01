@@ -38,11 +38,12 @@ fun FailureReason.shortLabel(): String = when (this) {
     FailureReason.Unexpected -> "Sync failed"
     FailureReason.PasswordRefused -> "Password refused"
     FailureReason.CodeMissing -> "Texted code needed"
+    FailureReason.VerificationRequired -> "Verification needed"
     FailureReason.SignInUnfinished -> "Sign-in unfinished"
 }
 
 fun FailureReason.fullReason(): String = when (this) {
-    FailureReason.Timeout -> "The balance did not appear in time. With a saved sign-in, MileStone signs in once more right away, and tries again the next time you open it."
+    FailureReason.Timeout -> "The balance did not appear in time. Open Sign in if the site needs a verification step."
     FailureReason.NeedsAttention -> "The site showed a page MileStone does not recognize, such as a notice or survey. Sign in to clear it."
     FailureReason.Unparseable -> "The balance on the page was not a whole number MileStone could read."
     FailureReason.SelectorAmbiguous -> "The page showed more than one balance, so MileStone did not guess."
@@ -53,9 +54,10 @@ fun FailureReason.fullReason(): String = when (this) {
     FailureReason.Unexpected -> "Something went wrong while syncing."
     FailureReason.PasswordRefused ->
         "The site refused the saved password, so MileStone stopped signing in by itself to keep the account from being locked. Update the saved sign-in."
-    FailureReason.CodeMissing -> "The site asked for a texted code that MileStone could not enter. It tries again the next time you open MileStone."
+    FailureReason.CodeMissing -> "The site requires a texted verification code. Open Sign in to finish, or enable text-code reading in the saved sign-in settings."
+    FailureReason.VerificationRequired -> "The site requires app approval or another verification choice. Open Sign in to complete that step; the saved password was not rejected."
     FailureReason.SignInUnfinished ->
-        "The sign-in stopped on a page MileStone does not recognize. It tries once more right away and again the next time you open MileStone; after three in a row it waits for you to tap Sign in."
+        "The sign-in stopped on an unrecognized step. Open Sign in to inspect what the site requires. After three unfinished attempts, automatic sign-in stops until you choose Refresh or Sign in."
 }
 
 @Composable

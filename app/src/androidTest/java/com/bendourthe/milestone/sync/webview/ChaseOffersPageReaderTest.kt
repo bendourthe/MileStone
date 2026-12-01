@@ -138,6 +138,61 @@ class ChaseOffersPageReaderTest {
         assertUntouched()
     }
 
+    @Test fun unreadablePolicyTextNeverGrantsAddEvidenceOrInvokesGetters() = runBlocking {
+        load()
+        val reader=ChaseOffersPageReader(view){1}
+        val page=requireNotNull(reader.manifest())
+        val variants=listOf(
+            "{termsAndConditionsText:'Ordinary offer terms',rewardDescriptionText:'x'.repeat(8193)}",
+            "{termsAndConditionsText:'Ordinary offer terms',marketingCopyText:'x'.repeat(8193)}",
+            "{termsAndConditionsText:'x'.repeat(16385),marketingCopyText:'Ordinary offer terms'}",
+            "{termsAndConditionsText:'Ordinary offer terms',marketingCopyText:17}",
+            "{termsAndConditionsText:'Ordinary offer terms',get marketingCopyText(){window.secretReads++;return 'Offer limited to one card.'}}",
+            "{termsAndConditionsText:'Ordinary offer terms',rewardDescriptionText:'a'.repeat(4100),marketingCopyText:'b'.repeat(4100)}",
+            "Object.assign(Object.create({marketingCopyText:'Offer limited to one card.'}),{termsAndConditionsText:'Ordinary offer terms'})",
+        )
+        val observed=mutableListOf<OfferEnrollment>()
+        for(details in variants){
+            evaluate("window.sourceOffers[0].offerDisplayDetails=$details;void 0")
+            val rows=requireNotNull(reader.rows(page,listOf("fixture-offer-0")))
+            assertTrue(requireNotNull(rows.actionWitness("fixture-offer-0")).optBoolean("add"))
+            observed+=rows.offers(card,keys,true).single().enrollment
+        }
+        assertEquals(List(variants.size){OfferEnrollment.UNKNOWN},observed)
+        evaluate("window.sourceOffers[0].offerStatusName='ACTIVATED'")
+        val contradictory=requireNotNull(reader.rows(page,listOf("fixture-offer-0")))
+        assertEquals(OfferEnrollment.UNKNOWN,contradictory.offers(card,keys,true).single().enrollment)
+        evaluate("window.sourceOffers[1].offerDisplayDetails={get marketingCopyText(){window.secretReads++;return 'unreadable'}};void 0")
+        val added=requireNotNull(reader.rows(page,listOf("fixture-offer-1")))
+        assertEquals(OfferEnrollment.ADDED,added.offers(card,keys,true).single().enrollment)
+        assertTrue(requireNotNull(added.actionWitness("fixture-offer-1")).optBoolean("check"))
+        assertUntouched()
+    }
+    @Test fun explicitUnreadableDateCannotUseTimestampFallback() = runBlocking {
+        load()
+        val reader=ChaseOffersPageReader(view){1}
+        val page=requireNotNull(reader.manifest())
+        evaluate("window.sourceOffers[0].offerDetails={offerEndTimestamp:'2099-12-31T23:59:59Z'}")
+        val supported=requireNotNull(reader.rows(page,listOf("fixture-offer-0")))
+        assertNotNull(supported.offers(card,keys,true).single().expiryEpochDay)
+        assertTrue(requireNotNull(supported.actionWitness("fixture-offer-0")).optBoolean("add"))
+        val variants=listOf(
+            "{offerEndDate:'x'.repeat(65),offerEndTimestamp:'2099-12-31T23:59:59Z'}",
+            "{offerEndDate:17,offerEndTimestamp:'2099-12-31T23:59:59Z'}",
+            "{get offerEndDate(){window.secretReads++;return 'invalid'},offerEndTimestamp:'2099-12-31T23:59:59Z'}",
+            "Object.assign(Object.create({offerEndDate:'invalid'}),{offerEndTimestamp:'2099-12-31T23:59:59Z'})",
+        )
+        val refused=mutableListOf<Boolean>()
+        for(details in variants){
+            evaluate("window.sourceOffers[0].offerDetails=$details;void 0")
+            val rows=requireNotNull(reader.rows(page,listOf("fixture-offer-0")))
+            val offer=rows.offers(card,keys,true).single()
+            assertTrue(requireNotNull(rows.actionWitness("fixture-offer-0")).optBoolean("add"))
+            refused+=offer.expiryEpochDay==null && offer.enrollment==OfferEnrollment.UNKNOWN
+        }
+        assertEquals(List(variants.size){true},refused)
+        assertUntouched()
+    }
     @Test fun arbitraryAndDuplicateRequestedTargetsAreNotEvaluated() = runBlocking {
         load()
         val reader = ChaseOffersPageReader(view) { 1 }

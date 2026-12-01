@@ -39,7 +39,7 @@ class OffersPresentationTest {
         val history = MerchantOffer(card.key, "fixture-history", "Fixture merchant", "Fixture offer",
             enrollment = OfferEnrollment.ADDED, presence = OfferPresence.NO_LONGER_LISTED)
         for (status in listOf(OfferReadStatus.PARTIAL, OfferReadStatus.FAILED)) {
-            assertTrue(OffersViewModel.card(card, program, OfferSnapshot(card.key, status, listOf(history))).summary.startsWith("1 saved offer"))
+            assertTrue(OffersViewModel.card(card, program, OfferSnapshot(card.key, status, listOf(history))).summary.startsWith("0 offers;"))
         }
         val complete = OffersViewModel.card(card, program, OfferSnapshot(card.key, OfferReadStatus.COMPLETE, listOf(history)))
         assertEquals("0 offers", complete.summary)

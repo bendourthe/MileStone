@@ -94,6 +94,9 @@ interface ConnectionRepository {
      */
     suspend fun removeConnection(connectionId: String)
 
+    /** Clears this sign-in's card coverage and inventory state while retaining its declared segment and metadata. */
+    suspend fun clearConnectionCoverage(connectionId: String)
+
     /** Changes the owner's declaration and re-derives the segment of the cards this connection reaches. */
     suspend fun setConnectionSegment(connectionId: String, segment: CardSegment)
 }

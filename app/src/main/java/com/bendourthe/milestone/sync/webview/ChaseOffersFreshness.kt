@@ -35,11 +35,7 @@ internal class ChaseOffersFreshness(private val keys: BindingHasher) {
         if (request.isForMainFrame || request.method != "GET") return
         val uri = runCatching { URI(url) }.getOrNull() ?: return
         if (uri.rawUserInfo != null || uri.rawFragment != null || uri.port !in setOf(-1, 443)) return
-        if (HostPolicy.isAllowed(url, setOf("chase.com", "chasecdn.com"))) {
-            val name = uri.path?.substringAfterLast('/') ?: return
-            val renderer = RENDERERS.firstOrNull { name == it } ?: ""
-            if (renderer.isNotEmpty()) synchronized(this) { if (generation > 0) scripts += renderer }
-        }
+        recordRenderer(url, uri)
         if (!HostPolicy.isAllowed(url, setOf("secure.chase.com")) || uri.path !in READ_PATHS) return
         // Read this routing field only. Do not inspect cookies, tokens, Authorization or other headers.
         val routes = request.requestHeaders.entries.filter { it.key.equals("path-params", true) }
@@ -47,6 +43,29 @@ internal class ChaseOffersFreshness(private val keys: BindingHasher) {
         val hash = accountHash(route) ?: return
         synchronized(this) { if (generation > 0 && hash == account) requestSeen = true }
     }
+    /** Native load notifications cover resources whose request interception was skipped by WebView. */
+    fun loadedRenderer(url: String, documentGeneration: Long) {
+        val uri = runCatching { URI(url) }.getOrNull() ?: return
+        if (uri.rawUserInfo != null || uri.rawFragment != null || uri.port !in setOf(-1, 443)) return
+        synchronized(this) {
+            if (generation > 0 && generation == documentGeneration) recordRenderer(url, uri)
+        }
+    }
+    private fun recordRenderer(url: String, uri: URI) {
+        if (!HostPolicy.isAllowed(url, setOf("chase.com", "chasecdn.com"))) return
+        val name = uri.path?.substringAfterLast('/') ?: return
+        val renderer = RENDERERS.firstOrNull { name == it } ?: return
+        synchronized(this) { if (generation > 0) scripts += renderer }
+    }
+    /** Only the nonce-bound document-start observer may supply this browser-owned evidence.
+     * Account request, generation, uncached-document and time requirements remain independent.
+     */
+    @Synchronized fun browserLoadedRenderers(documentGeneration: Long) {
+        if (generation > 0 && generation == documentGeneration) scripts.addAll(RENDERERS)
+    }
+    /** Fixed resource flags only; never expose routing headers or resource URLs. */
+    @Synchronized fun rendererEvidence(): String = RENDERERS.joinToString(",") { if (it in scripts) "1" else "0" }
+
     fun qualified(documentGeneration: Long, accountHash: String, elapsedMs: Long): Boolean =
         state(documentGeneration, accountHash, elapsedMs) == ChaseOffersFreshnessState.QUALIFIED
     @Synchronized fun state(documentGeneration: Long, accountHash: String, elapsedMs: Long): ChaseOffersFreshnessState = when {

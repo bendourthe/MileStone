@@ -46,9 +46,9 @@
     cards[1].groups[0].rows = [];
     for (var n = 1; n <= 151; n++) cards[1].groups[0].rows.push({ title: 'Synthetic row ' + n, tag: null, value: null });
   }
-  if (variant === 'reload') {
+  if (variant === 'reload' || variant === 'twentyone' || variant === 'inventoryoverflow') {
     // More cards than any captured account, and every card switch is a full page load.
-    for (var extra = 3; extra <= 10; extra++) {
+    for (var extra = 3, lastCard = variant === 'inventoryoverflow' ? 129 : variant === 'twentyone' ? 21 : 10; extra <= lastCard; extra++) {
       cards.push({ id: 'ctl-extra-' + extra, name: 'Synthetic Card ' + extra, digits: String(1000 + extra), groups: [
         { title: 'Card perks', rows: [ { title: 'Synthetic perk ' + extra, tag: null, value: null } ] } ] });
     }
@@ -112,11 +112,11 @@
     var listed = batching ? cards.slice(0, 1) : cards;
     var sheet = sheetOpen ? el('div', { 'data-testid': 'card-selector-sheet', role: 'dialog' }, [ el('div', {}, [ el('ul', {}, listed.map(function (option, index) {
       var radio = el('input', { type: 'radio', id: option.id });
-      radio.checked = index === selected;
+      radio.checked = index === (variant === 'inventoryoverflow' ? cards.length - 1 : selected);
       return el('li', { 'data-selected': String(index === selected) }, [ el('label', { onclick: function (event) {
         event.preventDefault();
         sheetOpen = false;
-        if (index !== selected && variant === 'reload') {
+        if (index !== selected && (variant === 'reload' || variant === 'twentyone')) {
           location.replace(location.pathname + '?sel=' + index + '#/benefits');
           return;
         }

@@ -78,6 +78,8 @@ class OfferEnrollmentConfirmation internal constructor(val target: OfferActionTa
 interface OfferActionLedger {
     fun observeCounts(programId: String): Flow<OfferActionCounts>
     fun observeCardWork(card: CardKey): Flow<List<OfferActionWork>>
+    /** Current queued rows for one unambiguous native card identity; null when a count is unavailable. */
+    suspend fun pendingCount(card: CardKey): Int? = null
     fun observeControls(card: CardKey? = null): Flow<OfferAutomationControls>
     suspend fun enqueueRead(read: OfferRead)
     suspend fun controls(card: CardKey): OfferAutomationControls
@@ -86,6 +88,8 @@ interface OfferActionLedger {
     suspend fun enqueue(targets: List<OfferActionTarget>, nowEpochMs: Long)
     /** Visits only one frozen cycle. Visiting never claims a bank action completed. */
     suspend fun next(limit: Int): List<OfferActionWork>
+    /** Exact-card selection must not advance or dispatch another card's work. */
+    suspend fun nextForCard(card: CardKey, limit: Int): List<OfferActionWork> = emptyList()
     suspend fun reserve(id: Long, requestId: String, restriction: OfferRestriction, nowEpochMs: Long): OfferReservation
     suspend fun markAttempted(id: Long, requestId: String, controlsRevision: Long, nowEpochMs: Long): Boolean
     suspend fun verifyAttempt(id: Long, requestId: String, controlsRevision: Long, nowEpochMs: Long): Boolean

@@ -73,7 +73,8 @@ internal class SearchSnapshotFactory(private val clock: () -> Long, private val 
                         program.displayName, item.title, cardName, item.description,
                         aliases[item.key].orEmpty().flatMap { it.sourceTitles }.distinct(),
                         freshness,
-                        item.completed, item.period, displayOrder++, item.enrollment, cardDigits = card.lastDigits))
+                        item.completed, item.period, displayOrder++, item.enrollment, cardDigits = card.lastDigits,
+                        progress = item.progress, amounts = item.amounts, inlineProgressAmounts = item.inlineProgressAmounts))
                 } }
                 input.offers[card.key]?.let { sourceOffers ->
                     val note = when (sourceOffers.status) {
@@ -82,7 +83,8 @@ internal class SearchSnapshotFactory(private val clock: () -> Long, private val 
                         OfferReadStatus.FAILED -> "Saved offers; update unavailable"
                         OfferReadStatus.COMPLETE -> null
                     }
-                    sourceOffers.rows.sortedWith(compareBy<MerchantOffer> { it.expiryEpochDay ?: Long.MAX_VALUE }.thenBy { it.id })
+                    sourceOffers.rows.filter { it.isCurrentAdded(java.time.Instant.ofEpochMilli(clock()).atZone(zone).toLocalDate().toEpochDay()) }
+                        .sortedWith(compareBy<MerchantOffer> { it.expiryEpochDay ?: Long.MAX_VALUE }.thenBy { it.id })
                         .forEachIndexed { index, offer ->
                             val context = listOf(offer.merchant, offer.category ?: "Unclassified").joinToString(" ")
                             val folded = java.text.Normalizer.normalize("${offer.title} $context", java.text.Normalizer.Form.NFD)
@@ -139,26 +141,28 @@ class SearchViewModel(
     }.sortedBy { it.program.programId }
 
     private fun preferences(key: CardKey) = displaySettings?.observeForSearch(key) ?: flowOf(BenefitsDisplayPreferences())
-    private fun offerSignal(key: CardKey): Flow<SearchOfferSource?> = offers?.observeOffers(key)?.map { snapshot ->
-        if (snapshot.card != key) SearchOfferSource(OfferReadStatus.FAILED, emptyList(), null)
+    private fun offerSources(snapshots: Map<CardKey, OfferSnapshot>, keys: Set<CardKey>) = keys.associateWith { key ->
+        val snapshot = snapshots[key]
+        if (snapshot == null || snapshot.card != key) SearchOfferSource(OfferReadStatus.FAILED, emptyList(), null)
         else SearchOfferSource(snapshot.status, snapshot.offers, snapshot.observedEpochMs)
-    } ?: flowOf(null)
+    }
+
     private fun programSignal(id: String): Flow<List<CardSignal>> = cards.observeCards(id).flatMapLatest { list ->
         if (list.isEmpty()) flowOf(emptyList()) else combine(list.map { card ->
-            combine(cards.observeBenefits(card.key), preferences(card.key), offerSignal(card.key)) { rows, prefs, sourceOffers -> CardSignal(card, rows, prefs, sourceOffers) }
+            combine(cards.observeBenefits(card.key), preferences(card.key)) { rows, prefs -> CardSignal(card, rows, prefs, null) }
         }) { it.toList() }
     }
 
-    private suspend fun readInput(): SearchInput {
-        // This existing repository method reads cards and benefits together in one Room transaction.
+    private suspend fun readInput(collectedOffers: Map<CardKey, SearchOfferSource>? = null): SearchInput {
+        // Navigation validation still requires a fresh cards/benefits transaction and one fresh offer batch.
         val stored = cards.allCardsWithBenefits()
         val added = programs(accounts.observeAccounts().first())
         val ids = added.map { it.program.programId }.toSet()
         val current = stored.filterKeys { it.programId in ids }
         val prefs = current.keys.associate { it.key to preferences(it.key).first() }
-        val sourceOffers = if (offers == null) emptyMap() else current.keys.mapNotNull { card ->
-            offerSignal(card.key).first()?.let { card.key to it }
-        }.toMap()
+        val keys = current.keys.mapTo(mutableSetOf()) { it.key }
+        val sourceOffers = collectedOffers?.filterKeys { it in keys }
+            ?: offers?.let { offerSources(it.observeOffers(keys).first(), keys) }.orEmpty()
         return SearchInput(added, current, prefs, sourceOffers).frozen()
     }
 
@@ -166,9 +170,14 @@ class SearchViewModel(
         .flatMapLatest { added ->
             val signal = if (added.isEmpty()) flowOf(emptyList<CardSignal>()) else
                 combine(added.map { programSignal(it.program.programId) }) { it.flatMap { rows -> rows } }
-            signal.distinctUntilChanged().transformLatest {
-                emit(SourceState.Loading)
-                emit(SourceState.Ready(factory.build(readInput())))
+            signal.distinctUntilChanged().flatMapLatest { collected ->
+                val keys = collected.mapTo(mutableSetOf()) { it.card.key }
+                val snapshots = offers?.observeOffers(keys) ?: flowOf(emptyMap())
+                snapshots.transformLatest { batch ->
+                    emit(SourceState.Loading)
+                    val sourceOffers = if (offers == null) emptyMap() else offerSources(batch, keys)
+                    emit(SourceState.Ready(factory.build(readInput(sourceOffers))))
+                }
             }
         }.onStart { emit(SourceState.Loading) }.catch { error ->
             if (error is CancellationException) throw error

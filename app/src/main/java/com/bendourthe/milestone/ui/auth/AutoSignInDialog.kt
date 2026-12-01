@@ -56,17 +56,23 @@ fun AutoSignInDialog(
     onSave: (username: String, password: String, readTexts: Boolean, lastName: String) -> Unit,
     onDismiss: () -> Unit,
     onSignInManually: () -> Unit,
+    onUpdateTextReading: ((Boolean) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
+    var replaceSavedSignIn by remember { mutableStateOf(false) }
+    val textSettingOnly = status?.saved == true && !replaceSavedSignIn
     var lastName by remember { mutableStateOf("") }
+    fun submit(texts: Boolean) {
+        if (textSettingOnly) onUpdateTextReading?.invoke(texts) else onSave(username, password, texts, lastName)
+    }
     var readTexts by remember { mutableStateOf(status?.readTexts ?: program.textKeywords.isNotEmpty()) }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
         val texts = readTexts && granted[Manifest.permission.RECEIVE_SMS] != false && hasPermission(context, Manifest.permission.RECEIVE_SMS)
-        onSave(username, password, texts, lastName)
-        requestUnrestrictedBattery(context)
+        submit(texts)
+        if (!textSettingOnly) requestUnrestrictedBattery(context)
     }
 
     AlertDialog(
@@ -74,6 +80,10 @@ fun AutoSignInDialog(
         title = { Text("Automatic sign-in") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (textSettingOnly) {
+                    Text("Keep your saved sign-in and change text-code reading without entering your password again.")
+                    TextButton(onClick = { replaceSavedSignIn = true }) { Text("Change saved sign-in") }
+                } else {
                 Text("Save your ${program.displayName} sign-in once. MileStone signs in with it now, and again when you open MileStone after the session ends.")
                 OutlinedTextField(
                     value = username,
@@ -109,6 +119,7 @@ fun AutoSignInDialog(
                         modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.PersonLastName },
                     )
                 }
+                }
                 if (program.textKeywords.isNotEmpty()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = readTexts, onCheckedChange = { readTexts = it })
@@ -123,20 +134,20 @@ fun AutoSignInDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = password.isNotEmpty(), onClick = {
+            TextButton(enabled = if (textSettingOnly) onUpdateTextReading != null && readTexts != status?.readTexts else password.isNotEmpty(), onClick = {
                 val needed = buildList {
                     if (readTexts && !hasPermission(context, Manifest.permission.RECEIVE_SMS)) add(Manifest.permission.RECEIVE_SMS)
-                    if (Build.VERSION.SDK_INT >= 33 && !hasPermission(context, Manifest.permission.POST_NOTIFICATIONS)) {
+                    if (!textSettingOnly && Build.VERSION.SDK_INT >= 33 && !hasPermission(context, Manifest.permission.POST_NOTIFICATIONS)) {
                         add(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 }
                 if (needed.isEmpty()) {
-                    onSave(username, password, readTexts, lastName)
-                    requestUnrestrictedBattery(context)
+                    submit(readTexts)
+                    if (!textSettingOnly) requestUnrestrictedBattery(context)
                 } else {
                     permissions.launch(needed.toTypedArray())
                 }
-            }) { Text("Save") }
+            }) { Text(if (textSettingOnly) "Save text-code setting" else "Save") }
         },
         dismissButton = {
             Row {

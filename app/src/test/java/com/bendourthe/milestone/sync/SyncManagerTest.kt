@@ -34,7 +34,7 @@ class SyncManagerTest {
     private val base = 1_000_000_000L
     private val ids = (1..14).map { "p$it" }
     private val spec = ExtractionSpec.Selector(SelectorStrategy.CSS, ".points", Regex("/account"), Regex("/login"))
-    private val catalog = FakeCatalog(ids.map { testProgram(it, capability = SyncCapability.Automatic(spec)) } + testProgram("manual"))
+    private val catalog = FakeCatalog(ids.map { testProgram(it, capability = SyncCapability.Automatic(spec)) } + testProgram("manual") + testProgram("aeroplan", capability = SyncCapability.Automatic(spec)) + testProgram("delta", capability = SyncCapability.Automatic(spec)))
     private val accounts = FakeAccounts()
     private val sessions = FakeSessions()
     private val fetches = mutableListOf<String>()
@@ -54,7 +54,7 @@ class SyncManagerTest {
     private val autoSignIn = mutableSetOf<String>()
     private val results = mutableListOf<Triple<String, SyncResult, RefreshReason?>>()
 
-    private fun TestScope.manager() = SyncManager(
+    private fun TestScope.manager(scheduledBefore: suspend (Long) -> Long = { it }) = SyncManager(
         accounts = accounts,
         sessions = sessions,
         catalog = catalog,
@@ -73,8 +73,32 @@ class SyncManagerTest {
         host = { if (hostRegistered) Host else null },
         clock = { base + testScheduler.currentTime },
         canSignInAutomatically = { it in autoSignIn },
+        scheduledBefore = scheduledBefore,
         onResult = { id, result, reason -> results += Triple(id, result, reason) },
     )
+
+    @Test
+    fun stalledIssuerDoesNotBlockAnotherProgramsSignIn() = runTest {
+        for (id in listOf("p1", "p2")) { connected(id, status = AccountStatus.NEEDS_RECONNECT); autoSignIn += id }
+        readBehavior = { SyncResult.NeedsReconnect }
+        behavior = { id -> if (id == "p1") delay(180_000); SyncResult.Success(5_000) }
+        manager().refreshAll(RefreshReason.ON_START).join()
+        assertEquals(AccountStatus.CONNECTED, accounts.accounts.value.single { it.programId == "p2" }.status)
+        assertEquals(AccountStatus.ERROR, accounts.accounts.value.single { it.programId == "p1" }.status)
+        assertEquals(SyncManager.AUTO_SIGN_IN_TIMEOUT_MS, testScheduler.currentTime)
+    }
+
+    @Test
+    fun queuedSessionReadsReceiveTheirOwnActiveReadBudget() = runTest {
+        for (id in ids) { connected(id, status = AccountStatus.ERROR); autoSignIn += id }
+        readBehavior = { delay(180_000); SyncResult.NeedsReconnect }
+        behavior = { delay(180_000); SyncResult.Success(5_000) }
+        manager().refreshAll(RefreshReason.ON_START).join()
+        assertEquals(SyncManager.FETCH_TIMEOUT_MS * (ids.size / SyncManager.MAX_CONCURRENT_FETCHES), testScheduler.currentTime)
+        assertEquals(0, running)
+        assertEquals(ids.size, accounts.syncWrites.size)
+        assertTrue(accounts.syncWrites.all { it.second == SyncResult.Failure(FailureReason.Timeout) })
+    }
 
     @Test
     fun disconnectedProgramWithSavedSignInReconnectsByItself() = runTest {
@@ -95,7 +119,7 @@ class SyncManagerTest {
         autoSignIn += listOf("p1", "p2", "p3")
         readBehavior = { id -> if (id == "p1") SyncResult.NeedsReconnect else SyncResult.Success(6_000) }
         behavior = { delay(100_000); SyncResult.Success(5_000) }
-        val refresh = manager().refreshAll(RefreshReason.ON_START)
+        val refresh = manager().refreshAll(RefreshReason.MANUAL)
         advanceTimeBy(1_000)
         runCurrent()
         assertEquals(AccountStatus.CONNECTED, account("p2").status)
@@ -121,8 +145,9 @@ class SyncManagerTest {
         connected("p1")
         connected("p2")
         autoSignIn += "p1"
+        readBehavior = { id -> if (id == "p1") SyncResult.NeedsReconnect else { delay(SyncManager.FETCH_TIMEOUT_MS + 1_000); SyncResult.Success(5_000) } }
         behavior = { delay(SyncManager.FETCH_TIMEOUT_MS + 1_000); SyncResult.Success(5_000) }
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.MANUAL).join()
         assertEquals(AccountStatus.CONNECTED, account("p1").status)
         assertEquals(FailureReason.Timeout, account("p2").lastError)
     }
@@ -277,9 +302,9 @@ class SyncManagerTest {
     }
 
     @Test
-    fun openingTheAppSignsInAProgramLeftSignedOutMinutesAgo() = runTest {
-        connected("p1", status = AccountStatus.NEEDS_RECONNECT, lastAttempt = base - 60_000)
-        connected("p2", status = AccountStatus.NEEDS_RECONNECT, lastAttempt = base - 60_000)
+    fun openingTheAppRecoversASignedOutProgramOnceItsBackoffHasElapsed() = runTest {
+        connected("p1", status = AccountStatus.NEEDS_RECONNECT, lastAttempt = base - SyncManager.MIN_INTERVAL_MS)
+        connected("p2", status = AccountStatus.NEEDS_RECONNECT, lastAttempt = base - SyncManager.MIN_INTERVAL_MS)
         autoSignIn += "p1"
         manager().refreshAll(RefreshReason.ON_START).join()
         assertEquals(listOf("p1"), fetches)
@@ -300,7 +325,7 @@ class SyncManagerTest {
     }
 
     @Test
-    fun openingCatchesUpOnlyOnAMissedSundayRefresh() = runTest {
+    fun openingRecoversFailedAndSignedOutAccountsWithoutRefreshingCurrentHealthyBalances() = runTest {
         // base is Monday 1970-01-12 13:46 UTC, so the last weekly refresh time was Sunday 1970-01-11 00:00 UTC.
         val hour = 60 * 60_000L
         connected("sinceSunday", updated = base - hour)
@@ -319,7 +344,7 @@ class SyncManagerTest {
             scheduledBefore = { now -> RefreshInterval.WEEKLY.lastAt(now, ZoneOffset.UTC) },
         )
         manager.refreshAll(RefreshReason.ON_START).join()
-        assertEquals(setOf("beforeSunday", "future", "failedBeforeSunday"), fetches.toSet())
+        assertEquals(setOf("beforeSunday", "future", "failedBeforeSunday", "failedSinceSunday", "signedOutSinceSunday"), fetches.toSet())
         fetches.clear()
         manager.refreshAll(RefreshReason.MANUAL).join()
         assertEquals(programs.toSet(), fetches.toSet())
@@ -345,7 +370,7 @@ class SyncManagerTest {
     }
 
     @Test
-    fun aTimedOutSignInIsRetriedOnceOneProgramAtATime() = runTest {
+    fun aTimedOutSignInIsAttemptedOncePerExplicitRefresh() = runTest {
         connected("p1", status = AccountStatus.NEEDS_RECONNECT)
         connected("p2", status = AccountStatus.NEEDS_RECONNECT)
         connected("p3", status = AccountStatus.NEEDS_RECONNECT)
@@ -363,10 +388,10 @@ class SyncManagerTest {
                 else -> SyncResult.Success(5_000)
             }
         }
-        manager().refreshAll(RefreshReason.ON_START).join()
-        assertEquals(listOf("p1", "p2", "p3", "p1", "p2", "p3"), signIns)
-        assertEquals(1, maxSigningIn)
-        assertEquals(listOf(AccountStatus.CONNECTED, AccountStatus.CONNECTED, AccountStatus.ERROR), listOf("p1", "p2", "p3").map { account(it).status })
+        manager().refreshAll(RefreshReason.MANUAL).join()
+        assertEquals(listOf("p1", "p2", "p3"), signIns)
+        assertEquals(2, maxSigningIn)
+        assertEquals(listOf(AccountStatus.ERROR, AccountStatus.ERROR, AccountStatus.ERROR), listOf("p1", "p2", "p3").map { account(it).status })
     }
 
     @Test
@@ -383,11 +408,13 @@ class SyncManagerTest {
             }
         }
         manager().refreshAll(RefreshReason.MANUAL).join()
-        assertEquals(listOf("p1", "p2", "p3"), fetches.sorted())
+        // p2 first observes the code challenge without credentials, then uses authorized support once.
+        assertEquals(listOf("p1", "p2", "p2", "p3"), fetches.sorted())
+        assertEquals(listOf("p2"), signIns)
     }
 
     @Test
-    fun signInsTakeTurnsWhileSessionReadsRunBesideThem() = runTest {
+    fun twoProgramsCanSignInWhileSessionReadsRunBesideThem() = runTest {
         connected("in1", status = AccountStatus.NEEDS_RECONNECT)
         connected("in2", status = AccountStatus.NEEDS_RECONNECT)
         connected("p1")
@@ -412,9 +439,9 @@ class SyncManagerTest {
             canSignInAutomatically = { it.startsWith("in") },
         )
         manager.refreshAll(RefreshReason.ON_START).join()
-        assertEquals(1, maxSigningIn)
-        assertEquals(3, maxRunning)
-        assertEquals(2_000L, testScheduler.currentTime)
+        assertEquals(2, maxSigningIn)
+        assertEquals(4, maxRunning)
+        assertEquals(1_000L, testScheduler.currentTime)
     }
 
     @Test
@@ -463,17 +490,32 @@ class SyncManagerTest {
     }
 
     @Test
-    fun aKeepAliveTimeoutOrLoadingBalanceLeavesAWorkingTileUnchanged() = runTest {
+    fun aKeepAliveIncompletePageNeverManufacturesASignInIssue() = runTest {
         connected("p1")
         connected("p2")
-        behavior = { id -> if (id == "p1") SyncResult.Failure(FailureReason.Timeout) else SyncResult.Failure(FailureReason.Unparseable) }
+        connected("p3")
+        behavior = { id -> SyncResult.Failure(when (id) {
+            "p1" -> FailureReason.Timeout
+            "p2" -> FailureReason.Unparseable
+            else -> FailureReason.NeedsAttention
+        }) }
         manager().refreshAll(RefreshReason.KEEP_ALIVE).join()
-        for (id in listOf("p1", "p2")) {
+        for (id in listOf("p1", "p2", "p3")) {
             assertEquals(AccountStatus.CONNECTED, account(id).status)
             assertNull(account(id).lastError)
             assertEquals(0, account(id).consecutiveFailures)
         }
         assertTrue(results.isEmpty())
+    }
+
+    @Test
+    fun aManualUnknownPageStillReportsItsFailure() = runTest {
+        connected("p1")
+        behavior = { SyncResult.Failure(FailureReason.NeedsAttention) }
+        manager().refresh("p1", RefreshReason.MANUAL).join()
+        assertEquals(AccountStatus.ERROR, account("p1").status)
+        assertEquals(FailureReason.NeedsAttention, account("p1").lastError)
+        assertEquals(listOf(Triple("p1", SyncResult.Failure(FailureReason.NeedsAttention), RefreshReason.MANUAL)), results)
     }
 
     @Test
@@ -484,7 +526,7 @@ class SyncManagerTest {
         accounts.accounts.value = accounts.accounts.value.map {
             it.copy(lastError = if (it.programId == "p1") FailureReason.Timeout else FailureReason.Network(503), consecutiveFailures = 0)
         }
-        behavior = { SyncResult.Failure(FailureReason.Timeout) }
+        behavior = { id -> SyncResult.Failure(if (id == "p1") FailureReason.Timeout else FailureReason.NeedsAttention) }
         manager().refreshAll(RefreshReason.KEEP_ALIVE).join()
         assertEquals(FailureReason.Timeout, account("p1").lastError)
         assertEquals(FailureReason.Network(503), account("p2").lastError)
@@ -521,18 +563,18 @@ class SyncManagerTest {
     }
 
     @Test
-    fun aKeepAliveThatLandsSignedOutStillShowsOnTheTile() = runTest {
+    fun aKeepAliveThatLandsSignedOutKeepsTheExistingTile() = runTest {
         connected("p1")
         behavior = { SyncResult.NeedsReconnect }
         manager().refreshAll(RefreshReason.KEEP_ALIVE).join()
-        assertEquals(AccountStatus.NEEDS_RECONNECT, account("p1").status)
+        assertEquals(AccountStatus.CONNECTED, account("p1").status)
     }
 
     @Test
     fun aSessionThatLastReadSignedOutSignsInWithoutAnotherRead() = runTest {
         connected("p1")
         autoSignIn += "p1"
-        readBehavior = { SyncResult.Failure(FailureReason.Timeout) }
+        readBehavior = { SyncResult.NeedsReconnect }
         val manager = manager()
         manager.refreshAll(RefreshReason.KEEP_ALIVE).join()
         assertEquals(listOf("p1"), fetches)
@@ -681,4 +723,165 @@ class SyncManagerTest {
             assertEquals(input.toString(), expected, SyncManager.checkPlausible(input.first, input.second, input.third))
         }
     }
+    @Test fun unfinishedSignInAndVerificationHandoffAreNotImmediatelyRestarted() = runTest {
+        connected("p1", status = AccountStatus.NEEDS_RECONNECT)
+        connected("p2", status = AccountStatus.NEEDS_RECONNECT)
+        autoSignIn += listOf("p1", "p2")
+        readBehavior = { SyncResult.NeedsReconnect }
+        behavior = { id -> SyncResult.Failure(if (id == "p1") FailureReason.SignInUnfinished else FailureReason.VerificationRequired) }
+        manager().refreshAll(RefreshReason.MANUAL).join()
+        assertEquals(listOf("p1", "p2"), signIns.sorted())
+    }
+
+    @Test fun aKnownUnfinishedSignInDoesNotSpendThirtySecondsReadingAnExpiredSessionFirst() = runTest {
+        connected("p1", status = AccountStatus.ERROR)
+        accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.SignInUnfinished) }
+        autoSignIn += "p1"
+        readBehavior = { delay(30_000); SyncResult.NeedsReconnect }
+        behavior = { delay(6_000); SyncResult.Success(5_000) }
+        manager().refreshAll(RefreshReason.ON_START).join()
+        assertEquals(listOf("p1"), signIns)
+        assertEquals(listOf("p1"), fetches)
+        assertEquals(6_000L, testScheduler.currentTime)
+        assertEquals(AccountStatus.CONNECTED, account("p1").status)
+    }
+
+    @Test fun anExistingSessionCodeChallengeCanUseTheAuthorizedSignInSupport() = runTest {
+        connected("p1"); autoSignIn += "p1"
+        readBehavior = { SyncResult.Failure(FailureReason.CodeMissing) }
+        manager().refreshAll(RefreshReason.MANUAL).join()
+        assertEquals(listOf("p1"), signIns)
+        assertEquals(AccountStatus.CONNECTED, account("p1").status)
+    }
+
+    @Test fun queuedStartupProgramsGetAnAttemptInsteadOfTimingOutBeforeTheirTurn() = runTest {
+        for (id in listOf("p1", "p2", "p3")) { connected(id, status = AccountStatus.ERROR); autoSignIn += id }
+        accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.SignInUnfinished) }
+        behavior = { delay(40_000); SyncResult.Success(5_000) }
+        manager().refreshAll(RefreshReason.ON_START).join()
+        assertEquals(80_000L, testScheduler.currentTime)
+        assertTrue(accounts.accounts.value.all { it.status == AccountStatus.CONNECTED })
+        assertEquals(3, signIns.size)
+    }
+
+    @Test fun openingDefersARecentIssueEvenWhenTheBalanceIsCurrent() = runTest {
+        connected("p1", status = AccountStatus.ERROR, updated = base - 1_000, lastAttempt = base - 500, failures = 1)
+        accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.Timeout) }
+        autoSignIn += "p1"
+        manager(scheduledBefore = { base - 60_000 }).refreshAll(RefreshReason.ON_START).join()
+        assertTrue(fetches.isEmpty())
+    }
+
+    @Test fun openingDoesNotRepeatARecentFailedRecoveryButManualRefreshStillRuns() = runTest {
+        connected("p1", status = AccountStatus.ERROR, lastAttempt = base - 1_000, failures = 1)
+        accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.SignInUnfinished) }
+        autoSignIn += "p1"
+        val manager = manager()
+        manager.refreshAll(RefreshReason.ON_START).join()
+        assertTrue(fetches.isEmpty())
+        manager.refresh("p1", RefreshReason.MANUAL).join()
+        assertEquals(listOf("p1"), signIns)
+    }
+
+    @Test fun aReadTimeoutDoesNotProveThatCredentialsShouldBeSubmitted() = runTest {
+        connected("p1"); autoSignIn += "p1"
+        readBehavior = { SyncResult.Failure(FailureReason.Timeout) }
+        manager().refreshAll(RefreshReason.MANUAL).join()
+        assertTrue(signIns.isEmpty())
+        assertEquals(listOf("p1"), fetches)
+        assertEquals(FailureReason.Timeout, account("p1").lastError)
+    }
+
+    @Test fun anUnchangedTimedOutAuthenticationIsNotSilentlySubmittedAgain() = runTest {
+        connected("p1", status = AccountStatus.ERROR)
+        accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.SignInUnfinished) }
+        autoSignIn += "p1"
+        behavior = { SyncResult.Failure(FailureReason.Timeout) }
+        manager().refreshAll(RefreshReason.MANUAL).join()
+        assertEquals(listOf("p1"), signIns)
+        assertEquals(listOf("p1"), fetches)
+    }
+
+    @Test fun theQualifiedDeltaUpdateChecksAnOldTimeoutBeforeAnySignIn() = runTest {
+        for (id in listOf("delta", "p1")) {
+            connected(id, status = AccountStatus.ERROR, failures = 5, lastAttempt = base - 1_000)
+            autoSignIn += id
+        }
+        accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.Timeout) }
+        readBehavior = { SyncResult.NeedsReconnect }
+        manager().refreshAll(RefreshReason.ON_START, recoverAfterFlowUpdate = setOf("delta", "p1")).join()
+        assertEquals(listOf("delta", "delta"), fetches)
+        assertEquals(listOf("delta"), signIns)
+        assertEquals(AccountStatus.CONNECTED, account("delta").status)
+        assertEquals(FailureReason.Timeout, account("p1").lastError)
+    }
+
+    @Test fun aQualifiedDeltaSessionTimeoutStillCannotSubmitCredentials() = runTest {
+        connected("delta", status = AccountStatus.ERROR, failures = 5, lastAttempt = base - 1_000)
+        accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.Timeout) }
+        autoSignIn += "delta"
+        readBehavior = { SyncResult.Failure(FailureReason.Timeout) }
+        manager().refreshAll(RefreshReason.ON_START, recoverAfterFlowUpdate = setOf("delta")).join()
+        assertEquals(listOf("delta"), fetches)
+        assertTrue(signIns.isEmpty())
+        assertEquals(FailureReason.Timeout, account("delta").lastError)
+    }
+
+    @Test fun theQualifiedAeroplanUpdateBypassesBackoffButStillChecksTheSessionFirst() = runTest {
+        for (id in listOf("aeroplan", "p1")) {
+            connected(id, status = AccountStatus.ERROR, failures = 5, lastAttempt = base - 1_000)
+            autoSignIn += id
+        }
+        accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.NeedsAttention) }
+        readBehavior = { SyncResult.NeedsReconnect }
+        manager().refreshAll(RefreshReason.ON_START, recoverAfterFlowUpdate = setOf("aeroplan", "p1")).join()
+        assertEquals(listOf("aeroplan", "aeroplan"), fetches)
+        assertEquals(listOf("aeroplan"), signIns)
+        assertEquals(AccountStatus.CONNECTED, account("aeroplan").status)
+        assertEquals(FailureReason.NeedsAttention, account("p1").lastError)
+    }
+
+    @Test fun aQualifiedFlowUpdateRetriesOnlyTheReleasedOlderUnfinishedStop() = runTest {
+        for (id in listOf("p1", "p2", "p3")) {
+            connected(id, status = AccountStatus.ERROR, lastAttempt = base - 1_000, failures = 8)
+            autoSignIn += id
+        }
+        accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = when (it.programId) {
+            "p1", "p2" -> FailureReason.SignInUnfinished
+            else -> FailureReason.PasswordRefused
+        }) }
+        val manager = manager()
+        manager.refreshAll(RefreshReason.ON_START, recoverAfterFlowUpdate = setOf("p1", "p3")).join()
+        assertEquals(listOf("p1"), signIns)
+        assertEquals(AccountStatus.CONNECTED, account("p1").status)
+        assertEquals(AccountStatus.ERROR, account("p2").status)
+        assertEquals(FailureReason.PasswordRefused, account("p3").lastError)
+    }
+
+    @Test fun backgroundSessionExpiryDoesNotInvalidateCurrentDataOrTriggerStartupSignIn() = runTest {
+        connected("p1", updated = base - 1_000)
+        autoSignIn += "p1"
+        readBehavior = { SyncResult.NeedsReconnect }
+        val manager = manager(scheduledBefore = { base - 60_000 })
+        manager.refreshAll(RefreshReason.KEEP_ALIVE).join()
+        assertEquals(AccountStatus.CONNECTED, account("p1").status)
+        manager.refreshAll(RefreshReason.ON_START).join()
+        assertEquals(listOf("p1"), fetches)
+        assertTrue(signIns.isEmpty())
+        manager.refresh("p1", RefreshReason.MANUAL).join()
+        assertEquals(listOf("p1"), signIns)
+        assertEquals(AccountStatus.CONNECTED, account("p1").status)
+    }
+
+    @Test fun openingRecoversAnOlderVisibleIssueEvenWhenSavedDataIsCurrent() = runTest {
+        connected("p1", status = AccountStatus.ERROR, updated = base - 1_000,
+            lastAttempt = base - SyncManager.MIN_INTERVAL_MS, failures = 1)
+        accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.Timeout) }
+        autoSignIn += "p1"
+        manager(scheduledBefore = { base - 60_000 }).refreshAll(RefreshReason.ON_START).join()
+        assertEquals(listOf("p1"), fetches)
+        assertTrue(signIns.isEmpty())
+        assertEquals(AccountStatus.CONNECTED, account("p1").status)
+    }
+
 }

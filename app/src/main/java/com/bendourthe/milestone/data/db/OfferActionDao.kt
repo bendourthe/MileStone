@@ -30,10 +30,14 @@ interface OfferActionDao {
     suspend fun maxPending(): Long
     @Query("SELECT * FROM offer_action_work WHERE id <= :cutoff AND lastCycle < :cycle AND state IN ('PENDING', 'UNKNOWN') ORDER BY id LIMIT :limit")
     suspend fun next(cycle: Long, cutoff: Long, limit: Int): List<OfferActionWorkEntity>
+    @Query("SELECT * FROM offer_action_work WHERE programId = :program AND bankCardHash IN (:hashes) AND id <= :cutoff AND lastCycle < :cycle AND state IN ('PENDING', 'UNKNOWN') ORDER BY id LIMIT :limit")
+    suspend fun nextForCard(program: String, hashes: List<String>, cycle: Long, cutoff: Long, limit: Int): List<OfferActionWorkEntity>
     @Query("SELECT * FROM offer_action_work WHERE state IN ('RESERVED', 'ATTEMPTED')")
     suspend fun interrupted(): List<OfferActionWorkEntity>
     @Query("SELECT COUNT(*) FROM offer_action_work WHERE programId = :program AND bankCardHash = :hash AND offerId = :offer AND state IN ('ATTEMPTED', 'UNKNOWN')")
     suspend fun uncertain(program: String, hash: String, offer: String): Int
+    @Query("SELECT COUNT(*) FROM offer_action_work WHERE programId = :program AND bankCardHash = :hash AND state IN ('PENDING', 'UNKNOWN', 'RESERVED', 'ATTEMPTED')")
+    suspend fun pendingCount(program: String, hash: String): Int
     @Query("SELECT * FROM offer_action_work WHERE programId = :program")
     fun observeWork(program: String): Flow<List<OfferActionWorkEntity>>
     @Query("SELECT * FROM offer_campaign_reservations WHERE programId = :program AND scopeHash = :scope AND campaignHash = :campaign")

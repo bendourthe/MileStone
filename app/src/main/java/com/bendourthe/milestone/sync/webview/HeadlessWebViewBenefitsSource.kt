@@ -12,6 +12,7 @@ import androidx.webkit.WebViewFeature
 import com.bendourthe.milestone.DiagnosticLog
 import com.bendourthe.milestone.domain.BenefitsSpec
 import com.bendourthe.milestone.domain.CardList
+import com.bendourthe.milestone.domain.CardKey
 import com.bendourthe.milestone.domain.Program
 import com.bendourthe.milestone.sync.BenefitsRead
 import com.bendourthe.milestone.sync.BenefitsSource
@@ -37,8 +38,16 @@ import kotlinx.coroutines.withTimeoutOrNull
 class HeadlessWebViewBenefitsSource(
     private val profiles: WebViewProfileBackend,
     private val interceptor: ((WebResourceRequest) -> WebResourceResponse?)? = null,
+    private val onCardReading: (CardKey, String?) -> Unit = { _, _ -> },
+    private val onReadProgress: (String, CardKey?, String?, com.bendourthe.milestone.sync.RefreshDetail) -> Unit = { _, _, _, _ -> },
 ) : BenefitsSource {
-    override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
+    override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead = readSelected(program, host, budgetMs, null)
+
+    override suspend fun readCard(program: Program, host: WebViewHost, budgetMs: Long, card: CardKey, bindings: Set<String>): BenefitsRead =
+        if (card.programId == program.programId && CardKey.isValidLastDigits(card.cardId)) readSelected(program, host, budgetMs, card.cardId)
+        else BenefitsRead(null, emptyMap(), stop = BenefitsStop.UNSUPPORTED)
+
+    private suspend fun readSelected(program: Program, host: WebViewHost, budgetMs: Long, onlyDigits: String?): BenefitsRead {
         val spec = program.benefits ?: return BenefitsRead(null, emptyMap(), stop = BenefitsStop.UNSUPPORTED)
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
@@ -46,7 +55,7 @@ class HeadlessWebViewBenefitsSource(
             return BenefitsRead(null, emptyMap(), stop = BenefitsStop.UNSUPPORTED)
         }
         return host.withAttachedWebView { webView ->
-            val run = Run(webView, program, spec, BenefitsReadBudget(SystemClock.elapsedRealtime() + budgetMs - SCRIPT_MARGIN_MS))
+            val run = Run(webView, program, spec, BenefitsReadBudget(SystemClock.elapsedRealtime() + budgetMs - SCRIPT_MARGIN_MS), onlyDigits)
             try {
                 run.start()
                 withTimeoutOrNull((budgetMs - SCRIPT_MARGIN_MS).coerceAtLeast(1_000)) { run.done.await() } ?: run.result(BenefitsStop.BUDGET)
@@ -63,6 +72,7 @@ class HeadlessWebViewBenefitsSource(
         private val program: Program,
         private val spec: BenefitsSpec,
         private val budget: BenefitsReadBudget,
+        private val onlyDigits: String?,
     ) {
         val done = CompletableDeferred<BenefitsRead>()
         private val profileName = SessionProfiles.profileName(program.programId)
@@ -73,8 +83,10 @@ class HeadlessWebViewBenefitsSource(
         private var cards: CardList? = null
         private val reads = BenefitsCardReads()
         private var viewAllWatch = 0
+        private val trackerRevisits = mutableSetOf<String>()
+        private var revisitingTrackers: String? = null
         private val failed = linkedSetOf<String>()
-        private var target: String? = null
+        private var target: String? = onlyDigits
         private var pages = 0
         private var destroyed = false
         private val startedAt = SystemClock.elapsedRealtime()
@@ -82,7 +94,15 @@ class HeadlessWebViewBenefitsSource(
         private var pagesAtCardStart = 0
         private var secondPageCutLogged = false
 
+        private fun progress(step: com.bendourthe.milestone.sync.RefreshStep, current: Int? = null, total: Int? = null) {
+            val key = target?.let { CardKey(program.programId, it) }
+            val name = cards?.cards?.firstOrNull { it.lastDigits == target }?.name
+            onReadProgress(program.programId, key, name, com.bendourthe.milestone.sync.RefreshDetail(step, current, total))
+        }
+        private fun totalCards(): Int? = cards?.cards?.count { onlyDigits == null || it.lastDigits == onlyDigits }
+
         fun start() {
+            progress(com.bendourthe.milestone.sync.RefreshStep.DETECTING_CARDS)
             WebViewConfig.configure(webView, profileName)
             profiles.register(profileName, webView)
             WebViewCompat.addWebMessageListener(webView, BridgeProtocol.JS_OBJECT_NAME, origins) { view, message, _, isMainFrame, reply ->
@@ -92,6 +112,10 @@ class HeadlessWebViewBenefitsSource(
                     pages++
                     val fresh = newNonce()
                     nonce = fresh
+                    val kind = spec.kindOf(view.url)
+                    progress(if (kind == "rewards" || kind == "activity") com.bendourthe.milestone.sync.RefreshStep.READING_TRACKERS
+                        else com.bendourthe.milestone.sync.RefreshStep.READING_DETAILS,
+                        totalCards()?.let { (cardsDone + 1).coerceAtMost(it) }, totalCards())
                     val now = SystemClock.elapsedRealtime()
                     // Decided where a card starts (its Rewards page); a second page's own ready message changes nothing.
                     val secondPage = if (spec.kindOf(view.url) == "rewards") budget.allowsSecondPage(now, cardsAfterCurrent()) else true
@@ -116,18 +140,42 @@ class HeadlessWebViewBenefitsSource(
 
         private fun onMessage(message: BridgeMessage?) {
             when (message) {
-                is BridgeMessage.Cards -> cards = message.list
+                is BridgeMessage.Cards -> {
+                    cards = message.list
+                    progress(com.bendourthe.milestone.sync.RefreshStep.CARDS_FOUND, current = totalCards())
+                }
                 is BridgeMessage.Benefits -> {
+                    if (target != null && message.lastDigits != target) {
+                        reads.onViewAllFailed()
+                        failed += target!!
+                        logCard("mismatch")
+                        return next()
+                    }
+                    if (onlyDigits == null || message.lastDigits == onlyDigits)
+                        onCardReading(CardKey(program.programId, message.lastDigits), cards?.cards?.firstOrNull { it.lastDigits == message.lastDigits }?.name)
                     logPage(message.ready, null)
-                    when (val step = reads.onBenefits(message)) {
-                        is BenefitsCardReads.Step.Dropped -> DiagnosticLog.i(TAG, "${program.programId} benefits message dropped: ${step.why}")
-                        BenefitsCardReads.Step.AwaitingViewAll -> watchViewAll()
+                    when (val step = reads.onBenefits(message, selectedCard = target)) {
+                        is BenefitsCardReads.Step.Dropped -> {
+                            DiagnosticLog.i(TAG, "${program.programId} benefits message dropped: ${step.why}")
+                            if (message.page == "viewAll") {
+                                (target ?: message.lastDigits.takeIf { digits -> cards?.cards?.any { it.lastDigits == digits } == true })?.let { failed += it }
+                                logCard("failed")
+                                next()
+                            }
+                        }
+                        BenefitsCardReads.Step.AwaitingViewAll -> {
+                            revisitingTrackers = null
+                            watchViewAll()
+                        }
                         is BenefitsCardReads.Step.Done -> {
                             if (step.outcome == "mismatch") DiagnosticLog.i(TAG, "${program.programId} benefits view-all page dropped: switchMismatch")
                             if (step.listCapped) DiagnosticLog.i(TAG, "${program.programId} benefits list cap hit: ${BenefitsReader.MAX_LISTED}")
                             val mismatched = target != null && step.lastDigits != target
+                            if (!mismatched && reads.sectionsRead[step.lastDigits] == BenefitsRead.LIST_SECTIONS && revisitTrackers(step.lastDigits)) return
+                            revisitingTrackers = null
+                            viewAllWatch++
                             if (mismatched) failed += target!!
-                            logCard(if (mismatched) "mismatch" else step.outcome)
+                            logCard(if (mismatched) "mismatch" else step.outcome, step.lastDigits)
                             next()
                         }
                     }
@@ -135,6 +183,12 @@ class HeadlessWebViewBenefitsSource(
                 is BridgeMessage.BenefitsUnreadable -> {
                     DiagnosticLog.i(TAG, "${program.programId} benefits page unreadable (${message.why}) on ${HostPolicy.httpsHost(webView.url.orEmpty())}")
                     logPage(message.ready, message.why)
+                    if (revisitingTrackers != null) {
+                        revisitingTrackers = null
+                        viewAllWatch++
+                        logCard("listUnread")
+                        return next()
+                    }
                     // An unreadable view-all page leaves the card's list unread; the card itself was read.
                     reads.onViewAllFailed()?.let { listStep ->
                         logCard(listStep.outcome)
@@ -174,9 +228,36 @@ class HeadlessWebViewBenefitsSource(
             }, waitMs)
         }
 
+        /** Follow only a Rewards link already on the current qualified card page, at most once per requested card. */
+        private fun revisitTrackers(digits: String): Boolean {
+            if (target != digits || !trackerRevisits.add(digits) || !budget.allowsSecondPage(SystemClock.elapsedRealtime(), cardsAfterCurrent())) return false
+            val rewards = spec.selectors["rewardsPath"] ?: return false
+            val activity = spec.selectors["activityPath"] ?: return false
+            val listed = spec.selectors["viewAllPath"] ?: return false
+            revisitingTrackers = digits
+            nonce = null
+            val token = ++viewAllWatch
+            val script = """(function(){var links=document.querySelectorAll('a[href]');for(var i=0;i<links.length;i++){var u;try{u=new URL(links[i].href,location.href);}catch(e){continue;}if(u.origin===location.origin&&u.pathname.indexOf(${org.json.JSONObject.quote(rewards)})===0&&u.pathname.indexOf(${org.json.JSONObject.quote(activity)})!==0&&u.pathname.indexOf(${org.json.JSONObject.quote(listed)})!==0){links[i].click();return true;}}return false;})()"""
+            progress(com.bendourthe.milestone.sync.RefreshStep.READING_TRACKERS, cardsDone + 1, totalCards()?.takeIf { it >= cardsDone + 1 })
+            fun incomplete() {
+                if (done.isCompleted || token != viewAllWatch || revisitingTrackers != digits || target != digits) return
+                revisitingTrackers = null
+                viewAllWatch++
+                logCard("listUnread")
+                next()
+            }
+            webView.evaluateJavascript(script) { clicked -> if (clicked != "true") incomplete() }
+            webView.postDelayed({ incomplete() }, budget.pageTimeoutMs(SystemClock.elapsedRealtime()) + VIEW_ALL_GRACE_MS)
+            return true
+        }
+
         /** One line per card, by position in the read only: [outcome] is read, listUnread, mismatch, or failed. */
-        private fun logCard(outcome: String) {
+        private fun logCard(outcome: String, digits: String? = target) {
             cardsDone++
+            val actualOutcome = if (outcome == "read" && reads.sectionsRead[digits] != BenefitsRead.ALL_SECTIONS) "listUnread" else outcome
+            val detail = com.bendourthe.milestone.sync.RefreshDetail.cardOutcome(actualOutcome, cardsDone, totalCards()?.takeIf { it >= cardsDone })
+            val key = digits?.let { CardKey(program.programId, it) }
+            onReadProgress(program.programId, key, cards?.cards?.firstOrNull { it.lastDigits == digits }?.name, detail)
             DiagnosticLog.i(TAG, "${program.programId} benefits card: index=$cardsDone outcome=$outcome elapsed=${elapsedMs()} pages=${pages - pagesAtCardStart}")
             pagesAtCardStart = pages
         }
@@ -185,11 +266,11 @@ class HeadlessWebViewBenefitsSource(
 
         /** Listed cards still waiting after the one being read now (0 before the card list arrives). */
         private fun cardsAfterCurrent(): Int =
-            cards?.cards?.count { !reads.contains(it.lastDigits) && it.lastDigits !in failed && it.lastDigits != target }?.let { if (target == null) it - 1 else it }?.coerceAtLeast(0) ?: 0
+            cards?.cards?.count { (onlyDigits == null || it.lastDigits == onlyDigits) && !reads.contains(it.lastDigits) && it.lastDigits !in failed && it.lastDigits != target }?.let { if (target == null) it - 1 else it }?.coerceAtLeast(0) ?: 0
 
         /** Moves to the next listed card not yet read or failed, or finishes; past the deadline's last cut the rest stay unread. */
         private fun next() {
-            val waiting = cards?.cards?.map { it.lastDigits }?.filter { !reads.contains(it) && it !in failed }.orEmpty()
+            val waiting = cards?.cards?.map { it.lastDigits }?.filter { (onlyDigits == null || it == onlyDigits) && !reads.contains(it) && it !in failed }.orEmpty()
             if (waiting.isEmpty()) return finish(null)
             val now = SystemClock.elapsedRealtime()
             if (!budget.allowsNewCard(now)) {
@@ -197,6 +278,8 @@ class HeadlessWebViewBenefitsSource(
                 return finish(BenefitsStop.BUDGET)
             }
             target = waiting.first()
+            progress(com.bendourthe.milestone.sync.RefreshStep.READING_CARD, cardsDone + 1, totalCards()?.takeIf { it >= cardsDone + 1 })
+            onCardReading(CardKey(program.programId, target!!), cards?.cards?.firstOrNull { it.lastDigits == target }?.name)
             nonce = null
             webView.loadUrl(spec.entryUrl)
         }
@@ -208,7 +291,11 @@ class HeadlessWebViewBenefitsSource(
         fun result(stop: BenefitsStop?): BenefitsRead {
             val listed = cards?.cards?.map { it.lastDigits }.orEmpty()
             val unread = if (stop == null) emptySet() else listed.filterNot { reads.contains(it) }.toSet()
-            return BenefitsRead(cards, reads.benefits, failed + unread, stop, reads.sectionsRead)
+            val selectedList = cards?.let { list ->
+                if (onlyDigits == null) list else list.copy(cards = list.cards.filter { it.lastDigits == onlyDigits })
+            }
+            return BenefitsRead(selectedList, reads.benefits.filterKeys { onlyDigits == null || it == onlyDigits },
+                (failed + unread).filterTo(mutableSetOf()) { onlyDigits == null || it == onlyDigits }, stop, reads.sectionsRead)
         }
 
         fun summary(): String =

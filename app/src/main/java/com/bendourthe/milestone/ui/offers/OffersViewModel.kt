@@ -26,14 +26,13 @@ sealed interface OfferCardMatchState {
 }
 
 data class OffersCardUi(val card: Card, val title: String, val snapshot: OfferSnapshot) {
-    private val listedCount = snapshot.offers.count { it.presence == OfferPresence.LISTED }
+    private val listedCount = snapshot.offers.count { OffersBrowsing.isCurrent(it) }
     private val countLabel = "${listedCount} ${if (listedCount == 1) "offer" else "offers"}"
-    private val savedCountLabel = "${snapshot.offers.size} saved ${if (snapshot.offers.size == 1) "offer" else "offers"}"
     val summary = when (snapshot.status) {
         OfferReadStatus.NOT_CHECKED -> "Not checked"
-        OfferReadStatus.PARTIAL -> "$savedCountLabel; update incomplete"
+        OfferReadStatus.PARTIAL -> if (snapshot.offers.isEmpty()) "Update incomplete" else "$countLabel; update incomplete"
         OfferReadStatus.COMPLETE -> countLabel
-        OfferReadStatus.FAILED -> if (snapshot.offers.isEmpty()) "Update unavailable" else "$savedCountLabel; update unavailable"
+        OfferReadStatus.FAILED -> if (snapshot.offers.isEmpty()) "Update unavailable" else "$countLabel; update unavailable"
     }
     val message: String? = when (snapshot.status) {
         OfferReadStatus.NOT_CHECKED -> "Offers have not been checked"
@@ -53,6 +52,8 @@ class OffersViewModel(
     private val offers: OffersRepository = NotCheckedOffersRepository,
     private val cardLinks: OfferCardLinkRepository? = null,
     private val actions: OfferActionLedger? = null,
+    private val offerPrograms: Set<String> = setOf("chase"),
+    private val onCardMatched: (String) -> Unit = {},
 ) : ViewModel() {
     val automationAvailable: Boolean get() = actions != null
     private val controlError = MutableStateFlow<String?>(null)
@@ -75,17 +76,25 @@ class OffersViewModel(
         }
     }
     // Issuer coverage is a product capability, never a captured card/product inventory.
-    private val supported = setOf("amex", "chase")
 
     private fun observeProgramCards(program: Program): Flow<OffersProgramUi> = cards.observeCards(program.programId).flatMapLatest { stored ->
-        if (stored.isEmpty()) flowOf(OffersProgramUi(program, emptyList())) else combine(stored.map { current ->
-            offers.observeOffers(current.key).map { snapshot ->
-                card(current, program, snapshot.takeIf { it.card == current.key } ?: OfferSnapshot(current.key, OfferReadStatus.FAILED))
-            }.catch { error ->
-                if (error is CancellationException) throw error
-                emit(card(current, program, OfferSnapshot(current.key, OfferReadStatus.FAILED)))
-            }
-        }) { projected -> OffersProgramUi(program, projected.toList()) }
+        offers.observeOffers(stored.mapTo(mutableSetOf()) { it.key }).map { snapshots ->
+            OffersProgramUi(program, stored.map { current ->
+                card(current, program, snapshots[current.key]?.takeIf { it.card == current.key }
+                    ?: OfferSnapshot(current.key, OfferReadStatus.FAILED))
+            })
+        }.catch { error ->
+            if (error is CancellationException) throw error
+            // Keep healthy cards visible if a fallback repository fails on just one card.
+            emitAll(if (stored.isEmpty()) flowOf(OffersProgramUi(program, emptyList())) else combine(stored.map { current ->
+                offers.observeOffers(current.key).map { snapshot ->
+                    card(current, program, snapshot.takeIf { it.card == current.key } ?: OfferSnapshot(current.key, OfferReadStatus.FAILED))
+                }.catch { cardError ->
+                    if (cardError is CancellationException) throw cardError
+                    emit(card(current, program, OfferSnapshot(current.key, OfferReadStatus.FAILED)))
+                }
+            }) { projected -> OffersProgramUi(program, projected.toList()) })
+        }
     }
 
     private fun observeProgram(program: Program): Flow<OffersProgramUi> = combine(observeProgramCards(program),
@@ -142,10 +151,14 @@ class OffersViewModel(
                 if (error is CancellationException) throw error
                 null
             }
+            if (result == OfferLinkConfirmation.CONFIRMED || result == OfferLinkConfirmation.ALREADY_CONFIRMED) {
+                if ((match.value as? OfferCardMatchState.Open)?.source?.key == current.source.key) closeMatch()
+                onCardMatched(card.programId)
+                return@launch
+            }
             val shown = match.value as? OfferCardMatchState.Open ?: return@launch
             if (shown.source.key != current.source.key || shown.source.generation != current.source.generation) return@launch
-            if (result == OfferLinkConfirmation.CONFIRMED || result == OfferLinkConfirmation.ALREADY_CONFIRMED) closeMatch()
-            else match.value = shown.copy(busy = false, error = when (result) {
+            match.value = shown.copy(busy = false, error = when (result) {
                 OfferLinkConfirmation.STALE -> "Card data changed. Reopen card matching."
                 OfferLinkConfirmation.INVALID_CARD -> "That card is no longer available for this sign-in."
                 OfferLinkConfirmation.CONFLICT -> "Card matching changed. Reopen it and review the available cards."
@@ -156,7 +169,7 @@ class OffersViewModel(
     }
 
     val uiState: StateFlow<OffersUiState> = accounts.observeAccounts()
-        .map { rows -> rows.map { it.programId }.filter { it in supported }.distinct() }.distinctUntilChanged()
+        .map { rows -> rows.map { it.programId }.filter { it in offerPrograms }.distinct() }.distinctUntilChanged()
         .flatMapLatest { ids ->
             val programs = ids.mapNotNull(catalog::program)
             if (programs.isEmpty()) flowOf<OffersUiState>(OffersUiState.NoPrograms)

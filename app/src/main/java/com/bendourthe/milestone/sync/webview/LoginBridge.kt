@@ -3,6 +3,7 @@ package com.bendourthe.milestone.sync.webview
 import android.graphics.Bitmap
 import android.net.http.SslError
 import com.bendourthe.milestone.DiagnosticLog
+import com.bendourthe.milestone.BuildConfig
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
@@ -20,6 +21,8 @@ import com.bendourthe.milestone.domain.FailureReason
 import com.bendourthe.milestone.domain.Program
 import com.bendourthe.milestone.sync.extract.BridgeEvent
 import com.bendourthe.milestone.sync.extract.BridgeProtocol
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -48,11 +51,13 @@ class LoginBridge(
     startAtLogin: Boolean = false,
     /** Whose session this is: the program itself, or one of its additional sign-ins (ADR-0009). */
     sessionKey: String = program.programId,
+    remainingScriptTimeoutMs: () -> Long = { scriptTimeoutMs },
     /** Read-only pending-card discovery; omitted for Capture and headless balance reads. */
     private val onChaseOffersPage: (suspend (com.bendourthe.milestone.sync.extract.ChaseOfferAccount,
         com.bendourthe.milestone.sync.extract.ChaseOfferObservation) -> Unit)? = null,
 ) {
-    private val session = BridgeSession(program, headless, scriptTimeoutMs, autoSignIn = autoSignIn.plan, startAtLogin = startAtLogin)
+    private val session = BridgeSession(program, headless, scriptTimeoutMs, autoSignIn = autoSignIn.plan,
+        startAtLogin = startAtLogin, remainingScriptTimeoutMs = remainingScriptTimeoutMs)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var signInSubmittedAtMs: Long? = null
     private val profileName = SessionProfiles.profileName(sessionKey)
@@ -63,6 +68,7 @@ class LoginBridge(
     private val _progress = MutableStateFlow(0)
     private val _canGoBack = MutableStateFlow(false)
     private var destroyed = false
+    private var profileConfigured = false
     private var documentGeneration = 0L
     internal val captureGeneration get() = documentGeneration
     private var loggedSignInErrors = 0
@@ -78,6 +84,7 @@ class LoginBridge(
 
     fun start(beforeLoad: () -> Unit = {}) {
         WebViewConfig.configure(webView, profileName)
+        profileConfigured = true
         profiles.register(profileName, webView)
         if (!session.isSupported ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
@@ -136,12 +143,49 @@ class LoginBridge(
      * once they are written, and its own periodic write is lost when the process is killed first.
      */
     private fun flushCookies() {
+        if (!profileConfigured) return
         val manager = if (WebViewConfig.supportsProfiles) {
             ProfileStore.getInstance().getProfile(profileName)?.cookieManager
         } else {
             CookieManager.getInstance()
         }
         manager?.flush()
+    }
+
+    internal fun inspectSubmissionShape(onResult: (String) -> Unit) {
+        webView.evaluateJavascript(SUBMIT_SHAPE_JS) { onResult(it) }
+    }
+
+    internal fun inspectFormReadiness(onResult: (String) -> Unit) {
+        webView.evaluateJavascript(FORM_READINESS_SHAPE_JS) {
+            onResult(it?.takeIf(FORM_READINESS_PATTERN::matches) ?: "unavailable")
+        }
+    }
+
+    private fun diagnosticArray(encoded: String?, fields: Int): JSONArray? =
+        encoded?.takeIf { it.length <= 4_096 }?.let {
+            runCatching { JSONArray(it).takeIf { values -> values.length() == fields } }.getOrNull()
+        }
+
+    private fun countMetadata(value: String?, fields: Int): String =
+        value?.takeIf { it.length <= fields * 8 && Regex("\\d{1,7}(?:,\\d{1,7}){${fields - 1}}").matches(it) }
+            ?.let(JSONObject::quote) ?: "unavailable"
+
+    private fun stopDiagnostics(event: BridgeEvent.AutoSignInStopped) {
+        val scripts = listOf(SIGN_IN_SHAPE_JS, TEXT_FIELDS_JS, ERROR_MARKERS_JS, SUBMIT_SHAPE_JS) +
+            if (BuildConfig.DEBUG) listOf(FORM_READINESS_SHAPE_JS) else emptyList()
+        webView.evaluateJavascript(scripts.joinToString(",", "[", "]")) { encoded ->
+            val values = diagnosticArray(encoded, scripts.size)
+            val shape = countMetadata(values?.optString(0), 11)
+            val fields = values?.optString(1)?.takeIf { it.length <= 1_024 && TEXT_FIELD_PATTERN.matches(it) }
+                ?.let(JSONObject::quote) ?: "unavailable"
+            DiagnosticLog.i(TAG, "${program.programId} sign-in stopped (${event.why}); filled ${session.filledFields}; shape (passwords,texts,codes,radios,checkboxes,buttons,textOption,maskedOption,sendCode,saveDevice,appOption): $shape")
+            DiagnosticLog.i(TAG, "${program.programId} text boxes (type/autocomplete/maxlength/inputmode): $fields")
+            DiagnosticLog.i(TAG, "${program.programId} error markers (alertShown,alertHidden,liveShown,liveHidden,invalidPasswords,invalidOthers): ${countMetadata(values?.optString(2), 6)}")
+            DiagnosticLog.i(TAG, "${program.programId} submit shape (password,form,formCandidates,formMatches,globalMatches,target,submitTarget,sameForm,buttonTypeControls,invalidVisibleInputs): ${countMetadata(values?.optString(3), 10)}")
+            if (BuildConfig.DEBUG) DiagnosticLog.i(TAG, "${program.programId} form readiness (password,form,controls,disabled,submitCandidates,invalidVisible,invalidHidden,busy,requestSubmit,readOnlyPassword): ${countMetadata(values?.optString(4), 10)}")
+            deliver(event)
+        }
     }
 
     private fun handle(action: BridgeAction?, reply: JavaScriptReplyProxy) {
@@ -153,16 +197,7 @@ class LoginBridge(
                     deliver(action.event)
                 }
             } else if (session.headless && action.event is BridgeEvent.AutoSignInStopped) {
-                webView.evaluateJavascript(SIGN_IN_SHAPE_JS) { shape ->
-                    DiagnosticLog.i(TAG, "${program.programId} sign-in stopped (${action.event.why}); filled ${session.filledFields}; shape (passwords,texts,codes,radios,checkboxes,buttons,textOption,maskedOption,sendCode,saveDevice,appOption): $shape")
-                    webView.evaluateJavascript(TEXT_FIELDS_JS) { fields ->
-                        DiagnosticLog.i(TAG, "${program.programId} text boxes (type/autocomplete/maxlength/inputmode): $fields")
-                        webView.evaluateJavascript(ERROR_MARKERS_JS) { markers ->
-                            DiagnosticLog.i(TAG, "${program.programId} error markers (alertShown,alertHidden,liveShown,liveHidden,invalidPasswords,invalidOthers): $markers")
-                            deliver(action.event)
-                        }
-                    }
-                }
+                stopDiagnostics(action.event)
             } else {
                 deliver(action.event)
             }
@@ -175,7 +210,10 @@ class LoginBridge(
                 } else {
                     session.fillCommand(saved.username, saved.password, saved.lastName)?.let {
                         signInSubmittedAtMs = clock()
-                        DiagnosticLog.i(TAG, "${program.programId} automatic sign-in submitted on ${_host.value}")
+                        if (BuildConfig.DEBUG) DiagnosticLog.i(TAG,
+                            "${program.programId} saved field availability (username,password,lastName): " +
+                                listOf(saved.username, saved.password, saved.lastName).joinToString(",") { value -> if (value.isNotBlank()) "1" else "0" })
+                        DiagnosticLog.i(TAG, "${program.programId} automatic sign-in fields requested on ${_host.value}")
                         reply.postMessage(it)
                     }
                 }
@@ -197,14 +235,21 @@ class LoginBridge(
         }
     }
 
-    fun destroy() {
+    /** Stop bridge work; a lending host remains responsible for destroying its borrowed view. */
+    fun destroy(destroyWebView: Boolean = true) {
         if (destroyed) return
         destroyed = true
+        if (session.headless && BuildConfig.DEBUG) {
+            DiagnosticLog.i(TAG, "${program.programId} headless closed on ${_host.value}, pages=${session.readyCount} generation=$documentGeneration progress=${_progress.value} finished=${session.finished} ${session.lastTimeout ?: "no-page-timeout"}")
+        }
         scope.cancel()
         flushCookies()
         profiles.unregister(profileName, webView)
         webView.stopLoading()
-        webView.destroy()
+        if (destroyWebView) {
+            (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+            webView.destroy()
+        }
     }
 
     private fun deliver(event: BridgeEvent) {
@@ -236,7 +281,20 @@ class LoginBridge(
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) = navigated(view, url)
 
-        override fun onPageFinished(view: WebView, url: String) = flushCookies()
+        override fun onPageFinished(view: WebView, url: String) {
+            flushCookies()
+            if (!session.headless || !BuildConfig.DEBUG || destroyed || !HostPolicy.isAllowed(url, program.allowedHosts)) return
+            val generation = documentGeneration
+            webView.evaluateJavascript("[$PAGE_SHAPE_JS,$FORM_READINESS_SHAPE_JS]") { encoded ->
+                if (!destroyed && generation == documentGeneration) {
+                    val values = diagnosticArray(encoded, 2)
+                    val counts = values?.optString(0)?.let(JSONObject::quote)?.takeIf(PAGE_SHAPE_PATTERN::matches) ?: "unavailable"
+                    val readiness = countMetadata(values?.optString(1), 10)
+                    DiagnosticLog.i(TAG, "${program.programId} loaded page shape (elements,frames,lists,rewardTiles,listItems,inputs,buttons,state,readableFrames): $counts")
+                    DiagnosticLog.i(TAG, "${program.programId} loaded form readiness (password,form,controls,disabled,submitCandidates,invalidVisible,invalidHidden,busy,requestSubmit,readOnlyPassword): $readiness")
+                }
+            }
+        }
 
         private fun navigated(view: WebView, url: String) {
             documentGeneration++
@@ -287,6 +345,10 @@ class LoginBridge(
 
     private companion object {
         const val TAG = "MileStoneBridge"
+        private val FORM_READINESS_PATTERN = Regex("\"\\d{1,7}(?:,\\d{1,7}){9}\"")
+        private val PAGE_SHAPE_PATTERN = Regex("\"\\d{1,7}(?:,\\d{1,7}){6},(?:loading|interactive|complete),\\d{1,7}\"")
+        private const val TEXT_FIELD_TOKEN = "[a-z?-]{1,20}/[a-z?-]{1,20}/-?\\d{1,10}/[a-z?-]{1,20}"
+        private val TEXT_FIELD_PATTERN = Regex("(?:$TEXT_FIELD_TOKEN(?: $TEXT_FIELD_TOKEN){0,11})?")
         const val SCRIPT_ASSET = "extract.js"
         const val HTTP_TOO_MANY_REQUESTS = 429
         const val HTTP_SERVER_ERROR = 500
@@ -324,6 +386,32 @@ class LoginBridge(
             "n('button,[role=button],input[type=submit]').length,any(/\\b(text( message)?|sms)\\b/i),any(/([*\\u2022x]{2,}|\\d{4}\\b)/i)," +
             "any(/^(continue|next|send( (the |my )?code)?|get (a )?code|text me( the code)?|send text)$/i)," +
             "any(/(save|trust|remember).{0,12}(device|browser|computer)/i),any(/\\b(app|notification|push)\\b/i)].join(',')})()"
+
+        /** Submission structure only: no field values, control text, or URLs leave the page. */
+        const val SUBMIT_SHAPE_JS = "(function(){var all=[];(function v(r){var a=r.querySelectorAll('*');" +
+            "for(var i=0;i<a.length;i++){all.push(a[i]);if(a[i].shadowRoot)v(a[i].shadowRoot);" +
+            "if(a[i].tagName==='IFRAME'){var d=null;try{d=a[i].contentDocument}catch(e){}if(d)v(d)}}})(document);" +
+            "function vis(e){if(e.disabled||!e.getClientRects().length)return false;var s=(e.ownerDocument.defaultView||window).getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'}" +
+            "function lab(e){var t=e.getAttribute('aria-label')||(e.labels&&e.labels[0]&&e.labels[0].textContent)||(e.closest('label')&&e.closest('label').textContent)||e.textContent||'';t=t.replace(/\\s+/g,' ').trim();return t.length<=60?t:''}" +
+            "var submit=/^(sign in( with password)?|sign on|log in|log on|login|continue|next|submit|verify|confirm|done)$/i,reveal=/^(show|hide|reveal|view)( (the |your )?password)?$|^toggle .*password/i;" +
+            "var p=all.filter(function(e){return e.matches('input[type=password]')&&vis(e)})[0],f=p&&(p.form||p.closest('form'));" +
+            "var b=f?all.filter(function(e){return e.matches('button,input[type=submit],input[type=button],[role=button]')&&(e.form===f||f.contains(e))&&vis(e)&&!reveal.test(lab(e))&&(submit.test(lab(e))||e.matches('button[type=submit],input[type=submit],button:not([type])'))}):[];" +
+            "var own=b.filter(function(e){return submit.test(lab(e))}),global=all.filter(function(e){return e.matches('button,input[type=submit],input[type=button],[role=button],a[href]')&&vis(e)&&submit.test(lab(e))});" +
+            "var target=own.filter(function(e){return e.type==='submit'})[0]||own[0]||b.filter(function(e){return e.type==='submit'})[0]||b[0]||global[0];return [p?1:0,f?1:0,b.length,own.length,global.length,target?1:0,target&&target.type==='submit'?1:0,target&&f&&(target.form===f||f.contains(target))?1:0," +
+            "all.filter(function(e){return e.matches('button[type=button]')&&vis(e)}).length,all.filter(function(e){return e.matches('input')&&vis(e)&&e.validity&&!e.validity.valid}).length].join(',')})()"
+
+        /** Fixed readiness counts include controls the submit selector omits; no text, values, or URLs leave the page. */
+        const val FORM_READINESS_SHAPE_JS = """(function(){
+            var all=[];(function visit(root){var nodes=root.querySelectorAll('*');for(var i=0;i<nodes.length;i++){var e=nodes[i];all.push(e);if(e.shadowRoot)visit(e.shadowRoot);if(e.tagName==='IFRAME'){try{if(e.contentDocument)visit(e.contentDocument)}catch(_){}}}})(document);
+            function visible(e){if(!e.getClientRects().length)return false;var s=(e.ownerDocument.defaultView||window).getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'}
+            var p=all.filter(function(e){return e.matches('input[type=password]')&&visible(e)})[0],f=p&&(p.form||p.closest('form')),fields=f?Array.prototype.slice.call(f.elements):[];
+            var controls=f?all.filter(function(e){return e.matches('button,input[type=submit],input[type=button],[role=button]')&&(e.form===f||f.contains(e))&&visible(e)}):[];
+            var submit=/^(sign in( with password)?|sign on|log in|log on|login|continue|next|submit|verify|confirm|done)$/i;
+            function candidate(e){var t=(e.getAttribute('aria-label')||e.textContent||'').replace(/\s+/g,' ').trim();return submit.test(t)||e.matches('button[type=submit],input[type=submit],button:not([type])')}
+            function invalid(e){return !e.disabled&&e.validity&&!e.validity.valid}
+            var busy=!!(f&&f.closest('[aria-busy=true]'))||fields.some(function(e){return !!e.closest('[aria-busy=true]')});
+            return [p?1:0,f?1:0,controls.length,controls.filter(function(e){return e.disabled||e.getAttribute('aria-disabled')==='true'}).length,controls.filter(candidate).length,fields.filter(function(e){return invalid(e)&&visible(e)}).length,fields.filter(function(e){return invalid(e)&&!visible(e)}).length,busy?1:0,f&&f.requestSubmit?1:0,p&&p.readOnly?1:0].join(',')
+        })()"""
 
         /** Attribute tokens of the visible text boxes, at most 12; never names, labels, or values. */
         const val TEXT_FIELDS_JS = "(function(){var all=[];(function v(r){var a=r.querySelectorAll('input');" +

@@ -6,6 +6,7 @@ import androidx.core.text.HtmlCompat
 import com.bendourthe.milestone.domain.*
 import java.io.StringReader
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 /** Transient read transport. Raw issuer identifiers are hashed before storage and never logged. */
 internal class ChaseOffersEnvelope private constructor(
@@ -25,13 +26,15 @@ internal class ChaseOffersEnvelope private constructor(
     /** Ephemeral witness from a typed, nonce-bound row. Never persist or log this object. */
     internal fun actionWitness(rawId: String): org.json.JSONObject? {
         val row = rows.singleOrNull { it.fields["id"] == rawId } ?: return null
-        return org.json.JSONObject().put("terms", row.fields["terms"] ?: org.json.JSONObject.NULL)
+        return org.json.JSONObject().put("description", row.fields["description"] ?: org.json.JSONObject.NULL)
+            .put("terms", row.fields["terms"] ?: org.json.JSONObject.NULL)
             .put("endDate", row.fields["endDate"] ?: org.json.JSONObject.NULL)
             .put("endTimestamp", row.fields["endTimestamp"] ?: org.json.JSONObject.NULL)
             .put("state", row.fields["state"]).put("add", row.add).put("check", row.check)
     }
 
-    fun offers(card: CardKey, keys: BindingHasher, serverReadFresh: Boolean): List<MerchantOffer> = rows.map { row ->
+    fun offers(card: CardKey, keys: BindingHasher, serverReadFresh: Boolean, checkActive: () -> Unit = {}): List<MerchantOffer> = rows.map { row ->
+        checkActive()
         val raw = row.fields.getValue("id")!!
         val status = row.fields.getValue("state")
         val enrollment = when {
@@ -41,7 +44,8 @@ internal class ChaseOffersEnvelope private constructor(
             else -> OfferEnrollment.UNKNOWN
         }
         val date = row.fields["endDate"]
-        val expiry = date?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
+        val expiry = if (date != null) runCatching { LocalDate.parse(date).toEpochDay() }.getOrNull()
+            else row.fields["endTimestamp"]?.let { runCatching { LocalDate.parse(it, DateTimeFormatter.ISO_DATE_TIME).toEpochDay() }.getOrNull() }
         MerchantOffer(card, localId(keys, raw), row.fields["merchant"]?.takeIf(String::isNotBlank) ?: "Merchant unavailable",
             row.fields["title"]?.takeIf(String::isNotBlank) ?: "Offer details unavailable",
             row.fields["description"]?.let(::plain), OfferEligibility.UNKNOWN, enrollment,

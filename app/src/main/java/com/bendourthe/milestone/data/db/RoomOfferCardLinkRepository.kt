@@ -5,7 +5,7 @@ import com.bendourthe.milestone.domain.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** Preserves existing cards and Benefits. Only source observations and explicitly confirmed aliases are written. */
+/** Preserves existing cards and Benefits. Associates complete, unique catalog identities without creating or merging canonical cards. */
 class RoomOfferCardLinkRepository(private val db: MileStoneDatabase) : OfferCardLinkRepository {
     private val dao = db.offerCardLinkDao()
     private val cards = db.cardDao()
@@ -27,9 +27,11 @@ class RoomOfferCardLinkRepository(private val db: MileStoneDatabase) : OfferCard
         if (cards.connection(key.connectionId)?.programId != key.programId) return@withTransaction OfferSourceWrite.UNKNOWN_CONNECTION
         val old = row(key)
         if (old != null && source.generation <= old.generation) return@withTransaction OfferSourceWrite.STALE
+        val keepBinding = old == null || old.linkMethod != OfferLinkMethod.CATALOG.name || catalogIdentityMatches(old, source)
         dao.upsert(OfferCardSourceEntity(key.connectionId, key.kind.name, key.accountHash, key.programId,
             source.generation, source.observedEpochMs, source.label?.trim()?.takeIf { it.isNotEmpty() }, source.lastDigits,
-            old?.boundConnectionId, old?.boundProgramId, old?.boundCardId, old?.linkMethod))
+            old?.boundConnectionId.takeIf { keepBinding }, old?.boundProgramId.takeIf { keepBinding },
+            old?.boundCardId.takeIf { keepBinding }, old?.linkMethod.takeIf { keepBinding }))
         OfferSourceWrite.APPLIED
     }
 
@@ -49,6 +51,27 @@ class RoomOfferCardLinkRepository(private val db: MileStoneDatabase) : OfferCard
         OfferLinkConfirmation.CONFIRMED
     }
 
+    override suspend fun reconcileIssuerInventory(connectionId: String, sources: List<PendingOfferCard>, complete: Boolean): Int = db.withTransaction {
+        val connection = cards.connection(connectionId) ?: return@withTransaction 0
+        if (!complete || !connection.inventoryComplete || connection.inventoryReadEpochMs == null ||
+            sources.isEmpty() || sources.any { it.key.connectionId != connectionId || it.key.programId != connection.programId }) return@withTransaction 0
+        val observed = sources.associateWith { row(it.key) }
+        if (observed.any { (source, row) -> row == null || row.generation != source.generation ||
+                row.label != source.label?.trim() || row.lastDigits != source.lastDigits }) return@withTransaction 0
+        val stored = cards.coverageOf(connectionId).mapNotNull { coverage -> cards.card(coverage.programId, coverage.cardId)?.let {
+            it.reconciliationCard()
+        } }
+        var linked = 0
+        for ((source, card) in OfferCardReconciliation.matches(sources, stored, complete = true)) {
+            val current = observed.entries.single { it.key.key == source }.value ?: continue
+            if (current.boundCardId != null || dao.cardAssignedElsewhere(connectionId, card.programId, source.kind.name, source.accountHash, card.cardId)) continue
+            dao.upsert(current.copy(boundConnectionId = connectionId, boundProgramId = card.programId,
+                boundCardId = card.cardId, linkMethod = OfferLinkMethod.CATALOG.name))
+            linked++
+        }
+        linked
+    }
+
     override suspend fun resolve(source: OfferSourceKey): OfferCardLink? = db.withTransaction {
         row(source)?.let { verified(it, source) }
     }
@@ -60,8 +83,20 @@ class RoomOfferCardLinkRepository(private val db: MileStoneDatabase) : OfferCard
         val id = row.boundCardId?.takeIf { CardKey.isValidCardId(it) && !CardKey.isValidLastDigits(it) } ?: return null
         val method = OfferLinkMethod.entries.firstOrNull { it.name == row.linkMethod } ?: return null
         val card = CardKey(key.programId, id)
+        if (method == OfferLinkMethod.CATALOG && !catalogIdentityMatches(row,
+                PendingOfferCard(key, row.generation, row.observedEpochMs, row.label, row.lastDigits))) return null
         return if (reachable(key, card)) OfferCardLink(key, card, method) else null
     }
+
+    private suspend fun catalogIdentityMatches(row: OfferCardSourceEntity, source: PendingOfferCard): Boolean {
+        if (row.boundConnectionId != source.key.connectionId || row.boundProgramId != source.key.programId) return false
+        val id = row.boundCardId ?: return false
+        val card = cards.card(source.key.programId, id)?.reconciliationCard() ?: return false
+        return OfferCardReconciliation.matches(listOf(source), listOf(card), complete = true)[source.key] == card.key
+    }
+
+    private fun CardEntity.reconciliationCard() = Card(programId, lastDigits, name, sortOrder,
+        cardListReadEpochMs, benefitsReadEpochMs, cardId = cardId)
 
     private suspend fun reachable(key: OfferSourceKey, card: CardKey): Boolean =
         cards.connection(key.connectionId)?.programId == key.programId &&

@@ -46,6 +46,10 @@ data class SearchEntry(
     val programDisplay: SearchProgramDisplay? = null,
     /** The card's stored ending (ADR-0009); a legacy last-digits key supplies it when this is null. */
     val cardDigits: String? = null,
+    /** Display-only progress; never included in the search corpus. */
+    val progress: Float? = null,
+    val amounts: String? = null,
+    val inlineProgressAmounts: Boolean = false,
 ) {
     val kind: SearchKind get() = when (target) {
         is SearchTarget.ProgramTarget -> SearchKind.PROGRAM

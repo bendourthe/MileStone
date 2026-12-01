@@ -9,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bendourthe.milestone.domain.*
 import com.bendourthe.milestone.ui.search.SearchReveal
@@ -22,7 +24,7 @@ fun OfferDetailsScreen(viewModel: OffersViewModel, card: CardKey?, offerId: Stri
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val programs = (state as? OffersUiState.Ready)?.programs.orEmpty()
     val row = OffersBrowsing.rows(programs).singleOrNull {
-        it.offer.card == card && it.offer.id == offerId && it.offer.sourceVersion == sourceVersion
+        it.offer.card == card && it.offer.id == offerId && it.offer.sourceVersion == sourceVersion && it.offer.isCurrentAdded()
     }
     LaunchedEffect(reveal, state, row?.offer) {
         val request = reveal
@@ -39,30 +41,18 @@ fun OfferDetailsScreen(viewModel: OffersViewModel, card: CardKey?, offerId: Stri
             if (row == null) item {
                 Text(if (state == OffersUiState.Loading) "Loading stored offer" else "This offer changed or is no longer available")
             } else {
-                item { Text(row.context, style = MaterialTheme.typography.bodyMedium) }
-                item { Text(row.offer.merchant, style = MaterialTheme.typography.titleLarge) }
-                item { Text(row.offer.title, style = MaterialTheme.typography.titleMedium) }
-                item { Text(OffersBrowsing.stateLabel(row.offer), style = MaterialTheme.typography.labelLarge) }
-                if (!row.offer.sourceFresh || row.card.snapshot.status != OfferReadStatus.COMPLETE) item {
-                    Text("This is saved information. The latest issuer update is incomplete or unavailable.")
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                        Text(row.offer.merchant, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        Text(row.offer.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.End)
+                    }
                 }
+                item { OfferCardContext(row.offer, row.program, row.card.card, row.card.title) }
                 row.offer.description?.let { description -> item { Text(description) } }
-                row.offer.expiryLabel?.let { expiry -> item { Text(expiry) } }
-                item { Text(row.offer.category ?: "Unclassified", style = MaterialTheme.typography.bodySmall) }
-                item { Text(when (row.offer.eligibility) {
-                    OfferEligibility.UNKNOWN -> "Eligibility not checked"
-                    OfferEligibility.ELIGIBLE -> "Eligible"
-                    OfferEligibility.INELIGIBLE -> "Not eligible"
-                }) }
-                item { Text(when (row.offer.enrollment) {
-                    OfferEnrollment.UNKNOWN -> "Enrollment not checked"
-                    OfferEnrollment.NOT_ADDED -> "Not added"
-                    OfferEnrollment.ADDED -> "Added"
-                }) }
-                val history = row.card.snapshot.additionHistory.filter { it.offerId == offerId }
-                if (history.isNotEmpty()) item { Text("Confirmed addition history is retained", style = MaterialTheme.typography.bodySmall) }
-                item { Text("Terms", style = MaterialTheme.typography.titleMedium) }
-                item { Text(row.offer.terms ?: "Terms have not been read. Check the issuer before using this offer.") }
+                row.offer.terms?.takeIf(String::isNotBlank)?.let { terms ->
+                    item { Text("Terms and conditions", style = MaterialTheme.typography.titleMedium) }
+                    item { Text(terms) }
+                }
             }
         }
     }

@@ -11,6 +11,18 @@ class ChaseOfferActionPolicyTest {
         MerchantOffer(CardKey("chase","c_0000000000000001"),"o_"+"1".repeat(32),"Fixture merchant","Exclusive fixture offer",
             enrollment=OfferEnrollment.NOT_ADDED,terms=terms,expiryEpochDay=day+1,sourceFresh=true,campaignHash="a".repeat(64))
     private fun classify(offer:MerchantOffer=offer(),control:Boolean=true)=ChaseOfferActionPolicy.restriction(offer,control,now)
+    @Test fun ordinaryTermsInMarketingDetailsDoNotRequireTheOptionalDedicatedField(){
+        assertSame(OfferRestriction.Ordinary,classify(offer(null).copy(description="Earn cash back on qualifying purchases. Offer expires next month.")))
+    }
+    @Test fun marketingRestrictionsCannotBeHiddenByOrdinaryDedicatedTerms(){
+        assertSame(OfferRestriction.Unverified,classify(offer().copy(description="Offer limited to one card per customer.")))
+        assertSame(OfferRestriction.Unverified,classify(offer().copy(description="Enroll in a subscription to receive this offer.")))
+    }
+    @Test fun marketingDetailsKeepTheirTransportBoundAndUnsafeTextChecks(){
+        assertThrows(IllegalArgumentException::class.java){offer().copy(description="x".repeat(8193))}
+        for(description in listOf("Offer includes \u202Ehidden text.","\u041effer available now."))
+            assertSame(OfferRestriction.Unverified,classify(offer().copy(description=description)))
+    }
     @Test fun ordinaryMatchingCampaignRemainsIndependentForEveryExactCard(){
         val first=offer();val second=first.copy(card=CardKey("chase","c_0000000000000002"))
         assertSame(OfferRestriction.Ordinary,classify(first));assertSame(OfferRestriction.Ordinary,classify(second))
@@ -45,6 +57,23 @@ class ChaseOfferActionPolicyTest {
             assertSame(value,OfferRestriction.Unverified,classify(offer(value)))
         assertSame(OfferRestriction.Ordinary,classify(offer("Earn 10% cash back when paying with your card. Offer expires next month.")))
         assertSame(OfferRestriction.Ordinary,classify(offer("Offer has a maximum of $10 cash back per card.")))
+    }
+    @Test fun unfamiliarCardCapacityAndGroupingWordsStayPendingOnEveryCard(){
+        val clauses=listOf("Offer limited to a pair of eligible cards.","Only a pair of cards may receive this offer.",
+            "Offer available for a couple of unfamiliar-network cards.","Offer valid on a trio of U.S. Bank credit cards.",
+            "Offer restricted to a small number of qualifying cards.","Offer valid for a few eligible cards.","Offer available on a few eligible cards.","Offer limited to a pair of eligible\nVisa cards.",
+            "Offer limited to "+"unfamiliar ".repeat(20)+"cards.",
+            "Offer available for a "+"unfamiliar ".repeat(10)+"group of cards.")
+        for(terms in clauses)for(index in 1..3)
+            assertSame(terms,OfferRestriction.Unverified,classify(offer(terms).copy(card=CardKey("chase","c_"+index.toString().padStart(16,'0')))))
+    }
+    @Test fun ordinaryPurchaseGiftCardAndMoneyConditionsDoNotImposeCardCapacity(){
+        for(terms in listOf("Offer limited to qualifying purchases made with your card.",
+            "Offer valid only when paying with your card.","Offer lets you use any of your cards.",
+            "Offer applies to purchases of gift cards.","Offer has a maximum of $10 cash back per card.",
+            "Earn up to 10% cash back with your card. Offer expires next month.",
+            "Offer is valid for qualifying purchases made with eligible Chase cards."))
+            assertSame(terms,OfferRestriction.Ordinary,classify(offer(terms)))
     }
     @Test fun unsupportedActivationOrContractClausesStayPending(){
         for(value in listOf("By adding this offer you agree to a fee.","Enroll in a membership to activate this offer.",

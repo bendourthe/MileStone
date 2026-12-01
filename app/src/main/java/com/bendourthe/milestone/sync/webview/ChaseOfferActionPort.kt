@@ -18,6 +18,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.security.SecureRandom
 
+private enum class ChaseActionReadStage { CONTEXT, OPEN, CARD, OFFER, ROWS, EVIDENCE, PROJECTION, WITNESS }
+
 /** One connection's isolated page is lent through dispatch, fresh confirmation and cleanup.
  * No sign-in, guessed issuer request, merchant destination or Add-all operation exists here.
  */
@@ -35,6 +37,10 @@ internal class ChaseOfferActionPort(
     private val clock: () -> Long = System::currentTimeMillis,
     private val interceptor: ((WebResourceRequest) -> WebResourceResponse?)? = null,
 ) : OfferActionPort {
+    // This port lives for one bounded pass. Cached routing metadata never qualifies an action;
+    // each target and confirmation still opens its own uncached, exact-account document.
+    private val accountDiscovery = mutableMapOf<String, ChaseOffersAccounts>()
+
     // A lending host owns destruction; its page must never escape the callback.
     override suspend fun open(work: OfferActionWork, requestId: String): OfferActionSession? = null
 
@@ -43,22 +49,27 @@ internal class ChaseOfferActionPort(
             work.target.source.kind != OfferSourceKind.CHASE_ACCOUNT || work.target.key.sourceVersion != null) return
         val connection = connections().singleOrNull { it.connectionId == work.target.source.connectionId && it.programId == "chase" } ?: return
         if (sessions.get(connection.connectionId) == null || !binding(work)) return
-        host.withAttachedWebView { view ->
-            if (!foreground()) return@withAttachedWebView
-            val profile = ConnectionSessions.profileName(connection.connectionId)
-            WebViewConfig.configure(view, profile)
-            profiles.register(profile, view)
-            try {
-                val document = ChaseOffersDocument(view, keys, SystemClock.elapsedRealtime() + 30_000, interceptor)
-                val accounts = document.accounts() ?: return@withAttachedWebView
-                val account = accounts.accounts.singleOrNull { it.hash(keys) == work.target.source.accountHash } ?: return@withAttachedWebView
-                val session = Session(view, document, account, connection, work, requestId)
-                if (session.prepare()) block(session)
-            } finally {
-                profiles.unregister(profile, view)
-                view.stopLoading()
-            }
+        val deadline = SystemClock.elapsedRealtime() + 30_000
+        val accounts = accountDiscovery[connection.connectionId] ?: (withDocument(connection, deadline) { _, document ->
+            if (foreground()) document.accounts() else null
+        } ?: return).also { accountDiscovery[connection.connectionId] = it }
+        val account = accounts.accounts.singleOrNull { it.hash(keys) == work.target.source.accountHash } ?: return
+        if (!foreground() || SystemClock.elapsedRealtime() >= deadline) return
+        withDocument(connection, deadline) { view, document ->
+            if (!foreground()) return@withDocument
+            val session = Session(view, document, account, connection, work, requestId, deadline)
+            if (session.prepare()) block(session)
         }
+    }
+
+    private suspend fun <T> withDocument(connection: Connection, deadline: Long,
+        read: suspend (WebView, ChaseOffersDocument) -> T): T = host.withAttachedWebView { view ->
+        val profile = ConnectionSessions.profileName(connection.connectionId)
+        WebViewConfig.configure(view, profile)
+        profiles.register(profile, view)
+        var document: ChaseOffersDocument? = null
+        try { read(view, ChaseOffersDocument(view, keys, deadline, interceptor).also { document = it }) }
+        finally { document?.close(); profiles.unregister(profile, view); view.stopLoading() }
     }
 
     private suspend fun binding(work: OfferActionWork): Boolean =
@@ -67,7 +78,7 @@ internal class ChaseOfferActionPort(
 
     private inner class Session(private val view: WebView, private val document: ChaseOffersDocument,
         private val account: ChaseOffersAccount, private val connection: Connection,
-        private val work: OfferActionWork, private val request: String,
+        private val work: OfferActionWork, private val request: String, private val deadline: Long,
     ) : OfferActionSession {
         private val nonce = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         override val frame = OfferCommandFrame("https://secure.chase.com", true)
@@ -94,45 +105,79 @@ internal class ChaseOfferActionPort(
             // Already-added and old Unknown work can reconcile from this new document without a click.
             ledger.enqueueRead(read)
             val offer = currentOffer ?: return false
+            if (com.bendourthe.milestone.BuildConfig.DEBUG) com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers",
+                "chase action preparation: enrollment=${offer.enrollment.name} eligibility=${offer.eligibility.name} restriction=" +
+                    when (restriction) { OfferRestriction.Ordinary -> "ORDINARY"; OfferRestriction.Unverified -> "UNVERIFIED"; is OfferRestriction.Exclusive -> "EXCLUSIVE" })
             if (work.state == OfferActionState.UNKNOWN || offer.enrollment != OfferEnrollment.NOT_ADDED ||
                 offer.eligibility != OfferEligibility.ELIGIBLE || restriction !is OfferRestriction.Ordinary) return true
             val command = command() ?: return false
             preparing = true
             try { ready = control.arm(requireNotNull(page), requireNotNull(rawId), command, frame, requireNotNull(projection)) }
             finally { preparing = false }
+            if (com.bendourthe.milestone.BuildConfig.DEBUG) com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers",
+                "chase action armed: ready=$ready")
             return true
         }
 
         private suspend fun readFresh(sourceDocument: ChaseOffersDocument = document): OfferRead? {
-            if (!foreground() || closed || !binding(work)) return null
-            val selected = sourceDocument.open(account) ?: return null
-            if (selected.account.resolveCard(connection, connection.connectionId, keys, links) != work.target.card) return null
+            if (!foreground() || closed || !binding(work)) return unavailableRead(ChaseActionReadStage.CONTEXT, sourceDocument)
+            val selected = sourceDocument.open(account) ?: return unavailableRead(ChaseActionReadStage.OPEN, sourceDocument)
+            if (selected.account.resolveCard(connection, connection.connectionId, keys, links) != work.target.card) return unavailableRead(ChaseActionReadStage.CARD, sourceDocument)
             val raw = withContext(Dispatchers.Default) {
                 val context = currentCoroutineContext()
                 selected.data.ids.singleOrNull { id ->
                     context.ensureActive()
                     ChaseOffersEnvelope.localId(keys, id) == work.target.key.offerId
                 }
-            } ?: return null
+            } ?: return unavailableRead(ChaseActionReadStage.OFFER, sourceDocument)
             // PageReader.rows revalidates document URL/generation after this off-main private scan.
-            val rows = sourceDocument.rows(selected, listOf(raw)) ?: return null
-            if (sourceDocument.state(work.target.source.accountHash) != ChaseOffersFreshnessState.QUALIFIED || !binding(work)) return null
-            var offer = rows.offers(work.target.card, keys, true).singleOrNull() ?: return null
-            val witness = rows.actionWitness(raw) ?: return null
+            val (snapshot, rows) = sourceDocument.qualifiedRow(selected, raw) ?: return unavailableRead(ChaseActionReadStage.ROWS, sourceDocument)
+            if (sourceDocument.state(work.target.source.accountHash) != ChaseOffersFreshnessState.QUALIFIED || !binding(work)) return unavailableRead(ChaseActionReadStage.EVIDENCE, sourceDocument)
+            var offer = rows.offers(work.target.card, keys, true).singleOrNull() ?: return unavailableRead(ChaseActionReadStage.PROJECTION, sourceDocument)
+            val witness = rows.actionWitness(raw) ?: return unavailableRead(ChaseActionReadStage.WITNESS, sourceDocument)
             // The current issuer-granted view and its ordinary Add control provide role/eligibility evidence;
             // the caller's native policy independently decides whether the terms permit an ordinary action.
             val add = witness.optBoolean("add") && !witness.optBoolean("check") && offer.enrollment == OfferEnrollment.NOT_ADDED
-            val nextRestriction = ChaseOfferActionPolicy.restriction(offer, add, clock())
+            val nextRestriction = ChaseOfferActionPolicy.restriction(offer, add, clock()) { reason ->
+                if (com.bendourthe.milestone.BuildConfig.DEBUG && sourceDocument === document)
+                    com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers", "chase action restriction reason: ${reason.name}")
+            }
             val notExpired = offer.expiryEpochDay?.let { it >= Math.floorDiv(clock(), 86_400_000L) } == true
+            if (com.bendourthe.milestone.BuildConfig.DEBUG && sourceDocument === document) {
+                val dateState = if (offer.expiryEpochDay == null) "UNPARSED" else if (notExpired) "CURRENT" else "EXPIRED"
+                com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers", "chase action date fields: date=" +
+                    dateShape(witness.opt("endDate") as? String) + " timestamp=" + dateShape(witness.opt("endTimestamp") as? String) + " parsed=" + dateState)
+                com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers", "chase action prerequisites (add,check,date,details): " +
+                    listOf(witness.optBoolean("add"), witness.optBoolean("check"), notExpired, !offer.description.isNullOrBlank() || !offer.terms.isNullOrBlank())
+                        .joinToString(",") { if (it) "1" else "0" })
+            }
             offer = offer.copy(eligibility = if (add && notExpired) OfferEligibility.ELIGIBLE else OfferEligibility.UNKNOWN)
             val observed = clock().coerceAtLeast(1)
             val read = OfferRead(work.target.source, work.target.card, work.target.generation, observed,
                 OfferReadStatus.PARTIAL, listOf(offer))
             if (store.applyRead(read) != OfferWrite.APPLIED) return null
             if (sourceDocument === document) {
-                page = selected; projection = rows; rawId = raw; currentOffer = offer; restriction = nextRestriction
+                page = snapshot; projection = rows; rawId = raw; currentOffer = offer; restriction = nextRestriction
             }
             return read
+        }
+
+        private fun unavailableRead(stage: ChaseActionReadStage, sourceDocument: ChaseOffersDocument): OfferRead? {
+            if (com.bendourthe.milestone.BuildConfig.DEBUG) com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers",
+                "chase action read unavailable: stage=${stage.name} evidence=${sourceDocument.state(work.target.source.accountHash).name}" +
+                    " renderer=${sourceDocument.rendererEvidence()} failed=${sourceDocument.failed}")
+            return null
+        }
+
+        private fun dateShape(value: String?): String {
+            val text = value?.trim()?.takeIf { it.isNotEmpty() } ?: return "MISSING"
+            return when {
+                Regex("\\d{4}-\\d{2}-\\d{2}").matches(text) -> "ISO_DATE"
+                Regex("\\d{4}-\\d{2}-\\d{2}T.+").matches(text) -> "ISO_TIME"
+                Regex("\\d{1,2}/\\d{1,2}/\\d{2,4}(?:\\s.*)?").matches(text) -> "SLASH_DATE"
+                Regex("\\d{10,13}").matches(text) -> "DIGITS"
+                else -> "OTHER"
+            }
         }
 
         override fun currentContext(): OfferCommandContext? {
@@ -162,25 +207,29 @@ internal class ChaseOfferActionPort(
             }
             // Keep the action document and its requests alive. An unrelated completed request must
             // never authorize navigating it away. Only a separate uncached document can prove Added.
-            return withTimeoutOrNull(5_000) {
-                host.withAttachedWebView<OfferEnrollmentConfirmation?> { mirrorView ->
-                    val profile = ConnectionSessions.profileName(connection.connectionId)
-                    WebViewConfig.configure(mirrorView, profile)
-                    profiles.register(profile, mirrorView)
-                    try {
-                        val mirror = ChaseOffersDocument(mirrorView, keys, SystemClock.elapsedRealtime() + 5_000, interceptor)
+            return host.withAttachedWebView<OfferEnrollmentConfirmation?> { mirrorView ->
+                val profile = ConnectionSessions.profileName(connection.connectionId)
+                WebViewConfig.configure(mirrorView, profile)
+                profiles.register(profile, mirrorView)
+                try {
+                    // Use the unspent action window; setup, loading and confirmation share its deadline.
+                    // The enclosing pass and foreground cancellation still bound the whole attempt.
+                    val remaining = deadline - SystemClock.elapsedRealtime()
+                    if (remaining <= 0) return@withAttachedWebView null
+                    withTimeoutOrNull(remaining) {
+                        val mirror = ChaseOffersDocument(mirrorView, keys, deadline, interceptor)
                         while (foreground() && !closed) {
                             val read = readFresh(mirror)
                             if (read?.offers?.singleOrNull()?.enrollment == OfferEnrollment.ADDED)
-                                return@withAttachedWebView OfferEnrollmentConfirmation(work.target, read.observedEpochMs, OfferEnrollment.ADDED)
+                                return@withTimeoutOrNull OfferEnrollmentConfirmation(work.target, read.observedEpochMs, OfferEnrollment.ADDED)
                             // A negative or unavailable read cannot resolve a still-running attempt.
                             delay(200)
                         }
                         null
-                    } finally {
-                        profiles.unregister(profile, mirrorView)
-                        mirrorView.stopLoading()
                     }
+                } finally {
+                    profiles.unregister(profile, mirrorView)
+                    mirrorView.stopLoading()
                 }
             }
         }

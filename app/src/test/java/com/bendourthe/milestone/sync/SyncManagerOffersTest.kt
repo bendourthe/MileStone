@@ -8,6 +8,9 @@ import com.bendourthe.milestone.ui.FakeCards
 import com.bendourthe.milestone.ui.FakeSessions
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -22,37 +25,54 @@ class SyncManagerOffersTest {
     private val sessions = FakeSessions()
     private val cards = FakeCards()
     private val events = mutableListOf<String>()
+    private var completeCardInventory = false
     private var failBenefits = false
+    private var waitBenefits = false
     private var waitOffers = false
+    private var offerReadDelayMs = 0L
+    private var benefitsRelease: CompletableDeferred<Unit>? = null
+    private var offersRelease: CompletableDeferred<Unit>? = null
     private var automationEnabled = false
     private var waitAutomation = false
     private var loseForegroundAfterRead = false
     private var failOffers = false
+    private var sessionDelayMs = 0L
+    private var sessionRead: SyncResult = SyncResult.Success(10)
+    private var signInResult: SyncResult = SyncResult.Success(10)
+    private val fetchSteps = mutableListOf<Boolean>()
+    private var appliedResults = 0
     private val readBudgets = mutableListOf<Long>()
     private object Host : WebViewHost {
         override suspend fun <T> withAttachedWebView(block: suspend (WebView) -> T): T = error("Source stub owns no browser")
     }
-    private fun TestScope.manager(automation: OffersAutomation? = null) = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
-        source = { _, _, _, _ -> SyncResult.Success(10) }, scope = backgroundScope, host = { Host },
-        clock = { 1000 + testScheduler.currentTime },
-        benefitsSource = { _, _, budget ->
+    private fun TestScope.manager(automation: OffersAutomation? = null, benefitsEnabled: Boolean = true, cardRepository: CardRepository = cards, automaticSignIn: Boolean = false) = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
+        source = { _, _, _, signIn -> fetchSteps += signIn; if (sessionDelayMs > 0) delay(sessionDelayMs); if (signIn) signInResult else sessionRead },
+        canSignInAutomatically = { automaticSignIn }, scope = backgroundScope, host = { Host },
+        onResult = { _, _, _ -> appliedResults++ },
+        clock = { 1000 + testScheduler.currentTime }, elapsed = { testScheduler.currentTime },
+        benefitsSource = if (benefitsEnabled) BenefitsSource { _, _, budget ->
             assertEquals(120000L, budget)
             events += "benefits"
             if (failBenefits) error("Synthetic failure")
-            BenefitsRead(null, emptyMap())
-        }, cards = cards,
+            if (waitBenefits) awaitCancellation()
+            benefitsRelease?.await()
+            BenefitsRead(null, emptyMap(), inventories = if (completeCardInventory)
+                listOf(ConnectionInventory("chase", "chase", emptyList(), complete = true)) else emptyList())
+        } else null, cards = cardRepository,
         offersSource = { _, _, budget ->
             assertEquals(if (automation?.enabled(program, Host) == true) 90000L else 120000L, budget)
             readBudgets += budget
             events += "offers"
+            if (offerReadDelayMs > 0) delay(offerReadDelayMs)
             if (loseForegroundAfterRead) automationEnabled = false
             if (failOffers) error("Synthetic source failure")
             if (waitOffers) try { awaitCancellation() } finally { events += "cancelled" }
+            offersRelease?.await()
         }, offersAutomation = automation)
     private fun automation() = object : OffersAutomation {
         override fun enabled(program: Program, host: WebViewHost) = automationEnabled && host === Host
         override suspend fun run(program: Program, host: WebViewHost, budgetMs: Long) {
-            assertEquals(30000L, budgetMs)
+            assertTrue("Adding stays inside the original total Offers window", budgetMs in 1..120_000)
             events += "automation"
             if (waitAutomation) try { awaitCancellation() } finally { events += "automation cancelled" }
         }
@@ -60,6 +80,258 @@ class SyncManagerOffersTest {
     private suspend fun connected() {
         accounts.addAccount("chase", AccountStatus.CONNECTED, 1)
         sessions.markConnected("chase", 1)
+    }
+    @Test fun openingWithOffersOffStillReadsDueBalanceAndBenefitsWithoutOffersOrActions() = runTest {
+        connected(); automationEnabled = true; completeCardInventory = true
+        val manager = manager(automation = automation())
+        manager.refreshAll(RefreshReason.ON_START, includeOffers = false).join(); runCurrent()
+        assertEquals(listOf(false), fetchSteps)
+        assertTrue(events.contains("benefits"))
+        assertFalse("Startup-off must not read Offers after balance or inventory", events.contains("offers"))
+        assertFalse("Startup-off must not add Offers", events.contains("automation"))
+    }
+
+    private fun acceptedInventoryRepository() = object : CardRepository by cards {
+        override suspend fun applyConnectionInventory(inventory: ConnectionInventory, readEpochMs: Long) = InventoryOutcome.APPLIED
+    }
+
+    @Test fun startupOffersOffAlsoSuppressesAcceptedInventoryFollowup() = runTest {
+        connected(); completeCardInventory = true; automationEnabled = true
+        val manager = manager(automation(), cardRepository = acceptedInventoryRepository())
+        manager.refreshAll(RefreshReason.ON_START, includeOffers = false).join(); runCurrent()
+        assertEquals(listOf("benefits"), events)
+    }
+
+    @Test fun startupOffersOffKeepsTheReconnectAndBenefitsWithoutReadingOffers() = runTest {
+        connected(); sessionRead = SyncResult.NeedsReconnect; completeCardInventory = true
+        val manager = manager(cardRepository = acceptedInventoryRepository(), automaticSignIn = true)
+        manager.refreshAll(RefreshReason.ON_START, includeOffers = false).join(); runCurrent()
+        assertEquals(listOf(false, true), fetchSteps)
+        assertEquals(AccountStatus.CONNECTED, accounts.accounts.value.single().status)
+        assertEquals(listOf("benefits"), events)
+    }
+
+    @Test fun startupOffersOffResumesBenefitsButRetainsInterruptedOffersForALaterPermittedPass() = runTest {
+        connected(); waitBenefits = true; waitOffers = true
+        val manager = manager(cardRepository = acceptedInventoryRepository())
+        manager.applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        manager.cancelHeadless(); runCurrent()
+        val offersBeforeReturn = events.count { it == "offers" }
+        val benefitsBeforeReturn = events.count { it == "benefits" }
+        waitBenefits = false; waitOffers = false; completeCardInventory = true
+        manager.refreshAll(RefreshReason.ON_START, includeOffers = false).join(); runCurrent()
+        assertEquals(benefitsBeforeReturn + 1, events.count { it == "benefits" })
+        assertEquals(offersBeforeReturn, events.count { it == "offers" })
+        manager.refreshAll(RefreshReason.ON_START, includeOffers = true).join(); runCurrent()
+        assertEquals("The skipped pending Offers read must remain available", offersBeforeReturn + 1, events.count { it == "offers" })
+    }
+
+    @Test fun manualBenefitsJoiningStartupBalanceRetainsItsBroaderOffersScope() = runTest {
+        verifyManualRefreshJoiningStartupOff(RefreshPage.BENEFITS, afterBalance = false)
+    }
+
+    @Test fun manualProgramsJoiningLaterStartupBenefitsReadsOffersAfterInventory() = runTest {
+        verifyManualRefreshJoiningStartupOff(RefreshPage.PROGRAMS, afterBalance = true)
+    }
+
+    private suspend fun TestScope.verifyManualRefreshJoiningStartupOff(page: RefreshPage, afterBalance: Boolean) {
+        connected(); completeCardInventory = true; sessionDelayMs = if (afterBalance) 0 else 1000
+        benefitsRelease = CompletableDeferred(); offersRelease = CompletableDeferred()
+        val manager = manager(cardRepository = acceptedInventoryRepository())
+        val opening = manager.refreshAll(RefreshReason.ON_START, includeOffers = false); runCurrent()
+        if (afterBalance) { opening.join(); assertTrue("benefits" in events) }
+        val manual = manager.refreshPage(page); runCurrent()
+        if (!afterBalance) { advanceTimeBy(1000); runCurrent() }
+        assertTrue(manual.isActive)
+        assertTrue(page in manager.refreshingPages.value)
+        assertEquals("The startup request must not create a second Benefits pass", 1, events.count { it == "benefits" })
+        if (afterBalance) {
+            assertEquals("Manual work may read Offers while slow Benefits runs", 1, events.count { it == "offers" })
+            offersRelease!!.complete(Unit); runCurrent()
+            assertTrue("The full request must still await its card inventory", manual.isActive)
+        } else assertEquals(0, events.count { it == "offers" })
+        benefitsRelease!!.complete(Unit); runCurrent()
+        assertTrue("The confirmed request includes its final Offers read", "offers" in events)
+        if (!afterBalance) {
+            assertTrue("The indicator must include the Offers read", manual.isActive)
+            offersRelease!!.complete(Unit)
+        }
+        manual.join(); opening.join(); runCurrent()
+        assertEquals(if (afterBalance) 2 else 1, events.count { it == "offers" })
+        assertTrue(manager.refreshingPages.value.isEmpty())
+    }
+
+    @Test fun startupOffersOffJoiningManualWorkDoesNotNarrowTheManualRequest() = runTest {
+        connected(); sessionDelayMs = 1000; offersRelease = CompletableDeferred()
+        val manager = manager()
+        val manual = manager.refreshPage(RefreshPage.PROGRAMS); runCurrent()
+        val opening = manager.refreshAll(RefreshReason.ON_START, includeOffers = false); runCurrent()
+        advanceTimeBy(1000); runCurrent()
+        assertTrue("Manual Offers must remain active", "offers" in events)
+        assertTrue(manual.isActive)
+        offersRelease!!.complete(Unit); manual.join(); opening.join()
+        assertTrue(manager.refreshingPages.value.isEmpty())
+    }
+
+    @Test fun explicitOffersAndCardMatchRefreshRemainAvailableAfterStartupOffersOff() = runTest {
+        connected()
+        val manager = manager()
+        manager.refreshAll(RefreshReason.ON_START, includeOffers = false).join(); runCurrent()
+        assertFalse("offers" in events)
+        manager.refreshPage(RefreshPage.OFFERS).join(); runCurrent()
+        val afterManual = events.count { it == "offers" }
+        assertTrue(afterManual > 0)
+        manager.refreshOffers("chase", afterCurrent = true).join(); runCurrent()
+        assertEquals(afterManual + 1, events.count { it == "offers" })
+    }
+
+    @Test fun cancellingStartupOffersOffDoesNotEraseTheNextManualJobsScope() = runTest {
+        connected(); sessionDelayMs = 1000
+        val manager = manager()
+        val opening = manager.refreshAll(RefreshReason.ON_START, includeOffers = false); runCurrent()
+        manager.cancelHeadless(); runCurrent(); opening.join()
+        sessionDelayMs = 0
+        manager.refreshPage(RefreshPage.PROGRAMS).join(); runCurrent()
+        assertEquals(1, events.count { it == "offers" })
+        assertTrue(manager.refreshingPages.value.isEmpty())
+    }
+
+    @Test fun inventoryProducerAwaitsQueuedOffersOutsideTheProgramLock() = runTest {
+        connected(); offersRelease = CompletableDeferred()
+        val manager = manager(cardRepository = acceptedInventoryRepository())
+        val read = BenefitsRead(null, emptyMap(), inventories = listOf(ConnectionInventory("chase", "chase", emptyList(), complete = true)))
+        val producer = backgroundScope.launch { manager.applyBenefits("chase", read) }; runCurrent()
+        assertTrue("The producer owns its queued downstream Offers work", producer.isActive)
+        assertTrue("offers" in events)
+        val resultsBeforeManual = appliedResults
+        val manual = manager.refreshPage(RefreshPage.PROGRAMS); runCurrent()
+        assertTrue("The manual result must be applied while Offers remains blocked", appliedResults > resultsBeforeManual)
+        offersRelease!!.complete(Unit); producer.join(); manual.join(); runCurrent()
+        assertTrue(manager.refreshingPages.value.isEmpty())
+    }
+
+    @Test fun openingOffersChecksTheCurrentSessionWithoutRepeatingASavedSignIn() = runTest {
+        connected()
+        val manager = manager(benefitsEnabled = false, automaticSignIn = true)
+        manager.refreshOffersAll().join()
+        assertEquals(listOf(false), fetchSteps)
+        manager.refreshOffersAll().join()
+        assertEquals(listOf(false, false), fetchSteps)
+        assertEquals(listOf("offers", "offers"), events)
+    }
+
+    @Test fun openingOffersRepairsAnActuallyExpiredSessionBeforeDiscovery() = runTest {
+        connected(); sessionRead = SyncResult.NeedsReconnect
+        manager(benefitsEnabled = false, automaticSignIn = true).refreshOffersAll().join()
+        assertEquals(listOf(false, true), fetchSteps)
+        assertEquals(listOf("offers"), events)
+        assertEquals(AccountStatus.CONNECTED, accounts.accounts.value.single().status)
+    }
+
+    @Test fun aSessionThatExpiresBetweenOffersRefreshesIsRepairedWithoutAKeepAliveEvent() = runTest {
+        connected()
+        val manager = manager(benefitsEnabled = false, automaticSignIn = true)
+        manager.refreshOffersAll().join()
+        sessionRead = SyncResult.NeedsReconnect
+        manager.refreshOffersAll().join()
+        assertEquals(listOf(false, false, true), fetchSteps)
+        assertEquals(listOf("offers", "offers"), events)
+    }
+
+    @Test fun offersDoNotRestartAFailedSignInDuringItsCooldown() = runTest {
+        connected(); sessionRead = SyncResult.NeedsReconnect
+        signInResult = SyncResult.Failure(FailureReason.SignInUnfinished)
+        val manager = manager(benefitsEnabled = false, automaticSignIn = true)
+        manager.refreshOffersAll().join()
+        manager.refreshOffersAll().join()
+        assertEquals(1, fetchSteps.count { it })
+    }
+
+    @Test fun manualOffersRetriesARecentAutomaticSignInFailureWithoutRelaxingAutomaticCooldown() = runTest {
+        connected(); sessionRead = SyncResult.NeedsReconnect
+        signInResult = SyncResult.Failure(FailureReason.SignInUnfinished)
+        val manager = manager(benefitsEnabled = false, automaticSignIn = true)
+        manager.refreshOffersAll().join()
+        manager.refreshOffersAll().join()
+        assertEquals(1, fetchSteps.count { it })
+        signInResult = SyncResult.Success(10)
+        manager.refreshPage(RefreshPage.OFFERS).join()
+        assertEquals("Confirmed manual Offers must bypass automatic recovery backoff", 2, fetchSteps.count { it })
+        assertEquals(AccountStatus.CONNECTED, accounts.accounts.value.single().status)
+    }
+
+    @Test fun offersNeverTypeWithoutSavedSignInPermission() = runTest {
+        connected(); sessionRead = SyncResult.NeedsReconnect
+        manager(benefitsEnabled = false).refreshOffersAll().join()
+        assertEquals(listOf(false), fetchSteps)
+    }
+
+    @Test fun aConcurrentProgramRefreshSuppliesTheSingleOffersDiscovery() = runTest {
+        connected(); sessionDelayMs = 1_000
+        val manager = manager(benefitsEnabled = false, automaticSignIn = true)
+        val normal = manager.refresh("chase", RefreshReason.MANUAL); runCurrent()
+        val offers = manager.refreshOffersAll(); runCurrent()
+        advanceTimeBy(1_000); runCurrent(); normal.join(); offers.join()
+        assertEquals(listOf(false), fetchSteps)
+        assertEquals(listOf("offers"), events)
+    }
+
+    @Test fun aConcurrentKeepAliveIsSharedButDoesNotReplaceOffersDiscovery() = runTest {
+        connected(); sessionDelayMs = 1_000
+        val manager = manager(benefitsEnabled = false, automaticSignIn = true)
+        val normal = manager.refresh("chase", RefreshReason.KEEP_ALIVE); runCurrent()
+        val offers = manager.refreshOffersAll(); runCurrent()
+        advanceTimeBy(1_000); runCurrent(); normal.join(); offers.join()
+        assertEquals(listOf(false), fetchSteps)
+        assertEquals(listOf("offers"), events)
+    }
+
+    @Test fun noOffersAdapterStartsNoSessionWork() = runTest {
+        connected()
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
+            source = { _, _, _, signIn -> fetchSteps += signIn; SyncResult.Success(10) },
+            scope = backgroundScope, host = { Host }, canSignInAutomatically = { true })
+        manager.refreshOffersAll().join()
+        assertTrue(fetchSteps.isEmpty())
+    }
+
+    @Test fun anUnsupportedOffersProgramStartsNoSessionWork() = runTest {
+        val other = program.copy(programId = "unlisted-offers")
+        accounts.addAccount(other.programId, AccountStatus.CONNECTED, 1); sessions.markConnected(other.programId, 1)
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program, other)),
+            source = { _, _, _, signIn -> fetchSteps += signIn; SyncResult.Success(10) },
+            scope = backgroundScope, host = { Host }, canSignInAutomatically = { true },
+            offersSource = { _, _, _ -> events += "offers" })
+        manager.refreshOffers(other.programId).join()
+        assertTrue(fetchSteps.isEmpty()); assertTrue(events.isEmpty())
+    }
+
+    @Test fun slowBenefitsDoesNotDelayOffers() = runTest {
+        connected(); waitBenefits = true
+        val manager = manager(); manager.applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        assertEquals(listOf("benefits", "offers"), events)
+        manager.stop("chase")
+    }
+    @Test fun offersDoNotRequireABenefitsAdapter() = runTest {
+        connected(); manager(benefitsEnabled = false).applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        assertEquals(listOf("offers"), events)
+    }
+    @Test fun offersCanRefreshWhileTheBalanceIsNotDue() = runTest {
+        connected(); accounts.applySyncResult("chase", SyncResult.Success(10), 1000)
+        val manager = manager(); manager.refreshAll(RefreshReason.ON_START).join()
+        assertTrue(events.isEmpty())
+        manager.refreshOffersAll().join()
+        assertEquals(listOf("offers"), events)
+    }
+    @Test fun stopCancelsAQueuedPostMatchRefreshInsteadOfRestartingIt() = runTest {
+        connected(); waitOffers = true
+        val manager = manager()
+        val first = manager.refreshOffers("chase"); runCurrent()
+        val queued = manager.refreshOffers("chase", afterCurrent = true); runCurrent()
+        assertEquals(1, events.count { it == "offers" })
+        manager.stop("chase"); runCurrent()
+        assertTrue(first.isCancelled); assertTrue(queued.isCancelled)
+        assertEquals(listOf("offers", "cancelled"), events)
     }
     @Test fun interactiveSuccessReadsBenefitsThenOffersWithIndependentBudgets() = runTest {
         connected(); manager().applyInteractive("chase", SyncResult.Success(10)); runCurrent()
@@ -89,6 +361,181 @@ class SyncManagerOffersTest {
         assertEquals(2, events.count { it == "offers" })
         manager.stop("chase")
     }
+    @Test fun returningToInterruptedOffersRepairsTheSessionBeforeDiscovery() = runTest {
+        verifyInterruptedOffersSessionRecovery(benefitsEnabled = false)
+    }
+
+    @Test fun returningToInterruptedBenefitsAndOffersRepairsTheSessionBeforeDiscovery() = runTest {
+        verifyInterruptedOffersSessionRecovery(benefitsEnabled = true)
+    }
+
+    private suspend fun TestScope.verifyInterruptedOffersSessionRecovery(benefitsEnabled: Boolean) {
+        connected(); waitOffers = true; waitBenefits = true
+        val manager = manager(benefitsEnabled = benefitsEnabled, automaticSignIn = true)
+        manager.applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        manager.cancelHeadless(); runCurrent()
+        sessionRead = SyncResult.NeedsReconnect
+        manager.refreshAll(RefreshReason.ON_START).join(); runCurrent()
+        val opening = manager.refreshOffersAll()
+        try {
+            runCurrent()
+            assertEquals("Resuming an old Offers read must not bypass expired-session recovery", listOf(false, true), fetchSteps)
+            assertEquals(AccountStatus.CONNECTED, accounts.accounts.value.single().status)
+        } finally {
+            manager.stop("chase")
+            opening.join()
+        }
+    }
+
+    @Test fun offersPageRefreshReadsInventoryWithoutReadingTrackers() = runTest {
+        connected()
+        val inventory = object : BenefitsSource {
+            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead = error("Offers must not read trackers")
+            override suspend fun readInventory(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
+                events += "inventory"
+                return BenefitsRead(null, emptyMap(), inventories = listOf(ConnectionInventory("chase", "chase", emptyList(), complete = false)))
+            }
+        }
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
+            source = { _, _, _, signIn -> fetchSteps += signIn; SyncResult.Success(10) },
+            scope = backgroundScope, host = { Host }, benefitsSource = inventory, cards = cards,
+            offersSource = { _, _, _ -> events += "offers" })
+        manager.refreshPage(RefreshPage.OFFERS).join()
+        assertEquals(listOf(false), fetchSteps)
+        assertEquals(listOf("inventory", "offers"), events)
+        assertTrue(manager.refreshingPages.value.isEmpty())
+    }
+
+    @Test fun expiredOffersPageRefreshReconnectsThenReadsOnlyInventoryAndOffers() = runTest {
+        connected()
+        val inventory = object : BenefitsSource {
+            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
+                events += "trackers"
+                return BenefitsRead(null, emptyMap())
+            }
+            override suspend fun readInventory(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
+                events += "inventory"
+                return BenefitsRead(null, emptyMap())
+            }
+        }
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
+            source = { _, _, _, signIn -> fetchSteps += signIn; if (signIn) SyncResult.Success(10) else SyncResult.NeedsReconnect },
+            canSignInAutomatically = { true }, scope = backgroundScope, host = { Host },
+            benefitsSource = inventory, cards = cards, offersSource = { _, _, _ -> events += "offers" })
+        manager.refreshPage(RefreshPage.OFFERS).join()
+        assertEquals(listOf(false, true), fetchSteps)
+        assertEquals(listOf("inventory", "offers"), events)
+    }
+
+    @Test fun broaderProgramsRefreshKeepsTrackersWhenJoiningOffersSignIn() = runTest {
+        verifyBroaderRefreshJoiningOffersSignIn(RefreshPage.PROGRAMS)
+    }
+
+    @Test fun broaderBenefitsRefreshKeepsTrackersWhenJoiningOffersSignIn() = runTest {
+        verifyBroaderRefreshJoiningOffersSignIn(RefreshPage.BENEFITS)
+    }
+
+    private suspend fun TestScope.verifyBroaderRefreshJoiningOffersSignIn(page: RefreshPage) {
+        connected()
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val inventory = object : BenefitsSource {
+            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
+                events += "trackers"
+                return BenefitsRead(null, emptyMap())
+            }
+            override suspend fun readInventory(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
+                events += "inventory"
+                return BenefitsRead(null, emptyMap())
+            }
+        }
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
+            source = { _, _, _, signIn ->
+                fetchSteps += signIn
+                if (signIn) { release.await(); SyncResult.Success(10) } else SyncResult.NeedsReconnect
+            }, canSignInAutomatically = { true }, scope = backgroundScope, host = { Host },
+            benefitsSource = inventory, cards = cards, offersSource = { _, _, _ -> events += "offers" })
+        val offers = manager.refreshPage(RefreshPage.OFFERS); runCurrent()
+        val broader = manager.refreshPage(page); runCurrent()
+        release.complete(Unit)
+        broader.join(); offers.join()
+        assertEquals("The shared sign-in must not be submitted again", 1, fetchSteps.count { it })
+        assertTrue("A broader confirmed refresh must read its trackers", "trackers" in events)
+        assertTrue(manager.refreshingPages.value.isEmpty())
+    }
+
+    @Test fun manualOffersReadsAgainWhenBroaderWorkStartsOffersDuringInventory() = runTest {
+        connected()
+        val inventoryStarted = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val releaseInventory = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val oldOffersStarted = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val releaseOldOffers = kotlinx.coroutines.CompletableDeferred<Unit>()
+        var inventoryComplete = false
+        var postInventoryReads = 0
+        val inventory = object : BenefitsSource {
+            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead = BenefitsRead(null, emptyMap())
+            override suspend fun readInventory(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
+                inventoryStarted.complete(Unit)
+                releaseInventory.await()
+                inventoryComplete = true
+                return BenefitsRead(null, emptyMap())
+            }
+        }
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
+            source = { _, _, _, _ -> SyncResult.Success(10) }, scope = backgroundScope, host = { Host },
+            benefitsSource = inventory, cards = cards, offersSource = { _, _, _ ->
+                if (inventoryComplete) postInventoryReads++
+                else { oldOffersStarted.complete(Unit); releaseOldOffers.await() }
+            })
+        val offers = manager.refreshPage(RefreshPage.OFFERS); runCurrent()
+        assertTrue(inventoryStarted.isCompleted)
+        val broader = manager.refreshPage(RefreshPage.BENEFITS); runCurrent()
+        assertTrue(oldOffersStarted.isCompleted)
+        releaseInventory.complete(Unit); runCurrent()
+        assertTrue(offers.isActive)
+        releaseOldOffers.complete(Unit)
+        broader.join(); offers.join()
+        assertTrue("Manual Offers must read after its inventory completes", postInventoryReads > 0)
+    }
+
+    @Test fun pageRefreshStaysBusyThroughDownstreamReadsAndSharesRepeatedRequests() = runTest {
+        connected(); waitBenefits = true; waitOffers = true
+        val manager = manager()
+        val request = manager.refreshPage(RefreshPage.PROGRAMS); runCurrent()
+        assertTrue(manager.state.value.isEmpty())
+        assertTrue(request.isActive)
+        assertEquals(setOf(RefreshPage.PROGRAMS), manager.refreshingPages.value)
+        assertSame(request, manager.refreshPage(RefreshPage.PROGRAMS))
+        manager.stop("chase"); request.join()
+        assertTrue(manager.refreshingPages.value.isEmpty())
+    }
+
+    @Test fun benefitsPageRefreshExcludesProgramsWithoutABenefitsReader() = runTest {
+        connected()
+        val airline = testProgram("airline", capability = program.syncCapability)
+        accounts.addAccount(airline.programId, AccountStatus.CONNECTED, 1); sessions.markConnected(airline.programId, 1)
+        val refreshed = mutableListOf<String>()
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program, airline)),
+            source = { entry, _, _, _ -> refreshed += entry.programId; SyncResult.Success(10) },
+            scope = backgroundScope, host = { Host })
+        manager.refreshPage(RefreshPage.BENEFITS).join()
+        assertEquals(listOf("chase"), refreshed)
+    }
+
+    @Test fun fastReadLeavesTheActualUnspentOffersWindowForAdding() = runTest {
+        connected(); automationEnabled = true; offerReadDelayMs = 25_000
+        val budgets = mutableListOf<Long>()
+        val action = object : OffersAutomation {
+            override fun enabled(program: Program, host: WebViewHost) = true
+            override suspend fun run(program: Program, host: WebViewHost, budgetMs: Long) { budgets += budgetMs }
+        }
+        val manager = manager(action, benefitsEnabled = false)
+        manager.applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        assertTrue(budgets.isEmpty())
+        advanceTimeBy(25_001); runCurrent()
+        assertEquals(listOf(95_000L), budgets)
+        manager.stop("chase")
+    }
+
     @Test fun foregroundAutomationFollowsReadWithinTheExistingOffersCeiling() = runTest {
         connected(); automationEnabled=true
         manager(automation()).applyInteractive("chase",SyncResult.Success(10));runCurrent()
@@ -133,6 +580,29 @@ class SyncManagerOffersTest {
         connected();automationEnabled=true;failOffers=true
         manager(automation()).applyInteractive("chase",SyncResult.Success(10));runCurrent()
         assertEquals(listOf("benefits","offers"),events)
+    }
+
+    @Test fun acceptedCompleteInventorySchedulesAnOffersPassAfterTheCurrentOne() = runTest {
+        connected(); completeCardInventory = true
+        val repository = object : CardRepository by cards {
+            override suspend fun applyConnectionInventory(inventory: ConnectionInventory, readEpochMs: Long) = InventoryOutcome.APPLIED
+        }
+        val manager = manager(cardRepository = repository)
+        manager.applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        assertEquals(2, events.count { it == "offers" })
+        runCurrent(); assertEquals(2, events.count { it == "offers" })
+        manager.stop("chase")
+    }
+
+    @Test fun rejectedInventoryDoesNotScheduleAnExtraOffersPass() = runTest {
+        connected(); completeCardInventory = true
+        val repository = object : CardRepository by cards {
+            override suspend fun applyConnectionInventory(inventory: ConnectionInventory, readEpochMs: Long) = InventoryOutcome.UNMATCHED
+        }
+        val manager = manager(cardRepository = repository)
+        manager.applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        assertEquals(1, events.count { it == "offers" })
+        manager.stop("chase")
     }
 
 }

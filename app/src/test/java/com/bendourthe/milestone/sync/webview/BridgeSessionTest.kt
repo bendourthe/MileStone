@@ -30,6 +30,17 @@ class BridgeSessionTest {
     private fun timeout() = send("""{"type":"timeout","nonce":"nonce-$nonces"}""")
 
     @Test
+    fun explicitSignedOutSelectorIsOnlySentToHeadlessReads() {
+        val marked = program.copy(syncCapability = SyncCapability.Automatic(ExtractionSpec.Selector(
+            SelectorStrategy.CSS, ".points", Regex("/account"), Regex("/login"), signedOutSelector = ".signed-out-account")))
+        val visible = BridgeSession(marked).onMessage("""{"type":"ready"}""", origin, true) as BridgeAction.Reply
+        val hidden = BridgeSession(marked, headless = true).onMessage("""{"type":"ready"}""", origin, true) as BridgeAction.Reply
+        assertFalse(visible.config.contains("signedOutSelector"))
+        assertTrue(hidden.config.contains("signedOutSelector"))
+        assertTrue(hidden.config.contains(".signed-out-account"))
+    }
+
+    @Test
     fun originRulesAreExactHttpsHosts() {
         assertEquals(setOf("https://www.hilton.com"), session.originRules)
     }
@@ -163,4 +174,54 @@ class BridgeSessionTest {
         assertTrue(session.isDashboard("https://www.hilton.com/account"))
         assertFalse(session.isDashboard("https://www.hilton.com/login"))
     }
+    @Test fun resumedVerificationCanReadAnAuthorizedCodeBeforeAnyPasswordSubmission() {
+        val resumed = BridgeSession(program.copy(textKeywords = setOf("fixture")), headless = true,
+            autoSignIn = AutoSignInPlan(canFill = true, readTexts = true)) { "resumed" }
+        resumed.onNavigated("https://www.hilton.com/verify")
+        resumed.onMessage("""{"type":"ready"}""", origin, true)
+        assertEquals(BridgeAction.AwaitCode, resumed.onMessage("""{"type":"code","nonce":"resumed"}""", origin, true))
+    }
+
+    @Test fun resumedCodeWithoutTextPermissionReportsTheRequiredStep() {
+        val resumed = BridgeSession(program, headless = true,
+            autoSignIn = AutoSignInPlan(canFill = true, readTexts = false)) { "resumed" }
+        resumed.onNavigated("https://www.hilton.com/verify")
+        val config = resumed.onMessage("""{"type":"ready"}""", origin, true) as BridgeAction.Reply
+        assertTrue(config.config.contains("\"watchCodes\":true"))
+        assertEquals(BridgeAction.Emit(BridgeEvent.AutoSignInStopped(com.bendourthe.milestone.sync.extract.SignInStop.NO_CODE)),
+            resumed.onMessage("""{"type":"code","nonce":"resumed"}""", origin, true))
+    }
+
+    @Test fun issuerAppApprovalStopsWithVerificationRequiredAndRejectsWrongNonce() {
+        val resumed = BridgeSession(program, headless = true, autoSignIn = AutoSignInPlan(true, false)) { "resumed" }
+        resumed.onMessage("""{"type":"ready"}""", origin, true)
+        assertNull(resumed.onMessage("""{"type":"verification","nonce":"wrong"}""", origin, true))
+        assertEquals(BridgeAction.Emit(BridgeEvent.AutoSignInStopped(com.bendourthe.milestone.sync.extract.SignInStop.VERIFICATION_REQUIRED)),
+            resumed.onMessage("""{"type":"verification","nonce":"resumed"}""", origin, true))
+    }
+
+    @Test fun codeFieldRediscoveryDuringAnExistingTextWaitDoesNotStopOrStartAnotherWait() {
+        val resumed = BridgeSession(program.copy(textKeywords = setOf("fixture")), headless = true,
+            autoSignIn = AutoSignInPlan(true, true)) { "resumed" }
+        resumed.onMessage("""{"type":"ready"}""", origin, true)
+        assertEquals(BridgeAction.AwaitCode, resumed.onMessage("""{"type":"code","nonce":"resumed"}""", origin, true))
+        resumed.onMessage("""{"type":"timeout","nonce":"resumed"}""", origin, true)
+        assertNull(resumed.onMessage("""{"type":"code","nonce":"resumed"}""", origin, true))
+        assertFalse(resumed.finished)
+        assertTrue(resumed.codeCommand("123456") != null)
+    }
+
+    @Test fun anUnchangedPostPasswordPageDoesNotReceiveRepeatedBlindWaits() {
+        val bridge = BridgeSession(program, headless = true, autoSignIn = AutoSignInPlan(true, false)) { "stalled" }
+        bridge.onNavigated("https://www.hilton.com/login")
+        bridge.onMessage("""{"type":"ready"}""", origin, true)
+        assertEquals(BridgeAction.FillCredentials, bridge.onMessage("""{"type":"login","nonce":"stalled"}""", origin, true))
+        bridge.onMessage("""{"type":"filled","submitted":true,"fields":"username,password","nonce":"stalled"}""", origin, true)
+        bridge.onNavigated("https://www.hilton.com/account")
+        bridge.onMessage("""{"type":"ready"}""", origin, true)
+        assertEquals(BridgeAction.Emit(BridgeEvent.Failed(FailureReason.Timeout)),
+            bridge.onMessage("""{"type":"timeout","awaitingInput":false,"nonce":"stalled"}""", origin, true))
+        assertTrue(bridge.finished)
+    }
+
 }

@@ -1,6 +1,7 @@
 package com.bendourthe.milestone.ui
 
 import android.content.Intent
+import android.app.KeyguardManager
 import android.os.Bundle
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
@@ -57,6 +58,7 @@ class MainActivity : ComponentActivity() {
                 returns = container.returns,
                 refreshAll = { fresh -> container.scope.launch { container.refreshOnOpen(summarize = fresh) } },
                 cancelHeadless = { container.syncManager.cancelHeadless() },
+                deviceUnlocked = { getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false },
             ),
         )
 
@@ -76,7 +78,23 @@ class MainActivity : ComponentActivity() {
                             container.syncManager.refreshAll(RefreshReason.MANUAL)
                         }
                     },
+                    refreshingPages = container.syncManager.refreshingPages,
+                    refreshProgress = container.syncManager.refreshProgress,
+                    requestStopPage = container.syncManager::cancelPage,
+                    requestScopedPageRefresh = { page, target ->
+                        container.scope.launch {
+                            container.syncManager.refreshProgramIds(page, target).forEach { container.vault.unblock(it) }
+                            container.syncManager.refreshPage(page, target).join()
+                        }
+                    },
+                    requestPageRefresh = { page ->
+                        container.scope.launch {
+                            container.syncManager.refreshProgramIds(page).forEach { container.vault.unblock(it) }
+                            container.syncManager.refreshPage(page).join()
+                        }
+                    },
                     openRefreshes = container.openRefreshes,
+                    recoveringOnOpen = container.syncManager.recoveringOnOpen,
                     // Tapping Refresh is the user asking to try again, so it also lifts a stopped saved sign-in.
                     requestRefresh = { programId ->
                         container.scope.launch {
@@ -97,6 +115,7 @@ class MainActivity : ComponentActivity() {
                     sharedSession = !container.profiles.supportsProfiles,
                     autoSignInStatuses = container.vault.statuses,
                     saveSignIn = { id, credentials, readTexts -> container.vault.save(id, credentials, readTexts) },
+                    updateTextReading = { id, enabled -> container.vault.setReadTexts(id, enabled) },
                     allowAutoSignIn = { container.vault.unblock(it) },
                     connectHidden = { container.syncManager.connect(it) },
                     showSite = BuildConfig.BUILD_TYPE == "capture",
@@ -131,7 +150,11 @@ class MainActivity : ComponentActivity() {
                             val connection = signInViewModel.activeConnection.value
                             LoginBridge(
                                 WebView(context), program, container.profiles,
-                                autoSignIn = if (connection == null) container.autoSignIn(program) else AutoSignInSupport.NONE,
+                                autoSignIn = if (connection == null) {
+                                    container.autoSignIn(program).let { support ->
+                                        if (BuildConfig.BUILD_TYPE == "capture") support else support.forManualSignIn()
+                                    }
+                                } else AutoSignInSupport.NONE,
                                 sessionKey = connection ?: program.programId,
                                 onChaseOffersPage = if (program.programId == "chase" && BuildConfig.BUILD_TYPE != "capture") {
                                     { account, observation -> container.recordChaseOffersSource(connection ?: program.programId, account, observation) }

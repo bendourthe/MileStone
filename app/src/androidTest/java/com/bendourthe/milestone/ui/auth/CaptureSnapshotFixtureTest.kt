@@ -140,7 +140,7 @@ class CaptureSnapshotFixtureTest {
             assertFalse(snapshot.contains(rawIdentifier))
             assertFalse(snapshot.contains(code))
             assertFalse(snapshot.contains("forged"))
-            assertFalse(snapshot.contains("999"))
+            assertFalse(snapshot.contains("data-milestone-route-account-count=\"999\""))
         }
     }
 

@@ -70,7 +70,7 @@ class OfferReadContinuationTest {
         val current = (0 until 6).map(::id).toSet()
         cursor.takeOffers(source, card, current, true, 2)
         val partial = requireNotNull(cursor.takeOffers(source, card, setOf(id(0)), false, 2))
-        assertTrue(partial.ids.isEmpty())
+        assertEquals(listOf(id(0)), partial.ids)
         assertEquals(4, partial.remaining)
         val full = requireNotNull(cursor.takeOffers(source, card, setOf(id(3), id(5)), true, 2))
         assertEquals(listOf(id(3), id(5)), full.ids)
@@ -128,4 +128,25 @@ class OfferReadContinuationTest {
         val batch = requireNotNull(cursor.takeOffers(source, card, setOf(id(1)), true))
         assertFalse(batch.toString().contains(id(1)))
     }
+    @Test fun aPartialSnapshotWithOnlyNewRowsCanStillMakeProgress() = runTest {
+        val old = (0 until 20).map(::id).toSet()
+        cursor.takeOffers(source, card, old, true, 2)
+        val current = (100 until 701).map(::id).toSet()
+        val seen = mutableSetOf<String>()
+        repeat(3) { seen += requireNotNull(cursor.takeOffers(source, card, current, false, 250)).ids }
+        assertEquals(current, seen)
+        assertEquals((2 until 20).map(::id), requireNotNull(cursor.takeOffers(source, card, old, false, 250)).ids)
+    }
+
+    @Test fun aDisjointPartialSnapshotAtTheQueueBoundRemainsReadableAfterReopen() = runTest {
+        cursor.takeOffers(source, card, (0 until 5000).map(::id).toSet(), true, 1)
+        val current = (5000 until 10000).map(::id).toSet()
+        val first = requireNotNull(cursor.takeOffers(source, card, current, false, 250))
+        assertEquals(250, first.ids.size)
+        val reopened = OfferReadContinuation(context.getSharedPreferences(name, Context.MODE_PRIVATE))
+        val second = requireNotNull(reopened.takeOffers(source, card, current, false, 250))
+        assertEquals(250, second.ids.size)
+        assertTrue(first.ids.intersect(second.ids.toSet()).isEmpty())
+    }
+
 }

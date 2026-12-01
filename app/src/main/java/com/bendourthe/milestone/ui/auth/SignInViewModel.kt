@@ -35,6 +35,7 @@ class SignInViewModel(
     private val connectHidden: suspend (programId: String) -> SyncResult = { SyncResult.NeedsReconnect },
     /** The capture build shows the site while it signs in, so the user can capture the balance page. */
     private val showSite: Boolean = false,
+    private val updateTextReading: suspend (programId: String, enabled: Boolean) -> Boolean = { _, _ -> false },
     /** Records that an additional sign-in (ADR-0009) finished; its balance is never written. */
     private val connectionSignedIn: suspend (connectionId: String) -> Unit = {},
 ) : ViewModel() {
@@ -55,6 +56,29 @@ class SignInViewModel(
 
     /** The program whose sign-in the user is entering before its first automatic sign-in. */
     val editingAutoSignIn: StateFlow<Program?> = _editingAutoSignIn.asStateFlow()
+
+    fun editAutoSignIn(programId: String) {
+        if (_active.value != null) return
+        _editingAutoSignIn.value = catalog.program(programId)?.takeIf { it.canSync && autoSignInStatuses.value[programId]?.saved == true }
+    }
+
+    fun saveTextReading(enabled: Boolean) {
+        val program = _editingAutoSignIn.value ?: return
+        if (autoSignInStatuses.value[program.programId]?.saved != true) return
+        viewModelScope.launch {
+            val updated = try { updateTextReading(program.programId, enabled) }
+            catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+            catch (_: Exception) { false }
+            if (!updated) {
+                messageChannel.send(SignInMessage("Couldn't update the saved text-code setting", false))
+                return@launch
+            }
+            _editingAutoSignIn.value = null
+            // Changing code consent never clears a password-refusal or unfinished-sign-in stop.
+            if (enabled && autoSignInStatuses.value[program.programId]?.blocked == false) signInHidden(program)
+            else messageChannel.send(SignInMessage("Text-code setting saved", false))
+        }
+    }
 
     fun cancelAutoSignIn() {
         _editingAutoSignIn.value = null
@@ -113,7 +137,7 @@ class SignInViewModel(
             // A sign-in page that comes back after submitting is not proof of a wrong password: sites also return it for
             // an extra step or a bot check, so the site opens to show what it wants instead of asking for the password again.
             SyncResult.Failure(FailureReason.PasswordRefused), SyncResult.NeedsReconnect, SyncResult.Failure(FailureReason.NeedsAttention),
-            SyncResult.Failure(FailureReason.CodeMissing), SyncResult.Failure(FailureReason.SignInUnfinished) -> {
+            SyncResult.Failure(FailureReason.CodeMissing), SyncResult.Failure(FailureReason.VerificationRequired), SyncResult.Failure(FailureReason.SignInUnfinished) -> {
                 messageChannel.send(SignInMessage("${program.displayName} needs you to sign in once", false))
                 if (_active.value == null) _active.value = program
             }

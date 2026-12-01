@@ -62,7 +62,7 @@ object CardProducts {
         Product("amex", "Delta SkyMiles Reserve American Express Card", CardSegment.PERSONAL, listOf(listOf("delta", "reserve")), "card_amex_delta_skymiles_reserve"),
         Product("amex", "Hilton Honors American Express Card", CardSegment.PERSONAL, listOf(listOf("hilton", "honors")), "card_amex_hilton_honors"),
         Product("amex", "Hilton Honors American Express Surpass Card", CardSegment.PERSONAL, listOf(listOf("hilton", "surpass")), "card_amex_hilton_honors_surpass"),
-        Product("amex", "Hilton Honors American Express Aspire Card", CardSegment.PERSONAL, listOf(listOf("hilton", "aspire")), "card_amex_hilton_honors_aspire"),
+        Product("amex", "Hilton Honors American Express Aspire Card", CardSegment.PERSONAL, listOf(listOf("hilton", "honors", "aspire"), listOf("hilton", "aspire")), "card_amex_hilton_honors_aspire"),
         Product("amex", "Marriott Bonvoy Brilliant American Express Card", CardSegment.PERSONAL, listOf(listOf("marriott", "brilliant"), listOf("bonvoy", "brilliant")), "card_amex_marriott_bonvoy_brilliant"),
         Product("amex", "Marriott Bonvoy Bevy American Express Card", CardSegment.PERSONAL, listOf(listOf("marriott", "bevy"), listOf("bonvoy", "bevy")), "card_amex_marriott_bonvoy_bevy"),
         Product("amex", "The Business Platinum Card from American Express", CardSegment.BUSINESS, listOf(listOf("business", "platinum")), "card_amex_business_platinum"),

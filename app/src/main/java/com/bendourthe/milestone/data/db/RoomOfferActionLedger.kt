@@ -23,6 +23,10 @@ class RoomOfferActionLedger(private val db: MileStoneDatabase) : OfferActionLedg
             val hash = hashes.distinct().singleOrNull()
             rows.filter { hash != null && it.bankCardHash == hash }.map { it.work() }
         }
+    override suspend fun pendingCount(card: CardKey): Int? = db.withTransaction {
+        val hash = bankHash(card) ?: return@withTransaction null
+        dao.pendingCount(card.programId, hash)
+    }
     override fun observeControls(card: CardKey?): Flow<OfferAutomationControls> {
         if (card == null) return dao.observeControl().map { OfferAutomationControls(it?.enabled ?: true, revision = it?.revision ?: 1) }
         return combine(dao.observeControl(), dao.observeCardControls(), dao.observeCardHashes(card.programId, card.cardId)) { state, controls, hashes ->
@@ -113,16 +117,23 @@ class RoomOfferActionLedger(private val db: MileStoneDatabase) : OfferActionLedg
             }
         }
     }
-    override suspend fun next(limit: Int): List<OfferActionWork> = db.withTransaction {
+    override suspend fun next(limit: Int): List<OfferActionWork> = nextSelected(limit, null)
+    override suspend fun nextForCard(card: CardKey, limit: Int): List<OfferActionWork> = nextSelected(limit, card)
+
+    private suspend fun nextSelected(limit: Int, card: CardKey?): List<OfferActionWork> = db.withTransaction {
         require(limit in 1..250) { "Invalid action work limit" }
+        val hashes = card?.let { dao.cardHashes(it.programId, it.cardId) }.orEmpty()
+        if (card != null && hashes.isEmpty()) return@withTransaction emptyList()
+        suspend fun selected(cycle: Long, cutoff: Long) = if (card == null) dao.next(cycle, cutoff, limit)
+            else dao.nextForCard(card.programId, hashes, cycle, cutoff, limit)
         var state = state()
-        var rows = if (state.cycle > 0) dao.next(state.cycle, state.cutoff, limit) else emptyList()
+        var rows = if (state.cycle > 0) selected(state.cycle, state.cutoff) else emptyList()
         if (rows.isEmpty()) {
             val cutoff = dao.maxPending()
             if (cutoff == 0L) return@withTransaction emptyList()
             state = state.copy(cycle = Math.addExact(state.cycle, 1), cutoff = cutoff)
             dao.control(state)
-            rows = dao.next(state.cycle, state.cutoff, limit)
+            rows = selected(state.cycle, state.cutoff)
         }
         rows.map { row -> dao.update(row.copy(lastCycle = state.cycle)); row.work() }
     }

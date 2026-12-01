@@ -1,5 +1,7 @@
 package com.bendourthe.milestone.domain
 
+import java.time.LocalDate
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -38,6 +40,11 @@ data class MerchantOffer(
     override fun toString() = "MerchantOffer(eligibility=$eligibility, enrollment=$enrollment)"
 }
 
+/** The shared user-facing offer set; pending enrollment and history stay in the canonical store. */
+fun MerchantOffer.isCurrentAdded(today: Long = LocalDate.now().toEpochDay()): Boolean =
+    enrollment == OfferEnrollment.ADDED && presence == OfferPresence.LISTED &&
+        (expiryEpochDay == null || expiryEpochDay >= today)
+
 /** A stored display projection, not a raw issuer read. The store owns partial-read merging. */
 class OfferSnapshot(
     val card: CardKey,
@@ -61,6 +68,12 @@ class OfferSnapshot(
 /** Read-only display boundary. Observing stored snapshots never navigates or enrolls. */
 fun interface OffersRepository {
     fun observeOffers(card: CardKey): Flow<OfferSnapshot>
+
+    /** Batch display boundary; persistent stores can read all selected cards in one transaction. */
+    fun observeOffers(cards: Set<CardKey>): Flow<Map<CardKey, OfferSnapshot>> =
+        if (cards.isEmpty()) flowOf(emptyMap()) else combine(cards.map { observeOffers(it) }) { snapshots ->
+            cards.zip(snapshots.toList()).toMap()
+        }
 }
 
 /** Conservative fallback for callers without admitted persistent data. */

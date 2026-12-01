@@ -64,6 +64,35 @@ class RoomOfferActionLedgerTest {
     private suspend fun reserve(work: OfferActionWork, request: Int = 1, rule: OfferRestriction = OfferRestriction.Ordinary) =
         ledger.reserve(work.id, request(request), rule, ++now)
 
+    @Test fun selectedCardQueueDoesNotVisitOrAdvanceOtherCardsWork() = runTest {
+        ledger.enqueue(listOf(target(0), target(1)), ++now)
+        val untouched = db.offerActionDao().work("chase", hashes[1], offerId(), "")!!
+        val selected = ledger.nextForCard(cardKeys[0], 250)
+        assertEquals(listOf(cardKeys[0]), selected.map { it.target.card })
+        assertEquals(untouched, db.offerActionDao().work(untouched.id))
+        assertTrue(ledger.nextForCard(CardKey("chase", "c_0000000000000099"), 250).isEmpty())
+        assertEquals(listOf(cardKeys[1]), ledger.next(250).map { it.target.card })
+    }
+
+    @Test fun productChangePreservesUncertainEffectsAndCampaignReservationButRetiresOldCurrentOffers() = runTest {
+        cards.updateCardProduct(cardKeys[0], "Sapphire Preferred", ++now)
+        val work = queue(target(0)).single()
+        val rule = OfferRestriction.Exclusive("7".repeat(64), "8".repeat(64), true, setOf(hashes[0]))
+        assertTrue(reserve(work, rule = rule) is OfferReservation.Reserved)
+        assertTrue(ledger.markAttempted(work.id, request(), ledger.controls(cardKeys[0]).revision, ++now))
+        ledger.markUnknown(work.id, request(), ++now)
+        val uncertain = db.offerActionDao().work(work.id)!!
+        val campaign = db.offerActionDao().campaign("chase", "7".repeat(64), "8".repeat(64))!!
+        cards.updateCardProduct(cardKeys[0], "Sapphire Reserve", ++now)
+        assertEquals(uncertain, db.offerActionDao().work(work.id))
+        assertEquals(campaign, db.offerActionDao().campaign("chase", "7".repeat(64), "8".repeat(64)))
+        assertTrue(ledger.reserve(work.id, request(2), OfferRestriction.Ordinary, ++now) is OfferReservation.AwaitConfirmation)
+        assertEquals("NO_LONGER_LISTED", db.offersDao().offers("chase", cardKeys[0].cardId).single().presence)
+        assertFalse(db.offersDao().offers("chase", cardKeys[0].cardId).single().sourceFresh)
+        assertEquals("FAILED", db.offersDao().snapshot("chase", cardKeys[0].cardId)?.status)
+        assertTrue(db.offersDao().offers("chase", cardKeys[1].cardId).single().sourceFresh)
+    }
+
     @Test fun defaultsAreOnAndCardOffSurvivesAnotherRepositoryAndSource() = runTest {
         assertTrue(ledger.controls(cardKeys[0]).enabled); assertTrue(ledger.controls(cardKeys[0]).cardEnabled)
         ledger.setCardEnabled(cardKeys[0], false)
@@ -255,6 +284,7 @@ class RoomOfferActionLedgerTest {
         var onOpen: suspend () -> Unit = {}
         var onDispatch: () -> Unit = {}
         var onConfirm: suspend () -> Boolean = { true }
+        var onConfirmedRead: (suspend (OfferActionWork) -> Unit)? = null
         override suspend fun open(work: OfferActionWork, requestId: String): OfferActionSession {
             opens++; onOpen()
             return object : OfferActionSession {
@@ -274,7 +304,8 @@ class RoomOfferActionLedgerTest {
                     confirmations++
                     if (!onConfirm()) return null
                     val card = cardKeys.indexOf(work.target.card)
-                    publish(card, enrollment = OfferEnrollment.ADDED)
+                    val read = onConfirmedRead
+                    if (read == null) publish(card, enrollment = OfferEnrollment.ADDED) else read(work)
                     return OfferEnrollmentConfirmation(work.target, now, OfferEnrollment.ADDED)
                 }
                 override fun close() { closes++ }
@@ -309,6 +340,47 @@ class RoomOfferActionLedgerTest {
         OfferAutomationRunner(ledger,lendingPort,{true},{++now},{0L},Dispatchers.Unconfined).run()
         assertTrue(returned)
         assertEquals(1,ledger.observeCounts("chase").first().added)
+    }
+    @Test fun pendingCountsAreCardScopedExcludeConfirmedHistoryAndKeepUnknownCountsUnknown() = runTest {
+        val work = queue(target(0), target(1)).first { it.target.card == cardKeys[0] }
+        assertEquals(1, ledger.pendingCount(cardKeys[0]))
+        assertEquals(1, ledger.pendingCount(cardKeys[1]))
+        assertNull(ledger.pendingCount(CardKey("chase", "c_0000000000000099")))
+        assertTrue(ledger.reserve(work.id, request(), OfferRestriction.Ordinary, ++now) is OfferReservation.Reserved)
+        assertTrue(ledger.markAttempted(work.id, request(), ledger.controls(cardKeys[0]).revision, ++now))
+        publish(0, enrollment = OfferEnrollment.ADDED)
+        assertTrue(ledger.reconcile(work.id, OfferEnrollmentConfirmation(work.target, now, OfferEnrollment.ADDED), ++now))
+        assertEquals(0, ledger.pendingCount(cardKeys[0]))
+        assertEquals(1, ledger.pendingCount(cardKeys[1]))
+    }
+    @Test fun runnerReportsActualQueuedOfferPositionsAndStillRequiresConfirmation() = runTest {
+        publish(0, offers = listOf(1, 2))
+        ledger.enqueue(listOf(target(0, offer = 1), target(0, offer = 2)), ++now)
+        val progress = mutableListOf<com.bendourthe.milestone.sync.RefreshDetail>()
+        val issuer = Issuer().also { simulated ->
+            // Match the real port contract: opening each target first obtains its own fresh issuer row.
+            simulated.onOpen = { publish(0, offers = listOf(simulated.opens), status = OfferReadStatus.PARTIAL) }
+            simulated.onConfirmedRead = { work ->
+                val offer = listOf(1, 2).single { offerId(it) == work.target.key.offerId }
+                publish(0, offers = listOf(offer), status = OfferReadStatus.PARTIAL, enrollment = OfferEnrollment.ADDED)
+            }
+        }
+        OfferAutomationRunner(ledger, issuer, { true }, { ++now }, { 0L }, Dispatchers.Unconfined,
+            onProgress = { _, detail -> progress += detail }).run(2)
+        assertEquals(listOf("Checking offer 1 of 2", "Adding offer 1 of 2", "Checking offer 2 of 2", "Adding offer 2 of 2"), progress.map { it.label() })
+        assertEquals(2, issuer.dispatches)
+        assertEquals(2, issuer.confirmations)
+        assertEquals(2, ledger.observeCounts("chase").first().added)
+    }
+    @Test fun progressCallbackCannotBypassTheLastForegroundCheck() = runTest {
+        ledger.enqueue(listOf(target(0)), ++now)
+        var active = true
+        val issuer = Issuer()
+        OfferAutomationRunner(ledger, issuer, { active }, { ++now }, { 0L }, Dispatchers.Unconfined,
+            onProgress = { _, detail -> if (detail.step == com.bendourthe.milestone.sync.RefreshStep.ADDING_OFFER) active = false }).run(1)
+        assertEquals(0, issuer.dispatches)
+        assertEquals(0, issuer.confirmations)
+        assertEquals(0, ledger.observeCounts("chase").first().added)
     }
     @Test fun runnerDispatchesOneExactTargetAndRecordsIssuerConfirmation() = runTest {
         ledger.enqueue(listOf(target(0)), ++now); val issuer = Issuer()

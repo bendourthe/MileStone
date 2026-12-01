@@ -6,6 +6,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,6 +35,22 @@ class AutoSignInDialogTest {
 
         rule.onNodeWithContentDescription("Hide password").performClick()
         assertEquals("\u2022".repeat(19), shown(field))
+    }
+
+    @Test
+    fun existingTextSettingCanBeChangedWithoutEnteringOrReplacingCredentials() {
+        var changed: Boolean? = null
+        rule.setContent {
+            AutoSignInDialog(testProgram("alaska", "Alaska Atmos Rewards").copy(textKeywords = setOf("alaska", "atmos")),
+                com.bendourthe.milestone.data.credentials.AutoSignInStatus(true, true, true),
+                onSave = { _, _, _, _ -> error("Must not replace the saved credentials") }, onDismiss = {}, onSignInManually = {},
+                onUpdateTextReading = { changed = it })
+        }
+        rule.onNodeWithText("Password").assertDoesNotExist()
+        rule.onNodeWithText("Save text-code setting").assertIsNotEnabled()
+        rule.onNode(androidx.compose.ui.test.isToggleable()).performClick()
+        rule.onNodeWithText("Save text-code setting").performClick()
+        assertEquals(false, changed)
     }
 
     /** The text drawn in the field, after any masking. */

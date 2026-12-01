@@ -70,6 +70,9 @@ class AddProgramFlowTest {
     }
 
     private val settings = object : SettingsRepository {
+        override val refreshOffersOnOpen = kotlinx.coroutines.flow.MutableStateFlow(true)
+        override suspend fun setRefreshOffersOnOpen(enabled: Boolean) { refreshOffersOnOpen.value = enabled }
+
         private val state = MutableStateFlow(SortMode.ALPHABETICAL)
         override val sortMode = state
         override suspend fun setSortMode(mode: SortMode) {
@@ -79,6 +82,50 @@ class AddProgramFlowTest {
         override suspend fun setRefreshInterval(interval: com.bendourthe.milestone.domain.RefreshInterval) {
             refreshInterval.value = interval
         }
+    }
+
+    @Test
+    fun existingProgramMenuChangesTextConsentWithoutReplacingCredentialsOrLiftingAStop() {
+        val accounts = RoomAccountRepository(db)
+        runBlocking { accounts.addAccount("hyatt", AccountStatus.CONNECTED, 0) }
+        val saved = MutableStateFlow(mapOf("hyatt" to com.bendourthe.milestone.data.credentials.AutoSignInStatus(true, true, true)))
+        val localCatalog = object : CatalogRepository {
+            override val programs = listOf(catalog.program("hyatt")!!.copy(textKeywords = setOf("hyatt")))
+            override fun program(programId: String) = programs.firstOrNull { it.programId == programId }
+            override fun search(query: String) = CatalogSearch.filter(programs, query)
+        }
+        val sync = MutableStateFlow<Map<String, ProgramSyncState>>(emptyMap())
+        val dashboard = DashboardViewModel(localCatalog, ObserveDashboard(accounts, localCatalog), settings, accounts, sync,
+            savedSignIns = kotlinx.coroutines.flow.flowOf(setOf("hyatt")))
+        var changed: Boolean? = null
+        val signIn = com.bendourthe.milestone.ui.auth.SignInViewModel(localCatalog, { _, result -> result }, {}, false,
+            autoSignInStatuses = saved,
+            saveSignIn = { _, _, _ -> error("Must not replace credentials") },
+            allowAutoSignIn = { error("Must not lift the stop") },
+            connectHidden = { error("Must not reconnect a stopped sign-in") },
+            updateTextReading = { id, enabled ->
+                changed = enabled
+                saved.value = saved.value + (id to saved.value.getValue(id).copy(readTexts = enabled))
+                true
+            })
+        val localCatalogViewModel = CatalogViewModel(localCatalog, accounts)
+        val localSettingsViewModel = SettingsViewModel(settings)
+        rule.setContent {
+            MileStoneTheme { MileStoneApp(dashboard, localCatalogViewModel, localSettingsViewModel,
+                localCatalog, "fixture", signIn = signIn, createBridge = { _, _ -> error("Must not open the issuer") }) }
+        }
+        rule.waitUntil(5_000) {
+            rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("More options for World of Hyatt")).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithContentDescription("More options for World of Hyatt").performClick()
+        rule.onNodeWithText("Automatic sign-in").performClick()
+        rule.onNodeWithText("Password").assertDoesNotExist()
+        rule.onNode(androidx.compose.ui.test.isToggleable()).performClick()
+        rule.onNodeWithText("Save text-code setting").performClick()
+        rule.waitForIdle()
+        org.junit.Assert.assertEquals(false, changed)
+        org.junit.Assert.assertEquals(true, saved.value.getValue("hyatt").blocked)
+        rule.onNodeWithText("Save text-code setting").assertDoesNotExist()
     }
 
     @Test

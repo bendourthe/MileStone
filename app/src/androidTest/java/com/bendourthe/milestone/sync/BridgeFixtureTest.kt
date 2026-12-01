@@ -33,6 +33,7 @@ import com.bendourthe.milestone.sync.webview.AutoSignInSupport
 import com.bendourthe.milestone.sync.webview.LoginBridge
 import com.bendourthe.milestone.sync.webview.WebViewProfileBackend
 import com.google.crypto.tink.Aead
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -78,7 +79,7 @@ class BridgeFixtureTest {
         sessionFile.delete()
     }
 
-    private fun fixtureProgram(page: String, dashboard: String = "dashboard.html", reveal: String? = null, textKeywords: Set<String> = emptySet()) = Program(
+    private fun fixtureProgram(page: String, dashboard: String = "dashboard.html", reveal: String? = null, textKeywords: Set<String> = emptySet(), checkSessionAtLogin: Boolean = false) = Program(
         programId = "fixture",
         displayName = "Fixture Rewards",
         category = ProgramCategory.HOTEL,
@@ -92,7 +93,7 @@ class BridgeFixtureTest {
         allowedHosts = setOf(HOST),
         identityProviderHosts = emptySet(),
         syncCapability = SyncCapability.Automatic(
-            ExtractionSpec.Selector(SelectorStrategy.CSS, ".points-balance", loggedInUrlPattern = Regex("/fixtures/"), loginUrlPattern = Regex("/signin"), revealSelector = reveal),
+            ExtractionSpec.Selector(SelectorStrategy.CSS, ".points-balance", loggedInUrlPattern = Regex("/fixtures/"), loginUrlPattern = Regex("/signin"), revealSelector = reveal, checkSessionAtLogin = checkSessionAtLogin),
         ),
         textKeywords = textKeywords,
     )
@@ -106,11 +107,13 @@ class BridgeFixtureTest {
         scriptTimeoutMs: Long = BridgeProtocol.DEFAULT_TIMEOUT_MS,
         reveal: String? = null,
         textKeywords: Set<String> = emptySet(),
+        programId: String = "fixture",
+        checkSessionAtLogin: Boolean = false,
     ): LoginBridge {
         lateinit var created: LoginBridge
         scenario.onActivity { activity ->
             created = LoginBridge(
-                WebView(activity), fixtureProgram(login, dashboard = if (headless) page else "dashboard.html", reveal, textKeywords), WebViewProfileBackend(), serve,
+                WebView(activity), fixtureProgram(login, dashboard = if (headless) page else "dashboard.html", reveal, textKeywords, checkSessionAtLogin).copy(programId = programId), WebViewProfileBackend(), serve,
                 headless = headless, scriptTimeoutMs = scriptTimeoutMs, autoSignIn = autoSignIn,
             )
             activity.setContentView(created.webView)
@@ -171,6 +174,41 @@ class BridgeFixtureTest {
     }
 
     @Test
+    fun externalFormSubmitWinsOverUnrelatedHeaderSignIn() = runBlocking {
+        val event = withTimeout(30_000) { open("external-submit.html", headless = true, autoSignIn = saved()).events.first() }
+        assertEquals(BridgeEvent.Extracted(9_876), event)
+    }
+
+    @Test fun manualSignInLeavesThePasswordFormForTheOwner() = runBlocking {
+        var lookups = 0
+        val support = AutoSignInSupport(AutoSignInPlan(true, false),
+            credentials = { lookups++; Credentials("fixture", "fixture-password", "") }, awaitCode = { null })
+        val event = withTimeout(20_000) {
+            open("external-submit.html", autoSignIn = support.forManualSignIn()).events.first()
+        }
+        assertEquals(BridgeEvent.LoginRequired, event)
+        assertEquals(0, lookups)
+    }
+
+    @Test fun manualSignInKeepsTheExistingAuthorizedTextCodeFlow() = runBlocking {
+        val support = AutoSignInSupport(AutoSignInPlan(true, true),
+            credentials = { error("Manual sign-in must not read the saved password") }, awaitCode = { "123456" })
+        val event = withTimeout(20_000) {
+            open("resumed-code.html", autoSignIn = support.forManualSignIn(), textKeywords = setOf("fixture")).events.first()
+        }
+        assertEquals(BridgeEvent.Extracted(9_876), event)
+    }
+
+    @Test
+    fun submissionDiagnosticsExposeOnlyStructuralCounts() = runBlocking {
+        val opened = open("submit-shape.html")
+        assertEquals(BridgeEvent.LoginRequired, withTimeout(15_000) { opened.events.first() })
+        val observed = kotlinx.coroutines.CompletableDeferred<String>()
+        scenario.onActivity { opened.inspectSubmissionShape { observed.complete(it) } }
+        assertEquals("\"1,1,1,1,1,1,1,1,1,1\"", withTimeout(5_000) { observed.await() })
+    }
+
+    @Test
     fun anEmailFirstSignInGetsTheEmailThenThePasswordAndReadsTheBalance() = runBlocking {
         val saved = AutoSignInSupport(
             AutoSignInPlan(canFill = true, readTexts = false),
@@ -192,10 +230,21 @@ class BridgeFixtureTest {
         assertEquals(BridgeEvent.Extracted(9_876), event)
     }
 
-    @Test
-    fun aSubmitTheSiteNeverAnsweredIsPressedOnceMoreAndSignsIn() = runBlocking {
-        val event = withTimeout(40_000) { open("ignored-first-press.html", headless = true, autoSignIn = saved()).events.first() }
+    @Test fun semanticTextTypesFillMembershipPasswordAndSurname() = runBlocking {
+        val support = AutoSignInSupport(AutoSignInPlan(true, false),
+            credentials = { Credentials("fixture-member", "fixture-password", "Fixture") }, awaitCode = { null })
+        val event = withTimeout(15_000) { open("semantic-text-sign-in.html", headless = true,
+            autoSignIn = support, scriptTimeoutMs = 8_000).events.first() }
         assertEquals(BridgeEvent.Extracted(9_876), event)
+    }
+
+    @Test
+    fun anUnansweredPasswordSubmitStopsWithoutAPasswordReplay() = runBlocking {
+        val event = withTimeout(40_000) { open("ignored-first-press.html", headless = true, autoSignIn = saved()).events.first() }
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.UNFINISHED), event)
+        val submissions = CompletableDeferred<String>()
+        scenario.onActivity { bridge!!.webView.evaluateJavascript("presses") { submissions.complete(it) } }
+        assertEquals("1", withTimeout(5_000) { submissions.await() })
     }
 
     @Test
@@ -221,11 +270,14 @@ class BridgeFixtureTest {
     @Test
     fun aStandingNoticeAndAScreenReaderAnnouncementAreNotARefusedPassword() = runBlocking {
         val event = withTimeout(45_000) { open("standing-notice-signin.html", headless = true, autoSignIn = saved()).events.first() }
-        assertEquals(BridgeEvent.Extracted(9_876), event)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.UNFINISHED), event)
+        val submissions = CompletableDeferred<String>()
+        scenario.onActivity { bridge!!.webView.evaluateJavascript("presses") { submissions.complete(it) } }
+        assertEquals("1", withTimeout(5_000) { submissions.await() })
     }
 
     @Test
-    fun aLateSavedPasswordStillGetsTheExistingSecondPress() = runBlocking {
+    fun aLateSavedPasswordIsNotSubmittedTwice() = runBlocking {
         val existing = saved()
         val delayed = AutoSignInSupport(
             existing.plan,
@@ -235,7 +287,10 @@ class BridgeFixtureTest {
         val event = withTimeout(45_000) {
             open("standing-notice-signin.html", headless = true, autoSignIn = delayed, scriptTimeoutMs = 20_000).events.first()
         }
-        assertEquals(BridgeEvent.Extracted(9_876), event)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.UNFINISHED), event)
+        val submissions = CompletableDeferred<String>()
+        scenario.onActivity { bridge!!.webView.evaluateJavascript("presses") { submissions.complete(it) } }
+        assertEquals("1", withTimeout(5_000) { submissions.await() })
     }
 
     @Test
@@ -247,7 +302,10 @@ class BridgeFixtureTest {
     @Test
     fun aUsernameMarkedInvalidWithoutAMessageIsNotARefusedPassword() = runBlocking {
         val event = withTimeout(45_000) { open("invalid-username-no-message.html", headless = true, autoSignIn = saved()).events.first() }
-        assertEquals(BridgeEvent.Extracted(9_876), event)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.UNFINISHED), event)
+        val submissions = CompletableDeferred<String>()
+        scenario.onActivity { bridge!!.webView.evaluateJavascript("presses") { submissions.complete(it) } }
+        assertEquals("1", withTimeout(5_000) { submissions.await() })
     }
 
     @Test
@@ -262,6 +320,44 @@ class BridgeFixtureTest {
             open("signed-out-home.html", headless = true, autoSignIn = saved(), login = "identity-first.html", scriptTimeoutMs = 15_000).events.first()
         }
         assertEquals(BridgeEvent.Extracted(9_876), event)
+    }
+
+    @Test
+    fun deltaSessionProbeRecognizesTheSignInFormWithoutWaitingOnTheHomePage() = runBlocking {
+        val delta = com.bendourthe.milestone.data.catalog.StaticCatalogRepository().program("delta")!!
+        val spec = (delta.syncCapability as SyncCapability.Automatic).spec as ExtractionSpec.Selector
+        var homeLoads = 0
+        val credentialReads = java.util.concurrent.atomic.AtomicInteger()
+        val readOnly = AutoSignInSupport(AutoSignInPlan.NONE, { credentialReads.incrementAndGet(); null }, { null })
+        val event = withTimeout(15_000) {
+            open("signed-out-home.html", headless = true, autoSignIn = readOnly, login = "login-at-dashboard.html",
+                checkSessionAtLogin = spec.checkSessionAtLogin, serve = { request ->
+                    if (request.isForMainFrame && request.url.path.orEmpty().endsWith("/signed-out-home.html")) homeLoads++
+                    loader.shouldInterceptRequest(request.url)
+                }).events.first()
+        }
+        assertEquals(BridgeEvent.LoginRequired, event)
+        assertEquals(0, homeLoads)
+        assertEquals(0, credentialReads.get())
+    }
+
+    @Test
+    fun aLiveSessionProbeRedirectsToTheDashboardWithoutSubmittingCredentials() = runBlocking {
+        val credentialReads = java.util.concurrent.atomic.AtomicInteger()
+        val readOnly = AutoSignInSupport(AutoSignInPlan.NONE, { credentialReads.incrementAndGet(); null }, { null })
+        val mainRequests = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        val event = withTimeoutOrNull(15_000) {
+            open("dashboard.html", headless = true, autoSignIn = readOnly, login = "session-probe-redirect.html", checkSessionAtLogin = true,
+                serve = { request ->
+                    if (request.isForMainFrame) request.url.lastPathSegment?.takeIf {
+                        it in setOf("session-probe-redirect.html", "dashboard.html")
+                    }?.let(mainRequests::add)
+                    loader.shouldInterceptRequest(request.url)
+                }).events.first()
+        }
+        assertEquals("probe=${"session-probe-redirect.html" in mainRequests} dashboard=${"dashboard.html" in mainRequests}",
+            BridgeEvent.Extracted(142_500), event)
+        assertEquals(0, credentialReads.get())
     }
 
     @Test
@@ -289,7 +385,7 @@ class BridgeFixtureTest {
                     hidden.start()
                     withTimeoutOrNull(15_000) { hidden.events.first() }
                 } finally {
-                    hidden.destroy()
+                    hidden.destroy(destroyWebView = false)
                 }
             }
         }
@@ -320,6 +416,167 @@ class BridgeFixtureTest {
             open("code-by-digits.html", headless = true, autoSignIn = texts, textKeywords = setOf("fixture")).events.first()
         }
         assertEquals(BridgeEvent.Extracted(9_876), event)
+    }
+
+
+    @Test fun resumedVerificationReadsAuthorizedTextWithoutSubmittingCredentials() = runBlocking {
+        var fills = 0
+        val support = AutoSignInSupport(AutoSignInPlan(true, true),
+            credentials = { fills++; Credentials("fixture", "fixture-password", "") }, awaitCode = { "123456" })
+        val event = withTimeout(20_000) { open("resumed-code.html", headless = true,
+            autoSignIn = support, textKeywords = setOf("fixture")).events.first() }
+        assertEquals(BridgeEvent.Extracted(9_876), event)
+        assertEquals(0, fills)
+    }
+
+    @Test fun codeWithoutTextPermissionReportsCodeNeededInsteadOfWaitingForTimeout() = runBlocking {
+        val event = withTimeout(10_000) { open("resumed-code.html", headless = true, autoSignIn = saved()).events.first() }
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.NO_CODE), event)
+    }
+
+    @Test fun unmaskedTextDeliveryOptionFollowsTheRenderedSendControl() = runBlocking {
+        val support = AutoSignInSupport(AutoSignInPlan(true, true),
+            credentials = { error("A verification-only page must not request a password") }, awaitCode = { "123456" })
+        val event = withTimeout(20_000) { open("sms-delivery-choice.html", headless = true,
+            autoSignIn = support, textKeywords = setOf("fixture")).events.first() }
+        assertEquals(BridgeEvent.Extracted(9_876), event)
+    }
+
+    @Test fun confirmItsYouUsesExistingAuthorizedTextWithoutSettingUpEmail() = runBlocking {
+        val support = AutoSignInSupport(AutoSignInPlan(true, true),
+            credentials = { error("A resumed verification must not read a password") }, awaitCode = { "123456" })
+        val opened = open("confirm-you-text-choice.html", headless = true, autoSignIn = support,
+            textKeywords = setOf("fixture"), scriptTimeoutMs = 10_000)
+        assertEquals(BridgeEvent.Extracted(9_876), withTimeout(20_000) { opened.events.first() })
+        val setup = CompletableDeferred<String>()
+        scenario.onActivity { opened.webView.evaluateJavascript("window.emailSetups") { setup.complete(it) } }
+        assertEquals("0", withTimeout(5_000) { setup.await() })
+    }
+
+    @Test fun confirmItsYouDoesNotRequestTextWithoutExistingPermission() = runBlocking {
+        val opened = open("confirm-you-text-choice.html", headless = true, autoSignIn = saved(), scriptTimeoutMs = 10_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.NO_CODE), withTimeout(15_000) { opened.events.first() })
+        val actions = CompletableDeferred<String>()
+        scenario.onActivity { opened.webView.evaluateJavascript("window.textRequests + window.emailSetups") { actions.complete(it) } }
+        assertEquals("0", withTimeout(5_000) { actions.await() })
+    }
+
+    @Test fun settingUpEmailRequiresTheUserAndNeverClicksTheSetupControl() = runBlocking {
+        val opened = open("confirm-you-email-setup.html", headless = true, autoSignIn = saved(), scriptTimeoutMs = 10_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.VERIFICATION_REQUIRED), withTimeout(15_000) { opened.events.first() })
+        val setup = CompletableDeferred<String>()
+        scenario.onActivity { opened.webView.evaluateJavascript("window.emailSetups") { setup.complete(it) } }
+        assertEquals("0", withTimeout(5_000) { setup.await() })
+    }
+
+    @Test fun explicitEmailAndAuthenticatorCodeFieldsNeverWaitForOrEnterATextCode() = runBlocking {
+        for (fixture in listOf("email-code.html", "authenticator-code.html")) {
+            val support = AutoSignInSupport(AutoSignInPlan(true, true),
+                credentials = { error("Must not read a password") }, awaitCode = { error("Must not wait for SMS") })
+            val opened = open(fixture, headless = true, autoSignIn = support, textKeywords = setOf("fixture"), scriptTimeoutMs = 10_000)
+            assertEquals(fixture, BridgeEvent.AutoSignInStopped(SignInStop.VERIFICATION_REQUIRED), withTimeout(15_000) { opened.events.first() })
+            val submissions = CompletableDeferred<String>()
+            scenario.onActivity { opened.webView.evaluateJavascript("window.submissions") { submissions.complete(it) } }
+            assertEquals("0", withTimeout(5_000) { submissions.await() })
+        }
+    }
+
+    @Test fun appApprovalIsReportedAsARequiredVerificationStep() = runBlocking {
+        val event = withTimeout(10_000) { open("app-approval.html", headless = true, autoSignIn = saved()).events.first() }
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.VERIFICATION_REQUIRED), event)
+    }
+
+    @Test fun ambiguousTextDestinationsRequireTheUserRatherThanChoosingOne() = runBlocking {
+        val event = withTimeout(10_000) { open("ambiguous-sms.html", headless = true, autoSignIn = saved()).events.first() }
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.VERIFICATION_REQUIRED), event)
+    }
+
+
+    @Test fun textDeliveryIsNotRequestedWhenReadingTextsIsOff() = runBlocking {
+        val opened = open("sms-delivery-choice.html", headless = true, autoSignIn = saved())
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.NO_CODE), withTimeout(10_000) { opened.events.first() })
+        val selected = CompletableDeferred<String>()
+        scenario.onActivity { opened.webView.evaluateJavascript("document.querySelector('input').checked") { selected.complete(it) } }
+        assertEquals("false", withTimeout(5_000) { selected.await() })
+    }
+
+    @Test fun aFormOwnedPasswordRouteSubmitWinsOverTheHeaderSignIn() = runBlocking {
+        val opened = open("password-action.html", headless = true, autoSignIn = saved())
+        assertEquals(BridgeEvent.Extracted(9_876), withTimeout(30_000) { opened.events.first() })
+        val wrong = CompletableDeferred<String>()
+        scenario.onActivity { opened.webView.evaluateJavascript("wrongPresses") { wrong.complete(it) } }
+        assertEquals("0", withTimeout(5_000) { wrong.await() })
+    }
+
+
+    @Test fun aReadOnlyUsernameFirstPageReportsSignInWithoutSubmitting() = runBlocking {
+        val opened = open("identity-only-login.html", headless = true)
+        assertEquals(BridgeEvent.LoginRequired, withTimeout(8_000) { opened.events.first() })
+        val count = CompletableDeferred<String>()
+        scenario.onActivity { opened.webView.evaluateJavascript("submitCount") { count.complete(it) } }
+        assertEquals("0", withTimeout(5_000) { count.await() })
+    }
+
+    @Test fun aNewsletterFieldDoesNotTurnACurrentAccountPageIntoASignIn() = runBlocking {
+        val opened = open("newsletter-with-balance.html", headless = true)
+        assertEquals(BridgeEvent.Extracted(9_876), withTimeout(8_000) { opened.events.first() })
+    }
+
+    @Test fun aPasswordFormWaitsForValidationBeforeItsSingleSubmit() = runBlocking {
+        val opened = open("pending-validation.html", headless = true, autoSignIn = saved())
+        assertEquals(BridgeEvent.Extracted(9_876), withTimeout(15_000) { opened.events.first() })
+        val counts = CompletableDeferred<String>()
+        scenario.onActivity { opened.webView.evaluateJavascript("[submitCount,ignoredCount].join(',')") { counts.complete(it) } }
+        assertEquals("\"1,0\"", withTimeout(5_000) { counts.await() })
+    }
+
+    @Test fun aPageChangeCancelsThePendingPasswordSubmit() = runBlocking {
+        val opened = open("cancel-pending-submit.html", headless = true, autoSignIn = saved())
+        assertEquals(BridgeEvent.Extracted(9_876), withTimeout(8_000) { opened.events.first() })
+        val count = CompletableDeferred<String>()
+        scenario.onActivity { opened.webView.evaluateJavascript("submitCount") { count.complete(it) } }
+        assertEquals("0", withTimeout(5_000) { count.await() })
+    }
+
+    @Test fun aDisabledFormSubmitWaitsRatherThanPressingTheHeaderSignIn() = runBlocking {
+        val opened = open("disabled-form-submit.html", headless = true, autoSignIn = saved())
+        assertEquals(BridgeEvent.Extracted(9_876), withTimeout(15_000) { opened.events.first() })
+        val counts = CompletableDeferred<String>()
+        scenario.onActivity { opened.webView.evaluateJavascript("[submitCount,wrongPresses].join(',')") { counts.complete(it) } }
+        assertEquals("\"1,0\"", withTimeout(5_000) { counts.await() })
+    }
+
+    @Test fun formReadinessCountsDisabledControlsAndHiddenInvalidFields() = runBlocking {
+        val opened = open("blocked-form-readiness.html")
+        assertEquals(BridgeEvent.LoginRequired, withTimeout(15_000) { opened.events.first() })
+        val counts = CompletableDeferred<String>()
+        scenario.onActivity { opened.inspectFormReadiness { counts.complete(it) } }
+        assertEquals("\"1,1,2,1,1,1,1,1,1,0\"", withTimeout(5_000) { counts.await() })
+    }
+
+    @Test fun formReadinessRejectsAnUnexpectedPageResult() = runBlocking {
+        val opened = open("blocked-form-readiness.html")
+        assertEquals(BridgeEvent.LoginRequired, withTimeout(15_000) { opened.events.first() })
+        val armed = CompletableDeferred<Unit>()
+        scenario.onActivity { opened.webView.evaluateJavascript("Array.prototype.join=function(){return 'fixture-sentinel'}") { armed.complete(Unit) } }
+        withTimeout(5_000) { armed.await() }
+        val counts = CompletableDeferred<String>()
+        scenario.onActivity { opened.inspectFormReadiness { counts.complete(it) } }
+        assertEquals("unavailable", withTimeout(5_000) { counts.await() })
+    }
+
+    @Test fun aHeadlessPageLoadRecordsStructureBeforeItsBalanceRead() = runBlocking {
+        val log = File(app.noBackupFilesDir, "diagnostics.log")
+        fun shapes() = if (log.exists()) log.readLines().filter { "fixture-load-shape loaded page shape " in it } else emptyList()
+        val before = shapes().toSet()
+        val opened = open("newsletter-with-balance.html", headless = true, programId = "fixture-load-shape")
+        assertEquals(BridgeEvent.Extracted(9_876), withTimeout(15_000) { opened.events.first() })
+        val shape = withTimeout(5_000) {
+            var added = shapes().lastOrNull { it !in before }
+            while (added == null) { delay(50); added = shapes().lastOrNull { it !in before } }
+            added.substringAfterLast(": ")
+        }
+        assertEquals(true, Regex("\"\\d+(?:,\\d+){6},(?:loading|interactive|complete),\\d+\"").matches(shape))
     }
 
     private fun saved() = AutoSignInSupport(

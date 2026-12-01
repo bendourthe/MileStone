@@ -5,7 +5,8 @@
     typeof x==='number'&&Number.isSafeInteger(x)&&x>=0?String(x):null;
   const text=(x,max)=>typeof x==='string'&&x.length<=max?x:null;
   if(!request||request.version!==1||!/^[0-9a-f]{32}$/.test(request.nonce)||!['manifest','rows','accounts'].includes(request.mode))return null;
-  const allowed=request.mode==='rows'?'ids,mode,nonce,version':'mode,nonce,version';
+  const diagnostics=request.mode==='rows'&&own(request,'diagnostics')===true;
+  const allowed=request.mode==='rows'?(diagnostics?'diagnostics,ids,mode,nonce,version':'ids,mode,nonce,version'):'mode,nonce,version';
   if(Object.keys(request).sort().join(',')!==allowed)return null;
   if(request.mode==='rows'&&(!Array.isArray(request.ids)||request.ids.length>250||request.ids.some(x=>scalar(x)!==x)||new Set(request.ids).size!==request.ids.length))return null;
   function accountData(routeAccount) {
@@ -50,13 +51,35 @@
   const grid=Array.from(grids[0].querySelectorAll('[data-testid="commerce-tile"]'));
   const carousels=Array.from(document.querySelectorAll('.carouselOfferTileContainer'));
   if(grid.length>5000||carousels.length>32)return null;
-  let limited=false,complete=true,mismatch=false;const offers=new Map(),positions=new Set(),totals=new Set();
-  function fibers(node){
+  let limited=false,limitFlags=0,complete=true,mismatch=false;const offers=new Map(),positions=new Set(),totals=new Set();
+  // Share the existing metadata-node ceiling across ancestor visits and relevant projections.
+  // Cache complete parent chains, not a fixed depth that truncates ordinary issuer wrappers.
+  const metadataBudget=10000,fiberCache=new WeakMap();let fiberVisits=0,fiberOutputs=0;
+  const fiberLimit=flag=>{limited=true;limitFlags|=flag;};
+  function fibers(node,flag){
     const names=Object.getOwnPropertyNames(node).filter(x=>/^__reactFiber\$/.test(x));
     if(names.length!==1)return [];
-    let fiber=own(node,names[0]);const props=[];let depth=0;
-    for(;fiber&&depth<64;depth++,fiber=own(fiber,'return'))props.push(own(fiber,'memoizedProps'));
-    if(fiber)limited=true;
+    let fiber=own(node,names[0]),chain=null,incomplete=false;const trail=[],active=new WeakSet();
+    while(fiber&&typeof fiber==='object'){
+      if(active.has(fiber)){incomplete=true;break;}
+      const cached=fiberCache.get(fiber);
+      if(cached){chain=cached.chain;incomplete=cached.incomplete;break;}
+      if(fiberVisits>=metadataBudget){incomplete=true;break;}
+      fiberVisits++;active.add(fiber);trail.push({fiber,props:own(fiber,'memoizedProps')});fiber=own(fiber,'return');
+    }
+    for(let i=trail.length-1;i>=0;i--){
+      const {fiber,props}=trail[i];
+      if(props&&typeof props==='object'&&(Object.getOwnPropertyDescriptor(props,'moipMerchantOffer')||
+          ['carouselCategoryTitleText','carouselCategoryName','sourceRequestComponentName'].every(key=>Object.getOwnPropertyDescriptor(props,key))))
+        chain={props,next:chain};
+      fiberCache.set(fiber,{chain,incomplete});
+    }
+    if(incomplete)fiberLimit(flag);
+    const props=[];
+    for(let link=chain;link;link=link.next){
+      if(fiberOutputs>=metadataBudget){fiberLimit(flag);break;}
+      fiberOutputs++;props.push(link.props);
+    }
     return props;
   }
   function source(props){
@@ -65,10 +88,23 @@
     if(scalar(own(props,'accountId'))!==account){mismatch=true;return null;}
     return {id,offer};
   }
+  function boundedField(object,key,max){
+    if(object==null)return {value:null,complete:true};
+    if(typeof object!=='object')return {value:null,complete:false};
+    const descriptor=Object.getOwnPropertyDescriptor(object,key);
+    if(!descriptor)return {value:null,complete:!(key in object)};
+    if(!('value' in descriptor))return {value:null,complete:false};
+    const value=descriptor.value;
+    return value==null?{value:null,complete:true}:{value:text(value,max),complete:typeof value==='string'&&value.length<=max};
+  }
+  function detailFields(offer){
+    const display=own(offer,'offerDisplayDetails'),dates=own(offer,'offerDetails');
+    return [boundedField(display,'rewardDescriptionText',8192),boundedField(display,'marketingCopyText',8192),
+      boundedField(display,'termsAndConditionsText',16384),boundedField(dates,'offerEndDate',64),boundedField(dates,'offerEndTimestamp',64)];
+  }
   function actionFields(offer){
-    const display=own(offer,'offerDisplayDetails'),details=own(offer,'offerDetails'),state=own(offer,'offerStatusName');
-    return [typeof state==='string'?state:'UNKNOWN',text(own(display,'termsAndConditionsText'),16384),
-      text(own(details,'offerEndDate'),64),text(own(details,'offerEndTimestamp'),64)];
+    const state=own(offer,'offerStatusName');
+    return [typeof state==='string'?state:'UNKNOWN',...detailFields(offer).flatMap(field=>[field.value,field.complete])];
   }
   function insert(value,controls,ambiguous=false){
     if(!value)return;
@@ -83,7 +119,7 @@
     const root=scalar(tile.getAttribute('id')),match=/^(\d{1,6}) of (\d{1,6})(?:\s|$)/.exec(tile.getAttribute('aria-label')||'');
     if(!match||+match[1]<1||+match[1]>+match[2]||+match[2]>5000||positions.has(+match[1]))complete=false;
     else{positions.add(+match[1]);totals.add(+match[2]);}
-    const candidates=fibers(tile).map(source).filter(x=>x&&x.id===root);
+    const candidates=fibers(tile,1).map(source).filter(x=>x&&x.id===root);
     if(!root||candidates.length===0){complete=false;continue;}
     if(offers.has(root))complete=false;
     const value=candidates[0],fields=actionFields(value.offer);
@@ -95,9 +131,10 @@
     const found=[],seen=new WeakSet();let nodes=0,hitLimit=false;
     function visit(value,depth,kind){
       if(!value||typeof value!=='object'||seen.has(value))return;
-      if(++nodes>10000||depth>12){hitLimit=true;return;}seen.add(value);
+      if(++nodes>metadataBudget){hitLimit=true;limitFlags|=8;return;}
+      if(depth>12){hitLimit=true;limitFlags|=4;return;}seen.add(value);
       if(Array.isArray(value)){
-        if(value.length>512){hitLimit=true;return;}
+        if(value.length>512){hitLimit=true;limitFlags|=16;return;}
         for(let i=0;i<value.length;i++)visit(own(value,String(i)),depth+1,'element');
       }else if(kind==='element')visit(own(value,'props'),depth+1,'props');
       else{const item=source(value);if(item)found.push(item);visit(own(value,'children'),depth+1,'element');}
@@ -109,7 +146,7 @@
     for(const tile of visible){const match=/^(\d{1,6}) of (\d{1,6})(?:\s|$)/.exec(tile.getAttribute('aria-label')||'');
       if(!match||+match[1]<1||+match[1]>+match[2]||+match[2]>5000)labelsValid=false;else reported.add(+match[2]);}
     const total=reported.size===1?[...reported][0]:null,candidates=new Map();
-    for(const props of fibers(carousel)){
+    for(const props of fibers(carousel,2)){
       if(!props||!Object.getOwnPropertyDescriptor(props,'carouselCategoryTitleText')||
          !Object.getOwnPropertyDescriptor(props,'carouselCategoryName')||!Object.getOwnPropertyDescriptor(props,'sourceRequestComponentName'))continue;
       const result=children(props);if(result.hitLimit){limited=true;continue;}
@@ -129,15 +166,20 @@
   const ids=[...offers.keys()],wanted=new Set(request.mode==='rows'?request.ids:[]),rows=[];
   if(request.mode==='rows')for(const id of ids){
     if(!wanted.has(id))continue;
-    const item=offers.get(id),display=own(item.offer,'offerDisplayDetails'),details=own(item.offer,'offerDetails'),merchant=own(item.offer,'merchantDetails');
+    const item=offers.get(id),display=own(item.offer,'offerDisplayDetails'),merchant=own(item.offer,'merchantDetails');
     const state=own(item.offer,'offerStatusName'),categories=own(item.offer,'offerCategories');
+    const fields=detailFields(item.offer),[reward,marketing,terms,endDate,endTimestamp]=fields;
+    const description=[...new Set([reward.value,marketing.value].filter(value=>value&&value.trim()))].join('\n\n');
+    const detailsComplete=fields.every(field=>field.complete)&&description.length<=8192;
     const category=Array.isArray(categories)&&categories.length===1?text(own(own(categories,'0'),'offerCategoryName'),128):null;
     rows.push({id,category,merchant:text(own(merchant,'merchantName'),256),title:text(own(display,'offerHeaderText'),1024),
-      description:text(own(display,'marketingCopyText'),8192),terms:text(own(display,'termsAndConditionsText'),16384),
-      endDate:text(own(details,'offerEndDate'),64),endTimestamp:text(own(details,'offerEndTimestamp'),64),
-      state:!item.conflict&&['ACTIVATED','NEW','SERVED'].includes(state)?state:'UNKNOWN',
+      description:text(description,8192)||null,terms:terms.value,
+      endDate:endDate.complete?endDate.value:'',endTimestamp:endTimestamp.value,
+      state:!item.conflict&&(detailsComplete||state==='ACTIVATED')&&['ACTIVATED','NEW','SERVED'].includes(state)?state:'UNKNOWN',
       add:!item.conflict&&item.controls?.add===true,check:!item.conflict&&item.controls?.check===true});
   }
-  const result=JSON.stringify({version:1,nonce:request.nonce,complete,limited,accountsComplete:sourceAccountData.complete,accounts:sourceAccounts,ids,rows});
+  const packet={version:1,nonce:request.nonce,complete,limited,accountsComplete:sourceAccountData.complete,accounts:sourceAccounts,ids,rows};
+  if(diagnostics)packet.limitFlags=limitFlags;
+  const result=JSON.stringify(packet);
   return result.length<=2097152?result:null;
 })(__MILESTONE_OFFERS_REQUEST__);

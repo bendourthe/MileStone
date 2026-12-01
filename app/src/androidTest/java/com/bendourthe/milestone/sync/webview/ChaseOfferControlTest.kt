@@ -59,9 +59,9 @@ class ChaseOfferControlTest {
     private suspend fun js(view: WebView, script: String): String = withTimeout(3_000) {
         suspendCancellableCoroutine { c -> view.evaluateJavascript(script) { if(c.isActive)c.resume(it) } }
     }
-    private suspend fun page(view: WebView): ChaseOffersPageReader.Page = withTimeout(5_000) {
+    private suspend fun page(view: WebView, expectedId: String = normalId): ChaseOffersPageReader.Page = withTimeout(5_000) {
         val reader = ChaseOffersPageReader(view) { 1 }
-        while(true) { reader.manifest()?.let { return@withTimeout it }; delay(50) }
+        while(true) { reader.manifest()?.takeIf { expectedId in it.data.ids }?.let { return@withTimeout it }; delay(50) }
         error("Unreachable")
     }
     private suspend fun arm(control:ChaseOfferControl,view:WebView,page:ChaseOffersPageReader.Page,
@@ -78,8 +78,64 @@ class ChaseOfferControlTest {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
                     WebResourceResponse("text/html","UTF-8", ByteArrayInputStream(html(raw).toByteArray()))
             }
-            try { view.loadUrl(url);block(view,page(view)) } finally { view.stopLoading();view.destroy() }
+            try { view.loadUrl(url);block(view,page(view,raw)) } finally { view.stopLoading();(view.parent as? android.view.ViewGroup)?.removeView(view);view.destroy() }
         }
+    }
+
+    @Test fun incompleteAccountsAndBoundedReaderLimitsHaveDistinctSafeRejectionsWithoutClicks() = fixture { view, page ->
+        val expected = requireNotNull(ChaseOffersPageReader(view) { 1 }.rows(page, listOf(normalId)))
+        val control = ChaseOfferControl(view, keys, { true }) { context(OfferExecutionMode.PRODUCTION) }
+        js(view, "window.accountValues=document.getElementById('account')[fiberKey].dependencies.firstContext.memoizedValue;window.originalAccounts=accountValues.digitalProfileAccounts;accountValues.digitalProfileAccounts=[];")
+        assertFalse(control.arm(page, normalId, command(), frame, expected))
+        assertEquals(ChaseControlRejection.PACKET_ACCOUNTS, control.lastArmRejection)
+        js(view, "accountValues.digitalProfileAccounts=originalAccounts;(()=>{let cursor=tile[fiberKey];for(let i=0;i<10001;i++){cursor.return={memoizedProps:{}};cursor=cursor.return;}})();")
+        assertFalse(control.arm(page, normalId, command(), frame, expected))
+        assertEquals(ChaseControlRejection.PACKET_LIMIT_GRID_FIBER, control.lastArmRejection)
+        js(view, "(()=>{const carousel=document.createElement('div');carousel.className='carouselOfferTileContainer';let cursor=carousel[fiberKey]={memoizedProps:{}};for(let i=0;i<65;i++){cursor.return={memoizedProps:{}};cursor=cursor.return;}document.body.appendChild(carousel);})();")
+        assertFalse(control.arm(page, normalId, command(), frame, expected))
+        assertEquals(ChaseControlRejection.PACKET_LIMIT_MULTIPLE, control.lastArmRejection)
+        assertEquals("1,1,0,0,0", control.lastLimitEvidence)
+        control.dispatchNow(command())
+        assertEquals("0", js(view, "window.clicks"))
+    }
+
+    private suspend fun sharedDeepMetadata(view: WebView) {
+        js(view, """(()=>{
+          const shared={memoizedProps:{}};let cursor=shared;
+          for(let i=0;i<128;i++){cursor.return={memoizedProps:{}};cursor=cursor.return;}
+          window.deepSharedTail=cursor;tile[fiberKey].return=shared;
+          const carousel=document.createElement('div');carousel.className='carouselOfferTileContainer';
+          carousel.innerHTML='<div data-testid="commerce-tile" id="carousel_1_fixture-offer" aria-label="1 of 1 Fixture"></div>';
+          carousel[fiberKey]={return:shared,memoizedProps:{carouselCategoryTitleText:'Fixture',carouselCategoryName:'ALL',sourceRequestComponentName:'Offers',
+            children:[{props:{accountId:'fixture-account-alpha',moipMerchantOffer:tile[fiberKey].memoizedProps.moipMerchantOffer}}]}};
+          document.body.appendChild(carousel);
+        })()""")
+    }
+
+    @Test fun cyclicAncestorMetadataRemainsBoundedAndCannotArm() = fixture { view, page ->
+        js(view, "tile[fiberKey].return=tile[fiberKey];void 0;")
+        val control = ChaseOfferControl(view, keys, { true }) { context(OfferExecutionMode.PRODUCTION) }
+        assertFalse(arm(control, view, page))
+        assertEquals(ChaseControlRejection.PACKET_LIMIT_GRID_FIBER, control.lastArmRejection)
+        control.dispatchNow(command()); assertEquals("0", js(view, "window.clicks"))
+    }
+
+    @Test fun completeTargetBeyondSharedStructuralAncestorsCanDispatchOnce() = fixture { view, page ->
+        sharedDeepMetadata(view)
+        val control = ChaseOfferControl(view, keys, { true }) { context(OfferExecutionMode.PRODUCTION) }
+        assertTrue("Complete exact target must not fail solely because unrelated structural ancestors exceed 64", arm(control, view, page))
+        control.dispatchNow(command()); control.dispatchNow(command())
+        assertEquals("1", js(view, "window.clicks"))
+    }
+
+    @Test fun conflictingMetadataBeyondFormerDepthBoundaryStillPreventsDispatch() = fixture { view, page ->
+        sharedDeepMetadata(view)
+        js(view, "deepSharedTail.memoizedProps=JSON.parse(JSON.stringify(tile[fiberKey].memoizedProps));deepSharedTail.memoizedProps.moipMerchantOffer.offerDisplayDetails={termsAndConditionsText:'Offer limited to 1 Visa card.'};")
+        val row = requireNotNull(ChaseOffersPageReader(view) { 1 }.rows(page, listOf(normalId)))
+        assertEquals(OfferEnrollment.UNKNOWN, row.offers(card, keys, true).single().enrollment)
+        val control = ChaseOfferControl(view, keys, { true }) { context(OfferExecutionMode.PRODUCTION) }
+        assertFalse(arm(control, view, page)); control.dispatchNow(command())
+        assertEquals("0", js(view, "window.clicks"))
     }
 
     @Test fun exactOrdinaryControlDispatchesOnceWithoutClaimingConfirmation() = fixture { view,page ->
@@ -141,6 +197,24 @@ class ChaseOfferControlTest {
         js(view,"tile[fiberKey].memoizedProps.moipMerchantOffer.offerStatusName='ACTIVATED'")
         control.dispatchNow(command());assertEquals("0",js(view,"window.clicks"))
     }
+    @Test fun marketingTermsChangedAfterArmStopsDispatch() = fixture { view,page ->
+        js(view,"tile[fiberKey].memoizedProps.moipMerchantOffer.offerDisplayDetails={termsAndConditionsText:'Ordinary offer terms',marketingCopyText:'Earn rewards on qualifying purchases.'}")
+        val control=ChaseOfferControl(view,keys,{true}){context(OfferExecutionMode.PRODUCTION)}
+        assertTrue(arm(control,view,page))
+        js(view,"tile[fiberKey].memoizedProps.moipMerchantOffer.offerDisplayDetails.marketingCopyText='Offer limited to one card per customer.'")
+        control.dispatchNow(command())
+        assertEquals("0",js(view,"window.clicks"))
+    }
+    @Test fun carouselMarketingConflictCannotCertifyGrid() = fixture { view,page ->
+        js(view,"tile[fiberKey].memoizedProps.moipMerchantOffer.offerDisplayDetails={termsAndConditionsText:'Ordinary offer terms',marketingCopyText:'Earn rewards on qualifying purchases.'}")
+        addCarouselReplica(view,"Ordinary offer terms")
+        js(view,"document.querySelector('.carouselOfferTileContainer')[fiberKey].memoizedProps.children[0].props.moipMerchantOffer.offerDisplayDetails.marketingCopyText='Offer limited to one card per customer.'")
+        val rows=requireNotNull(ChaseOffersPageReader(view){1}.rows(page,listOf(normalId)))
+        assertFalse(rows.complete)
+        assertEquals(OfferEnrollment.UNKNOWN,rows.offers(card,keys,true).single().enrollment)
+        assertFalse(arm(ChaseOfferControl(view,keys,{true}){context(OfferExecutionMode.PRODUCTION)},view,page))
+        assertEquals("0",js(view,"window.clicks"))
+    }
     @Test fun changedTermsAfterAdmissionCannotReuseArmedControl() = fixture { view,page ->
         val control=ChaseOfferControl(view,keys,{true}){context(OfferExecutionMode.PRODUCTION)}
         assertTrue(arm(control,view,page))
@@ -183,6 +257,18 @@ class ChaseOfferControlTest {
         js(view,"tile[fiberKey].memoizedProps.moipMerchantOffer.offerDisplayDetails.termsAndConditionsText='Offer limited to 1 Visa card.'")
         control.dispatchNow(command());assertEquals("0",js(view,"window.clicks"))
     }
+    @Test fun decorativeSvgCanDispatchOnceButItsHiddenButtonAncestorCannotArm() = fixture { view,page ->
+        js(view,"tile.innerHTML='<button aria-hidden=\"true\"><svg aria-hidden=\"true\" data-testid=\"commerce-tile-button\"></svg></button>'")
+        val hidden=ChaseOfferControl(view,keys,{true}){context(OfferExecutionMode.PRODUCTION)}
+        assertFalse(arm(hidden,view,page))
+        assertEquals(ChaseControlRejection.ANCESTOR,hidden.lastArmRejection)
+        js(view,"tile.innerHTML='<svg aria-hidden=\"true\" data-testid=\"commerce-tile-button\"></svg>'")
+        val control=ChaseOfferControl(view,keys,{true}){context(OfferExecutionMode.PRODUCTION)}
+        assertTrue(arm(control,view,page))
+        assertNull(control.lastArmRejection)
+        control.dispatchNow(command());control.dispatchNow(command())
+        assertEquals("1",js(view,"window.clicks"))
+    }
     @Test fun disabledNestedControlAndInertWrapperCannotArm() = fixture { view,page ->
         js(view,"tile.innerHTML='<button aria-disabled=\"true\"><span data-testid=\"commerce-tile-button\">+</span></button>'")
         assertFalse(arm(ChaseOfferControl(view,keys,{true}){context(OfferExecutionMode.PRODUCTION)},view,page))
@@ -193,6 +279,7 @@ class ChaseOfferControlTest {
     @Test fun placeholderAndScriptTextInRawIdentifierStayInert() {
         val raw="__MILESTONE_OFFER_READ__');window.attacks=1;//"
         fixture(raw) { view,page ->
+            js(view,"tile[fiberKey].memoizedProps.moipMerchantOffer.offerDisplayDetails={marketingCopyText:"+JSONObject.quote(raw)+"}")
             val control=ChaseOfferControl(view,keys,{true}){context(OfferExecutionMode.PRODUCTION,raw)}
             assertTrue(arm(control,view,page,raw,command(raw)));control.dispatchNow(command(raw))
             assertEquals("1",js(view,"window.clicks"));assertEquals("0",js(view,"window.attacks"))

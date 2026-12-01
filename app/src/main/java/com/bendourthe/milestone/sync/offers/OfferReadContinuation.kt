@@ -27,21 +27,29 @@ internal class OfferReadContinuation(private val preferences: SharedPreferences)
         currentHashes, manifestComplete, limit)
 
     suspend fun takeOffers(source: OfferSourceKey, card: CardKey, currentHashes: Set<String>, manifestComplete: Boolean,
-                           limit: Int = 64): OfferReadBatch? {
+                           limit: Int = 64, restart: Boolean = false): OfferReadBatch? {
         require(card.programId == source.programId && Regex("c_[0-9a-f]{16}").matches(card.cardId)) { "Invalid read cursor card" }
         return take(prefix(source.connectionId) + "offers:${card.programId}:${card.cardId}:${source.kind.name}:${source.accountHash}",
-            currentHashes, manifestComplete, limit)
+            currentHashes, manifestComplete, limit, restart)
     }
 
-    private suspend fun take(key: String, currentHashes: Set<String>, complete: Boolean, limit: Int): OfferReadBatch? {
+    private suspend fun take(key: String, currentHashes: Set<String>, complete: Boolean, limit: Int, restart: Boolean = false): OfferReadBatch? {
         require(limit in 1..250 && currentHashes.size <= 5000 && currentHashes.all { hash.matches(it) }) { "Invalid bounded read cursor" }
         val current = currentHashes.toSet()
         return withContext(Dispatchers.IO) {
             lock.withLock {
-                val stored = try { preferences.getString(key, null) } catch (_: ClassCastException) { return@withLock null }
+                val stored = try { if (restart) null else preferences.getString(key, null) } catch (_: ClassCastException) { return@withLock null }
                 val pending = if (stored == null) current.sorted() else decode(stored) ?: return@withLock null
                 val retained = if (complete) pending.filter { it in current } else pending
-                val cycle = if (retained.isEmpty()) current.sorted() else retained
+                val cycle = when {
+                    retained.isEmpty() -> current.sorted()
+                    !complete && retained.none { it in current } -> {
+                        // This is read progress, not stored offer presence. Keep unseen pending work where the
+                        // bounded queue permits, while allowing every currently readable row to make progress.
+                        retained.take((5000 - current.size).coerceAtLeast(0)) + current.sorted()
+                    }
+                    else -> retained
+                }
                 val selected = cycle.filter { it in current }.take(limit)
                 val selectedSet = selected.toSet()
                 val remaining = cycle.filterNot { it in selectedSet }

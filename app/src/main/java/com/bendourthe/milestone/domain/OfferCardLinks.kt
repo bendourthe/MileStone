@@ -14,7 +14,7 @@ data class OfferSourceKey(val connectionId: String, val kind: OfferSourceKind, v
     override fun toString() = "OfferSourceKey(<redacted>)"
 }
 
-/** Card display context from an admitted native read. It never selects a canonical card automatically. */
+/** Card display context from an admitted native read. Catalog reconciliation may associate it with one uniquely matching, existing card. */
 data class PendingOfferCard(
     val key: OfferSourceKey,
     val generation: Long,
@@ -30,7 +30,7 @@ data class PendingOfferCard(
     override fun toString() = "PendingOfferCard(<redacted>)"
 }
 
-enum class OfferLinkMethod { OWNER, ISSUER }
+enum class OfferLinkMethod { OWNER, ISSUER, CATALOG }
 
 data class OfferCardLink(val source: OfferSourceKey, val card: CardKey, val method: OfferLinkMethod) {
     override fun toString() = "OfferCardLink(<redacted>)"
@@ -46,5 +46,7 @@ interface OfferCardLinkRepository {
     suspend fun recordSource(source: PendingOfferCard): OfferSourceWrite
     /** Called from the native confirmation UI only. Does not issue an issuer command. */
     suspend fun confirmByUser(source: OfferSourceKey, generation: Long, card: CardKey): OfferLinkConfirmation
+    /** Both issuer and Benefits inventories must be complete, with unique catalog product/ending matches in this connection. */
+    suspend fun reconcileIssuerInventory(connectionId: String, sources: List<PendingOfferCard>, complete: Boolean): Int = 0
     suspend fun resolve(source: OfferSourceKey): OfferCardLink?
 }

@@ -41,6 +41,7 @@ class OfferCardMatchingTest {
     private lateinit var cards: RoomCardRepository
     private lateinit var links: RoomOfferCardLinkRepository
     private val models = ViewModelStore()
+    private val refreshes = java.util.concurrent.CopyOnWriteArrayList<String>()
     private val shown = mutableStateOf<OffersViewModel?>(null)
     private val first = CardKey("chase", "c_0000000000000001")
     private val second = CardKey("chase", "c_0000000000000002")
@@ -54,7 +55,7 @@ class OfferCardMatchingTest {
         links = RoomOfferCardLinkRepository(db)
     }
 
-    private fun model() = OffersViewModel(cards, StaticCatalogRepository(), RoomAccountRepository(db), cardLinks = links)
+    private fun model() = OffersViewModel(cards, StaticCatalogRepository(), RoomAccountRepository(db), cardLinks = links, onCardMatched = { refreshes += it })
         .also { models.put("offers", it) }
 
     @Before fun setup(): Unit = runBlocking {
@@ -88,16 +89,19 @@ class OfferCardMatchingTest {
                 } }
             }
         }
-        waitTag("pendingOfferCard")
+        waitTag("matchOfferCards")
     }
 
     private fun waitTag(tag: String) { rule.waitUntil(15_000) { rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() } }
     private fun openMatch() {
-        rule.onNodeWithTag("pendingOfferCard").performClick()
+        rule.onNodeWithTag("matchOfferCards").performClick()
         waitTag("matchCandidate_${first.cardId}")
     }
 
     private fun screenshot(name: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val systemError = automation.rootInActiveWindow?.findAccessibilityNodeInfosByText("System UI isn't responding").orEmpty()
+        assertTrue("Emulator System UI failure invalidates rendered evidence", systemError.isEmpty())
         val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
         val file = File(context.getExternalFilesDir(null), "offers-match-$evidenceId-$name.png")
         file.outputStream().use {
@@ -121,20 +125,24 @@ class OfferCardMatchingTest {
         rule.onNodeWithText("Not now").performClick()
         rule.onNodeWithTag("offerCardMatchDialog").assertDoesNotExist()
         runBlocking { assertNull(links.resolve(sourceKey)) }
+        assertTrue(refreshes.isEmpty())
         openMatch()
         rule.onNodeWithTag("confirmOfferCardMatch").assertIsNotEnabled()
         rule.onNodeWithTag("matchCandidate_${second.cardId}").performClick()
         rule.onNodeWithTag("confirmOfferCardMatch").performClick()
-        rule.waitUntil(15_000) { rule.onAllNodesWithTag("pendingOfferCard").fetchSemanticsNodes().isEmpty() }
+        rule.waitUntil(15_000) { rule.onAllNodesWithTag("matchOfferCards").fetchSemanticsNodes().isEmpty() }
+        rule.waitUntil(15_000) { refreshes.size == 1 }
+        assertEquals(listOf("chase"), refreshes.toList())
         runBlocking { assertEquals(second, links.resolve(sourceKey)?.card) }
         rule.runOnIdle { models.clear() }
         db.close()
         openDatabase()
         val restarted = model()
         rule.runOnIdle { shown.value = restarted }
-        waitTag("offersCards")
+        waitTag("programOfferCards")
+        rule.onNodeWithTag("offersSummary").assertDoesNotExist()
         rule.waitUntil(15_000) { (restarted.uiState.value as? OffersUiState.Ready)?.programs?.singleOrNull()?.cards?.size == 3 }
-        rule.onNodeWithTag("pendingOfferCard").assertDoesNotExist()
+        rule.onNodeWithTag("matchOfferCards").assertDoesNotExist()
         runBlocking {
             assertEquals(second, links.resolve(sourceKey)?.card)
             assertEquals(listOf("Fixture first card", "Fixture second card", "Other sign-in card"), cards.observeCards("chase").first().map { it.name })
@@ -153,7 +161,9 @@ class OfferCardMatchingTest {
         rule.waitUntil(15_000) { rule.onAllNodesWithTag("matchCandidate_${first.cardId}").fetchSemanticsNodes().isEmpty() }
         rule.onNodeWithTag("matchCandidate_${second.cardId}").performClick()
         rule.onNodeWithTag("confirmOfferCardMatch").performClick()
-        rule.waitUntil(15_000) { rule.onAllNodesWithTag("pendingOfferCard").fetchSemanticsNodes().isEmpty() }
+        rule.waitUntil(15_000) { rule.onAllNodesWithTag("matchOfferCards").fetchSemanticsNodes().isEmpty() }
+        rule.waitUntil(15_000) { refreshes.size == 1 }
+        assertEquals(listOf("chase"), refreshes.toList())
         runBlocking { assertEquals(second, links.resolve(sourceKey)?.card) }
     }
 
@@ -166,5 +176,6 @@ class OfferCardMatchingTest {
         screenshot("large-text")
         rule.onNodeWithText("Not now").performClick()
         runBlocking { assertNull(links.resolve(sourceKey)) }
+        assertTrue(refreshes.isEmpty())
     }
 }
