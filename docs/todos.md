@@ -1,5 +1,7 @@
 # MileStone: Progress Dashboard
 
+**v0.6.0 integration:** PR #32 passed required CI for the owner-approved follow-up, then merged into develop at `2f9c771`. T019 is checked with [current integration evidence](releases/v0/v0.6/development/v0.6.0-last-phase-evidence.md#publication-and-integration). Release metadata, publication and archive remain in progress. Worktree cleanup is managed separately by Nexus-Hub at the owner's direction.
+
 **Current follow-up, 2026-12-01 UTC:** The owner-approved notification icon correction is built, visually verified in actual Android notifications and installed on the phone with data and foreground preserved. It changes one shared resource; compiled production classes are unchanged. [Notification proof](releases/v0/v0.6/development/history/2026-12-01_notification-icon.md). The earlier pushed PR #32 head dd6a909 passes hosted CI with Search p95 100.406057 ms <=200 ms and 92.02% combined coverage; that result predates the icon change. Publish the final correction and obtain current required checks before merge. The supported native repair recorded carry-gaps, archive-minor and minor-close-pr after the exact owner approval. All 37 inherited open DF items are migrated to v0.7 with their source history; 16 resolved items remain retained in v0.6. Integration, release/archive/cleanup remain required before v0.7 and v0.8. Automatic repush authorization refuses because the saved correction-path list is empty; a concrete native repush approval is required after local preparation. No phone action is needed.
 
 

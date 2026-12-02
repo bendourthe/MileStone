@@ -4,7 +4,7 @@ This is an **index**, not a log. One line per release, newest first, linking to 
 
 | Date | Version | Summary | Plan | History | Gaps |
 |---|---|---|---|---|---|
-| 2026-11-22 | v0.6.0 (in progress) | Guarded Chase offer actions and persistent controls verified locally; final qualification remains open | [plan](releases/v0/v0.6/plans/v0.6.0-merchant-offers.md) | [history](releases/v0/v0.6/development/history/) | [gaps](releases/v0/v0.6/known-gaps.md) |
+| 2026-12-01 | v0.6.0 | Chase Offers with default-on adding, scoped refresh, and notification artwork. PR #32 passed required CI and merged | [plan](releases/v0/v0.6/plans/v0.6.0-merchant-offers.md) | [history](releases/v0/v0.6/development/history/) | [gaps](releases/v0/v0.6/known-gaps.md) |
 | 2026-11-21 | v0.5.1 | Owner-tested fixes: Chase credit usage and progress, the finished Hilton free night tracker, catalog card names, artwork corners, tab and swipe navigation; published after green PR28 and PR29 | [plan](archives/v0/v0.5/plans/v0.5.1-benefits-fixes.md) | [evidence](archives/v0/v0.5/development/v0.5.1-evidence.md) | [gaps](releases/v0/v0.6/known-gaps.md) |
 | 2026-11-21 | v0.5.0 | Chase card benefits through isolated Personal and Business sign-ins, sections for every program, product artwork; owner accepted on the phone and PR22 integrated | [plan](archives/v0/v0.5/plans/v0.5.0-chase-benefits.md) | [history](archives/v0/v0.5/development/history/) | [gaps](archives/v0/v0.5/known-gaps.md) |
 | 2026-11-19 | v0.4.0 | Global Search and verified fixes published after green PR20; APK download verified; native closure pending | [plan](archives/v0/v0.4/plans/v0.4.0-global-search.md) | [history](archives/v0/v0.4/development/history/) | [gaps](archives/v0/v0.4/known-gaps.md) |
