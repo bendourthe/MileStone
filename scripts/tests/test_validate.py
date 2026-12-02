@@ -42,15 +42,20 @@ class ProfilesTest(unittest.TestCase):
                 self.assertEqual(name, listing["profile"])
         self.assertFalse(self.reports.exists())
 
-    def test_local_full_contains_one_complete_gradle_graph_and_ci_excludes_capture(self):
+    def test_local_full_serializes_capture_and_ci_excludes_it(self):
         local = validate.groups("full", "windows")
         android = next(group for group in local if group.name == "android")
         tasks = android.steps[0].argv
+        self.assertIn("-Pkotlin.compiler.execution.strategy=in-process", tasks)
+        self.assertNotIn("assembleCapture", tasks)
+        self.assertIn("assembleCapture", android.steps[1].argv)
+        all_tasks = tuple(part for step in android.steps for part in step.argv)
         for task in ("testDebugUnitTest", "lintDebug", "assembleDebug", "assembleCapture", "compileDebugAndroidTestKotlin", "createDebugUnitTestCoverageReport"):
-            self.assertEqual(1, tasks.count(task))
+            self.assertEqual(1, all_tasks.count(task))
         self.assertNotIn("connectedDebugAndroidTest", tasks)
         remote = next(group for group in validate.groups("full", "ci-linux") if group.name == "android")
         self.assertNotIn("assembleCapture", remote.steps[0].argv)
+        self.assertNotIn("-Pkotlin.compiler.execution.strategy=in-process", remote.steps[0].argv)
         self.assertTrue(any("ADR-0001" in note for note in validate.limitations("full", "ci-linux")))
 
     def test_fast_has_no_suite_or_install_and_release_does_not_revalidate(self):
@@ -431,6 +436,70 @@ class ProfilesTest(unittest.TestCase):
         self.assertEqual(b'"CredentialVault.kt": ""\n"path/CredentialVault.kt": ""\n' + b'\n'.join(untouched), scanned)
         git.assert_called_once_with("show", "HEAD:app/src/main/java/com/bendourthe/milestone/data/credentials/CredentialVault.kt")
 
+    def test_current_public_digest_requires_tracked_source_and_exact_literal_grant(self):
+        source, token = self.public_digest_fixture()
+        name = "app/src/main/java/com/bendourthe/milestone/data/credentials/CredentialVault.kt"
+        current = self.root / name
+        current.parent.mkdir(parents=True)
+        current.write_bytes(source)
+        api_key = b'api_key = "' + token.split(b'": "')[1]
+        payload = token + b"\n" + api_key
+        def tracked(*args):
+            if args == ("show", "HEAD:" + name):
+                return b"Older public Kotlin source\n"
+            if args == ("ls-files", "--error-unmatch", "--", name):
+                return name.encode()
+            raise AssertionError("Unexpected git access")
+        with patch.object(validate.Run, "git", side_effect=tracked):
+            scanned, count = validate.apply_public_digest_allowlist(self.run_context(), payload)
+        self.assertEqual(1, count)
+        self.assertEqual(b'CredentialVault.kt": ""\n' + api_key, scanned)
+        config = self.root / ".gitleaks.toml"
+        config.write_text(config.read_text().replace(token.split(b'": "')[1][:-1].decode(), "0" * 64))
+        with patch.object(validate.Run, "git", side_effect=tracked):
+            self.assertEqual((payload, 0), validate.apply_public_digest_allowlist(self.run_context(), payload))
+
+    def test_current_public_digest_never_accepts_an_untracked_source(self):
+        source, token = self.public_digest_fixture()
+        name = "app/src/main/java/com/bendourthe/milestone/data/credentials/CredentialVault.kt"
+        current = self.root / name
+        current.parent.mkdir(parents=True)
+        current.write_bytes(source)
+        def untracked(*args):
+            if args == ("show", "HEAD:" + name):
+                return b"Older public Kotlin source\n"
+            raise RuntimeError("Source is not tracked")
+        with patch.object(validate.Run, "git", side_effect=untracked):
+            self.assertEqual((token, 0), validate.apply_public_digest_allowlist(self.run_context(), token))
+
+    def test_historical_public_digest_requires_the_named_tracked_source_revision(self):
+        source, token = self.public_digest_fixture()
+        name = "app/src/main/java/com/bendourthe/milestone/data/credentials/CredentialVault.kt"
+        revision = "a" * 40
+        def historical(*args):
+            if args == ("show", "HEAD:" + name):
+                return b"Newer public source\n"
+            if args == ("log", "-n", "64", "--format=%H", "--", name):
+                return (revision + "\n").encode()
+            if args == ("show", revision + ":" + name):
+                return source
+            raise AssertionError("Unexpected source lookup")
+        with patch.object(validate.Run, "git", side_effect=historical):
+            scanned, count = validate.apply_public_digest_allowlist(self.run_context(), token)
+        self.assertEqual((b'CredentialVault.kt": ""', 1), (scanned, count))
+
+    def test_historical_public_digest_never_uses_an_unvalidated_revision(self):
+        _, token = self.public_digest_fixture()
+        name = "app/src/main/java/com/bendourthe/milestone/data/credentials/CredentialVault.kt"
+        def invalid(*args):
+            if args == ("show", "HEAD:" + name):
+                return b"Unrelated source\n"
+            if args == ("log", "-n", "64", "--format=%H", "--", name):
+                return b"--bad-revision\n../../private\n"
+            raise AssertionError("Unvalidated revision must never be read")
+        with patch.object(validate.Run, "git", side_effect=invalid):
+            self.assertEqual((token, 0), validate.apply_public_digest_allowlist(self.run_context(), token))
+
     def test_public_digest_exception_fails_closed_without_matching_source_and_policy(self):
         source, token = self.public_digest_fixture()
         run = self.run_context()
@@ -452,6 +521,146 @@ class ProfilesTest(unittest.TestCase):
         with patch.object(validate.Run, "git", side_effect=AssertionError("No source lookup needed")):
             self.assertEqual((payload, 0), validate.apply_public_digest_allowlist(self.run_context(), payload))
 
+
+
+    def test_auth_source_digest_requires_exact_grant_and_reproduced_bytes(self):
+        source = b"class PublicAuthView {}\n"
+        digest = hashlib.sha256(source.replace(b"\n", b"\r\n")).hexdigest()
+        regex = '^AuthWebViewModal\\.kt": "' + digest + '"$'
+        config = self.root / ".gitleaks.toml"
+        config.write_text('[[rules]]\nid = "generic-api-key"\n[[rules.allowlists]]\nregexTarget = "match"\nregexes = [\'' + regex + '\']\n')
+        token = b'AuthWebViewModal.kt": "' + digest.encode() + b'"'
+        api_key = b'api_key = "' + digest.encode() + b'"'
+        payload = b'"' + token + b'\n' + api_key
+        with patch.object(validate.Run, "git", return_value=source):
+            scanned, count = validate.apply_public_digest_allowlist(self.run_context(), payload)
+        self.assertEqual(1, count)
+        self.assertEqual(b'"AuthWebViewModal.kt": ""\n' + api_key, scanned)
+        with patch.object(validate.Run, "git", return_value=b"Different public source"):
+            self.assertEqual((payload, 0), validate.apply_public_digest_allowlist(self.run_context(), payload))
+        for malformed in [token[:-1], b"Fake" + token, token.replace(b'": "', b'": "0')]:
+            with patch.object(validate.Run, "git", return_value=source):
+                self.assertEqual((malformed, 0), validate.apply_public_digest_allowlist(self.run_context(), malformed))
+
+    def test_auth_source_digest_does_not_borrow_another_newline_grant(self):
+        source = b"class PublicAuthView {}\n"
+        lf_digest = hashlib.sha256(source).hexdigest()
+        crlf_digest = hashlib.sha256(source.replace(b"\n", b"\r\n")).hexdigest()
+        regex = '^AuthWebViewModal\\.kt": "' + lf_digest + '"$'
+        (self.root / ".gitleaks.toml").write_text('[[rules]]\nid = "generic-api-key"\n[[rules.allowlists]]\nregexTarget = "match"\nregexes = [\'' + regex + '\']\n')
+        token = b'AuthWebViewModal.kt": "' + crlf_digest.encode() + b'"'
+        with patch.object(validate.Run, "git", return_value=source):
+            self.assertEqual((token, 0), validate.apply_public_digest_allowlist(self.run_context(), token))
+
+
+
+    def paired_coverage_fixture(self):
+        run = self.run_context()
+        command = patch.object(run, "command", return_value=b"Report completed")
+        run.report_command = command.start()
+        self.addCleanup(command.stop)
+        (self.reports / "logs").mkdir(exist_ok=True)
+        (self.reports / "logs/command-00.txt").write_text("Report completed")
+        for name in validate.DEBUG_CLASSES:
+            directory = self.root / name
+            directory.mkdir(parents=True)
+            (directory / "Public.class").write_bytes(b"public class bytes")
+        execution = self.root / validate.UNIT_EXECUTION
+        execution.parent.mkdir(parents=True)
+        execution.write_bytes(b"complete unit execution")
+        for name, covered in ((validate.UNIT_COVERAGE_XML, 76), (validate.COMBINED_COVERAGE_XML, 85)):
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f'<report><counter type="LINE" covered="{covered}" missed="{100-covered}"/></report>')
+        native = self.root / "app/build/outputs/code_coverage/debugAndroidTest/connected/emulator.ec"
+        native.parent.mkdir(parents=True)
+        native.write_bytes(b"fresh emulator execution")
+        run.started = native.stat().st_mtime - 1
+        return run, execution, native
+
+    def test_combined_coverage_requires_paired_complete_unit_proof(self):
+        run, _, _ = self.paired_coverage_fixture()
+        with self.assertRaisesRegex(RuntimeError, "Run full then platform"):
+            validate.combined_coverage(run)
+
+    def test_combined_coverage_preserves_denominator_and_records_real_input_hashes(self):
+        run, _, _ = self.paired_coverage_fixture()
+        with patch.object(validate, "fingerprint", return_value="candidate"):
+            validate.unit_coverage_inputs(run)
+            validate.combined_coverage(run)
+        proof = json.loads((self.reports / "metadata/combined-coverage.json").read_text())
+        self.assertEqual((85, 100, 85.0), (proof["covered"], proof["total"], proof["percent"]))
+        self.assertEqual("debug-unit+emulator", proof["scope"])
+        self.assertIn("--warn", run.report_command.call_args.args[0])
+        self.assertNotIn("-q", run.report_command.call_args.args[0])
+        self.assertEqual(hashlib.sha256(b"Report completed").hexdigest(), proof["report_output_sha256"])
+        self.assertEqual(76, proof["unit_lines"]["covered"])
+        self.assertEqual(hashlib.sha256(b"fresh emulator execution").hexdigest(), proof["native_files"][0]["sha256"])
+
+    def test_combined_coverage_rejects_changed_source_unit_data_and_class_bytes(self):
+        run, execution, _ = self.paired_coverage_fixture()
+        with patch.object(validate, "fingerprint", return_value="candidate"):
+            validate.unit_coverage_inputs(run)
+        with patch.object(validate, "fingerprint", return_value="changed"):
+            with self.assertRaisesRegex(RuntimeError, "source does not match"):
+                validate.combined_coverage(run)
+        with patch.object(validate, "fingerprint", return_value="candidate"):
+            execution.write_bytes(b"filtered unit execution")
+            with self.assertRaisesRegex(RuntimeError, "Unit execution data changed"):
+                validate.combined_coverage(run)
+            execution.write_bytes(b"complete unit execution")
+            (self.root / validate.DEBUG_CLASSES[0] / "Public.class").write_bytes(b"changed class bytes")
+            with self.assertRaisesRegex(RuntimeError, "same debug class bytes"):
+                validate.combined_coverage(run)
+
+    def test_combined_coverage_rejects_stale_missing_and_empty_native_data(self):
+        run, _, native = self.paired_coverage_fixture()
+        with patch.object(validate, "fingerprint", return_value="candidate"):
+            validate.unit_coverage_inputs(run)
+            run.started = native.stat().st_mtime + 1
+            with self.assertRaisesRegex(RuntimeError, "Fresh emulator"):
+                validate.combined_coverage(run)
+            run.started = 0
+            native.write_bytes(b"")
+            with self.assertRaisesRegex(RuntimeError, "Fresh emulator"):
+                validate.combined_coverage(run)
+            native.unlink()
+            with self.assertRaisesRegex(RuntimeError, "Fresh emulator"):
+                validate.combined_coverage(run)
+
+    def test_combined_coverage_rejects_engine_mismatches_and_reduced_denominator(self):
+        run, _, _ = self.paired_coverage_fixture()
+        log = self.reports / "logs/command-00.txt"
+        with patch.object(validate, "fingerprint", return_value="candidate"):
+            validate.unit_coverage_inputs(run)
+            for warning in ("Execution data for class example does not match", "Classes in bundle do not match execution data"):
+                run.report_command.return_value = warning.encode() + b"X" * 70000
+                with self.assertRaisesRegex(RuntimeError, "incompatible execution"):
+                    validate.combined_coverage(run)
+            run.report_command.return_value = b"Report completed"
+            (self.root / validate.COMBINED_COVERAGE_XML).write_text('<report><counter type="LINE" covered="85" missed="14"/></report>')
+            with self.assertRaisesRegex(RuntimeError, "reduced.*denominator"):
+                validate.combined_coverage(run)
+
+    def test_combined_coverage_enforces_unrounded_eighty_percent_floor(self):
+        run, _, _ = self.paired_coverage_fixture()
+        with patch.object(validate, "fingerprint", return_value="candidate"):
+            validate.unit_coverage_inputs(run)
+            path = self.root / validate.COMBINED_COVERAGE_XML
+            path.write_text('<report><counter type="LINE" covered="79999" missed="20001"/></report>')
+            with self.assertRaisesRegex(RuntimeError, "below 80 percent"):
+                validate.combined_coverage(run)
+            path.write_text('<report><counter type="LINE" covered="80000" missed="20000"/></report>')
+            validate.combined_coverage(run)
+
+    def test_line_coverage_uses_only_nonempty_report_level_counter(self):
+        path = self.root / "coverage.xml"
+        for xml in ('<report><package><counter type="LINE" covered="99" missed="1"/></package></report>',
+                    '<report><counter type="LINE" covered="0" missed="0"/></report>',
+                    '<report><counter type="LINE" covered="-1" missed="20"/></report>'):
+            path.write_text(xml)
+            with self.assertRaises(RuntimeError):
+                validate.line_coverage(path)
 
 
 if __name__ == "__main__":

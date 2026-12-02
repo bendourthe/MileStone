@@ -1,0 +1,83 @@
+# Confirmed Offers and Delta Session Recovery
+
+## Owner Requirements
+
+On November 29 the owner specified one user-facing Offers set: read offers already added by the issuer, count them in the dashboard and show them in the list. For an unadded offer, enroll through that issuer's own flow first, obtain confirmation, then add it to both the count and list. Apply the same contract to Chase and the separate future Amex integration. The owner also reported Delta SkyMiles timing out during automatic refresh; this is authorized correction work in the current implementation.
+
+## Installed Baseline
+
+Source bdc83eb7 and APK dca32950 pass all seven full-local groups, 831 unit cases with zero failures/errors and 14 existing skips, all 281 emulator cases with zero failures/skips, 92.03% combined coverage, optimized Search p95 140.128255 ms against the unchanged 200 ms limit, security and canonical report reconciliation. The exact qualified APK was installed with adb install -r and its hardware identity, installed hash and unchanged package metadata verified. This remains the installed baseline; later source edits below are not installed or whole-candidate-qualified by those results.
+
+The owner's Ready step is complete. The bounded foreground window finished after 126.23 seconds with 18 samples and seven issuer-confirmed Chase additions. Complete Chase lists were admitted, including one source document with 106 rows, 12 added and 94 not added. Other exact documents had different counts. These fixed diagnostics do not identify a private card, define production coverage or prove the Ink dashboard accepted all additions. Some action reservations remain RESTRICTION_UNVERIFIED; an unclassified restriction is not treated as permission to enroll. The phone observation receipt is reports/offers-dashboard-followup-20261127/phone-blank-deadline-window.json. No new capture, repeated refresh or phone action is pending.
+
+## Display Defect
+
+The dashboard counted current ADDED rows, while OffersBrowsing.isCurrent checked presence and expiry without checking enrollment. The main list, selected-card list and search therefore exposed pending or unchecked source rows while the dashboard excluded them. The existing native case dashboardTotalsAgreeWithCurrentAddedCardCountsWithoutHidingUnaddedOffers explicitly preserved that earlier behavior. The owner's clarified requirement replaces it with one confirmed-added display contract.
+
+A shared domain predicate now selects enrollment ADDED, presence LISTED and no known elapsed expiry. Existing confirmed added rows remain visible during a partial or stale read; new UNKNOWN or NOT_ADDED rows are not promoted by eligibility, a click or a pending action. The current Offers list, card list and search use this shared predicate. The canonical store and reservation ledger retain pending rows and uncertain work so enrollment continues independently of display. No cross-card merchant deduplication is introduced. Native UI and legacy fixture updates remain to be verified, including transition from pending to confirmed enrollment and dashboard/list agreement.
+
+Three focused regressions fail before correction and pass afterward: confirmed-only rows with partial-data retention, visibility after enrollment confirmation, and consistent offer-search/destination behavior. Evidence is confirmed-offers-red/result.json and confirmed-offers-green/result.json under reports/offers-dashboard-followup-20261127. These focused tests do not establish new whole-candidate or phone acceptance.
+
+## Delta Failure
+
+The current phone diagnostics show Delta's session-read timing out after about 28 seconds on its home page, classified DASHBOARD with visible entry fields and no observed login form. The catalog uses the home page as the dashboard entry. The read-only session pass cannot fill credentials, and a generic timeout correctly does not establish session expiry; consequently the automatic recovery path never starts. The problem is the session entry/classification path, not evidence that a longer timeout would solve it.
+
+Unauthenticated public checks returned a thin initial document and a rendered bot challenge. They establish no reliable signed-out marker, so no guessed selector is added. The proposed minimal correction declares checkSessionAtLogin in the extraction catalog and enables it only for Delta. Its headless session check starts at the existing allowlisted issuer login route. An active issuer session may redirect to the dashboard normally; a real sign-in form reports LoginRequired without granting credential filling to the probe. The existing coordinator can then run the separately authorized sign-in. Other providers retain their current entry behavior, and the existing overall budget, navigation allowlist and failure rules remain.
+
+Four unit regressions cover the Delta first route, no credential filling in a session-only check, an existing-session dashboard redirect and unaffected provider defaults. The RED run has the three intended failures and one passing unaffected-provider control. All four corrected unit cases pass under delta-session-probe-green/result.json. Real bridge/emulator and phone verification remain required before calling the Delta issue resolved.
+
+## Construction Limit
+
+construction-debt: one shared confirmed-added display predicate and one catalog-owned session-entry setting. Reuse existing storage, enrollment confirmation, bridge, coordinator and budgets. No new offer store, search system, scheduler, authentication engine, endpoint, capture request, issuer-permission waiver or signed-record change.
+
+## Purchase Wording Correction
+
+Fixed synthetic-text analysis and the actual Kotlin policy reproduce ordinary single-purchase and one-time-rebate wording being classified as possible card selection. This is a distinct policy defect; the exact cause of every live RESTRICTION_UNVERIFIED event is not established. The new four-case suite has two intended RED failures and two passing restrictive controls. After correction all four pass. One intervening compile attempt failed on Kotlin string escaping and ran no cases; it is retained rather than presented as a semantic result.
+
+The policy removes only bounded purchase/payment noun phrases and one-time money-redemption labels from card-capacity matching. It checks the original text for unsupported activation/contract clauses. Invisible-format and language checks, freshness, the exact Add control, expiry, explicit per-card/person/group limits, and unknown card-capacity wording remain required. The actual adapter regression verifies the ordinary purchase condition on two independently eligible exact cards with fresh issuer confirmation. The shared UI still admits offers only after canonical enrollment is ADDED.
+
+## Affected Verification
+
+The first affected run completes 97 unit cases with one failure in a Room search fixture whose UNKNOWN enrollment still expected visibility. That fixture now represents a confirmed added offer, while the separate negative cases continue to require unknown and unadded rows to remain hidden. A subsequent owned run was cancelled after recognizing more legacy visible-offer fixtures and the need to preserve per-card pending feedback; it has no passing verdict. The following run passes 116 unit cases with zero failures/errors/skips but cannot compile two new native assertions against an unavailable LoginBridge property. The assertions now use the existing credential-provider interface with a read counter, proving no credential access without adding a production testing API.
+
+Current affected verification is reports/offers-dashboard-followup-20261127/confirmed-offers-delta-native-compile-fixed. It runs lint, the related unit suites and thirteen emulator cases, covering confirmed-only display and reactive counts, card-level pending feedback, Delta session probes, ordinary two-card enrollment and restriction controls. The controller under confirmed-offers-delta-qualification-after-native-compile waits for affected PASS and exact source agreement before full-local, complete emulator/coverage, unchanged-limit Search, security and report checks. It stops on any failure and performs no phone installation or publication. The earlier prerequisite-failed controller is retained with no full stages executed.
+
+The handbook and guarded HTML are updated for the shared confirmed-added set and Delta's session-entry policy. No plan body, signed authority, original Tier 3 counter, production migration or issuer-permission boundary is changed. The local corrections are not installed yet and neither complete Ink acceptance nor live Delta resolution is claimed.
+
+## Verified Local Corrections
+
+The corrected load-event redirect fixture passes both Delta bridge cases. The affected run confirmed-offers-delta-redirect-load passes all 116 unit cases and all 13 emulator cases, with zero failures, errors or skips. The preceding 12/13 run and its failed synthetic redirect remain retained. The whole controller cancelled-for-delta-flow-update.json was stopped before changing startup recovery; it is not a passing qualification.
+
+The existing startup backoff could retain Delta's old timeout after the entry-route correction. The qualified flow revision now admits one read-only session check for that old unblocked Delta timeout. It does not classify a timeout as signed out, read credentials during the initial probe, retry a healthy or unrelated account, or release a current credential stop. Older credential-flow recovery retains its existing behavior. Seven focused recovery/coordinator cases pass in delta-flow-update-guarded-green/result.json.
+
+The initial two-case credential guard attempt used a throwing callback, whose exception production correctly catches; that apparent PASS is not accepted as negative proof. A real call-recording spy then reproduces the current-stop failure in delta-flow-credential-guard-spy-red/result.json. Capturing the prior revision atomically with the one-time claim fixes that failure. The passing older-revision control is retained. No timeout budget is increased and no new password authority is granted.
+
+Current corrections remain local, with complete current-source qualification and installed acceptance still required. The qualified dca32950 installed APK is the earlier baseline. No new manual phone action, capture or approval is pending.
+
+## Independent Incremental Review
+
+The independent scoped source review found no confirmed production defect in the shared confirmed-added display, exact-card/version feedback, bounded purchase wording or Delta route/revision safeguards. It identified one P2 test-quality issue: the blocked-timeout negative used a throwing unblock callback that production catches, so an unintended call could be hidden. The new blocked-timeout and healthy/password-refusal negative tests now record invocations and explicitly require zero calls. The whole controller was stopped with verified process ownership before this test change; its cancellation receipt is retained and is not a whole-candidate PASS. A fresh seven-case spy run and whole-candidate qualification follow. This scoped review does not replace full qualification, live Ink/Delta acceptance or Amex source admission.
+
+## Confirmed-Added and Delta Qualified Candidate
+
+Source fd3d53d680129fb5bb21f4044e1d18269dd05da6acfc4281048d117ea6f79066 passes the five-stage controller reports/offers-dashboard-followup-20261127/confirmed-offers-delta-reviewed-complete-qualification/result.json. The full-local result has 849 unit cases, zero failures/errors and 14 existing skips across seven passing groups. Complete native runtime has 284 cases, zero failures/skips and paired combined line coverage 13301/14449 (92.05%). Optimized Search has 30 measurements after 3 warmups, p95 122.859633 ms <=200 ms, preservation PASS and original display restored. Metadata security and canonical report reconciliation pass. The exact-source component identities remain in current-confirmed-offers-delta-reviewed-reconciliation-first-reconciled/summary.json; no hosted result or monolithic platform CLI execution is claimed.
+
+The independent scoped review finds no production defect and verifies the P2 negative-test callback issue is resolved. All seven recorded-call recovery cases pass. The affected 116-unit/13-native result and failing reproductions remain retained; cancelled whole controllers are not passing evidence. The original Tier 3 counter remains 3 and signed records are unchanged.
+
+Five images from native evidence ea25a342-a824-4a28-86a1-a92723bca10b are collected with emulator-file hash verification and visually reviewed: confirmed-added transition, normal/enlarged dashboard and normal/enlarged offer details. The confirmed synthetic three-row list agrees with its count; details show summary and issuer terms. Enlarged content wraps and scrolls. Existing enlarged-text navigation-label truncation is visible; no universal layout claim is made. Evidence: reviewed-offers-ui/collection.json and visual-review.json.
+
+phone-install-reviewed-offers.json verifies adb install -r of APK 165406bbc1b030b2e265ea8d534ed72ece3c30c53694a9960f19333877478831, physical hardware, exact installed hash and preserved package UID/first-install metadata. No phone instrumentation, capture, sign-out or activity launch occurs. phone-reviewed-offers-window.json observes this installed build once the owner opens it. Live Ink completeness and Delta acceptance remain pending; the earlier installed window is not reused as proof of this build. Amex is not integrated. Final metadata changes need a focused security/report refresh before publication, without rerunning unchanged application tests.
+
+## Native Blocker Ledger Reconciliation
+
+The supported read-only native check now verifies the normal INCOMPLETE predicate list, with approval.remote met and without platform-unavailable or record-tampered. native-controller-reviewed-normal-check.json retains the actual command and complete result. QG-1 is moved to Resolved with the historical failure and owner-approved native repair preserved. Derived category counts and the header agree: 41 open and six resolved items. No other gap is waived, carried, migrated or newly closed; T011 overall remains open.
+
+The first installed-build observer stopped at identity-and-focus before any visible sample. It is retained as OBSERVER_UNAVAILABLE, not acceptance. The paired connection subsequently verifies the authorized physical hardware again. The second bounded observer retains the same installed APK and manual opening step, waits through unreadable connection checks before the app window, and still rejects a readable wrong hardware identity. It does not join interrupted active windows into a passing result. No new capture, manual Refresh or reinstall is requested. Evidence: reviewed-phone-connection-check.json and phone-reviewed-offers-window-v2.json.
+
+## Installed Source Acceptance
+
+phone-reviewed-offers-acceptance.json binds the completed 125.98-second, 21-sample foreground window to installed APK 165406bb and its qualified source. Delta is selected by the one-time flow update, reaches a definitive signed-out result in 5106 ms and completes saved sign-in successfully in 39243 ms. Amex, Chase and Marriott sign-in stages also succeed at 9526, 10156 and 11739 ms. Healthy program selections remain current; this is not a claim that every issuer path is covered or that the Amex Benefits partial result is complete.
+
+Chase discovers three account entries and reads offer states without unknown enrollments. The first observed 166-row read is partial; the subsequent 157-row and 104-row reads are complete, including 155 and 37 already-added offers respectively. Counts alone do not identify the owner's Ink card. A later safe diagnostic proves five new enrollment=ADDED confirmations with applied=true. Two BINDING rejections are preserved rather than bypassed; no all-remaining-offers or complete Ink claim is made. The current UI uses confirmed-added rows for both count and list. The owner is asked only for a dashboard/filter count comparison after current work finishes, without another capture, sign-in, refresh or hold-open window.
+
+The first interrupted observer remains retained, and the successful window does not overwrite it. The Ready opening step is fulfilled. The installed update preserves package UID and first-install metadata; no phone instrumentation occurs. Native legacy blocker QG-1 is resolved, while the separate native goal-marker API limitation and remaining final-phase/integration/release predicates remain explicit.

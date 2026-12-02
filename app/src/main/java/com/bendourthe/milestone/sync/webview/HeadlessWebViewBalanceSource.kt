@@ -23,17 +23,20 @@ class HeadlessWebViewBalanceSource(
 ) : BalanceSource {
     override suspend fun fetch(program: Program, host: WebViewHost, budgetMs: Long, signIn: Boolean): SyncResult {
         if (!program.canSync) return SyncResult.Unsupported
+        val startedAt = System.nanoTime()
         val support = if (signIn) autoSignIn(program) else AutoSignInSupport.NONE
         val event = host.withAttachedWebView { webView ->
             val bridge = LoginBridge(
                 webView, program, profiles, interceptor, headless = true,
                 scriptTimeoutMs = scriptTimeout(budgetMs), autoSignIn = support, startAtLogin = signIn,
+                remainingScriptTimeoutMs = { remainingScriptTimeout(budgetMs,
+                    ((System.nanoTime() - startedAt) / 1_000_000).coerceAtLeast(0)) },
             )
             try {
                 bridge.start()
                 bridge.events.first()
             } finally {
-                bridge.destroy()
+                bridge.destroy(destroyWebView = false)
             }
         }
         if (event is BridgeEvent.AutoSignInStopped) onAutoSignInStopped(program.programId, event.why)
@@ -48,6 +51,10 @@ class HeadlessWebViewBalanceSource(
 
         fun scriptTimeout(budgetMs: Long): Long = (minOf(budgetMs, PAGE_BUDGET_MS) - SCRIPT_MARGIN_MS).coerceAtLeast(1_000)
 
+        /** Reserve native delivery time from the actual remaining fetch budget after load or navigation. */
+        fun remainingScriptTimeout(budgetMs: Long, elapsedMs: Long): Long =
+            (minOf(PAGE_BUDGET_MS, budgetMs - elapsedMs.coerceAtLeast(0)) - SCRIPT_MARGIN_MS).coerceAtLeast(1)
+
         fun toSyncResult(event: BridgeEvent): SyncResult = when (event) {
             is BridgeEvent.Extracted -> SyncResult.Success(event.balance)
             BridgeEvent.LoginRequired -> SyncResult.NeedsReconnect
@@ -55,6 +62,7 @@ class HeadlessWebViewBalanceSource(
                 when (event.why) {
                     SignInStop.REFUSED -> FailureReason.PasswordRefused
                     SignInStop.NO_CODE -> FailureReason.CodeMissing
+                    SignInStop.VERIFICATION_REQUIRED -> FailureReason.VerificationRequired
                     SignInStop.NOT_FILLED, SignInStop.UNFINISHED -> FailureReason.SignInUnfinished
                 },
             )

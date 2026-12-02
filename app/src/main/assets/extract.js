@@ -16,9 +16,8 @@
   var FRAME_SCAN_MS = 1000;
   var REFUSAL_MS = 4000;
   // Pages built by a framework can replace their sign-in form after it first appears (Capital One); a form typed
-  // into before that is discarded, so MileStone waits for the form to settle and pauses again before submitting.
+  // into before that is discarded, so MileStone waits for the form to settle before filling it.
   var LOGIN_SETTLE_MS = 1500;
-  var SUBMIT_DELAY_MS = 500;
   // A submitted form can stay on screen while the site checks it (Amex leaves after about 5 s), so a form that never
   // leaves counts as refused only after this long.
   var SAME_PAGE_REFUSAL_MS = 15000;
@@ -85,19 +84,26 @@
     return anyVisible(deepQuery(ENTRY_FIELDS));
   }
 
-  var TEXT_INPUTS = 'input:not([type]), input[type="text"], input[type="tel"], input[type="number"], input[type="email"]';
+  var TEXT_INPUTS = 'input:not([type]), input[type=""], input[type="text"], input[type="search"], input[type="tel"], input[type="number"], input[type="email"]';
+  // HTML gives blank or unknown type attributes native text behavior; selectors alone omit those fields.
+  function textFields() {
+    return deepQuery('input').filter(function (el) { return /^(text|search|tel|number|email)$/.test(el.type); });
+  }
   var CODE_HINT = /(otp|one.?time|passcode|verification|security.?code|auth.?code|^code$|[-_ ]code$|^code[-_ ])/i;
   var NOT_CODE = /(zip|postal|promo|country|area|card|account|user|email|phone)/i;
   // A label may say where the code went ("sent to your phone"), so only other kinds of code rule it out.
   var LABEL_CODE = /(otp|one.?time|passcode|verification|security code|\bcode\b)/i;
   var NOT_CODE_LABEL = /(zip|postal|promo|coupon|discount|country|area code|card|confirmation code|booking|record locator)/i;
   var REMEMBER = /(remember|trust|keep me signed|save (this )?(device|browser)|don.t (ask|require)\b.* again|recognize)/i;
-  var SUBMIT = /^(sign in|sign on|log in|log on|login|continue|next|submit|verify|confirm|done)$/i;
+  var SUBMIT = /^(sign in( with password)?|sign on|log in|log on|login|continue|next|submit|verify|confirm|done)$/i;
   var REVEAL = /^(show|hide|reveal|view)( (the |your )?password)?$|^toggle .*password/i;
   var CHOOSE_TEXT = /\b(text( message)?|sms)\b/i;
   // A delivery option names the masked phone number or the code it sends.
   var MASKED_OR_CODE = /([*\u2022x]{2,}|\d{4}\b|\bcode\b)/i;
-  var SEND_CODE = /^(continue|next|send( (the |my )?code)?|get (a )?code|text me( the code)?|send text)$/i;
+  var SEND_CODE = /^(continue|next|send( (the |my |a )?(one.time |verification |security )?code)?|get (a )?code|text me( the code)?|send text( message)?)$/i;
+  var APP_APPROVAL = /\b(confirm|approve|sign in|open|use)\b.*\b(mobile app|banking app|authenticator|our app)\b/i;
+  var EMAIL_SETUP = /\b(set[ -]?up|add|register|configure)\b.*\be-?mail\b/i;
+  var EMAIL_DELIVERY = /\b(e.?mail)\b.*\b(code|link)\b|\b(code|link)\b.*\be.?mail\b|\b(voice call|call me)\b/i;
   var SAVE_DEVICE = /^(yes,? )?(save|trust|remember)( this)? (device|browser|computer)$/i;
   // An account-type choice after sign-in (Delta); the personal account is the one MileStone reads.
   var PERSONAL = /^personal\b/i;
@@ -231,16 +237,45 @@
     })[0] || null;
   }
 
-  function submitFrom(field) {
+  function submitTarget(field) {
     var form = field.form || (field.closest && field.closest('form'));
-    var buttons = form ? visibleOnly(Array.prototype.slice.call(form.querySelectorAll('button[type="submit"], input[type="submit"], button:not([type])')))
-      .filter(function (el) { return !REVEAL.test(label(el)); }) : [];
-    var button = buttons.filter(function (el) { return SUBMIT.test(label(el)); })[0] || clickable(SUBMIT) || buttons[0];
+    var buttons = form ? deepQuery('button, input[type="submit"], input[type="button"], [role="button"]').filter(function (el) {
+      return el.form === form || form.contains(el);
+    }).filter(isVisible).filter(function (el) {
+      return !REVEAL.test(label(el)) && (SUBMIT.test(label(el)) || el.matches('button[type="submit"], input[type="submit"], button:not([type])'));
+    }) : [];
+    var button = buttons.filter(function (el) { return el.type === 'submit' && SUBMIT.test(label(el)); })[0] ||
+      buttons.filter(function (el) { return SUBMIT.test(label(el)); })[0] ||
+      buttons.filter(function (el) { return attr(el, 'type').toLowerCase() === 'submit'; })[0] ||
+      buttons[0] || clickable(SUBMIT);
+    return { form: form, button: button };
+  }
+
+  function readyToSubmit(field) {
+    if (!field.isConnected || !isVisible(field) || field.disabled || field.readOnly) return false;
+    var target = submitTarget(field);
+    var form = target.form;
+    var fields = form ? Array.prototype.slice.call(form.elements) : [field];
+    if (form && (!form.isConnected || !isVisible(form) || attr(form, 'aria-busy') === 'true')) return false;
+    if (fields.some(function (el) {
+      return !el.disabled && ((el.validity && !el.validity.valid) || attr(el, 'aria-invalid') === 'true' ||
+        attr(el, 'aria-busy') === 'true' || !!el.closest('[aria-busy="true"]'));
+    })) return false;
+    var button = target.button;
+    return button ? button.isConnected && isVisible(button) && !button.disabled &&
+      attr(button, 'aria-disabled') !== 'true' && !button.closest('[aria-busy="true"]') : !!(form && form.requestSubmit);
+  }
+
+  function submitFrom(field, beforeSubmit) {
+    var target = submitTarget(field), button = target.button, form = target.form;
     if (button) {
+      if (button.disabled || attr(button, 'aria-disabled') === 'true') return false;
+      if (beforeSubmit) beforeSubmit();
       button.click();
       return true;
     }
     if (form && form.requestSubmit) {
+      if (beforeSubmit) beforeSubmit();
       form.requestSubmit();
       return true;
     }
@@ -253,45 +288,59 @@
   }
 
   function identityFields() {
-    return visibleOnly(deepQuery(TEXT_INPUTS)).filter(function (el) {
+    return visibleOnly(textFields()).filter(function (el) {
       var hint = [el.type, attr(el, 'name'), el.id, attr(el, 'autocomplete'), attr(el, 'aria-label'), attr(el, 'placeholder')].join(' ');
       return !el.readOnly && !isCodeField(el) && !isLastNameField(el) && IDENTITY.test(hint);
     });
   }
 
-  // A username-only step: types the username (and a last name the same page asks for), then submits.
+  function hasSignInIdentity() {
+    return identityFields().some(function (field) {
+      if (attr(field, 'autocomplete').split(/\s+/).indexOf('username') >= 0) return true;
+      var form = field.form || field.closest('form');
+      return form && visibleOnly(Array.prototype.slice.call(form.querySelectorAll('button, input[type="submit"], [role="button"]')))
+        .some(function (el) { return /\b(sign\s*in|log\s*in)\b/i.test(label(el)); });
+    });
+  }
+
+  // Fill once; the current page run owns readiness, submission and cancellation.
   function fillIdentity(username, lastName, done) {
     var field = identityFields()[0];
-    if (!field || !username) return done(false);
-    var lastNameField = visibleOnly(deepQuery(TEXT_INPUTS)).filter(function (el) {
+    if (!field || !username) return done(null);
+    var lastNameField = visibleOnly(textFields()).filter(function (el) {
       return el.ownerDocument === field.ownerDocument && !el.readOnly && isLastNameField(el);
     })[0];
     var fields = ['username'];
     type(field, username);
     if (lastNameField && lastName) { type(lastNameField, lastName); fields.push('lastName'); }
     tickRememberBoxes();
-    setTimeout(function () { done(field.isConnected && submitFrom(field), fields.join(',')); }, SUBMIT_DELAY_MS);
+    done(field, fields.join(','));
   }
 
-  // Types the sign-in, then submits after SUBMIT_DELAY_MS and reports through done(submitted).
+  // Types the sign-in and returns the field to the current page run without submitting it.
   function fillSignIn(username, password, lastName, done) {
     var passwordField = passwordFields()[0];
     if (!passwordField) return fillIdentity(username, lastName, done);
-    var texts = visibleOnly(deepQuery(TEXT_INPUTS)).filter(function (el) {
-      return el.ownerDocument === passwordField.ownerDocument && !el.readOnly;
+    var form = passwordField.form || passwordField.closest('form');
+    var texts = visibleOnly(textFields()).filter(function (el) {
+      return el.ownerDocument === passwordField.ownerDocument && !el.readOnly && !isCodeField(el) &&
+        (!form || el.form === form || form.contains(el));
     });
     var lastNameField = texts.filter(isLastNameField)[0];
     var before = texts.filter(function (el) {
       return el !== lastNameField && (el.compareDocumentPosition(passwordField) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
-    var usernameField = before[before.length - 1];
+    var identities = texts.filter(function (el) {
+      return el !== lastNameField && IDENTITY.test([attr(el, 'name'), el.id, attr(el, 'autocomplete'), attr(el, 'aria-label'), fieldLabel(el)].join(' '));
+    });
+    var usernameField = identities.length === 1 ? identities[0] : before[before.length - 1];
     var fields = [];
     if (usernameField && username) { type(usernameField, username); fields.push('username'); }
     if (lastNameField && lastName) { type(lastNameField, lastName); fields.push('lastName'); }
     type(passwordField, password);
     fields.push('password');
     tickRememberBoxes();
-    setTimeout(function () { done(passwordField.isConnected && submitFrom(passwordField), fields.join(',')); }, SUBMIT_DELAY_MS);
+    done(passwordField, fields.join(','));
   }
 
   function fillCode(code) {
@@ -324,16 +373,46 @@
       personal.click();
       return;
     }
-    if (state.choseText || codeFields().length || hasVisiblePasswordField()) return;
-    var options = visibleOnly(deepQuery('input[type="radio"], button, [role="radio"], [role="button"], label'));
-    for (var i = 0; i < options.length; i++) {
-      var text = label(options[i]);
-      if (!CHOOSE_TEXT.test(text) || !MASKED_OR_CODE.test(text) || /e-?mail|call|voice|alert/i.test(text)) continue;
-      state.choseText = true;
-      options[i].click();
+    if (codeFields().length || hasVisiblePasswordField()) return;
+    var verificationPage = deepQuery('h1, h2, h3, legend, [role="heading"]').some(function (el) {
+      return isVisible(el) && /\b(verification|verify|security code|one.time code|confirm your identity|confirm (?:it['\u2019]s|this is) you|secure your account|multi[ -]?factor authentication|two[ -]step verification|receive.*code)\b/i.test(label(el));
+    });
+    if (!state.afterSignIn && !verificationPage) return;
+    if (state.choseText) {
       var send = clickable(SEND_CODE);
-      if (send && send !== options[i]) setTimeout(function () { send.click(); }, 300);
+      if (send && !state.sentText && send !== state.textOption) {
+        state.sentText = true;
+        send.click();
+      }
       return;
+    }
+    var controls = visibleOnly(deepQuery('input[type="radio"], button, [role="radio"], [role="button"], label, a[href]'));
+    var options = controls.filter(function (el) {
+      var text = label(el);
+      return CHOOSE_TEXT.test(text) && !/e-?mail|call|voice|alert/i.test(text);
+    }).map(function (el) { return el.control || el; }).filter(function (el, index, all) {
+      return all.indexOf(el) === index && !all.some(function (other) { return other !== el && el.contains(other); });
+    });
+    if (options.length === 1 && !state.allowTextDelivery) {
+      if (!state.verificationSent) {
+        state.verificationSent = true;
+        post({ type: 'code', nonce: state.nonce });
+      }
+      return;
+    }
+    if (options.length === 1) {
+      state.choseText = true;
+      state.textOption = options[0];
+      options[0].click();
+      // A button can request the code itself; a radio/label must be followed by an explicit send control.
+      state.sentText = options[0].tagName === 'BUTTON' || attr(options[0], 'role') === 'button';
+      return;
+    }
+    if (!state.verificationSent && (options.length > 1 || controls.some(function (el) {
+      return APP_APPROVAL.test(label(el)) || EMAIL_DELIVERY.test(label(el)) || EMAIL_SETUP.test(label(el));
+    }))) {
+      state.verificationSent = true;
+      post({ type: 'verification', nonce: state.nonce });
     }
   }
 
@@ -355,10 +434,12 @@
     var observer = new MutationObserver(check);
 
     var loginScanTimer = null;
+    var pendingSubmit = null;
 
     function finish(message) {
       if (done) return;
       done = true;
+      pendingSubmit = null;
       observer.disconnect();
       clearTimeout(stableTimer);
       clearTimeout(timeoutTimer);
@@ -375,9 +456,10 @@
     // The error markers on screen just before the saved sign-in was typed on this page.
     var markersBeforeFill = null;
     var pressedAgain = false;
-    var afterState = { savedDevice: false, choseText: false, choseAccount: false };
+    var afterState = { savedDevice: false, choseText: false, sentText: false, choseAccount: false, verificationSent: false, nonce: config.nonce, afterSignIn: config.afterSignIn, allowTextDelivery: config.allowTextDelivery };
     var startedAt = Date.now();
     var openedSignIn = false;
+    var signedOutSeenAt = null;
     var revealed = false;
     var choseRoute = false;
     var identitySince = null;
@@ -389,24 +471,29 @@
       loginScanTimer = setTimeout(function () {
         loginScanTimer = null;
         if (done) return;
+        tryPendingSubmit();
+        if (done) return;
         var passwordVisible = hasVisiblePasswordField();
         if (!passwordVisible) passwordSince = null;
+        // A catalog-verified account marker reports signed-out state without clicking a generic link.
+        // Reuse the account-menu settling period; transient boot state and verification forms do not qualify.
+        var signedOut = !config.openSignIn && !config.afterSignIn && config.signedOutSelector &&
+          !passwordVisible && !codeFields().length && document.readyState === 'complete' &&
+          visibleOnly(deepQuery(config.signedOutSelector)).length > 0 && !read();
+        if (!signedOut) signedOutSeenAt = null;
+        else if (signedOutSeenAt === null) signedOutSeenAt = Date.now();
+        if (!loginSent && signedOutSeenAt !== null && Date.now() - signedOutSeenAt >= OPEN_SIGN_IN_MS) {
+          loginSent = true;
+          post({ type: 'login', nonce: config.nonce });
+          return;
+        }
         if (passwordVisible && !loginSent) {
           // After MileStone submitted a sign-in, a password box still showing seconds later means it was refused.
           passwordSince = passwordSince || Date.now();
           var wait = submittedHere ? SAME_PAGE_REFUSAL_MS : config.afterSignIn ? REFUSAL_MS : LOGIN_SETTLE_MS;
           if (Date.now() - passwordSince < wait) return;
           if (!submittedHere && !config.afterSignIn && document.readyState !== 'complete' && Date.now() - passwordSince < PAGE_READY_CAP_MS) return;
-          // A refusal shows an error; the same form with none may never have reached the site, so its button is pressed
-          // once more before the sign-in counts as refused. A form the site emptied submits nothing on that press.
-          if (submittedHere && !pressedAgain && submittedField && submittedField.isConnected && !hasVisibleError(markersBeforeFill)) {
-            pressedAgain = true;
-            passwordSince = null;
-            submitFrom(submittedField);
-            armTimeout();
-            post({ type: 'pressedAgain', nonce: config.nonce });
-            return;
-          }
+          // A persistent form is classified from the issuer's response; never press a password submit twice.
           loginSent = true;
           // Only a form showing the site's error counts as a refused password; one without could be the site
           // sending the sign-in back for another reason, which a later attempt may get past.
@@ -416,27 +503,30 @@
         }
         if (config.watchCodes && !codeSent && !passwordVisible && codeFields().length) {
           codeSent = true;
-          post({ type: 'code', nonce: config.nonce });
+          // Explicit email/authenticator labels are not evidence that an SMS will arrive.
+          var codeContext = visibleOnly(deepQuery('h1, h2, h3, legend, [role="heading"]')).concat(codeFields()).map(label).join(' ');
+          var externalCode = /\b(e-?mail(?:ed)?|authenticator)\b/i.test(codeContext) && !CHOOSE_TEXT.test(codeContext);
+          post({ type: externalCode ? 'verification' : 'code', nonce: config.nonce });
         }
         var route = config.openSignIn && !choseRoute && !passwordVisible ? passwordRoute() : null;
         if (route) {
           choseRoute = true;
           route.click();
-        } else if (config.openSignIn && !passwordVisible && !codeFields().length && identityFields().length) {
+        } else if (!passwordVisible && !codeFields().length && hasSignInIdentity()) {
           // A username-only step: asked for once per page, and never answered by pressing its "Sign in" button empty.
           identitySince = identitySince || Date.now();
           if (!identitySent && Date.now() - identitySince >= LOGIN_SETTLE_MS) {
             identitySent = true;
             post({ type: 'login', nonce: config.nonce });
           }
-        } else if (config.openSignIn && !openedSignIn && !passwordVisible && Date.now() - startedAt >= OPEN_SIGN_IN_MS && !codeFields().length) {
+        } else if (config.openSignIn && !openedSignIn && !passwordVisible && Date.now() - startedAt >= OPEN_SIGN_IN_MS && !codeFields().length && !read()) {
           var opener = clickable(OPEN_SIGN_IN);
           if (opener) {
             openedSignIn = true;
             opener.click();
           }
         }
-        if (config.afterSignIn) stepAfterSignIn(afterState);
+        if (config.afterSignIn || config.handleVerification) stepAfterSignIn(afterState);
         if (config.reveal && !revealed && !passwordVisible && Date.now() - startedAt >= REVEAL_MS && !read()) {
           var revealer = visibleOnly(deepQuery(config.reveal))[0];
           if (revealer) {
@@ -454,23 +544,33 @@
       post(message);
     }
 
+    function tryPendingSubmit() {
+      if (done || !pendingSubmit || !readyToSubmit(pendingSubmit.field)) return;
+      var pending = pendingSubmit;
+      pendingSubmit = null;
+      submitFrom(pending.field, function () {
+        // Acknowledge before the control can navigate; never leave a submit action outside this run.
+        if (pending.fields.split(',').indexOf('password') >= 0) {
+          submittedHere = true;
+          armTimeout();
+        }
+        loginSent = false;
+        passwordSince = null;
+        reportFilled(true, pending.fields);
+      });
+    }
+
     function command(message) {
       if (message.command === 'fill' && typeof message.password === 'string') {
+        if (pendingSubmit) return;
         markersBeforeFill = errorMarkers();
         fillSignIn(typeof message.username === 'string' ? message.username : '', message.password,
-          typeof message.lastName === 'string' ? message.lastName : '', function (submitted, fields) {
-          if (submitted) {
-            // A form that stays on screen after the submit was refused or discarded; report it like a new sign-in page.
-            // A username-only step is not a refusal, so its password page is filled without the refusal wait.
-            if ((fields || '').split(',').indexOf('password') >= 0) {
-              submittedHere = true;
-              submittedField = passwordFields()[0] || null;
-              armTimeout();
-            }
-            loginSent = false;
-            passwordSince = null;
-          }
-          reportFilled(submitted, fields);
+          typeof message.lastName === 'string' ? message.lastName : '', function (field, fields) {
+          if (done) return;
+          if (!field) return reportFilled(false, fields);
+          if (fields) post({ type: 'prepared', fields: fields, nonce: config.nonce });
+          pendingSubmit = { field: field, fields: fields };
+          scheduleLoginScan();
         });
       } else if (message.command === 'code' && typeof message.code === 'string') {
         reportFilled(fillCode(message.code));
@@ -503,7 +603,7 @@
     }
 
     var timeoutTimer = null;
-    // Each successful password submission, including the existing second press, gets the same page window.
+    // A submitted password gets its own response window; the password is never submitted twice on this page.
     function armTimeout() {
       clearTimeout(timeoutTimer);
       timeoutTimer = setTimeout(function () {
@@ -538,7 +638,7 @@
   var MAX_TRACKERS = 60;
   var MAX_LISTED = 150;
   var MAX_HIGHLIGHTS = 20;
-  var DIGIT_RUN = /\d+(?:[ .\- ]+\d+)*/g;
+  var DIGIT_RUN = /\d+(?:[ .\-Ã‚Â ]+\d+)*/g;
   var LONG_TOKEN = /[^\s"'<>]{8,}/g;
   var KEY_RUN = /(^|[^A-Za-z0-9])([A-Z0-9]{10,})(?=$|[^A-Za-z0-9])/g;
   // A dollar amount such as "$1,234.56" or "$150,000" is never an identifier, so the long-token rule skips it.
@@ -648,7 +748,7 @@
           if (spans[i].matches(s.trackerSpent)) continue;
           var text = clean(spans[i], 40);
           if (!text) continue;
-          if (/^[A-Za-z]{3,9}(\s*[-–]\s*[A-Za-z]{3,9})?$/.test(text) && /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(text)) period = text;
+          if (/^[A-Za-z]{3,9}(\s*[-Ã¢â‚¬â€œ]\s*[A-Za-z]{3,9})?$/.test(text) && /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(text)) period = text;
           else if (!label && /^[A-Za-z ]{2,20}$/.test(text)) label = text;
         }
       }
@@ -918,7 +1018,19 @@
       tick();
       // Rewards may still be waiting for its scroll-loaded links after its readiness cap.
       var timeout = kind === 'rewards' ? Math.min(20000, config.timeoutMs) : cap;
-      if (!done && Date.now() - startedAt > timeout + 2 * BENEFITS_SCAN_MS) unreadable('timeout', 'timeout');
+      if (!done && Date.now() - startedAt > timeout + 2 * BENEFITS_SCAN_MS) {
+        // An empty Rewards region can keep growing below a confirmed card switch. Its existing Benefits list is
+        // still readable; timeout readiness tells the native merger to preserve all unread tracker sections.
+        var current = selectedDigits();
+        var viewAll = s.viewAllLink && document.querySelector(s.viewAllLink);
+        if (kind === 'rewards' && current && (!config.targetDigits || current === config.targetDigits) &&
+            count(s.tracker) === 0 && !document.querySelector(s.activityLink) && viewAll &&
+            config.secondPage !== false && !followedActivity) {
+          leaveNote('link');
+          postBenefits(current, 'timeout', 'viewAll');
+          viewAll.click();
+        } else unreadable('timeout', 'timeout');
+      }
     }, BENEFITS_SCAN_MS);
     tick();
     return {
@@ -940,7 +1052,8 @@
   // The Benefits page loads its own content after the menu press; a slow load once took longer than one step allows.
   var CHASE_PAGE_CAP_MS = 25000;
   var CHASE_SWITCH_CAP_MS = 15000;
-  var CHASE_MAX_CARDS = 20;
+  // Match ChaseBenefitsReader.MAX_CARDS; bounded escaped selector payload stays below the bridge limit.
+  var CHASE_MAX_CARDS = 128;
   var CHASE_MAX_GROUPS = 30;
   var CHASE_MAX_ROWS = 150;
   var CHASE_MAX_TRACKERS = 20;
@@ -953,7 +1066,7 @@
   var CHASE_CLICKABLE = 'a, button, [role=button], [role=link], [role=menuitem], [role=tab], mds-button, mds-link, ' +
     'mds-list-item, mds-tile, mds-navigation-bar-item';
   // A card ending as Chase shows it: "(...1234)", "...1234", or "ending in 1234".
-  var CHASE_ENDING = /(?:\.{3}|…|ending in\s*)\s*(\d{4,5})\b/i;
+  var CHASE_ENDING = /(?:\.{3}|Ã¢â‚¬Â¦|ending in\s*)\s*(\d{4,5})\b/i;
   // A card entry never names an action or a deposit account.
   var CHASE_ACTION = /\b(pay|payment|transfer|send|move|deposit|activate|enroll|redeem|lock|replace|text|call|email|code|checking|savings)\b/i;
   var CHASE_SHEET_CLICK_MS = 1500;

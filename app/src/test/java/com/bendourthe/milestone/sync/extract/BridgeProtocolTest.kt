@@ -27,6 +27,16 @@ class BridgeProtocolTest {
         assertEquals(BridgeEvent.Failed(FailureReason.SelectorAmbiguous), event("""{"type":"balance","raw":"82,410","matchCount":2,"nonce":"n-123"}"""))
     }
 
+    @Test fun preparedFieldsAreFixedRolesAndNeverAuthorizeASubmission() {
+        assertEquals(BridgeMessage.Prepared("username,lastName,password"), BridgeProtocol.parse(
+            """{"type":"prepared","nonce":"n-123","fields":"username,lastName,password"}""", nonce))
+        listOf(
+            """{"type":"prepared","nonce":"wrong","fields":"password"}""",
+            """{"type":"prepared","nonce":"n-123","fields":"fixture-secret-value"}""",
+            """{"type":"prepared","nonce":"n-123","fields":"password","submitted":true}""",
+        ).forEach { org.junit.Assert.assertNull(BridgeProtocol.parse(it, nonce)) }
+    }
+
     @Test
     fun rejectsWrongNonceAndMalformedMessages() {
         val rejected = listOf(
@@ -54,6 +64,16 @@ class BridgeProtocolTest {
         assertEquals("span[data-x=\"y\"]", config["expression"]!!.jsonPrimitive.content)
         assertEquals("20000", config["timeoutMs"]!!.jsonPrimitive.content)
         assertEquals(nonce, config["nonce"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun signedOutAccountSelectorIsOptionalAndExplicit() {
+        val expression = ".ac-account-menu-button-not-logged-in"
+        val config = Json.parseToJsonElement(BridgeProtocol.config(SelectorStrategy.CSS, ".points", nonce,
+            signedOutSelector = expression)).jsonObject
+        assertEquals(expression, config["signedOutSelector"]!!.jsonPrimitive.content)
+        val ordinary = Json.parseToJsonElement(BridgeProtocol.config(SelectorStrategy.CSS, ".points", nonce)).jsonObject
+        assertFalse(ordinary.containsKey("signedOutSelector"))
     }
 
     @Test

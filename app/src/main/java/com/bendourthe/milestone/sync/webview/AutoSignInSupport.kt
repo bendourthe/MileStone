@@ -24,6 +24,13 @@ class AutoSignInSupport(
             )
         }
 
+    /** Leave password entry to the owner while retaining their existing permission to read a texted code. */
+    fun forManualSignIn(): AutoSignInSupport = if (this === NONE) this else AutoSignInSupport(
+        plan.copy(canFill = false),
+        credentials = { null },
+        awaitCode = awaitCode,
+    )
+
     companion object {
         val NONE = AutoSignInSupport(AutoSignInPlan.NONE, { null }, { null })
         const val CODE_WAIT_MS = 120_000L

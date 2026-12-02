@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-01
+
+### Added
+
+- A dedicated Chase Offers tab shows confirmed offers across cards, with a collapsible count dashboard, All offers and By program views, offer search, program and card filters, and sorting by merchant, card, or expiration.
+- MileStone adds verified eligible Chase offers to each eligible card by default and shows them after Chase confirms enrollment. Settings lets you turn off automatic adding and control whether Offers refreshes when MileStone opens. Amex Offers remains deferred pending an issuer-authorized connection.
+- Programs, Benefits, and Offers have consistent toolbar controls. Refresh shows what it will update, supports cancellation, and reports progress while finding cards, reading benefits, and adding offers. On Benefits, it can refresh the selected program or card.
+
+### Changed
+
+- Startup refresh selects programs that are due or need recovery and respects prior failures. Stored data stays visible during refresh.
+- Notifications use a monochrome MileStone stone-and-airplane mark.
+
+### Fixed
+
+- The Offers dashboard and offer list count the same confirmed offers for each card. Partial updates keep earlier confirmed offers, while expired offers leave the current list.
+- Amex Benefits follows the selected card's full benefits list and recognizes upgraded card products, including Hilton Honors Aspire. Benefits Search displays saved tracker progress.
+- Saved sign-in recovery handles more observed issuer steps, including session checks for Delta and Aeroplan.
+
 ## [0.5.1] - 2026-11-21
 
 ### Changed

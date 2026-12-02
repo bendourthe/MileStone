@@ -18,6 +18,16 @@ class SearchProjectionTest {
     private fun tracker(title: String = "Lounge Credit", description: String? = null) =
         BenefitDraft(BenefitSection.CREDIT_EARNED, title, 0, 5000, 5000, "January", false, description = description)
 
+    @Test fun benefitsKeepTheirTrackerDisplayWithoutSearchingAmounts() {
+        val stored = rows(BenefitDraft(BenefitSection.CREDIT_EARNED, "Airline fee credit", 5_000, 15_000, 20_000, "Annual", false))
+        val entry = factory.build(input(stored)).entries.single { it.kind == SearchKind.BENEFIT }
+        val page = BenefitsViewModel.item(stored.single(), Locale.US)
+        assertEquals(page.progress, entry.progress)
+        assertEquals(page.amounts, entry.amounts)
+        assertTrue(entry.inlineProgressAmounts)
+        assertEquals(0, GlobalSearch.match("150", listOf(entry)).count)
+    }
+
     @Test fun programArtworkAndStoredBalanceAreDisplayOnlyAndObserveSourceRevisions() {
         val source = input(emptyList()).copy(programs = listOf(SearchProgramSource(program, null, AccountStatus.CONNECTED, 123456)))
         val first = factory.build(source)

@@ -110,4 +110,34 @@ class BenefitsCardReadsTest {
         val keys = (1..BenefitsReader.MAX_LISTED).map { "k$it" }.toTypedArray()
         assertEquals(Step.Done("42005", "read", listCapped = true), reads.onBenefits(viewAll("42005", *keys)))
     }
+    private fun unreadRewards() = BridgeMessage.Benefits(
+        "42005", "rewards", emptyList(),
+        PageDiagnostics("rewards", 0, 0, 20_000, false, false, true, true, "timeout"), "viewAll",
+    )
+
+    @Test
+    fun anUnreadyRewardsPageOnlyClaimsTheListReadOnViewAll() {
+        assertEquals(Step.AwaitingViewAll, reads.onBenefits(unreadRewards()))
+        assertEquals(emptySet<BenefitSection>(), reads.sectionsRead.getValue("42005"))
+        assertEquals(Step.Done("42005", "read"), reads.onBenefits(viewAll("42005", "lounge")))
+        assertEquals(setOf(BenefitSection.LISTED), reads.sectionsRead.getValue("42005"))
+        assertEquals(listOf("lounge"), reads.benefits.getValue("42005").map { it.title })
+    }
+
+    @Test
+    fun aFailedUnreadyRewardsFallbackClaimsNoTrackerCoverage() {
+        reads.onBenefits(unreadRewards())
+        assertEquals(Step.Done("42005", "listUnread"), reads.onViewAllFailed())
+        assertEquals(emptySet<BenefitSection>(), reads.sectionsRead.getValue("42005"))
+        assertTrue(reads.benefits.getValue("42005").isEmpty())
+    }
+
+    @Test
+    fun aWrongCardViewAllAfterUnreadyRewardsClaimsNoCoverage() {
+        reads.onBenefits(unreadRewards())
+        assertEquals(Step.Done("42005", "mismatch"), reads.onBenefits(viewAll("33006", "wrong-card")))
+        assertEquals(emptySet<BenefitSection>(), reads.sectionsRead.getValue("42005"))
+        assertFalse(reads.contains("33006"))
+    }
+
 }

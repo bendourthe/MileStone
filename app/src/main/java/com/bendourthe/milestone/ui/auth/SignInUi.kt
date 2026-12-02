@@ -19,6 +19,10 @@ import com.bendourthe.milestone.ui.dashboard.TileUiState
 fun SignInMenuItems(tile: TileUiState, signIn: SignInViewModel, closeMenu: () -> Unit) {
     // Signing in again is Refresh's job: an added program signs in with its saved sign-in, never from a menu item.
     if (!tile.canSync || !(tile.isConnected || tile.hasSavedSignIn)) return
+    if (tile.hasSavedSignIn) DropdownMenuItem(text = { Text("Automatic sign-in") }, onClick = {
+        closeMenu()
+        signIn.editAutoSignIn(tile.programId)
+    })
     DropdownMenuItem(text = { Text("Sign out") }, onClick = {
         closeMenu()
         signIn.requestSignOut(tile.programId)
@@ -43,6 +47,7 @@ fun SignInHost(
             program = program,
             status = autoSignInStatuses[program.programId],
             onSave = signIn::saveAutoSignIn,
+            onUpdateTextReading = signIn::saveTextReading,
             onDismiss = signIn::cancelAutoSignIn,
             onSignInManually = {
                 signIn.cancelAutoSignIn()

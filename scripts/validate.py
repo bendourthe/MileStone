@@ -57,33 +57,36 @@ def host_class() -> str:
     return {"Windows": "windows", "Darwin": "macos", "Linux": "linux"}.get(platform.system(), "unsupported")
 
 
-def gradle(host: str, *tasks: str) -> Step:
+def gradle(host: str, *tasks: str, timeout: int = 2700) -> Step:
     launcher = ("cmd.exe", "/d", "/c", "gradlew.bat") if host == "windows" else ("./gradlew",)
-    return Step(launcher + ("-q", "--no-daemon", "--max-workers=2") + tasks, 2700)
+    compiler = ("-Pkotlin.compiler.execution.strategy=in-process",) if host == "windows" else ()
+    return Step(launcher + ("-q", "--no-daemon", "--max-workers=2") + compiler + tasks, timeout)
 
 
 def groups(profile: str, host: str) -> list[Group]:
     cheap = [
         Group("private-input-boundary", (Step(("@private",)),), True),
         Group("syntax", (Step(("python", "-m", "py_compile", "scripts/validate.py", "scripts/build_handbooks.py", "scripts/check_handbook_render.py")),
-                         Step(("node", "--check", "app/src/main/assets/extract.js")))),
+                         Step(("node", "--check", "app/src/main/assets/extract.js")),
+                         Step(("node", "--check", "app/src/main/assets/chase-offers-read.js")),
+                         Step(("node", "--check", "app/src/main/assets/chase-offer-add.js")))),
         Group("handbook-freshness", (Step(("python", "scripts/build_handbooks.py", "--check")),)),
     ]
     if profile == "fast":
         return cheap
     if profile == "full":
         tasks = ["testDebugUnitTest", "lintDebug", "assembleDebug", "compileDebugAndroidTestKotlin", "createDebugUnitTestCoverageReport"]
-        if host != "ci-linux":
-            tasks.insert(3, "assembleCapture")
+        # Isolate Capture generation from debug lint's source analysis.
+        capture = () if host == "ci-linux" else (gradle(host, "assembleCapture"),)
         return cheap + [
             Group("profile-tests", (Step(("python", "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_*.py", "-q")),)),
-            Group("android", (gradle(host, *tasks), Step(("@schema",)))),
+            Group("android", (gradle(host, *tasks), *capture, Step(("@schema",)), Step(("@unit-coverage-inputs",)))),
             Group("handbook-render", (Step(("python", "scripts/check_handbook_render.py", "--out", "<reports>/handbook-render"), 240),)),
             Group("security", (Step(("@security",), 600),)),
         ]
     if profile == "platform":
         return [Group("android-emulator-runtime", (Step(("@emulator",)), gradle(host, ":app:connectedDebugAndroidTest",
-                      "-Pandroid.testInstrumentationRunnerArguments.notClass=com.bendourthe.milestone.ui.search.SearchLatencyTest")), True),
+                      "-Pandroid.testInstrumentationRunnerArguments.notClass=com.bendourthe.milestone.ui.search.SearchLatencyTest", timeout=5400), Step(("@combined-coverage",))), True),
                 Group("optimized-search-performance", (Step(("@optimized-search",), 2700),), True)]
     if profile == "release":
         return [Group("source-package", (Step(("@private",)), Step(("@source-package",), 300)), True)]
@@ -270,29 +273,72 @@ def optimized_search(run: Run):
 
 
 def apply_public_digest_allowlist(run: Run, payload: bytes) -> tuple[bytes, int]:
-    # Gitleaks stdin fragments can cut a full public digest into a secret-like
-    # prefix. Apply only the existing exact match exception before fragmentation.
-    marker = b'CredentialVault.kt": "'
-    if marker not in payload:
+    # Stdin fragmentation can mistake a public source digest for a credential.
+    # Strip only complete metadata whose exact digest is explicitly granted by
+    # policy and reproduced from the named tracked source, including CRLF bytes.
+    sources = ((b"CredentialVault.kt", "app/src/main/java/com/bendourthe/milestone/data/credentials/CredentialVault.kt"),
+               (b"AuthWebViewModal.kt", "app/src/main/java/com/bendourthe/milestone/ui/auth/AuthWebViewModal.kt"))
+    selected = [(name, path) for name, path in sources if name + b'": "' in payload]
+    if not selected:
         return payload, 0
     try:
         config = run.root / ".gitleaks.toml"
         if config.is_symlink() or not config.resolve().is_relative_to(run.root):
             return payload, 0
         policy = tomllib.loads(config.read_text(encoding="utf-8"))
-        source = run.git("show", "HEAD:app/src/main/java/com/bendourthe/milestone/data/credentials/CredentialVault.kt")
-        digest = hashlib.sha256(source.replace(b"\r\n", b"\n")).hexdigest()
-        expected = '^CredentialVault\\.kt": "' + digest + '"$'
-        allowed = any(rule.get("id") == "generic-api-key" and
-                      any(group.get("regexTarget") == "match" and expected in group.get("regexes", [])
-                          for group in rule.get("allowlists", []))
-                      for rule in policy.get("rules", []))
-        if not allowed:
-            return payload, 0
-    except (OSError, RuntimeError, ValueError, TypeError, AttributeError):
+    except (OSError, ValueError, TypeError, AttributeError):
         return payload, 0
-    token = rb'(?<![A-Za-z0-9_.-])' + re.escape(marker + digest.encode() + b'"')
-    return re.subn(token, b'CredentialVault.kt": ""', payload)
+    exemptions = 0
+    for name, path in selected:
+        try:
+            source = run.git("show", "HEAD:" + path).replace(b"\r\n", b"\n")
+            public_sources = [source]
+            working = run.root / path
+            if not working.is_symlink() and working.is_file() and working.resolve().is_relative_to(run.root.resolve()):
+                try:
+                    run.git("ls-files", "--error-unmatch", "--", path)
+                except RuntimeError:
+                    pass
+                else:
+                    public_sources.append(working.read_bytes().replace(b"\r\n", b"\n"))
+            digests = {hashlib.sha256(value).hexdigest() for source_bytes in public_sources
+                       for value in (source_bytes, source_bytes.replace(b"\n", b"\r\n"))}
+            def granted(digest: str) -> bool:
+                expected = "^" + re.escape(name.decode()) + '\": \"' + digest + '\"$'
+                return any(rule.get("id") == "generic-api-key" and
+                           any(group.get("regexTarget") == "match" and expected in group.get("regexes", [])
+                               for group in rule.get("allowlists", []))
+                           for rule in policy.get("rules", []))
+            marker = name + b'": "'
+            candidates = {value.decode("ascii") for value in re.findall(
+                rb'(?<![A-Za-z0-9_.-])' + re.escape(marker) + rb'([0-9a-f]{64})"', payload)}
+            granted_candidates = {value for value in candidates if granted(value)}
+            if granted_candidates - digests:
+                try:
+                    revisions = run.git("log", "-n", "64", "--format=%H", "--", path).decode("ascii").splitlines()
+                except RuntimeError:
+                    revisions = []
+                for revision in revisions:
+                    if not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", revision):
+                        continue
+                    try:
+                        historical = run.git("show", revision + ":" + path).replace(b"\r\n", b"\n")
+                    except RuntimeError:
+                        continue
+                    digests.update(hashlib.sha256(value).hexdigest() for value in
+                                   (historical, historical.replace(b"\n", b"\r\n")))
+                    if granted_candidates <= digests:
+                        break
+            for digest in sorted(digests):
+                allowed = granted(digest)
+                if allowed:
+                    marker = name + b'": "'
+                    token = rb'(?<![A-Za-z0-9_.-])' + re.escape(marker + digest.encode() + b'"')
+                    payload, count = re.subn(token, name + b'": ""', payload)
+                    exemptions += count
+        except (OSError, RuntimeError, ValueError, TypeError, AttributeError):
+            continue
+    return payload, exemptions
 
 
 def security(run: Run):
@@ -361,18 +407,102 @@ def source_package(run: Run):
     (directory / "artifacts.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
 
 
-ACTIONS = {"@private": private_boundary, "@schema": schema_boundary, "@emulator": emulator_boundary, "@optimized-search": optimized_search, "@security": security, "@source-package": source_package}
+UNIT_COVERAGE_XML = "app/build/reports/coverage/test/debug/report.xml"
+COMBINED_COVERAGE_XML = "app/build/reports/coverage/combined/debug/report.xml"
+UNIT_EXECUTION = "app/build/outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec"
+DEBUG_CLASSES = ("app/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes",
+                 "app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes")
 
 
-def clear_exports(run: Run, *, security_outputs=False):
+def line_coverage(path: Path) -> dict:
+    counter = ET.parse(path).getroot().find("counter[@type='LINE']")
+    if counter is None:
+        raise RuntimeError("Coverage report has no direct report-level line counter")
+    covered, missed = int(counter.get("covered", "-1")), int(counter.get("missed", "-1"))
+    if min(covered, missed) < 0 or covered + missed == 0:
+        raise RuntimeError("Coverage line counters are invalid or empty")
+    return {"covered": covered, "total": covered + missed, "percent": round(100 * covered / (covered + missed), 2)}
+
+
+def coverage_class_hash(run: Run) -> str:
+    roots = [run.root / name for name in DEBUG_CLASSES]
+    if not all(path.is_dir() for path in roots):
+        raise RuntimeError("Matching uninstrumented debug class roots are unavailable")
+    classes = sorted(path for root in roots for path in root.rglob("*.class"))
+    if not classes:
+        raise RuntimeError("Debug class roots contain no classes")
+    digest = hashlib.sha256()
+    for path in classes:
+        digest.update(path.relative_to(run.root).as_posix().encode() + b"\0" + path.read_bytes())
+    return digest.hexdigest()
+
+
+def unit_coverage_inputs(run: Run):
+    execution = run.root / UNIT_EXECUTION
+    if not execution.is_file() or execution.stat().st_size == 0:
+        raise RuntimeError("Saved complete debug unit execution data is unavailable")
+    proof = {"scope": "debug-unit", "invocation_id": run.invocation_id, "source_sha256": fingerprint(run),
+             "unit_exec_sha256": hashlib.sha256(execution.read_bytes()).hexdigest(),
+             "class_sha256": coverage_class_hash(run), "unit_lines": line_coverage(run.root / UNIT_COVERAGE_XML)}
+    (run.reports / "metadata/unit-coverage-inputs.json").write_text(json.dumps(proof, indent=2) + "\n", encoding="utf-8")
+
+
+def check_coverage_output(report_output: bytes):
+    output = report_output.decode(errors="replace").lower()
+    if "execution data for class" in output or "classes in bundle" in output and "do not match" in output:
+        raise RuntimeError("Jacoco reported incompatible execution data or class bytes")
+
+
+def combined_coverage(run: Run):
+    proof_path = run.reports / "metadata/unit-coverage-inputs.json"
+    if not proof_path.is_file():
+        raise RuntimeError("Run full then platform with the same reports directory to pair coverage")
+    proof = json.loads(proof_path.read_text(encoding="utf-8"))
+    if proof.get("scope") != "debug-unit" or proof.get("source_sha256") != fingerprint(run):
+        raise RuntimeError("Unit coverage source does not match the current candidate")
+    execution = run.root / UNIT_EXECUTION
+    if not execution.is_file() or proof.get("unit_exec_sha256") != hashlib.sha256(execution.read_bytes()).hexdigest():
+        raise RuntimeError("Unit execution data changed after the complete unit run")
+    if proof.get("class_sha256") != coverage_class_hash(run):
+        raise RuntimeError("Unit and emulator coverage do not share the same debug class bytes")
+    native = sorted((run.root / "app/build/outputs/code_coverage/debugAndroidTest").rglob("*.ec"))
+    if not native or any(path.stat().st_size == 0 or path.stat().st_mtime < run.started for path in native):
+        raise RuntimeError("Fresh emulator execution data is unavailable")
+    # JaCoCo emits incompatible class IDs as warnings. Inspect the complete command
+    # output before the bounded, redacted log is saved; quiet mode hides warnings.
+    report_step = gradle(run.args.platform if hasattr(run.args, "platform") else host_class(), ":app:debugCombinedCoverageReport")
+    argv = tuple("--warn" if part == "-q" else part for part in report_step.argv)
+    report_output = run.command(argv, report_step.timeout)
+    check_coverage_output(report_output)
+    measured = line_coverage(run.root / COMBINED_COVERAGE_XML)
+    if measured["total"] < proof["unit_lines"]["total"]:
+        raise RuntimeError("Combined coverage unexpectedly reduced the executable line denominator")
+    metadata = dict(measured, scope="debug-unit+emulator", invocation_id=run.invocation_id,
+                    source_sha256=proof["source_sha256"], class_sha256=proof["class_sha256"],
+                    unit_lines=proof["unit_lines"], report_output_sha256=hashlib.sha256(report_output).hexdigest(), native_files=[{"path": path.relative_to(run.root).as_posix(),
+                    "sha256": hashlib.sha256(path.read_bytes()).hexdigest()} for path in native])
+    (run.reports / "metadata/combined-coverage.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+    if measured["covered"] * 100 < 80 * measured["total"]:
+        raise RuntimeError("Combined debug unit and emulator line coverage is below 80 percent")
+
+
+ACTIONS = {"@private": private_boundary, "@schema": schema_boundary, "@emulator": emulator_boundary, "@optimized-search": optimized_search, "@security": security, "@source-package": source_package, "@unit-coverage-inputs": unit_coverage_inputs, "@combined-coverage": combined_coverage}
+
+
+def clear_exports(run: Run, *, security_outputs=False, starting=False):
     """Remove only this profile's exported files inside the chosen reports tree."""
     paths = list((run.reports / "junit").glob(f"{run.args.profile}-*.xml"))
     if run.args.profile == "full":
-        # Coverage and lint belong to the full Gradle graph, never platform.
-        paths += list((run.reports / "coverage").glob("*.xml"))
+        # Keep each profile's coverage and provenance separate.
+        paths.append(run.reports / "coverage/report.xml")
         paths.append(run.reports / "lint-results-debug.xml")
         if security_outputs:
-            paths += [run.reports / "sarif/gitleaks.sarif", run.reports / "sarif/index.json", run.reports / "metadata/security.json"]
+            paths += [run.reports / "sarif/gitleaks.sarif", run.reports / "sarif/index.json", run.reports / "metadata/security.json",
+                      run.reports / "metadata/unit-coverage-inputs.json"]
+    if run.args.profile == "platform":
+        paths.append(run.reports / "coverage/combined-report.xml")
+        if starting:
+            paths.append(run.reports / "metadata/combined-coverage.json")
     for path in paths:
         if path.is_symlink() or not path.resolve().is_relative_to(run.reports):
             raise RuntimeError("An exported report path escapes the selected reports directory")
@@ -400,16 +530,15 @@ def collect_reports(run: Run, succeeded: bool) -> dict:
                     counts[key] += int(suite.get(key, "0"))
             destination = run.reports / "junit" / f"{run.args.profile}-{index:03}.xml"
             destination.write_text(redact(ET.tostring(document, encoding="unicode"), run.root, run.env), encoding="utf-8")
-        for path in sorted((run.root / "app/build/reports").rglob("*.xml")) if run.args.profile == "full" else ():
-            if "coverage" in str(path).lower() or "jacoco" in str(path).lower():
-                if succeeded or path.stat().st_mtime >= run.started:
-                    (run.reports / "coverage" / path.name).write_text(redact(path.read_text(), run.root, run.env), encoding="utf-8")
-                    counter = ET.parse(path).getroot().find("counter[@type='LINE']")
-                    if counter is not None:
-                        covered, missed = int(counter.get("covered", "0")), int(counter.get("missed", "0"))
-                        counts["coverage"] = {"covered": covered, "total": covered + missed, "percent": round(100 * covered / (covered + missed), 2) if covered + missed else None}
-            elif path.name == "lint-results-debug.xml" and (succeeded or path.stat().st_mtime >= run.started):
-                (run.reports / path.name).write_text(redact(path.read_text(), run.root, run.env), encoding="utf-8")
+        coverage_path = run.root / (UNIT_COVERAGE_XML if run.args.profile == "full" else COMBINED_COVERAGE_XML)
+        if coverage_path.is_file() and (succeeded or coverage_path.stat().st_mtime >= run.started):
+            export = "report.xml" if run.args.profile == "full" else "combined-report.xml"
+            (run.reports / "coverage" / export).write_text(redact(coverage_path.read_text(), run.root, run.env), encoding="utf-8")
+            counts["coverage"] = dict(line_coverage(coverage_path), scope="debug-unit" if run.args.profile == "full" else "debug-unit+emulator")
+        if run.args.profile == "full":
+            lint = run.root / "app/build/reports/lint-results-debug.xml"
+            if lint.is_file() and (succeeded or lint.stat().st_mtime >= run.started):
+                (run.reports / lint.name).write_text(redact(lint.read_text(), run.root, run.env), encoding="utf-8")
     if run.args.profile in ("full", "platform") and succeeded and counts["tests"] == 0:
         raise RuntimeError("The successful test task produced no JUnit evidence")
     if succeeded and (counts["failures"] or counts["errors"]):
@@ -482,7 +611,7 @@ def main(argv=None, *, root=ROOT) -> int:
     current = None
     try:
         if args.profile != "report":
-            clear_exports(run, security_outputs=True)
+            clear_exports(run, security_outputs=True, starting=True)
         current = fingerprint(run)
         if args.profile == "report":
             for path in sorted((reports / "results").glob("*.json")):
