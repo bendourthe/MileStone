@@ -30,10 +30,14 @@ class ForegroundSyncObserver(
     /** [freshOpen] asks for a summary of the programs that could not reconnect. */
     private val refreshAll: (freshOpen: Boolean) -> Unit,
     private val cancelHeadless: () -> Unit,
+    private val deviceUnlocked: () -> Boolean = { true },
 ) : LifecycleEventObserver {
+    private var refreshedThisVisit = false
     override fun onStateChanged(source: LifecycleOwner, event: Lifecycle.Event) {
         when (event) {
-            Lifecycle.Event.ON_START -> {
+            Lifecycle.Event.ON_RESUME -> {
+                if (refreshedThisVisit || !deviceUnlocked()) return
+                refreshedThisVisit = true
                 setHost(host)
                 try {
                     refreshAll(returns.isFreshOpen())
@@ -42,6 +46,7 @@ class ForegroundSyncObserver(
                 }
             }
             Lifecycle.Event.ON_STOP -> {
+                refreshedThisVisit = false
                 returns.left()
                 cancelHeadless()
                 setHost(null)

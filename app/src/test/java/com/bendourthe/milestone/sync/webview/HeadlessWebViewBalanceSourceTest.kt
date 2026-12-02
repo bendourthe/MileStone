@@ -65,6 +65,9 @@ class HeadlessWebViewBalanceSourceTest {
 
     @Test
     fun scriptTimeoutLeavesTwoSecondsOfBudget() {
+        assertEquals(18_000L, HeadlessWebViewBalanceSource.remainingScriptTimeout(30_000, 10_000))
+        assertEquals(1L, HeadlessWebViewBalanceSource.remainingScriptTimeout(30_000, 29_999))
+        assertEquals(28_000L, HeadlessWebViewBalanceSource.remainingScriptTimeout(180_000, 10_000))
         assertEquals(28_000L, HeadlessWebViewBalanceSource.scriptTimeout(30_000))
         assertEquals(1_000L, HeadlessWebViewBalanceSource.scriptTimeout(500))
         assertTrue((session().ready() as BridgeAction.Reply).config.contains("\"timeoutMs\":28000"))

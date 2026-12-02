@@ -12,7 +12,7 @@ a { color: #155e67; text-underline-offset: .18em; overflow-wrap: anywhere; }
 [data-reading-theme="dark"] a { color: #7edee8; }
 .js-only { display: none; }
 .js-ready .js-only { display: flex; }
-.skip-link { position: absolute; z-index: 2000; top: .5rem; left: .5rem; padding: .6rem 1rem; background: #fff; color: #041d22; transform: translateY(-180%); }
+[data-dv-page] .skip-link { position: absolute; z-index: 2000; top: .5rem; left: .5rem; padding: .6rem 1rem; background: #fff; color: #041d22; transform: translateY(-180%); }
 .skip-link:focus { transform: none; }
 .masthead { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1rem clamp(1rem, 4vw, 4rem); background: #07292f; color: #e3f4f2; }
 .wordmark { display: inline-flex; gap: .65rem; align-items: center; font-size: 1.25rem; font-weight: 750; letter-spacing: -.03em; text-decoration: none; color: #e3f4f2 !important; }

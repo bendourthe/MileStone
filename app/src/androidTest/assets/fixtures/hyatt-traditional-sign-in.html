@@ -1,0 +1,9 @@
+<!doctype html><html><body><form id="sign-in">
+<label>Membership Number or Username <input id="username" autocomplete="username" required></label>
+<label>Last Name / Surname <input id="surname" autocomplete="family-name" required></label>
+<label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+<button type="submit">Sign In</button></form><div role="alert" id="error"></div>
+<script>document.querySelector('form').addEventListener('submit',function(e){e.preventDefault();
+if(document.getElementById('username').value==='fixture-member'&&document.getElementById('surname').value==='Fixture'&&document.getElementById('password').value==='fixture-password'){
+var next=new URLSearchParams(location.search).get('returnUrl');if(next)location.href=next;
+}else{document.getElementById('error').textContent='Fixture values did not match';}});</script></body></html>

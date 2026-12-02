@@ -9,6 +9,7 @@ import com.bendourthe.milestone.domain.BenefitSection
 import com.bendourthe.milestone.domain.Card
 import com.bendourthe.milestone.domain.CardKey
 import com.bendourthe.milestone.domain.CardList
+import com.bendourthe.milestone.domain.CardProducts
 import com.bendourthe.milestone.domain.CardRepository
 import com.bendourthe.milestone.domain.CardSegment
 import com.bendourthe.milestone.domain.Connection
@@ -41,6 +42,9 @@ class RoomCardRepository(private val db: MileStoneDatabase) : CardRepository, Co
             if (dao.accountCount(programId) == 0) return@withTransaction
             cards.cards.forEachIndexed { index, draft ->
                 val existing = dao.card(programId, draft.lastDigits)
+                val productChanged = productChanged(existing, draft.name)
+                if (productChanged && !cards.complete) return@forEachIndexed
+                if (productChanged) retireProductData(programId, draft.lastDigits)
                 dao.upsertCard(
                     CardEntity(
                         programId = programId,
@@ -49,8 +53,8 @@ class RoomCardRepository(private val db: MileStoneDatabase) : CardRepository, Co
                         name = draft.name,
                         sortOrder = index,
                         cardListReadEpochMs = readEpochMs,
-                        benefitsReadEpochMs = existing?.benefitsReadEpochMs,
-                        benefitsReadGeneration = existing?.benefitsReadGeneration ?: 0,
+                        benefitsReadEpochMs = existing?.benefitsReadEpochMs.takeUnless { productChanged },
+                        benefitsReadGeneration = (existing?.benefitsReadGeneration ?: 0) + if (productChanged) 1 else 0,
                         segment = existing?.segment,
                         segmentOverride = existing?.segmentOverride,
                     ),
@@ -63,6 +67,33 @@ class RoomCardRepository(private val db: MileStoneDatabase) : CardRepository, Co
                 if (missing.isNotEmpty()) dao.deleteCards(programId, missing)
             }
         }
+    }
+
+    private fun productChanged(existing: CardEntity?, name: String): Boolean {
+        existing ?: return false
+        val previous = CardProducts.match(existing.programId, existing.name) ?: return false
+        val next = CardProducts.match(existing.programId, name) ?: return false
+        return previous.name != next.name
+    }
+
+    /** Retire current product data without erasing confirmed history or uncertain issuer effects. */
+    private suspend fun retireProductData(programId: String, cardId: String) {
+        dao.deleteBenefits(programId, cardId)
+        dao.deleteCardReminders(programId, cardId)
+        db.offersDao().retireProductOffers(programId, cardId)
+        db.offersDao().retireProductPresence(programId, cardId)
+        db.offersDao().invalidateProductSnapshot(programId, cardId)
+    }
+
+    /** An exact-card refresh may update its proven product without applying another card's inventory. */
+    suspend fun updateCardProduct(key: CardKey, name: String, readEpochMs: Long) = db.withTransaction {
+        val existing = dao.card(key.programId, key.cardId) ?: return@withTransaction
+        if (existing.cardListReadEpochMs != null && readEpochMs < existing.cardListReadEpochMs) return@withTransaction
+        val changed = productChanged(existing, name)
+        if (changed) retireProductData(key.programId, key.cardId)
+        dao.upsertCard(existing.copy(name = name, cardListReadEpochMs = readEpochMs,
+            benefitsReadEpochMs = existing.benefitsReadEpochMs.takeUnless { changed },
+            benefitsReadGeneration = existing.benefitsReadGeneration + if (changed) 1 else 0))
     }
 
     override suspend fun applyConnectionInventory(inventory: ConnectionInventory, readEpochMs: Long): InventoryOutcome {
@@ -93,16 +124,20 @@ class RoomCardRepository(private val db: MileStoneDatabase) : CardRepository, Co
         for (source in inventory.cards) {
             val cardId = own[source.bindingHash]?.cardId ?: boundElsewhere(programId, source.bindingHash) ?: newCardId(programId)
             val existing = dao.card(programId, cardId)
+            val changed = productChanged(existing, source.name)
+            val deferred = changed && !inventory.complete
+            val reset = changed && inventory.complete
+            if (reset) retireProductData(programId, cardId)
             dao.upsertCard(
                 CardEntity(
                     programId = programId,
                     cardId = cardId,
                     lastDigits = source.lastDigits ?: existing?.lastDigits,
-                    name = source.name,
+                    name = if (deferred) requireNotNull(existing).name else source.name,
                     sortOrder = existing?.sortOrder ?: nextSort++,
-                    cardListReadEpochMs = readEpochMs,
-                    benefitsReadEpochMs = existing?.benefitsReadEpochMs,
-                    benefitsReadGeneration = existing?.benefitsReadGeneration ?: 0,
+                    cardListReadEpochMs = if (deferred) existing?.cardListReadEpochMs else readEpochMs,
+                    benefitsReadEpochMs = existing?.benefitsReadEpochMs.takeUnless { reset },
+                    benefitsReadGeneration = (existing?.benefitsReadGeneration ?: 0) + if (reset) 1 else 0,
                     segment = existing?.segment,
                     segmentOverride = existing?.segmentOverride,
                 ),
@@ -225,6 +260,18 @@ class RoomCardRepository(private val db: MileStoneDatabase) : CardRepository, Co
             val connection = dao.connection(connectionId) ?: return@withTransaction
             val covered = dao.coverageOf(connectionId).map { it.cardId }
             dao.deleteConnection(connectionId)
+            val orphans = covered.filter { dao.coverageOfCard(connection.programId, it).isEmpty() }
+            if (orphans.isNotEmpty()) dao.deleteCards(connection.programId, orphans)
+            (covered - orphans.toSet()).forEach { deriveSegment(connection.programId, it) }
+        }
+    }
+
+    override suspend fun clearConnectionCoverage(connectionId: String) = logged("connection coverage clearing", 1) {
+        db.withTransaction {
+            val connection = dao.connection(connectionId) ?: return@withTransaction
+            val covered = dao.coverageOf(connectionId).map { it.cardId }
+            if (covered.isNotEmpty()) dao.deleteCoverage(connectionId, covered)
+            dao.setInventoryRead(connectionId, null, false)
             val orphans = covered.filter { dao.coverageOfCard(connection.programId, it).isEmpty() }
             if (orphans.isNotEmpty()) dao.deleteCards(connection.programId, orphans)
             (covered - orphans.toSet()).forEach { deriveSegment(connection.programId, it) }

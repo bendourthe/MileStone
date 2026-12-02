@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import com.bendourthe.milestone.ui.dashboard.DashboardViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -149,6 +150,14 @@ class BenefitsViewModel(
     private val displaySettings: BenefitsDisplaySettings? = null,
 ) : ViewModel() {
     private val programs = catalog.programs.filter { it.benefits != null }
+    /** Confirmation needs card metadata only, not benefit rows or their complete presentation. */
+    val refreshCardCount: StateFlow<Int?> = accounts.observeAccounts()
+        .map { rows -> rows.map { it.programId }.filter { id -> programs.any { it.programId == id } }.distinct() }
+        .flatMapLatest { added ->
+            val counts: Flow<Int?> = if (added.isEmpty()) flowOf(0)
+                else combine(added.map { id -> cards.observeCards(id).map { it.size } }) { it.sum() }
+            counts.catch { error -> if (error is CancellationException) throw error; emit(null) }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     // Production supplies DataStore; previews and existing test callers can keep an in-memory state.
     private val temporaryPreferences = MutableStateFlow<Map<CardKey, BenefitsDisplayPreferences>>(emptyMap())
     private val settingsErrors = MutableStateFlow<Map<CardKey, String>>(emptyMap())
@@ -209,7 +218,7 @@ class BenefitsViewModel(
                 val tiles = perProgram.flatMap { it }.map { (card, benefits, prefs) ->
                     val program = catalog.program(card.programId)
                     val segmented = isSegmented(program)
-                    tile(card, benefits, clock(), zone, locale).copy(
+                    tile(card, benefits, clock(), zone, locale, prefs).copy(
                         programName = program?.displayName ?: card.programId,
                         brandColorArgb = program?.brandColorArgb,
                         benefitCount = page(card, benefits, clock(), zone, locale, prefs).sections.sumOf { it.items.size },
@@ -275,7 +284,8 @@ class BenefitsViewModel(
             val failedSince = card.cardListReadEpochMs?.let { it > read } == true
             if (!failedSince && nowMs - read <= STALE_AFTER_MS) return null
             val date = Instant.ofEpochMilli(read).atZone(zone).toLocalDate()
-            return "Not updated since ${date.format(DateTimeFormatter.ofPattern("MMM d", locale))}"
+            val lastUpdated = date.format(DateTimeFormatter.ofPattern("MMM d", locale))
+            return if (failedSince) "Benefits update incomplete. Last updated $lastUpdated" else "Not updated since $lastUpdated"
         }
 
         /** Credits with money left whose period has not ended by [today] (an unknown end counts as open). */
@@ -293,7 +303,15 @@ class BenefitsViewModel(
             return "${next.title}: ${money(next.remainingCents!!, locale)} left$ends"
         }
 
-        fun tile(card: Card, benefits: List<Benefit>, nowMs: Long, zone: ZoneId, locale: Locale): CardTileUi {
+        private fun trackerFreshness(card: Card, preferences: BenefitsDisplayPreferences): String? {
+            val state = preferences.readState
+            if (state.generation == 0L || state.readEpochMs != card.benefitsReadEpochMs || state.cardGeneration != card.benefitsReadGeneration) return null
+            return if (com.bendourthe.milestone.sync.BenefitsRead.TRACKER_SECTIONS.any { state.generationOf(it) != state.generation })
+                "Spending and credit trackers were not updated." else null
+        }
+
+        fun tile(card: Card, benefits: List<Benefit>, nowMs: Long, zone: ZoneId, locale: Locale,
+                 preferences: BenefitsDisplayPreferences = BenefitsDisplayPreferences()): CardTileUi {
             val completed = benefits.count { it.section != BenefitSection.LISTED && it.completed }
             return CardTileUi(
                 key = card.key,
@@ -301,9 +319,9 @@ class BenefitsViewModel(
                 lastDigits = card.lastDigits,
                 digitsLabel = digitsLabel(card.lastDigits),
                 nextCredit = nextCredit(benefits, Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate(), locale),
-                completedLabel = if (completed == 0) null else "$completed completed",
+                completedLabel = if (completed == 0) null else "$completed ${if (completed == 1) "benefit" else "benefits"} completed",
                 lastReadLabel = DashboardViewModel.lastUpdatedLabel(card.benefitsReadEpochMs, nowMs),
-                staleNote = staleNote(card, nowMs, zone, locale),
+                staleNote = trackerFreshness(card, preferences) ?: staleNote(card, nowMs, zone, locale),
                 updatedLabel = DashboardViewModel.age(card.benefitsReadEpochMs, nowMs)?.let { "Updated $it" } ?: "Not read yet",
             )
         }
@@ -320,7 +338,7 @@ class BenefitsViewModel(
             name = card.name,
             programId = card.key.programId,
             digitsLabel = digitsLabel(card.lastDigits),
-            staleNote = staleNote(card, nowMs, zone, locale),
+            staleNote = trackerFreshness(card, preferences) ?: staleNote(card, nowMs, zone, locale),
             sections = BenefitsPresentation.groups(benefits + listOfNotNull(welcome), preferences.completedLast, preferences.sort).map { (category, list) ->
                 SectionUi(category, category.title, list.map { item(it, locale) })
             },
@@ -332,16 +350,19 @@ class BenefitsViewModel(
 
         fun item(benefit: Benefit, locale: Locale): BenefitUi {
             val credit = BenefitsPresentation.category(benefit) == BenefitsCategory.CREDITS
-            val left = benefit.remainingCents
+            val knownLeft = benefit.remainingCents
             // Completed issuer tiles may omit the earned figure and progress element.
             // A single leading dollar credit title supplies a display-only fallback.
-            val target = benefit.targetCents?.takeIf { it > 0 } ?: if (credit && benefit.completed) {
+            val combined = if (credit && benefit.earnedCents != null && knownLeft != null && benefit.earnedCents >= 0 && knownLeft >= 0 && benefit.earnedCents <= Long.MAX_VALUE - knownLeft) benefit.earnedCents + knownLeft else null
+            val target = benefit.targetCents?.takeIf { it > 0 } ?: combined?.takeIf { it > 0 } ?: if (credit && benefit.completed) {
                 benefit.title
                     .takeIf { it.count { c -> c == '$' } == 1 }
                     ?.let { completedCreditAmount.find(it)?.groupValues?.get(1) }
                     ?.let(BenefitAmountParser::parse)?.takeIf { it > 0 }
             } else null
-            val earned = if (credit && benefit.completed) target ?: benefit.earnedCents else benefit.earnedCents
+            val inferredEarned = if (credit && target != null && knownLeft != null && knownLeft in 0..target) target - knownLeft else null
+            val earned = if (credit && benefit.completed) target ?: benefit.earnedCents else benefit.earnedCents ?: inferredEarned
+            val left = knownLeft ?: if (credit && target != null && earned != null && earned in 0..target) target - earned else null
             val amountLabel = if (benefit.stableKey == "local:welcome") "spent" else "earned"
             val amounts = if (credit && earned != null && target != null) "${money(earned, locale)}/${money(target, locale)}" else listOfNotNull(earned?.let { "${money(it, locale)} $amountLabel" }, left?.let { "${money(it, locale)} left" })
                 .joinToString(" · ").ifEmpty { null }

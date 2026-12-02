@@ -11,6 +11,15 @@ class StaticCatalogRepositoryTest {
     private val catalog = StaticCatalogRepository()
 
     @Test
+    fun automaticProgramsCanOfferIssuerBoundTextConsentAndAlaskaRecognizesAtmos() {
+        catalog.programs.filter { it.canSync }.forEach { program ->
+            assertTrue(program.programId, program.textKeywords.isNotEmpty())
+            assertTrue(program.programId, program.textKeywords.none { it.lowercase() in setOf("code", "verify", "verification", "security") })
+        }
+        assertTrue(catalog.program("alaska")!!.textKeywords.containsAll(setOf("alaska", "atmos")))
+    }
+
+    @Test
     fun hasFourteenUniquePrograms() {
         assertEquals(14, catalog.programs.size)
         assertEquals(14, catalog.programs.map { it.programId }.toSet().size)
@@ -79,4 +88,14 @@ class StaticCatalogRepositoryTest {
     fun lookupByIdFindsEachProgram() {
         catalog.programs.forEach { assertEquals(it, catalog.program(it.programId)) }
     }
+    @Test fun hyattUsesItsPublishedPasswordRouteWithAnIssuerOwnedReturnPage() {
+        val program = catalog.program("hyatt")!!
+        val login = java.net.URI(program.loginUrl)
+        assertEquals("https", login.scheme)
+        assertEquals("www.hyatt.com", login.host)
+        assertEquals("/en-US/member/sign-in/traditional", login.path)
+        assertEquals("returnUrl=" + program.dashboardUrl, java.net.URLDecoder.decode(login.rawQuery, "UTF-8"))
+        assertTrue(program.asksLastName)
+    }
+
 }

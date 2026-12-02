@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.bendourthe.milestone.domain.RefreshInterval
 import com.bendourthe.milestone.domain.SettingsRepository
@@ -43,11 +44,20 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         store.edit { it[REFRESH_INTERVAL] = interval.name }
     }
 
+    override val refreshOffersOnOpen: Flow<Boolean> = prefs
+        .map { it[REFRESH_OFFERS_ON_OPEN] ?: true }
+        .distinctUntilChanged()
+
+    override suspend fun setRefreshOffersOnOpen(enabled: Boolean) {
+        store.edit { it[REFRESH_OFFERS_ON_OPEN] = enabled }
+    }
+
     companion object {
         const val STORE_NAME = "settings"
         private const val TAG = "MileStoneSettings"
         /** A new key, because "sortMode" holds choices made before By category existed and became the default. */
         private val SORT_MODE = stringPreferencesKey("sortModeV2")
         private val REFRESH_INTERVAL = stringPreferencesKey("refreshInterval")
+        private val REFRESH_OFFERS_ON_OPEN = booleanPreferencesKey("refreshOffersOnOpen")
     }
 }

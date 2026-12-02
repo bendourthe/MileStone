@@ -4,6 +4,7 @@ import com.bendourthe.milestone.domain.BenefitDraft
 import com.bendourthe.milestone.domain.BenefitSection
 import com.bendourthe.milestone.domain.BenefitsAdapter
 import com.bendourthe.milestone.domain.CardList
+import com.bendourthe.milestone.domain.CardKey
 import com.bendourthe.milestone.domain.ConnectionInventory
 import com.bendourthe.milestone.domain.Program
 
@@ -51,10 +52,25 @@ data class BenefitsRead(
 /** Reads a program's cards and their benefits in the program's own session, without ever signing in. */
 fun interface BenefitsSource {
     suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead
+    /** A reader without exact-card support must not broaden this request to every card. */
+    suspend fun readCard(program: Program, host: WebViewHost, budgetMs: Long, card: CardKey, bindings: Set<String>): BenefitsRead =
+        BenefitsRead(null, emptyMap(), stop = BenefitsStop.UNSUPPORTED)
+    /** Readers may stop after card discovery when only Offers needs an updated inventory. */
+    suspend fun readInventory(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead = read(program, host, budgetMs)
 }
 
 /** Routes each program's benefits read to the reader for its page adapter (Amex ADR-0008, Chase ADR-0009). */
 class AdapterBenefitsSource(private val amex: BenefitsSource, private val chase: BenefitsSource) : BenefitsSource {
+    override suspend fun readCard(program: Program, host: WebViewHost, budgetMs: Long, card: CardKey, bindings: Set<String>): BenefitsRead =
+        when (program.benefits?.adapter) {
+            BenefitsAdapter.CHASE -> chase.readCard(program, host, budgetMs, card, bindings)
+            else -> amex.readCard(program, host, budgetMs, card, bindings)
+        }
+    override suspend fun readInventory(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead =
+        when (program.benefits?.adapter) {
+            BenefitsAdapter.CHASE -> chase.readInventory(program, host, budgetMs)
+            else -> amex.readInventory(program, host, budgetMs)
+        }
     override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead =
         when (program.benefits?.adapter) {
             BenefitsAdapter.CHASE -> chase.read(program, host, budgetMs)

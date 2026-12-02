@@ -49,8 +49,9 @@ enum class CardSegment {
 }
 
 /**
- * One card on an issuer account. [name] is a mutable attribute: a renamed or upgraded card keeps its
- * [key], so its benefits and reminder records stay with it. [lastDigits] is for display; [cardId] is the key.
+ * One card on an issuer account. [name] is a mutable attribute and a renamed or upgraded card keeps its [key].
+ * Cosmetic renames retain benefits; a confirmed catalog product change retires old product benefits and reminders.
+ * [lastDigits] is for display; [cardId] is the key.
  * [segment] is the effective tile: the owner's override when set, otherwise the one derived from connections.
  *
  * Holds no full card number, account key, or membership number, by design.

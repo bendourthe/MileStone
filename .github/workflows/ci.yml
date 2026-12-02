@@ -11,11 +11,60 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    name: Change scope and fast validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run_android: ${{ steps.scope.outputs.run_android }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Classify the merge result
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # ci-scope: begin
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]
+          changed=$(git diff --name-only "$BASE_SHA" HEAD --)
+          run_android=false
+          if [ -z "$changed" ]; then run_android=true; fi
+          while IFS= read -r path; do
+            case "$path" in
+              docs/releases/*/development/history/*.md|docs/releases/*/plans/*.md|docs/archives/*/development/*.md|docs/archives/*/plans/*.md|docs/DEVLOG.md|docs/todos.md) ;;
+              *) run_android=true ;;
+            esac
+          done <<< "$changed"
+          printf 'run_android=%s\n' "$run_android" >> "$GITHUB_OUTPUT"
+          # ci-scope: end
+      - name: Validate cheap repository boundaries
+        run: python3.12 scripts/validate.py --profile fast --platform ci-linux --quiet
+      - name: Aggregate fast evidence
+        if: ${{ always() }}
+        run: |
+          result=0
+          python3.12 scripts/validate.py --profile report --platform ci-linux --quiet || result=$?
+          cat reports/summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$result"
+      - name: Upload fast reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fast-validation-reports
+          path: reports/
+          retention-days: 7
+          if-no-files-found: warn
+
   android:
     name: Repository validation
-    if: ${{ github.base_ref == 'develop' || github.base_ref == 'main' }}
+    needs: [scope]
+    if: ${{ !cancelled() && (github.base_ref == 'develop' || github.base_ref == 'main') && needs.scope.outputs.run_android != 'false' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,6 +79,9 @@ jobs:
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
 
       - name: Prepare validation dependencies
         run: |
@@ -114,20 +166,29 @@ jobs:
   ci:
     name: CI result
     if: ${{ always() }}
-    needs: [android]
+    needs: [scope, android]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Require the selected validation jobs to succeed
         env:
           RESULT: ${{ needs.android.result }}
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          RUN_ANDROID: ${{ needs.scope.outputs.run_android }}
           BASE: ${{ github.base_ref }}
         run: |
+          # ci-result: begin
+          set -euo pipefail
+          test "$SCOPE_RESULT" = "success"
           if [ "$BASE" = "develop" ] || [ "$BASE" = "main" ]; then
-            test "$RESULT" = "success"
+            case "$RUN_ANDROID:$RESULT" in
+              true:success|false:skipped) ;;
+              *) exit 1 ;;
+            esac
           else
             case "$RESULT" in
               success|skipped) ;;
               *) exit 1 ;;
             esac
           fi
+          # ci-result: end

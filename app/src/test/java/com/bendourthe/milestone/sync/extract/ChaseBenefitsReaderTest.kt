@@ -5,6 +5,9 @@ import com.bendourthe.milestone.domain.BenefitSection
 import com.bendourthe.milestone.domain.Enrollment
 import com.bendourthe.milestone.domain.PeriodLength
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,6 +32,36 @@ class ChaseBenefitsReaderTest {
         """{"title":"$title","tag":${tag?.let { "\"$it\"" } ?: "null"},"value":${value?.let { "\"$it\"" } ?: "null"}}"""
 
     private fun groups(vararg rows: String) = json("""[{"title":"Synthetic group","rows":[${rows.joinToString(",")}]}]""")
+
+    @Test
+    fun aValidatedInventoryCanContainMoreThanTwentyCards() {
+        val input = json((0 until 21).joinToString(prefix = "[", postfix = "]") { index ->
+            """{"control":"selector-$index","name":"Synthetic card $index","lastDigits":"1234","selected":${index == 0}}"""
+        })
+        assertEquals(21, ChaseBenefitsReader.cards(input)?.size)
+    }
+
+    @Test
+    fun boundedWorstCaseInventoriesFitTheBridgeAndOverflowStillRejects() {
+        fun message(count: Int): String {
+            val cards = JsonArray((0 until count).map { index ->
+                val suffix = index.toString()
+                JsonObject(mapOf(
+                    "control" to JsonPrimitive("a".repeat(256 - suffix.length) + suffix),
+                    "name" to JsonPrimitive("x" + "\u0001".repeat(79)),
+                    "lastDigits" to JsonPrimitive("12345"),
+                    "selected" to JsonPrimitive(index == 0),
+                ))
+            })
+            return """{"type":"chaseCards","nonce":"n","cards":$cards,"complete":true}"""
+        }
+        val bounded = message(ChaseBenefitsReader.MAX_CARDS)
+        assertTrue(bounded.length + 1024 < 256 * 1024)
+        val parsed = BridgeProtocol.parse(bounded, "n", pageUrl = page, benefits = spec) as BridgeMessage.ChaseCards
+        assertEquals(ChaseBenefitsReader.MAX_CARDS, parsed.cards.size)
+        assertTrue(parsed.complete)
+        assertNull(BridgeProtocol.parse(message(ChaseBenefitsReader.MAX_CARDS + 1), "n", pageUrl = page, benefits = spec))
+    }
 
     @Test
     fun rowsBecomeListedDraftsWithOnlyStatedAmountsPeriodsAndStatus() {

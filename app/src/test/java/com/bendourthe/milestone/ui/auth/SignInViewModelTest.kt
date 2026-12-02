@@ -45,6 +45,7 @@ class SignInViewModelTest {
     private val statuses = MutableStateFlow<Map<String, AutoSignInStatus>>(emptyMap())
     private val saved = mutableListOf<String>()
     private val allowed = mutableListOf<String>()
+    private val textUpdates = mutableListOf<Pair<String, Boolean>>()
 
     private fun viewModel(shared: Boolean = false) = SignInViewModel(
         catalog,
@@ -56,10 +57,48 @@ class SignInViewModelTest {
         saveSignIn = { id, _, _ -> saved += id },
         allowAutoSignIn = { allowed += it },
         connectHidden = { connected += it; hiddenResult },
+        updateTextReading = { id, enabled -> textUpdates += id to enabled; true },
     )
 
     private val connected = mutableListOf<String>()
     private var hiddenResult: SyncResult = SyncResult.Success(1_234)
+
+    @Test
+    fun editingTextConsentPreservesAStoppedSignInAndDoesNotReplaceCredentials() = runTest {
+        statuses.value = mapOf("hilton" to AutoSignInStatus(true, true, false))
+        val vm = viewModel()
+        vm.editAutoSignIn("hilton")
+        assertEquals(hilton, vm.editingAutoSignIn.value)
+        vm.saveTextReading(true)
+        assertEquals(listOf("hilton" to true), textUpdates)
+        assertEquals(emptyList<String>(), saved)
+        assertEquals(emptyList<String>(), allowed)
+        assertEquals(emptyList<String>(), connected)
+        assertEquals(true, statuses.value["hilton"]!!.blocked)
+        assertNull(vm.editingAutoSignIn.value)
+    }
+
+    @Test
+    fun enablingTextReadingResumesAnUnblockedSavedSignInOnce() = runTest {
+        statuses.value = mapOf("hilton" to AutoSignInStatus(true, false, false))
+        val vm = viewModel()
+        vm.editAutoSignIn("hilton")
+        vm.saveTextReading(true)
+        vm.saveTextReading(true)
+        assertEquals(listOf("hilton" to true), textUpdates)
+        assertEquals(listOf("hilton"), connected)
+        assertEquals(emptyList<String>(), saved)
+        assertEquals(emptyList<String>(), allowed)
+    }
+
+    @Test
+    fun missingSavedSignInCannotBeChangedThroughTextSettings() = runTest {
+        val vm = viewModel()
+        vm.editAutoSignIn("hilton")
+        vm.saveTextReading(true)
+        assertNull(vm.editingAutoSignIn.value)
+        assertEquals(emptyList<Pair<String, Boolean>>(), textUpdates)
+    }
 
     @Test
     fun connectWithoutSavedSignInAsksForItThenSignsInOutOfSight() = runTest {

@@ -99,11 +99,14 @@ internal class ForwardPages(private val routeOf: (NavBackStackEntry) -> Any?) {
     }
 }
 
-/** The typed route of a page a forward swipe may reopen: the Benefits program and card pages. */
+/** The typed route of a page a forward swipe may reopen: Benefits and Offers institution/card pages. */
 private fun forwardRoute(entry: NavBackStackEntry): Any? = with(entry.destination) {
     when {
         hasRoute(ProgramBenefits::class) -> entry.toRoute<ProgramBenefits>()
         hasRoute(CardBenefits::class) -> entry.toRoute<CardBenefits>()
+        hasRoute(ProgramOffers::class) -> entry.toRoute<ProgramOffers>()
+        hasRoute(CardOffers::class) -> entry.toRoute<CardOffers>()
+        hasRoute(OfferDetails::class) -> entry.toRoute<OfferDetails>()
         else -> null
     }
 }

@@ -40,6 +40,8 @@ interface CredentialVault {
     /** The saved sign-in, or null when none is saved or automatic sign-in is blocked. */
     suspend fun usable(programId: String): Credentials?
     suspend fun save(programId: String, credentials: Credentials, readTexts: Boolean)
+    /** Updates only code-reading consent; unsupported stores or a missing record return false. */
+    suspend fun setReadTexts(programId: String, enabled: Boolean): Boolean = false
     suspend fun delete(programId: String)
 
     /** Stops automatic sign-in after a refused or unfinished attempt, until the user signs in or saves again. */
@@ -90,6 +92,12 @@ class FileCredentialVault(private val directory: File, private val box: SecretBo
 
     override suspend fun save(programId: String, credentials: Credentials, readTexts: Boolean) = mutex.withLock {
         write(programId, StoredSignIn(credentials.username, credentials.password, readTexts, lastName = credentials.lastName))
+    }
+
+    override suspend fun setReadTexts(programId: String, enabled: Boolean): Boolean = mutex.withLock {
+        val stored = read(programId) ?: return@withLock false
+        if (stored.readTexts != enabled) write(programId, stored.copy(readTexts = enabled))
+        true
     }
 
     override suspend fun delete(programId: String) = mutex.withLock {

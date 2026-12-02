@@ -64,6 +64,10 @@ fun AuthWebViewModal(
 ) {
     val context = LocalContext.current
     val bridge = remember(program.programId) { createBridge(context, program) }
+    val frameCapture = remember(bridge) {
+        if (BuildConfig.BUILD_TYPE == CAPTURE_BUILD && program.programId == "chase")
+            ChaseFrameCapture(bridge.webView) { bridge.captureGeneration } else null
+    }
     val host by bridge.host.collectAsStateWithLifecycle()
     val progress by bridge.progress.collectAsStateWithLifecycle()
     val canGoBack by bridge.canGoBack.collectAsStateWithLifecycle()
@@ -71,6 +75,8 @@ fun AuthWebViewModal(
     var pasteRejected by remember { mutableStateOf(false) }
 
     var pageLabel by remember { mutableStateOf<String?>(null) }
+    var captureNotice by remember { mutableStateOf<String?>(null) }
+    var captureBusy by remember { mutableStateOf(false) }
 
     LaunchedEffect(bridge) {
         bridge.events.collect { event ->
@@ -89,8 +95,8 @@ fun AuthWebViewModal(
     }
     LaunchedEffect(bridge) { bridge.externalLinks.collect { externalLink = it } }
     DisposableEffect(bridge) {
-        bridge.start()
-        onDispose { bridge.destroy() }
+        bridge.start { frameCapture?.install() }
+        onDispose { frameCapture?.close(); bridge.destroy() }
     }
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -106,6 +112,7 @@ fun AuthWebViewModal(
                                 (pageLabel ?: host)?.let { current ->
                                     Text(current, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
+                                captureNotice?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
                             }
                         },
                         navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = "Close") } },
@@ -117,7 +124,10 @@ fun AuthWebViewModal(
                                 Icon(Icons.Outlined.ContentPaste, contentDescription = "Paste sign-in link")
                             }
                             if (BuildConfig.BUILD_TYPE == CAPTURE_BUILD) {
-                                IconButton(onClick = { capturePage(context, bridge.webView, program.programId) }) {
+                                IconButton(enabled = !captureBusy, onClick = {
+                                    captureBusy = true
+                                    capturePage(context, bridge.webView, program.programId, frameCapture, onStatus = { captureNotice = it }) { captureBusy = false }
+                                }) {
                                     Icon(Icons.Outlined.SaveAlt, contentDescription = "Capture page")
                                 }
                             }
@@ -129,7 +139,7 @@ fun AuthWebViewModal(
                     Box(Modifier.fillMaxWidth()) {
                         if (progress in 1..99) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
                     }
-                    AndroidView(factory = { bridge.webView }, modifier = Modifier.fillMaxSize(), onRelease = { bridge.destroy() })
+                    AndroidView(factory = { bridge.webView }, modifier = Modifier.fillMaxSize(), onRelease = { frameCapture?.close(); bridge.destroy() })
                 }
             }
         }
@@ -195,16 +205,64 @@ private fun looksLikeIdentifier(segment: String): Boolean {
 }
 
 /** Capture build only: saves the rendered page under files/captures/ for `adb shell run-as ... cat`. */
-private fun capturePage(context: Context, webView: WebView, programId: String) {
-    webView.evaluateJavascript("document.documentElement.outerHTML") { encoded ->
+internal fun capturePage(context: Context, webView: WebView, programId: String, frameCapture: ChaseFrameCapture? = null,
+    onStatus: (String) -> Unit = {}, onResult: (Boolean) -> Unit = {}) {
+    CaptureAttempt.record(context, CaptureAttempt.Status.STARTED)
+    onStatus("Capturing...")
+    fun failed(issue: CaptureIssue = CaptureIssue.SNAPSHOT_FAILED) {
+        CaptureAttempt.record(context, CaptureAttempt.Status.FAILED, issue)
+        Log.w(TAG, "Capture failed for $programId: ${issue.name}")
+        onStatus("Capture failed: ${issue.label}")
+        Toast.makeText(context, "Capture failed", Toast.LENGTH_SHORT).show()
+        onResult(false)
+    }
+    if (frameCapture != null) {
+        frameCapture.capture { result ->
+            when (result) {
+                ChaseFrameCapture.Result.Absent -> capturePage(context, webView, programId, onStatus = onStatus, onResult = onResult)
+                ChaseFrameCapture.Result.Failed -> failed(frameCapture.lastFailure ?: CaptureIssue.SNAPSHOT_FAILED)
+                is ChaseFrameCapture.Result.Snapshot -> {
+                    val saved = runCatching {
+                        val dir = File(context.filesDir, "captures").apply { mkdirs() }
+                        val metadata = " data-milestone-capture-origin=\"${ChaseFrameCapture.ORIGIN}\" data-milestone-capture-context=\"chase-offers-frame\""
+                        val target = File(dir, "$programId-${System.currentTimeMillis()}.html")
+                        check(target.createNewFile()) { "Capture filename already exists" }
+                        try { target.writeText(result.html.replaceFirst("<html", "<html$metadata")) }
+                        catch (error: Exception) { target.delete(); throw error }
+                    }.isSuccess
+                    if (!saved) failed(CaptureIssue.SAVE_FAILED) else {
+                        CaptureAttempt.record(context, CaptureAttempt.Status.SAVED_FRAME)
+                        onStatus("Page captured: Chase Offers frame")
+                        Log.i(TAG, "Captured page for $programId")
+                        Toast.makeText(context, "Page captured", Toast.LENGTH_SHORT).show()
+                        onResult(true)
+                    }
+                }
+            }
+        }
+        return
+    }
+    val script = runCatching { context.assets.open("capture-snapshot.js").bufferedReader().use { it.readText() } }.getOrNull()
+    if (script == null) { failed(CaptureIssue.SCRIPT_UNAVAILABLE); return }
+    val sourceUrl = webView.url
+    webView.evaluateJavascript(script) { encoded ->
+        if (webView.url != sourceUrl) { failed(CaptureIssue.STALE); return@evaluateJavascript }
         val html = runCatching { Json.decodeFromString<String>(encoded) }.getOrNull()
         if (html == null) {
-            Toast.makeText(context, "Capture failed", Toast.LENGTH_SHORT).show()
+            failed()
             return@evaluateJavascript
         }
-        val dir = File(context.filesDir, "captures").apply { mkdirs() }
-        File(dir, "$programId-${System.currentTimeMillis()}.html").writeText(html)
+        val saved = runCatching {
+            val dir = File(context.filesDir, "captures").apply { mkdirs() }
+            val savedControl = if (programId == "chase") captureSavedBenefitsControl(dir) else null
+            val metadata = captureRouteMetadata(programId, sourceUrl, savedControl)
+            File(dir, "$programId-${System.currentTimeMillis()}.html").writeText(html.replaceFirst("<html", "<html$metadata"))
+        }.isSuccess
+        if (!saved) { failed(CaptureIssue.SAVE_FAILED); return@evaluateJavascript }
+        CaptureAttempt.record(context, CaptureAttempt.Status.SAVED_MAIN)
+        onStatus("Page captured: current page")
         Log.i(TAG, "Captured page for $programId")
         Toast.makeText(context, "Page captured", Toast.LENGTH_SHORT).show()
+        onResult(true)
     }
 }

@@ -37,7 +37,8 @@ class BenefitsCardReads {
 
     fun contains(lastDigits: String): Boolean = lastDigits in drafts
 
-    fun onBenefits(message: BridgeMessage.Benefits): Step {
+    fun onBenefits(message: BridgeMessage.Benefits, selectedCard: String? = null): Step {
+        if (selectedCard != null && message.lastDigits != selectedCard) return drop("mismatch")
         val waiting = awaitingViewAll
         if (waiting != null) {
             if (message.page != "viewAll") return drop("late")
@@ -46,15 +47,29 @@ class BenefitsCardReads {
             val listed = message.drafts.filter { it.section == BenefitSection.LISTED }
             // An empty list is believed only from a page that settled on it; otherwise the stored list stays.
             if (listed.isEmpty() && message.ready?.reason != "stable") return Step.Done(waiting, "listUnread")
-            drafts[waiting] = drafts[waiting].orEmpty() + listed
-            sections[waiting] = BenefitsRead.ALL_SECTIONS
+            drafts[waiting] = drafts[waiting].orEmpty().filter { it.section != BenefitSection.LISTED } + listed
+            sections[waiting] = sections[waiting].orEmpty() + BenefitSection.LISTED
             return Step.Done(waiting, "read", listCapped = listed.size >= BenefitsReader.MAX_LISTED)
         }
-        if (message.page == "viewAll") return drop("unexpected")
+        if (message.page == "viewAll") {
+            // A card selector or already-selected card can land directly on its list, including a full reload.
+            // Native code must supply the requested card and parse the current qualified View-all page;
+            // this establishes listed benefits only, never tracker coverage from another page.
+            if (selectedCard != message.lastDigits || message.ready?.kind != "viewAll") return drop("unexpected")
+            val listed = message.drafts.filter { it.section == BenefitSection.LISTED }
+            if (listed.isEmpty() && message.ready.reason != "stable") return drop("unexpected")
+            drafts[message.lastDigits] = listed
+            sections[message.lastDigits] = setOf(BenefitSection.LISTED)
+            return Step.Done(message.lastDigits, "read", listCapped = listed.size >= BenefitsReader.MAX_LISTED)
+        }
         val digits = message.lastDigits
         if (message.page == "rewards") {
-            drafts[digits] = message.drafts
-            sections[digits] = BenefitsRead.TRACKER_SECTIONS
+            // A timed-out Rewards page may still lead to its qualified list, but supplies no tracker coverage.
+            val unreadTrackers = message.ready?.reason == "timeout"
+            val priorList = drafts[digits].orEmpty().filter { it.section == BenefitSection.LISTED }
+            val priorCoverage = sections[digits].orEmpty().intersect(setOf(BenefitSection.LISTED))
+            drafts[digits] = priorList + if (unreadTrackers) emptyList() else message.drafts.filter { it.section != BenefitSection.LISTED }
+            sections[digits] = priorCoverage + if (unreadTrackers) emptySet() else BenefitsRead.TRACKER_SECTIONS
             if (message.next == "viewAll") {
                 awaitingViewAll = digits
                 return Step.AwaitingViewAll

@@ -1,0 +1,18 @@
+{
+  "checked_date": "2026-11-24",
+  "source": "https://www.chase.com/personal/merchant-offers/faqs",
+  "rules": [
+    "Offers and redemption are tied to the selected account/card.",
+    "There is no limit to additions and no penalty for not using an added offer.",
+    "Added offers cannot be removed.",
+    "Redemption conditions vary by offer.",
+    "Primary credit cardmembers and authorizing officers can view and add; authorized users and employees cannot add."
+  ],
+  "does_not_prove": [
+    "Every private offer restriction",
+    "Complete inventory",
+    "Automation permission",
+    "Stable account or offer binding"
+  ],
+  "source_admission": false
+}

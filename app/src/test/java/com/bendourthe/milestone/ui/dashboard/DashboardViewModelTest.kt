@@ -65,14 +65,51 @@ class DashboardViewModelTest {
             assertEquals("--", tile.formattedBalance)
             assertEquals("Connecting...", tile.syncStatus)
             assertTrue(tile.isSyncing)
-            assertTrue(tile.needsReconnect)
+            assertFalse(tile.needsReconnect)
 
             sync.value = mapOf("amex" to ProgramSyncState.SigningIn)
             assertEquals("Signing in...", awaitUntil { it.tiles.single().syncStatus != "Connecting..." }.tiles.single().syncStatus)
             sync.value = mapOf("amex" to ProgramSyncState.AwaitingCode)
             assertEquals("Waiting for the texted code...", awaitUntil { it.tiles.single().syncStatus != "Signing in..." }.tiles.single().syncStatus)
             sync.value = emptyMap()
-            assertNull(awaitUntil { !it.tiles.single().isSyncing }.tiles.single().syncStatus)
+            val stopped = awaitUntil { !it.tiles.single().isSyncing }.tiles.single()
+            assertNull(stopped.syncStatus)
+            assertTrue(stopped.needsReconnect)
+        }
+    }
+
+    @Test
+    fun staleUnfinishedErrorIsHiddenOnlyWhileOpeningRecoveryIsPending() = runTest(dispatcher) {
+        accounts.addAccount("amex", AccountStatus.CONNECTED, now)
+        accounts.applySyncResult("amex", SyncResult.Failure(FailureReason.SignInUnfinished), now)
+        val recovering = MutableStateFlow(true)
+        val vm = DashboardViewModel(testCatalog, ObserveDashboard(accounts, testCatalog), settings, accounts, sync,
+            { now }, Locale.US, recoveringOnOpen = recovering)
+        vm.uiState.test {
+            val tile = awaitUntil { it.tiles.isNotEmpty() }.tiles.single()
+            assertNull(tile.errorReason)
+            assertNull(tile.syncStatus)
+            assertFalse(tile.isSyncing)
+            recovering.value = false
+            val failed = awaitUntil { it.tiles.single().errorReason != null }.tiles.single()
+            assertEquals(FailureReason.SignInUnfinished, failed.errorReason)
+            assertNull(failed.syncStatus)
+        }
+    }
+
+    @Test
+    fun refusedPasswordAndMissingCodeRemainVisibleDuringOpeningRecovery() = runTest(dispatcher) {
+        accounts.addAccount("amex", AccountStatus.CONNECTED, now)
+        accounts.addAccount("hilton", AccountStatus.CONNECTED, now)
+        accounts.applySyncResult("amex", SyncResult.Failure(FailureReason.PasswordRefused), now)
+        accounts.applySyncResult("hilton", SyncResult.Failure(FailureReason.CodeMissing), now)
+        val vm = DashboardViewModel(testCatalog, ObserveDashboard(accounts, testCatalog), settings, accounts, sync,
+            { now }, Locale.US, recoveringOnOpen = MutableStateFlow(true))
+        vm.uiState.test {
+            val tiles = awaitUntil { it.tiles.size == 2 }.tiles
+            assertEquals(FailureReason.PasswordRefused, tiles.single { it.programId == "amex" }.errorReason)
+            assertEquals(FailureReason.CodeMissing, tiles.single { it.programId == "hilton" }.errorReason)
+            assertTrue(tiles.all { it.syncStatus == null })
         }
     }
 

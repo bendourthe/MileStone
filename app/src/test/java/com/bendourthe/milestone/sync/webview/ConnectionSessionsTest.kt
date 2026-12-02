@@ -119,10 +119,25 @@ class ConnectionSessionsTest {
 
         assertTrue(subject().afterLegacySignOut("chase"))
 
-        assertEquals(listOf("chase_2"), cards.connections("chase").map { it.connectionId })
+        assertEquals(listOf("chase", "chase_2"), cards.connections("chase").map { it.connectionId })
         val remaining = cards.observeCards("chase").first()
         assertEquals(1, remaining.size)
         assertEquals(CardSegment.BUSINESS, remaining.single().segment)
+    }
+
+    @Test
+    fun legacyBusinessDeclarationSurvivesSignOutWithAnotherSignIn() = runTest {
+        val manager = subject()
+        val legacy = manager.legacy("chase", CardSegment.BUSINESS, 17)!!
+        manager.add("chase", CardSegment.PERSONAL, 18)
+        cards.applyConnectionInventory(ConnectionInventory("chase", legacy.connectionId, listOf(source(1)), true), 20)
+
+        assertTrue(manager.afterLegacySignOut("chase"))
+
+        assertEquals(legacy, manager.legacy("chase", CardSegment.PERSONAL, 100))
+        assertTrue(db.cardDao().coverageOf(legacy.connectionId).isEmpty())
+        assertTrue(cards.observeCards("chase").first().isEmpty())
+        assertEquals(2, cards.connections("chase").size)
     }
 
     @Test

@@ -62,6 +62,9 @@ interface CardDao {
     @Query("DELETE FROM benefits WHERE programId = :programId AND cardId = :cardId")
     suspend fun deleteBenefits(programId: String, cardId: String)
 
+    @Query("DELETE FROM benefit_reminders WHERE programId = :programId AND cardId = :cardId")
+    suspend fun deleteCardReminders(programId: String, cardId: String)
+
     @Query("DELETE FROM benefits WHERE programId = :programId AND cardId = :cardId AND section IN (:sections)")
     suspend fun deleteBenefitSections(programId: String, cardId: String, sections: List<String>)
 
@@ -101,7 +104,7 @@ interface CardDao {
     suspend fun setConnectionSegment(connectionId: String, segment: String)
 
     @Query("UPDATE issuer_connections SET inventoryReadEpochMs = :readEpochMs, inventoryComplete = :complete WHERE connectionId = :connectionId")
-    suspend fun setInventoryRead(connectionId: String, readEpochMs: Long, complete: Boolean)
+    suspend fun setInventoryRead(connectionId: String, readEpochMs: Long?, complete: Boolean)
 
     @Query("SELECT * FROM card_coverage WHERE connectionId = :connectionId")
     suspend fun coverageOf(connectionId: String): List<CardCoverageEntity>

@@ -46,13 +46,16 @@ class BridgeSession(
     private val scriptTimeoutMs: Long = BridgeProtocol.DEFAULT_TIMEOUT_MS,
     private val autoSignIn: AutoSignInPlan = AutoSignInPlan.NONE,
     startAtLogin: Boolean = false,
+    private val remainingScriptTimeoutMs: () -> Long = { scriptTimeoutMs },
     private val newNonce: () -> String = ::randomNonce,
 ) {
     /**
      * A hidden sign-in opens the sign-in page directly instead of first waiting on a balance page that, signed out,
      * may show neither a balance nor a form (Delta's home page).
      */
-    private val startsAtLogin = startAtLogin && headless && autoSignIn.canFill && program.loginUrl != program.dashboardUrl
+    private val spec = (program.syncCapability as? SyncCapability.Automatic)?.spec as? ExtractionSpec.Selector
+    private val startsAtLogin = headless && program.loginUrl != program.dashboardUrl &&
+        ((startAtLogin && autoSignIn.canFill) || spec?.checkSessionAtLogin == true)
 
     /** The first page this session loads. */
     val firstUrl: String get() = if (!headless || startsAtLogin) program.loginUrl else program.dashboardUrl
@@ -71,7 +74,6 @@ class BridgeSession(
     private var codeRequested = false
     private var awaitingCode = false
     private val readsCodes get() = autoSignIn.readTexts && program.textKeywords.isNotEmpty()
-    private val spec = (program.syncCapability as? SyncCapability.Automatic)?.spec as? ExtractionSpec.Selector
 
     /** Exact `https://host` origins the script and listener are limited to. */
     val originRules: Set<String> = program.allowedHosts.map { "https://$it" }.toSet()
@@ -82,7 +84,6 @@ class BridgeSession(
     private var loginSeenOnPage = false
     private var redirectedToDashboard = false
     private var openedLogin = startsAtLogin
-    private var extraWaits = 0
 
     var finished = false
         private set
@@ -116,9 +117,11 @@ class BridgeSession(
                 loginSeenOnPage = false
                 arm(spec)
             }
+            is BridgeMessage.Prepared -> { filledFields = message.fields; null }
             is BridgeMessage.Event -> onEvent(message.event)
             is BridgeMessage.Timeout -> if (awaitingCode) arm(spec) else onTimeout(spec, message.awaitingInput)
             BridgeMessage.CodeRequested -> onCodeRequested()
+            BridgeMessage.VerificationRequired -> if (headless) finish(BridgeEvent.AutoSignInStopped(SignInStop.VERIFICATION_REQUIRED)) else null
             BridgeMessage.Refused ->
                 if (headless && passwordSubmitted) finish(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED)) else onEvent(BridgeEvent.LoginRequired)
             BridgeMessage.PressedAgain -> {
@@ -126,7 +129,7 @@ class BridgeSession(
                 null
             }
             is BridgeMessage.Filled -> {
-                message.fields?.let { filledFields = if (filledFields == "none") it else "$filledFields then $it" }
+                message.fields?.let { filledFields = if (filledFields == "none" || filledFields == it) it else "$filledFields then $it" }
                 if (message.submitted && message.fields.orEmpty().split(',').contains("password")) passwordSubmitted = true
                 if (!message.submitted && headless) finish(BridgeEvent.AutoSignInStopped(SignInStop.NOT_FILLED)) else null
             }
@@ -152,12 +155,13 @@ class BridgeSession(
     }
 
     private fun onCodeRequested(): BridgeAction? = when {
-        readsCodes && !codeRequested && (signInSubmitted || !headless) -> {
+        awaitingCode -> null
+        readsCodes && !codeRequested -> {
             codeRequested = true
             awaitingCode = true
             BridgeAction.AwaitCode
         }
-        headless -> finish(if (signInSubmitted) BridgeEvent.AutoSignInStopped(SignInStop.NO_CODE) else BridgeEvent.LoginRequired)
+        headless -> finish(BridgeEvent.AutoSignInStopped(SignInStop.NO_CODE))
         else -> null
     }
 
@@ -165,11 +169,14 @@ class BridgeSession(
         val fresh = newNonce().also { nonce = it }
         return BridgeAction.Reply(
             BridgeProtocol.config(
-                spec.strategy, spec.expression, fresh, scriptTimeoutMs,
-                watchCodes = readsCodes,
+                spec.strategy, spec.expression, fresh, minOf(scriptTimeoutMs, remainingScriptTimeoutMs()).coerceAtLeast(1),
+                watchCodes = headless || readsCodes,
                 afterSignIn = headless && passwordSubmitted,
                 openSignIn = headless && autoSignIn.canFill && !passwordSubmitted,
                 reveal = spec.revealSelector,
+                signedOutSelector = if (headless) spec.signedOutSelector else null,
+                handleVerification = headless,
+                allowTextDelivery = readsCodes,
             ),
         )
     }
@@ -206,7 +213,7 @@ class BridgeSession(
         val state = PageStateClassifier.classify(url, PageSignals(loginSeenOnPage), program)
         lastTimeout = "state=$state awaitingInput=$awaitingInput loginSeen=$loginSeenOnPage"
         if (headless) {
-            // A home page used as the balance page (Delta) shows neither a balance nor a form while signed out.
+            // A balance-page entry can show neither data nor a form while signed out.
             if (state == PageState.DASHBOARD && autoSignIn.canFill && !signInSubmitted && !openedLogin && program.loginUrl != program.dashboardUrl) {
                 openedLogin = true
                 return BridgeAction.NavigateToLogin
@@ -223,15 +230,12 @@ class BridgeSession(
                 redirectedToDashboard = true
                 return BridgeAction.NavigateToDashboard
             }
-            // After the saved sign-in went in, a page that is still loading and asks for nothing gets more time, as the
-            // visible browser does; the sync's own budget still bounds the whole sign-in.
-            if (signInSubmitted && !awaitingInput && state != PageState.LOGIN && extraWaits < MAX_EXTRA_WAITS) {
-                extraWaits++
-                return arm(spec)
-            }
+            // Navigation and code waiting have their own observable transitions. An unchanged page does not
+            // receive repeated full windows merely because a password was submitted earlier.
             return finish(
                 when {
                     signInSubmitted && state != PageState.DASHBOARD -> BridgeEvent.AutoSignInStopped(SignInStop.UNFINISHED)
+                    state == PageState.LOGIN && autoSignIn.canFill -> BridgeEvent.AutoSignInStopped(SignInStop.NOT_FILLED)
                     state == PageState.LOGIN -> BridgeEvent.LoginRequired
                     state == PageState.DASHBOARD -> BridgeEvent.Failed(FailureReason.Timeout)
                     else -> BridgeEvent.Failed(FailureReason.NeedsAttention)
@@ -255,7 +259,6 @@ class BridgeSession(
     private companion object {
         /** A username-only step, then the password step. */
         const val MAX_FILLS = 2
-        const val MAX_EXTRA_WAITS = 3
         val random = SecureRandom()
 
         fun randomNonce(): String = ByteArray(16).also(random::nextBytes).joinToString("") { "%02x".format(it) }

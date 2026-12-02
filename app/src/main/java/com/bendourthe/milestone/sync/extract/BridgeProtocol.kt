@@ -36,6 +36,9 @@ enum class SignInStop {
     /** A texted code was needed and none could be entered. */
     NO_CODE,
 
+    /** The issuer requires app approval or a verification choice that needs the user. */
+    VERIFICATION_REQUIRED,
+
     /** The form could not be filled, so no password was sent. */
     NOT_FILLED,
 
@@ -55,8 +58,14 @@ sealed interface BridgeMessage {
     /** The page asks for a one-time code and shows no password field. */
     data object CodeRequested : BridgeMessage
 
+    /** An issuer verification method cannot be completed automatically. */
+    data object VerificationRequired : BridgeMessage
+
     /** The script filled and submitted a form for a fill or code command; [submitted] is false when it found no form. */
     data class Filled(val submitted: Boolean, val fields: String? = null) : BridgeMessage
+
+    /** Fixed field roles prepared by the current command; no values and no submission acknowledgment. */
+    data class Prepared(val fields: String) : BridgeMessage
 
     /** The submitted form stayed on screen without an error, so the script pressed its button once more. */
     data object PressedAgain : BridgeMessage
@@ -121,7 +130,7 @@ object BridgeProtocol {
     private val FILLED_FIELDS = Regex("^(username|lastName|password)(,(username|lastName|password)){0,2}$")
 
     /**
-     * [watchCodes] asks the script to report code fields; [afterSignIn] lets it pick a texted code and confirm
+     * [watchCodes] asks the script to report code fields independently of permission to read texts; [afterSignIn] lets it pick a texted code and confirm
      * "remember this device" once MileStone has submitted the sign-in itself; [openSignIn] lets it press a "Sign in"
      * control on a page that shows no sign-in form, such as a site whose form opens from its header.
      */
@@ -134,14 +143,20 @@ object BridgeProtocol {
         afterSignIn: Boolean = false,
         openSignIn: Boolean = false,
         reveal: String? = null,
+        handleVerification: Boolean = false,
+        allowTextDelivery: Boolean = false,
+        signedOutSelector: String? = null,
     ): String =
         buildJsonObject {
             if (reveal != null) put("reveal", reveal)
+            if (signedOutSelector != null) put("signedOutSelector", signedOutSelector)
             put("strategy", strategy.name)
             put("expression", expression)
             put("timeoutMs", timeoutMs)
             put("nonce", nonce)
             put("watchCodes", watchCodes)
+            put("handleVerification", handleVerification)
+            put("allowTextDelivery", allowTextDelivery)
             put("afterSignIn", afterSignIn)
             put("openSignIn", openSignIn)
         }.toString()
@@ -237,7 +252,10 @@ object BridgeProtocol {
             "refused" -> BridgeMessage.Refused
             "timeout" -> BridgeMessage.Timeout((json["awaitingInput"] as? JsonPrimitive)?.booleanOrNull == true)
             "code" -> BridgeMessage.CodeRequested
+            "verification" -> if (json.keys == setOf("type", "nonce")) BridgeMessage.VerificationRequired else null
             "pressedAgain" -> BridgeMessage.PressedAgain
+            "prepared" -> if (json.keys == setOf("type", "nonce", "fields"))
+                json.string("fields")?.takeIf { FILLED_FIELDS.matches(it) }?.let { BridgeMessage.Prepared(it) } else null
             "filled" -> BridgeMessage.Filled(
                 (json["submitted"] as? JsonPrimitive)?.booleanOrNull == true,
                 json.string("fields")?.takeIf { FILLED_FIELDS.matches(it) },

@@ -62,7 +62,10 @@ class DashboardScreenTest {
     @Test
     fun syncingTileSaysWhatItIsDoingAndRefreshAllRequestsRefresh() {
         show()
-        rule.onNodeWithContentDescription("Refresh All").performClick()
+        rule.onNodeWithContentDescription("Refresh programs").performClick()
+        assertEquals(0, refreshRequests)
+        rule.onNodeWithText("Refresh programs?").assertIsDisplayed()
+        rule.onNodeWithTag("confirmPageRefresh").performClick()
         assertEquals(1, refreshRequests)
         sync.value = mapOf("amex" to ProgramSyncState.Syncing, "hilton" to ProgramSyncState.SigningIn)
         rule.waitForIdle()
@@ -80,12 +83,12 @@ class DashboardScreenTest {
         show()
         val pull = { rule.onNodeWithTag("dashboardList").performTouchInput { swipeDown(startY = top + 10f, endY = bottom, durationMillis = 600) } }
         pull()
-        rule.onNodeWithText("Refresh all programs?").assertIsDisplayed()
+        rule.onNodeWithText("Refresh programs?").assertIsDisplayed()
         rule.onNodeWithText("Cancel").performClick()
         assertEquals(0, refreshRequests)
-        rule.onNodeWithText("Refresh all programs?").assertDoesNotExist()
+        rule.onNodeWithText("Refresh programs?").assertDoesNotExist()
         pull()
-        rule.onNodeWithText("Refresh all").performClick()
+        rule.onNodeWithTag("confirmPageRefresh").performClick()
         assertEquals(1, refreshRequests)
     }
 
