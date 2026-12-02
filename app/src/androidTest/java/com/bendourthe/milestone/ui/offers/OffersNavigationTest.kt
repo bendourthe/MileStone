@@ -100,14 +100,19 @@ class OffersNavigationTest {
         db.close()
     }
 
-    private fun launchApp(fontScale: Float = 1f, suppliedOffers: Boolean = true, automation: Boolean = false) {
+    private fun launchApp(
+        fontScale: Float = 1f,
+        suppliedOffers: Boolean = true,
+        automation: Boolean = false,
+        benefitsCards: CardRepository = cards,
+    ) {
         val dashboard = DashboardViewModel(catalog, ObserveDashboard(accounts, catalog), settings, accounts,
             MutableStateFlow<Map<String, ProgramSyncState>>(emptyMap()), requestPageRefresh = { manualRefreshes += it },
             refreshingPages = activePages, refreshProgress = refreshProgress,
             requestScopedPageRefresh = { page, target -> manualRefreshes += page; scopedRefreshes += page to target },
             requestStopPage = { page -> stoppedPages += page; activePages.value = activePages.value - page; refreshProgress.value = refreshProgress.value - page }
         ).also { models.put("dashboard", it) }
-        val benefits = BenefitsViewModel(cards, catalog, accounts).also { models.put("benefits", it) }
+        val benefits = BenefitsViewModel(benefitsCards, catalog, accounts).also { models.put("benefits", it) }
         val add = CatalogViewModel(catalog, accounts, debounceMs = 0).also { models.put("catalog", it) }
         val prefs = SettingsViewModel(settings).also { models.put("settings", it) }
         val source = OffersRepository { key -> snapshots.map { it[key] ?: OfferSnapshot(key) } }
@@ -197,11 +202,29 @@ class OffersNavigationTest {
     }
 
     @Test fun primaryPullRefreshUsesTheSameConfirmationWithoutStartingWork() {
-        launchApp()
+        val benefitsLoaded = MutableStateFlow(false)
+        val delayedBenefitsCards = object : CardRepository by cards {
+            override fun observeCards(programId: String): Flow<List<Card>> = flow {
+                benefitsLoaded.first { it }
+                emitAll(cards.observeCards(programId))
+            }
+        }
+        launchApp(benefitsCards = delayedBenefitsCards)
         listOf("Programs" to "programsPullRefresh", "Benefits" to "benefitsPullRefresh", "Offers" to "offersPullRefresh").forEachIndexed { index, (label, tag) ->
             if (index > 0) tab(label)
             waitTag(tag)
-            rule.onNodeWithTag(tag).performTouchInput { swipeDown(startY = top + 12f, endY = bottom - 12f, durationMillis = 700) }
+            val refresh = hasContentDescription("Refresh ${label.lowercase()}")
+            fun pullDown() = rule.onNodeWithTag(tag).performTouchInput {
+                swipeDown(startY = top + 12f, endY = bottom - 12f, durationMillis = 700)
+            }
+            if (label == "Benefits") {
+                rule.onNode(refresh).assertIsNotEnabled()
+                pullDown()
+                rule.onNodeWithTag("pageRefreshConfirmation").assertDoesNotExist()
+                benefitsLoaded.value = true
+            }
+            rule.waitUntil(10_000) { rule.onAllNodes(refresh and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+            pullDown()
             waitTag("pageRefreshConfirmation")
             rule.onNodeWithText("Refresh ${label.lowercase()}?").assertIsDisplayed()
             rule.runOnIdle { assertTrue(manualRefreshes.isEmpty()) }
