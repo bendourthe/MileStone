@@ -361,6 +361,7 @@ class OffersNavigationTest {
         }
         waitTag("offersRefreshResult")
         waitText("Offers refresh summary")
+        waitText("4 newly added")
         waitText("3 not added")
         rule.onNodeWithText("Example card").assertDoesNotExist()
         snapshot("offers-refresh-summary-collapsed")

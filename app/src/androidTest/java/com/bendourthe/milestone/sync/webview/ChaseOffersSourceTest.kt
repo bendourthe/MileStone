@@ -66,6 +66,7 @@ class ChaseOffersSourceTest {
     private var readDelayMs = 0L
     private var growAfterManifest = false
     private var degradeAfterManifest = false
+    private var settleAfterInitialManifest = false
     private val cacheModes = mutableListOf<Int>()
     private val rendererRequests = CopyOnWriteArrayList<Int>()
     private var initialEvidence = emptyMap<ChaseOffersFreshnessState, Int>()
@@ -161,6 +162,15 @@ class ChaseOffersSourceTest {
               const props=original[key].memoizedProps;extra[key]={memoizedProps:{...props,moipMerchantOffer:{...props.moipMerchantOffer,offerIdentifier:extra.id}}};
               grid.appendChild(extra);Array.from(grid.children).forEach((tile,index)=>tile.setAttribute('aria-label',(index+1)+' of '+grid.children.length+' Fixture'));
             }
+            return encoded;
+          };
+        }
+        if($settleAfterInitialManifest){
+          const virtual=document.createElement('div');virtual.className='carouselExploreMoreVirtualGridContainer';document.body.appendChild(virtual);
+          const stringify=JSON.stringify;
+          JSON.stringify=function(value,...args){
+            const encoded=stringify(value,...args);
+            if(value && value.version===1 && value.nonce && Array.isArray(value.ids) && value.ids.length>0 && Array.isArray(value.rows) && value.rows.length===0)virtual.remove();
             return encoded;
           };
         }
@@ -288,6 +298,13 @@ class ChaseOffersSourceTest {
         assertTrue("Each linked card must wait for asynchronously fetched offers", reads.all { it.offers.size == 2 && it.status == OfferReadStatus.COMPLETE })
         assertEquals(reads, queued)
     }
+    @Test fun refreshedCompleteManifestCanCertifyTheSameOfferList() = runBlocking {
+        offerCount = 2; settleAfterInitialManifest = true
+        runSource()
+        assertEquals(2, reads.size)
+        assertTrue(reads.all { it.status == OfferReadStatus.COMPLETE && it.offers.size == 2 })
+    }
+
     @Test fun rowLayoutDegradationRemainsPartialAndPreservesSavedOffers() = runBlocking {
         offerCount = 2; degradeAfterManifest = true
         val db = Room.inMemoryDatabaseBuilder(context, MileStoneDatabase::class.java).build()

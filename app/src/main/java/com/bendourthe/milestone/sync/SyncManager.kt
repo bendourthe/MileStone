@@ -328,13 +328,22 @@ class SyncManager(
     }
 
     /** A current reader/action reports the card it is actually processing, without changing permissions or work. */
-    fun markCardActivity(programId: String, phase: RefreshPhase, label: String? = null, card: CardKey? = null, detail: RefreshDetail? = null) {
+    fun markCardActivity(programId: String, phase: RefreshPhase, label: String? = null, card: CardKey? = null,
+        detail: RefreshDetail? = null, serviceOfferProgress: Boolean = false) {
         if (card != null && card.programId != programId) return
+        val serviceOwnsOffers = synchronized(inFlight) { hasServiceOffersRefresh() }
         val title = label?.takeIf { it.isNotBlank() }?.let { com.bendourthe.milestone.domain.CardProducts.match(programId, it)?.name ?: it }
-        _refreshProgress.update { progress -> progress.mapValues { (_, current) ->
-            if (current.programId == programId && current.phase == phase &&
+        _refreshProgress.update { progress -> progress.mapValues { (page, current) ->
+            val offersPage = page == RefreshPage.OFFERS
+            val serviceTransition = serviceOfferProgress && offersPage && serviceOwnsOffers &&
+                current.phase == RefreshPhase.CHECKING_OFFERS
+            val matchingPage = if (serviceOfferProgress) offersPage && serviceOwnsOffers
+                else !offersPage || !serviceOwnsOffers || phase != RefreshPhase.ADDING_OFFERS
+            if (matchingPage && current.programId == programId && (current.phase == phase || serviceTransition) &&
                 (card == null || current.target.card == null || current.target.card == card))
-                current.copy(card = card ?: current.target.card, cardLabel = title ?: current.cardLabel.takeIf { current.card == card }, detail = detail) else current
+                current.copy(phase = phase, card = card ?: current.target.card,
+                    cardLabel = title ?: current.cardLabel.takeIf { current.card == card }, detail = detail)
+            else current
         } }
     }
 
@@ -430,7 +439,7 @@ class SyncManager(
         if (programWork == null && checkSession && sessions.get(programId) != null && programId !in sessionEnded) {
             awaitEarlierRefresh(synchronized(inFlight) { offersJobs[programId] })
             reportServiceStage(RefreshPhase.CONNECTING)
-            start(programId, RefreshReason.KEEP_ALIVE, serviceHost = serviceHost)?.join()
+            start(programId, RefreshReason.KEEP_ALIVE, includeBenefits = !refreshCards, serviceHost = serviceHost)?.join()
         }
         // A current balance does not establish a live issuer session for the independent Offers pass.
         if ((programId in sessionEnded || sessions.get(programId) == null) && maySignIn(programId, reason)) {
@@ -666,13 +675,12 @@ class SyncManager(
                         source.readWithStoredResults(program, webViewHost, 90_000) { reads += it }
                         true
                     } == true
-                    reportRefreshPhase(program.programId, RefreshPhase.ADDING_OFFERS, serviceOffers = true)
                     val additions = if (automation?.enabled(program, webViewHost) == true) {
                         automation.drain(program, webViewHost, reads)
                     } else OfferAddPass()
                     val removed = source.finishManualCleanup(reads) { current, total ->
                         markCardActivity(program.programId, RefreshPhase.ADDING_OFFERS,
-                            detail = RefreshDetail(RefreshStep.REMOVING_OFFERS, current, total))
+                            detail = RefreshDetail(RefreshStep.REMOVING_OFFERS, current, total), serviceOfferProgress = true)
                     }
                     val savedCards = cards?.observeCards(program.programId)?.first().orEmpty().associateBy { it.key }
                     val readsByCard = reads.groupBy { it.card }

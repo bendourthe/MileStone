@@ -275,7 +275,8 @@ class AppContainer(context: Context) {
                     val runner = com.bendourthe.milestone.sync.offers.OfferAutomationRunner(offerActions, port, foreground,
                         onTarget = { key -> syncManager.markCardActivity(key.programId, com.bendourthe.milestone.sync.RefreshPhase.ADDING_OFFERS, label = cardNames[key], card = key) },
                         onProgress = { key, detail -> syncManager.markCardActivity(key.programId,
-                            com.bendourthe.milestone.sync.RefreshPhase.ADDING_OFFERS, label = cardNames[key], card = key, detail = detail) })
+                            com.bendourthe.milestone.sync.RefreshPhase.ADDING_OFFERS, label = cardNames[key], card = key, detail = detail,
+                            serviceOfferProgress = budgetMs == null) })
                     if (budgetMs == null) {
                         // The discovery snapshot is a shortlist, never permission to click. Unknown attempts
                         // reconcile separately, and the action port still validates the live exact-card control.

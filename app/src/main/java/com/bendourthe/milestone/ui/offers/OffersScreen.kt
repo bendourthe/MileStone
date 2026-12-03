@@ -63,7 +63,7 @@ private fun OffersRefreshResultCard(result: OffersRefreshResult, dismiss: () -> 
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(card.name, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
                                     if (card.incomplete) {
-                                        Text("Incomplete read", style = MaterialTheme.typography.bodySmall,
+                                        Text("Offer list partially read", style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
@@ -84,7 +84,7 @@ private fun OfferRefreshMetrics(found: Int, alreadyAdded: Int, added: Int, remov
         val style = MaterialTheme.typography.bodySmall
         Text("$found found", style = style)
         Text("$alreadyAdded already added", style = style)
-        Text("$added added", style = style)
+        Text("$added newly added", style = style)
         Text("$removed removed", style = style)
         if (stillUnadded > 0) Text("$stillUnadded not added", style = style)
     }

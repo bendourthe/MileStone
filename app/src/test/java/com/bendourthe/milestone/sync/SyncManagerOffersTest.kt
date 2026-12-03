@@ -408,6 +408,7 @@ class SyncManagerOffersTest {
         val reading = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
         var readCount = 0
+        val card = com.bendourthe.milestone.domain.CardKey("chase", "1001")
         val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
             source = { _, host, _, _ -> assertSame(serviceHost, host); SyncResult.Success(10) },
             scope = backgroundScope, host = { activityHost }, cards = cards,
@@ -432,6 +433,13 @@ class SyncManagerOffersTest {
         assertTrue("Returning can finish its automatic request while the manual refresh continues", opening.isCompleted)
         assertTrue(refresh.isActive)
         assertEquals(1, readCount)
+        val addProgress = RefreshDetail(RefreshStep.PROCESSING_OFFER, 1, 13)
+        manager.markCardActivity("chase", RefreshPhase.ADDING_OFFERS, card = card, detail = addProgress)
+        assertEquals(RefreshPhase.CHECKING_OFFERS, manager.refreshProgress.value[RefreshPage.OFFERS]?.phase)
+        manager.markCardActivity("chase", RefreshPhase.ADDING_OFFERS, card = card, detail = addProgress,
+            serviceOfferProgress = true)
+        assertEquals(RefreshPhase.ADDING_OFFERS, manager.refreshProgress.value[RefreshPage.OFFERS]?.phase)
+        assertEquals(addProgress, manager.refreshProgress.value[RefreshPage.OFFERS]?.detail)
         manager.cancelPage(RefreshPage.OFFERS)
         refresh.join()
         assertTrue(refresh.isCancelled)
@@ -465,7 +473,10 @@ class SyncManagerOffersTest {
     @Test fun offersPageRefreshReadsInventoryWithoutReadingTrackers() = runTest {
         connected()
         val inventory = object : BenefitsSource {
-            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead = error("Offers must not read trackers")
+            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
+                events += "unexpected tracker read"
+                return BenefitsRead(null, emptyMap())
+            }
             override suspend fun readInventory(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
                 events += "inventory"
                 return BenefitsRead(null, emptyMap(), inventories = listOf(ConnectionInventory("chase", "chase", emptyList(), complete = false)))
