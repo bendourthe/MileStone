@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.flowOf
 enum class OfferReadStatus { NOT_CHECKED, PARTIAL, COMPLETE, FAILED }
 enum class OfferEligibility { UNKNOWN, ELIGIBLE, INELIGIBLE }
 enum class OfferEnrollment { UNKNOWN, NOT_ADDED, ADDED }
-enum class OfferPresence { LISTED, NO_LONGER_LISTED }
+enum class OfferPresence { LISTED, NO_LONGER_LISTED, EXPIRED }
 
 /** Display data only. An offer id is opaque and is meaningful only with its exact card. */
 data class MerchantOffer(
@@ -84,7 +84,7 @@ object NotCheckedOffersRepository : OffersRepository {
 /** Native-admitted source read. The store rechecks its alias/generation inside the write transaction. */
 class OfferRead(val source: OfferSourceKey, val card: CardKey, val generation: Long,
                 val observedEpochMs: Long, val status: OfferReadStatus, offers: List<MerchantOffer>,
-                verifiedNewVersions: Map<String, String> = emptyMap()) {
+                verifiedNewVersions: Map<String, String> = emptyMap(), val deferCleanup: Boolean = false) {
     val offers = offers.toList()
     /** Native per-target proof, never inferred from a changed string or page-controlled boolean. */
     val verifiedNewVersions = verifiedNewVersions.toMap()
@@ -106,4 +106,5 @@ enum class OfferWrite { APPLIED, STALE, BINDING }
 
 interface OfferStore : OffersRepository {
     suspend fun applyRead(read: OfferRead): OfferWrite
+    suspend fun finishManualCleanup(reads: Collection<OfferRead>, today: Long, progress: (Int, Int) -> Unit): Map<CardKey, Int> = emptyMap()
 }

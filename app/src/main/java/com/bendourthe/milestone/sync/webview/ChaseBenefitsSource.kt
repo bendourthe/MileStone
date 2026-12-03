@@ -197,7 +197,10 @@ class ChaseBenefitsSource(
                         }.orEmpty())
                     if (cards == null) {
                         // The path to Benefits sometimes stalls on a slow page: start it over once from the dashboard.
-                        if (!retried && message.why in RETRYABLE_PATH && deadline - SystemClock.elapsedRealtime() >= MIN_CONNECTION_MS) {
+                        // A card-only read returns incomplete if the issuer exposes no control.
+                        // Reopening that same dashboard can delay Offers without yielding a new route.
+                        val retryable = message.why in RETRYABLE_PATH && !(inventoryOnly && message.why == "noControl")
+                        if (!retried && retryable && deadline - SystemClock.elapsedRealtime() >= MIN_CONNECTION_MS) {
                             retried = true
                             DiagnosticLog.i(TAG, "${program.programId} benefits path started over")
                             webView.loadUrl(spec.entryUrl)

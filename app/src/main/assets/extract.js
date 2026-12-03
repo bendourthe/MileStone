@@ -1498,10 +1498,6 @@
       if (chaseNote && chaseNote.step === 'visit') return visit();
       if (!one(s.page)) return navigate();
       if (chaseNote && chaseNote.step !== 'read' && chaseNote.step !== 'switch') chaseNote = { step: 'read', at: Date.now() };
-      var shape = rowsSignature();
-      if (shape !== signature) { signature = shape; stableSince = Date.now(); }
-      var steady = Date.now() - stableSince >= CHASE_STABLE_MS && !busy();
-
       if (!cardsSent) {
         if (!sheetOptions().length) return openSheet();
         var read = readCards();
@@ -1518,6 +1514,10 @@
         return;
       }
 
+      // Card inventory does not need to scan the benefit rows while the selector loads.
+      var shape = rowsSignature();
+      if (shape !== signature) { signature = shape; stableSince = Date.now(); }
+      var steady = Date.now() - stableSince >= CHASE_STABLE_MS && !busy();
       var target = config.targetControl || null;
       if (target && (!chaseNote || chaseNote.selected !== target)) {
         if (chaseNote && chaseNote.step === 'switch' && chaseNote.target === target) {

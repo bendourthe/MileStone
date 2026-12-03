@@ -155,6 +155,7 @@ fun MileStoneApp(
     val benefits = benefitsViewModel ?: appBenefitsViewModel()
     val refreshingPages by dashboardViewModel.refreshingPages.collectAsStateWithLifecycle()
     val refreshProgress by dashboardViewModel.refreshProgress.collectAsStateWithLifecycle()
+    val offersRefreshResult by dashboardViewModel.offersRefreshResult.collectAsStateWithLifecycle()
     val refreshCardCount by benefits.refreshCardCount.collectAsStateWithLifecycle()
 
     val navigationScope = rememberCoroutineScope()
@@ -264,6 +265,7 @@ fun MileStoneApp(
             composable<Offers> {
                 DestinationInsets(bottom) {
                     com.bendourthe.milestone.ui.offers.OffersScreen(offersViewModel ?: appOffersViewModel(),
+                        refreshResult = offersRefreshResult, onDismissRefreshResult = dashboardViewModel.dismissOffersRefreshResult,
                         onRefresh = { dashboardViewModel.refreshPage(RefreshPage.OFFERS) }, isRefreshing = RefreshPage.OFFERS in refreshingPages,
                         onStopRefresh = { dashboardViewModel.stopPage(RefreshPage.OFFERS) }, refreshProgress = refreshProgress[RefreshPage.OFFERS],
                         onOpenProgram = { navController.navigate(ProgramOffers(it)) { launchSingleTop = true } },

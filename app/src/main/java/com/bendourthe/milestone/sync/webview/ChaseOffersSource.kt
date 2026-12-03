@@ -35,11 +35,18 @@ internal class ChaseOffersSource(
     internal val initialReadEvidence: Map<ChaseOffersFreshnessState, Int> get() = evidenceCounts.toMap()
     override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long) = readSelected(program, host, budgetMs, null)
 
+    override suspend fun readWithStoredResults(program: Program, host: WebViewHost, budgetMs: Long, onStored: (OfferRead) -> Unit) =
+        readSelected(program, host, budgetMs, null, onStored, deferCleanup = true)
+
+    override suspend fun finishManualCleanup(reads: Collection<OfferRead>, progress: (Int, Int) -> Unit): Map<CardKey, Int> =
+        store.finishManualCleanup(reads, Math.floorDiv(clock(), 86_400_000L), progress)
+
     override suspend fun readCard(program: Program, host: WebViewHost, budgetMs: Long, card: CardKey) {
         if (card.programId == program.programId) readSelected(program, host, budgetMs, card)
     }
 
-    private suspend fun readSelected(program: Program, host: WebViewHost, budgetMs: Long, onlyCard: CardKey?) {
+    private suspend fun readSelected(program: Program, host: WebViewHost, budgetMs: Long, onlyCard: CardKey?,
+        onStored: (OfferRead) -> Unit = {}, deferCleanup: Boolean = false) {
         if (program.programId != "chase" || budgetMs < 1000) return
         if (!profiles.supportsProfiles) {
             DiagnosticLog.i("MileStoneOffers", "chase discovery: profile-unavailable")
@@ -69,13 +76,14 @@ internal class ChaseOffersSource(
             // Every sign-in gets a bounded turn, including when a preceding card is slow or large.
             val turn = chaseOffersConnectionTurn(remaining, current.size - index)
             withTimeoutOrNull(turn) {
-                Run(host, connection, keys, SystemClock.elapsedRealtime() + turn, onlyCard).read()
+                Run(host, connection, keys, SystemClock.elapsedRealtime() + turn, onlyCard, onStored, deferCleanup).read()
             }
         }
     }
 
     private inner class Run(private val host: WebViewHost, private val connection: Connection,
-                            private val keys: BindingHasher, private val deadline: Long, private val onlyCard: CardKey?) {
+                            private val keys: BindingHasher, private val deadline: Long, private val onlyCard: CardKey?,
+                            private val onStored: (OfferRead) -> Unit, private val deferCleanup: Boolean) {
         private suspend fun <T> withDocument(read: suspend (ChaseOffersDocument) -> T): T =
             host.withAttachedWebView { view ->
                 val profile = ConnectionSessions.profileName(connection.connectionId)
@@ -175,7 +183,7 @@ internal class ChaseOffersSource(
                             raw.size.coerceIn(1, 250)) ?: break
                     }
                     val status = if (intact && page.data.complete && requested.size == raw.size) OfferReadStatus.COMPLETE else OfferReadStatus.PARTIAL
-                    val read = OfferRead(source, card, observed, clock().coerceAtLeast(observed), status, rows.values.toList())
+                    val read = OfferRead(source, card, observed, clock().coerceAtLeast(observed), status, rows.values.toList(), deferCleanup = deferCleanup)
                     val written = store.applyRead(read)
                     DiagnosticLog.i("MileStoneOffers", "chase discovery: rows=${rows.size} status=$status write=$written")
                     if (com.bendourthe.milestone.BuildConfig.DEBUG) DiagnosticLog.i("MileStoneOffers",
@@ -184,7 +192,10 @@ internal class ChaseOffersSource(
                             rows.values.count { it.enrollment == OfferEnrollment.ADDED },
                             rows.values.count { it.enrollment == OfferEnrollment.NOT_ADDED },
                             rows.values.count { it.enrollment == OfferEnrollment.UNKNOWN }).joinToString(","))
-                    if (written == OfferWrite.APPLIED) onReadStored?.invoke(read)
+                    if (written == OfferWrite.APPLIED) {
+                        onReadStored?.invoke(read)
+                        onStored(read)
+                    }
                     if (com.bendourthe.milestone.BuildConfig.DEBUG && status == OfferReadStatus.PARTIAL) {
                         document.layoutCounts(page)?.let { counts -> DiagnosticLog.i("MileStoneOffers",
                             "chase layout (grids,tiles,positions,totalKinds,total,invalid,carousels,ordinary,virtual,visibleVirtual,carouselTiles): $counts") }

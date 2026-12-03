@@ -152,6 +152,35 @@ class RoomOffersRepositoryTest {
         assertEquals(1, saved.additionHistory.size)
     }
 
+    @Test fun manualDiscoveryKeepsRemovedOffersUntilCleanupAndRetainsHistory() = runTest {
+        val expired = offer("expired", added = true).copy(expiryEpochDay = 3)
+        apply(10, OfferReadStatus.COMPLETE, offer("withdrawn", added = true), expired)
+        val read = OfferRead(source, card, 1, 20, OfferReadStatus.COMPLETE, listOf(expired, offer("current")), deferCleanup = true)
+        assertEquals(OfferWrite.APPLIED, store.applyRead(read))
+        assertTrue(snapshot().offers.all { it.presence == OfferPresence.LISTED })
+        val progress = mutableListOf<Pair<Int, Int>>()
+        assertEquals(mapOf(card to 2), store.finishManualCleanup(listOf(read), 4) { done, total -> progress += done to total })
+        val saved = snapshot().offers.associateBy { it.id }
+        assertEquals(OfferPresence.NO_LONGER_LISTED, saved.getValue("withdrawn").presence)
+        assertEquals(OfferPresence.EXPIRED, saved.getValue("expired").presence)
+        assertEquals(OfferPresence.LISTED, saved.getValue("current").presence)
+        assertEquals(listOf(0 to 2, 2 to 2), progress)
+        assertEquals(2, snapshot().additionHistory.size)
+        val next = OfferRead(source, card, 1, 30, OfferReadStatus.COMPLETE, listOf(expired, offer("current")), deferCleanup = true)
+        store.applyRead(next)
+        assertEquals(emptyMap<CardKey, Int>(), store.finishManualCleanup(listOf(next), 4) { _, _ -> })
+    }
+
+    @Test fun manualCleanupCannotRemoveAnOfferSeenAfterItsDiscoveryRead() = runTest {
+        apply(10, OfferReadStatus.COMPLETE, offer("returned"))
+        val read = OfferRead(source, card, 1, 20, OfferReadStatus.COMPLETE, emptyList(), deferCleanup = true)
+        store.applyRead(read)
+        apply(30, OfferReadStatus.PARTIAL, offer("returned", added = true))
+        assertEquals(emptyMap<CardKey, Int>(), store.finishManualCleanup(listOf(read), 4) { _, _ -> })
+        assertEquals(OfferPresence.LISTED, snapshot().offers.single().presence)
+        assertEquals(1, snapshot().additionHistory.size)
+    }
+
     @Test fun staleAndConflictingReadsCannotUndoConfirmedAddition() = runTest {
         apply(20, OfferReadStatus.COMPLETE, offer(added = true))
         assertEquals(OfferWrite.STALE, apply(19, OfferReadStatus.COMPLETE, offer()))

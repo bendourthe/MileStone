@@ -93,16 +93,18 @@ class RoomOffersRepository(private val db: MileStoneDatabase) : OfferStore {
             val version = if (conflict) old?.sourceVersion else offer.sourceVersion
             if (!conflict && observedEnrollment == OfferEnrollment.ADDED) dao.addHistory(OfferAdditionEntity(key.programId, key.cardId,
                 offer.id, version.orEmpty(), confirmed ?: read.observedEpochMs))
+            val presence = if (old?.presence == OfferPresence.EXPIRED.name && !newVersion &&
+                old?.expiryEpochDay == offer.expiryEpochDay) OfferPresence.EXPIRED else OfferPresence.LISTED
             MerchantOfferEntity(key.programId, key.cardId, offer.id, offer.merchant, offer.title, offer.description,
                 (if (conflict || !offer.sourceFresh) OfferEligibility.UNKNOWN else offer.eligibility).name, enrollment.name, offer.expiryLabel, version, offer.campaignHash, offer.terms,
-                offer.category, offer.expiryEpochDay, OfferPresence.LISTED.name, !conflict && offer.sourceFresh,
+                offer.category, offer.expiryEpochDay, presence.name, !conflict && offer.sourceFresh && presence == OfferPresence.LISTED,
                 read.observedEpochMs, confirmed)
         }
         dao.upsertOffers(updates)
         val scope = "${read.source.connectionId}:${read.source.kind.name}:${read.source.accountHash}"
         val listed = read.offers.mapTo(mutableSetOf()) { it.id }
         dao.upsertPresence(read.offers.map { OfferSourcePresenceEntity(key.programId, key.cardId, it.id, scope, true, it.sourceVersion) })
-        if (read.status == OfferReadStatus.COMPLETE) {
+        if (read.status == OfferReadStatus.COMPLETE && !read.deferCleanup) {
             val membership = dao.presence(key.programId, key.cardId)
             dao.upsertPresence(membership.filter { it.sourceScope == scope && it.offerId !in listed }.map { it.copy(present = false) })
             val after = dao.presence(key.programId, key.cardId).groupBy { it.offerId }
@@ -120,4 +122,52 @@ class RoomOffersRepository(private val db: MileStoneDatabase) : OfferStore {
             read.generation, read.observedEpochMs, status.name))
         OfferWrite.APPLIED
     }
+
+    override suspend fun finishManualCleanup(reads: Collection<OfferRead>, today: Long, progress: (Int, Int) -> Unit): Map<CardKey, Int> =
+        db.withTransaction {
+            val removals = mutableListOf<MerchantOfferEntity>()
+            for ((card, cardReads) in reads.filter { it.deferCleanup }.groupBy { it.card }) {
+                val latest = dao.snapshot(card.programId, card.cardId) ?: continue
+                if (latest.status == OfferReadStatus.FAILED.name) continue
+                val valid = cardReads.groupBy { it.source }.values.map { sourceReads -> sourceReads.maxBy { it.observedEpochMs } }
+                    .filter { read ->
+                    val source = db.offerCardLinkDao().source(read.source.connectionId, read.source.kind.name, read.source.accountHash)
+                    source?.generation == read.generation && links.resolve(read.source)?.card == card &&
+                        latest.observedEpochMs >= read.observedEpochMs
+                }
+                if (valid.isEmpty()) continue
+                val stored = dao.offers(card.programId, card.cardId)
+                val byId = stored.associateBy { it.offerId }
+                val membership = dao.presence(card.programId, card.cardId)
+                val withdrawn = mutableSetOf<Pair<String, String?>>()
+                for (read in valid.filter { it.status == OfferReadStatus.COMPLETE }) {
+                    val scope = "${read.source.connectionId}:${read.source.kind.name}:${read.source.accountHash}"
+                    val listed = read.offers.mapTo(mutableSetOf()) { it.id }
+                    val absent = membership.filter { proof ->
+                        proof.present && proof.sourceScope == scope && proof.offerId !in listed &&
+                            byId[proof.offerId]?.lastSeenEpochMs?.let { it <= read.observedEpochMs } == true
+                    }
+                    dao.upsertPresence(absent.map { it.copy(present = false) })
+                    absent.forEach { withdrawn += it.offerId to it.sourceVersion }
+                }
+                val active = dao.presence(card.programId, card.cardId).asSequence()
+                    .filter { it.present }.map { it.offerId to it.sourceVersion }.toSet()
+                for (row in stored) {
+                    if (row.presence != OfferPresence.LISTED.name) continue
+                    val identity = row.offerId to row.sourceVersion
+                    val result = when {
+                        identity in withdrawn && identity !in active -> OfferPresence.NO_LONGER_LISTED
+                        row.expiryEpochDay?.let { it < today } == true -> OfferPresence.EXPIRED
+                        else -> null
+                    }
+                    if (result != null) removals += row.copy(presence = result.name, sourceFresh = false)
+                }
+            }
+            progress(0, removals.size)
+            removals.chunked(25).forEachIndexed { index, batch ->
+                dao.upsertOffers(batch)
+                progress((index * 25) + batch.size, removals.size)
+            }
+            removals.groupingBy { CardKey(it.programId, it.cardId) }.eachCount()
+        }
 }

@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -59,6 +61,7 @@ class OffersNavigationTest {
     private val stoppedPages = mutableListOf<com.bendourthe.milestone.sync.RefreshPage>()
     private val activePages = MutableStateFlow<Set<com.bendourthe.milestone.sync.RefreshPage>>(emptySet())
     private val refreshProgress = MutableStateFlow<Map<com.bendourthe.milestone.sync.RefreshPage, com.bendourthe.milestone.sync.RefreshProgress>>(emptyMap())
+    private val completedOffersRefresh = MutableStateFlow<com.bendourthe.milestone.sync.OffersRefreshResult?>(null)
     private val catalog = StaticCatalogRepository()
     private val first = CardKey("chase", "c_0000000000000001")
     private val second = CardKey("chase", "c_0000000000000002")
@@ -109,6 +112,7 @@ class OffersNavigationTest {
         val dashboard = DashboardViewModel(catalog, ObserveDashboard(accounts, catalog), settings, accounts,
             MutableStateFlow<Map<String, ProgramSyncState>>(emptyMap()), requestPageRefresh = { manualRefreshes += it },
             refreshingPages = activePages, refreshProgress = refreshProgress,
+            offersRefreshResult = completedOffersRefresh, dismissOffersRefreshResult = { completedOffersRefresh.value = null },
             requestScopedPageRefresh = { page, target -> manualRefreshes += page; scopedRefreshes += page to target },
             requestStopPage = { page -> stoppedPages += page; activePages.value = activePages.value - page; refreshProgress.value = refreshProgress.value - page }
         ).also { models.put("dashboard", it) }
@@ -327,6 +331,47 @@ class OffersNavigationTest {
         rule.onNodeWithTag("pageRefreshProgress").assertDoesNotExist()
         rule.onNodeWithContentDescription("Refresh benefits").assertIsEnabled()
         rule.runOnIdle { assertEquals(listOf(page), stoppedPages); assertTrue(manualRefreshes.isEmpty()) }
+    }
+
+    @Test fun globalOfferStageSeparatesStatusAndLeavesSummaryUntilDismissed() {
+        val page = com.bendourthe.milestone.sync.RefreshPage.OFFERS
+        launchApp(); tab("Offers")
+        rule.runOnIdle {
+            activePages.value = setOf(page)
+            refreshProgress.value = mapOf(page to com.bendourthe.milestone.sync.RefreshProgress(
+                com.bendourthe.milestone.sync.RefreshTarget(), 0, 1, programId = "chase", card = second,
+                phase = com.bendourthe.milestone.sync.RefreshPhase.ADDING_OFFERS,
+                detail = com.bendourthe.milestone.sync.RefreshDetail(
+                    com.bendourthe.milestone.sync.RefreshStep.PROCESSING_OFFER, 4, 12, 2, 1)))
+        }
+        waitText("Adding offers")
+        waitText("3 of 12 (25%)")
+        val card = rule.onNode(hasText("Ink Business Preferred") and hasAnyAncestor(hasTestTag("pageRefreshProgress")))
+        val layout = mutableListOf<TextLayoutResult>()
+        card.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+        assertEquals(1, layout.single().lineCount)
+        assertFalse(layout.single().hasVisualOverflow)
+        snapshot("offers-adding-progress")
+        rule.runOnIdle {
+            activePages.value = emptySet()
+            refreshProgress.value = emptyMap()
+            completedOffersRefresh.value = com.bendourthe.milestone.sync.OffersRefreshResult(20, 12, 1, 4, 3,
+                programs = listOf(com.bendourthe.milestone.sync.ProgramOffersRefreshResult("Example bank", listOf(
+                    com.bendourthe.milestone.sync.CardOffersRefreshResult("Example card", 20, 12, 4, 1, 3, false)))))
+        }
+        waitTag("offersRefreshResult")
+        waitText("Offers refresh summary")
+        waitText("3 not added")
+        rule.onNodeWithText("Example card").assertDoesNotExist()
+        snapshot("offers-refresh-summary-collapsed")
+        rule.onNodeWithText("Show refresh details").performClick()
+        waitText("Example bank")
+        waitText("Example card")
+        snapshot("offers-refresh-summary-expanded")
+        rule.onNodeWithText("Hide refresh details").performClick()
+        rule.onNodeWithText("Example card").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Dismiss refresh summary").performClick()
+        rule.onNodeWithTag("offersRefreshResult").assertDoesNotExist()
     }
 
     @Test fun expiredAndUnlistedOffersLeaveBothCurrentListsWithoutErasingHistory() {
@@ -768,7 +813,7 @@ class OffersNavigationTest {
         rule.onNodeWithTag("offersQuery").performTextReplacement("no match exists")
         openOfferSearch()
         rule.onNodeWithTag("offersQuery").performTextReplacement("final exact")
-        waitTag("storedOffers")
+        waitText("1 stored offer")
         rule.onNodeWithTag("offersQuery").assertTextContains("final exact")
         rule.onNodeWithText("1 stored offer", substring = false).assertIsDisplayed()
         rule.onNodeWithText("Final exact result", substring = false).assertIsDisplayed()

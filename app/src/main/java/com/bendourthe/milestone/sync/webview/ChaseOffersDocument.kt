@@ -15,7 +15,11 @@ import com.bendourthe.milestone.sync.extract.ChaseOffersEnvelope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Read-only document lifecycle shared by discovery and the native action adapter.
@@ -163,23 +167,34 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
             it.account.bindingHash(keys) == page.account.bindingHash(keys) }
     }
 
-    /** An action needs one consistent current cohort, including late issuer hydration of its account metadata. */
-    suspend fun qualifiedRow(page: ChaseOffersPageReader.Page, id: String): Pair<ChaseOffersPageReader.Page, ChaseOffersEnvelope>? {
+    /** Use a consistent exact-card snapshot, letting incomplete issuer lists settle within the existing deadline. */
+    suspend fun qualifiedOffer(page: ChaseOffersPageReader.Page, offerId: String):
+        Triple<ChaseOffersPageReader.Page, String, ChaseOffersEnvelope>? {
         val end = pollDeadline()
         var selected = page
-        while (!failed && SystemClock.elapsedRealtime() < end) {
-            if (!current(selected)) return null
+        var rawId: String? = null
+        while (!failed && SystemClock.elapsedRealtime() < end && current(selected)) {
+            if (rawId == null) {
+                rawId = withContext(Dispatchers.Default) {
+                    val context = currentCoroutineContext()
+                    selected.data.ids.singleOrNull { id ->
+                        context.ensureActive()
+                        ChaseOffersEnvelope.localId(keys, id) == offerId
+                    }
+                }
+            }
+            val id = rawId?.takeIf { it in selected.data.ids }
+            if (id == null && selected.data.complete) return null
+            if (id != null && selected.data.accountsComplete && selected.data.accounts.isNotEmpty() &&
+                state(selected.account.bindingHash(keys)) == ChaseOffersFreshnessState.QUALIFIED) {
+                reader.rows(selected, listOf(id))?.let { return Triple(selected, id, it) }
+                when (reader.lastRowRejection) {
+                    ChaseRowRejection.IDS, ChaseRowRejection.ACCOUNT_COVERAGE, ChaseRowRejection.ACCOUNTS -> Unit
+                    else -> return null
+                }
+            }
+            delay(200)
             selected = refreshManifest(selected) ?: return null
-            if (id !in selected.data.ids) return null
-            if (state(selected.account.bindingHash(keys)) != ChaseOffersFreshnessState.QUALIFIED) {
-                delay(200)
-                continue
-            }
-            reader.rows(selected, listOf(id))?.let { return selected to it }
-            when (reader.lastRowRejection) {
-                ChaseRowRejection.IDS, ChaseRowRejection.ACCOUNT_COVERAGE, ChaseRowRejection.ACCOUNTS -> delay(200)
-                else -> return null
-            }
         }
         return null
     }
