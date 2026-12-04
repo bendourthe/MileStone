@@ -336,10 +336,18 @@ class OffersNavigationTest {
     @Test fun globalOfferStageSeparatesStatusAndLeavesSummaryUntilDismissed() {
         val page = com.bendourthe.milestone.sync.RefreshPage.OFFERS
         launchApp(); tab("Offers")
+        val progress = com.bendourthe.milestone.sync.RefreshProgress(
+            com.bendourthe.milestone.sync.RefreshTarget(), 0, 1, programId = "chase", card = second,
+            phase = com.bendourthe.milestone.sync.RefreshPhase.CHECKING_OFFERS, cardLabel = "Ink Business Preferred")
+        val inProgress = hasAnyAncestor(hasTestTag("pageRefreshProgress"))
         rule.runOnIdle {
             activePages.value = setOf(page)
-            refreshProgress.value = mapOf(page to com.bendourthe.milestone.sync.RefreshProgress(
-                com.bendourthe.milestone.sync.RefreshTarget(), 0, 1, programId = "chase", card = second,
+            refreshProgress.value = mapOf(page to progress)
+        }
+        waitText("Detecting offers")
+        rule.onNode(hasText("Ink Business Preferred") and inProgress).assertDoesNotExist()
+        rule.runOnIdle {
+            refreshProgress.value = mapOf(page to progress.copy(
                 phase = com.bendourthe.milestone.sync.RefreshPhase.ADDING_OFFERS,
                 detail = com.bendourthe.milestone.sync.RefreshDetail(
                     com.bendourthe.milestone.sync.RefreshStep.PROCESSING_OFFER, 4, 12, 2, 1)))
@@ -363,6 +371,13 @@ class OffersNavigationTest {
         waitText("Offers refresh summary")
         waitText("4 newly added")
         waitText("3 not added")
+        val summary = hasAnyAncestor(hasTestTag("offersRefreshResult"))
+        fun bounds(label: String) = rule.onNode(hasText(label) and summary).fetchSemanticsNode().boundsInRoot
+        assertEquals(bounds("20 found").top, bounds("4 newly added").top)
+        assertEquals(bounds("1 removed").top, bounds("3 not added").top)
+        assertEquals(bounds("20 found").left, bounds("1 removed").left)
+        assertEquals(bounds("12 already added").left, bounds("3 not added").left)
+        assertTrue(bounds("20 found").top < bounds("1 removed").top)
         rule.onNodeWithText("Example card").assertDoesNotExist()
         snapshot("offers-refresh-summary-collapsed")
         rule.onNodeWithText("Show refresh details").performClick()

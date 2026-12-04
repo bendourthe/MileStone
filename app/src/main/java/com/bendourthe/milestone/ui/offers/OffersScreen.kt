@@ -25,6 +25,7 @@ import com.bendourthe.milestone.ui.search.SearchAction
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import com.bendourthe.milestone.sync.OffersRefreshResult
 import com.bendourthe.milestone.sync.RefreshPage
+import com.bendourthe.milestone.sync.RefreshPhase
 import com.bendourthe.milestone.ui.components.PageRefreshAction
 import com.bendourthe.milestone.ui.components.PageRefreshConfirmation
 import com.bendourthe.milestone.ui.components.PageRefreshWorkload
@@ -77,16 +78,21 @@ private fun OffersRefreshResultCard(result: OffersRefreshResult, dismiss: () -> 
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OfferRefreshMetrics(found: Int, alreadyAdded: Int, added: Int, removed: Int, stillUnadded: Int) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        val style = MaterialTheme.typography.bodySmall
-        Text("$found found", style = style)
-        Text("$alreadyAdded already added", style = style)
-        Text("$added newly added", style = style)
-        Text("$removed removed", style = style)
-        if (stillUnadded > 0) Text("$stillUnadded not added", style = style)
+    val style = MaterialTheme.typography.bodySmall
+    val spacing = Arrangement.spacedBy(8.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
+            Text("$found found", Modifier.weight(1f), style = style)
+            Text("$alreadyAdded already added", Modifier.weight(1f), style = style)
+            Text("$added newly added", Modifier.weight(1f), style = style)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
+            Text("$removed removed", Modifier.weight(1f), style = style)
+            Text("$stillUnadded not added", Modifier.weight(1f), style = style)
+            Spacer(Modifier.weight(1f))
+        }
     }
 }
 
@@ -173,9 +179,14 @@ fun OffersScreen(
                 if (programId == null) OffersSortMenu(order, { order = it }, allowCard = !byProgram, enabled = ready)
                 if (programId == null) SearchAction(enabled = ready) { byProgram = false; searchRequests++ }
             })
-        if (isRefreshing) com.bendourthe.milestone.ui.components.PageRefreshProgress(refreshProgress,
-            programs.firstOrNull { it.program.programId == refreshProgress?.programId }?.program?.displayName,
-            programs.flatMap { it.cards }.firstOrNull { it.card.key == refreshProgress?.card }?.title)
+        if (isRefreshing) {
+            val visibleProgress = refreshProgress?.let { progress ->
+                if (progress.phase == RefreshPhase.ADDING_OFFERS) progress else progress.copy(card = null, cardLabel = null)
+            }
+            com.bendourthe.milestone.ui.components.PageRefreshProgress(visibleProgress,
+                programs.firstOrNull { it.program.programId == visibleProgress?.programId }?.program?.displayName,
+                programs.flatMap { it.cards }.firstOrNull { it.card.key == visibleProgress?.card }?.title)
+        }
     } }) { padding ->
         PullToRefreshBox(isRefreshing = false, onRefresh = { if (!isRefreshing && onRefresh != null && programs.isNotEmpty()) confirmRefresh = true },
             modifier = Modifier.fillMaxSize().padding(padding).testTag("offersPullRefresh")) {
