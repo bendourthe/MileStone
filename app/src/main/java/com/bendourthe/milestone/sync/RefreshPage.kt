@@ -1,6 +1,7 @@
 package com.bendourthe.milestone.sync
 
 import com.bendourthe.milestone.domain.CardKey
+import com.bendourthe.milestone.domain.MerchantOffer
 import com.bendourthe.milestone.domain.OfferActionTarget
 
 /** The data requested by an explicit page refresh; automatic refresh policies remain independent. */
@@ -36,6 +37,7 @@ data class CardOffersRefreshResult(
     val removed: Int,
     val stillUnadded: Int,
     val incomplete: Boolean,
+    val unaddedOffers: List<MerchantOffer> = emptyList(),
 )
 
 enum class RefreshPhase { QUEUED, CONNECTING, SIGNING_IN, WAITING_FOR_CODE, UPDATING_CARDS, UPDATING_BENEFITS, CHECKING_OFFERS, ADDING_OFFERS }

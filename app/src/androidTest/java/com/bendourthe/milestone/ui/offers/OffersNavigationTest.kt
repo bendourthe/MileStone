@@ -148,6 +148,11 @@ class OffersNavigationTest {
             refresh.assertIsEnabled().performClick(); waitTag("pageRefreshConfirmation")
             rule.runOnIdle { assertEquals(index, manualRefreshes.size) }
             rule.onNodeWithText("Refresh ${label.lowercase()}?").assertIsDisplayed()
+            if (label == "Offers") {
+                rule.onNodeWithTag("refreshScope").assertDoesNotExist()
+                rule.onNodeWithText("Check supported programs for cards, add new offers if enabled, and remove expired offers.")
+                    .assertIsDisplayed()
+            }
             snapshot("page-refresh-normal-${label.lowercase()}")
             rule.onNodeWithText("Cancel").performClick()
             rule.runOnIdle { assertEquals(index, manualRefreshes.size) }
@@ -365,25 +370,30 @@ class OffersNavigationTest {
             refreshProgress.value = emptyMap()
             completedOffersRefresh.value = com.bendourthe.milestone.sync.OffersRefreshResult(20, 12, 1, 4, 3,
                 programs = listOf(com.bendourthe.milestone.sync.ProgramOffersRefreshResult("Example bank", listOf(
-                    com.bendourthe.milestone.sync.CardOffersRefreshResult("Example card", 20, 12, 4, 1, 3, false)))))
+                    com.bendourthe.milestone.sync.CardOffersRefreshResult("Example card", 20, 12, 4, 1, 3, false,
+                        listOf(MerchantOffer(second, "held-fixture", "Review merchant", "Fixture discount",
+                            terms = "Fixture terms for review")))))))
         }
         waitTag("offersRefreshResult")
         waitText("Offers refresh summary")
-        waitText("4 newly added")
-        waitText("3 not added")
+        waitText("Newly added")
+        waitText("Not added")
         val summary = hasAnyAncestor(hasTestTag("offersRefreshResult"))
         fun bounds(label: String) = rule.onNode(hasText(label) and summary).fetchSemanticsNode().boundsInRoot
-        assertEquals(bounds("20 found").top, bounds("4 newly added").top)
-        assertEquals(bounds("1 removed").top, bounds("3 not added").top)
-        assertEquals(bounds("20 found").left, bounds("1 removed").left)
-        assertEquals(bounds("12 already added").left, bounds("3 not added").left)
-        assertTrue(bounds("20 found").top < bounds("1 removed").top)
+        assertEquals(bounds("Found").top, bounds("Newly added").top)
+        assertEquals(bounds("Removed").top, bounds("Not added").top)
+        assertEquals(bounds("Found").left, bounds("Removed").left)
+        assertEquals(bounds("Already added").left, bounds("Not added").left)
+        assertTrue(bounds("Found").top < bounds("Removed").top)
         rule.onNodeWithText("Example card").assertDoesNotExist()
         snapshot("offers-refresh-summary-collapsed")
         rule.onNodeWithText("Show refresh details").performClick()
         waitText("Example bank")
         waitText("Example card")
         snapshot("offers-refresh-summary-expanded")
+        rule.onNodeWithText("Review unadded offers").performClick()
+        rule.onNodeWithText("Review merchant").performClick()
+        waitText("Fixture terms for review")
         rule.onNodeWithText("Hide refresh details").performClick()
         rule.onNodeWithText("Example card").assertDoesNotExist()
         rule.onNodeWithContentDescription("Dismiss refresh summary").performClick()

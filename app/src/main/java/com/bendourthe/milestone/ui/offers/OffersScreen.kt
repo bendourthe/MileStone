@@ -69,6 +69,7 @@ private fun OffersRefreshResultCard(result: OffersRefreshResult, dismiss: () -> 
                                     }
                                 }
                                 OfferRefreshMetrics(card.found, card.alreadyAdded, card.added, card.removed, card.stillUnadded)
+                                if (card.unaddedOffers.isNotEmpty()) UnaddedOffers(card.unaddedOffers)
                             }
                         }
                     }
@@ -80,18 +81,51 @@ private fun OffersRefreshResultCard(result: OffersRefreshResult, dismiss: () -> 
 
 @Composable
 private fun OfferRefreshMetrics(found: Int, alreadyAdded: Int, added: Int, removed: Int, stillUnadded: Int) {
-    val style = MaterialTheme.typography.bodySmall
-    val spacing = Arrangement.spacedBy(8.dp)
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val spacing = Arrangement.spacedBy(12.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
-            Text("$found found", Modifier.weight(1f), style = style)
-            Text("$alreadyAdded already added", Modifier.weight(1f), style = style)
-            Text("$added newly added", Modifier.weight(1f), style = style)
+            OfferRefreshMetric(found, "Found")
+            OfferRefreshMetric(alreadyAdded, "Already added")
+            OfferRefreshMetric(added, "Newly added")
         }
+        HorizontalDivider()
         Row(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
-            Text("$removed removed", Modifier.weight(1f), style = style)
-            Text("$stillUnadded not added", Modifier.weight(1f), style = style)
+            OfferRefreshMetric(removed, "Removed")
+            OfferRefreshMetric(stillUnadded, "Not added")
             Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun RowScope.OfferRefreshMetric(count: Int, label: String) {
+    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+        Text(count.toString(), style = MaterialTheme.typography.titleMedium)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun UnaddedOffers(offers: List<MerchantOffer>) {
+    var show by remember(offers) { mutableStateOf(false) }
+    var selected by remember(offers) { mutableStateOf<MerchantOffer?>(null) }
+    TextButton(onClick = { show = !show }) {
+        Text(if (show) "Hide offers to review" else "Review unadded offers")
+    }
+    if (show) {
+        offers.forEach { offer ->
+            TextButton(onClick = { selected = offer.takeUnless { it == selected } }) {
+                Text(offer.merchant)
+            }
+            if (selected == offer) {
+                Text(offer.title, style = MaterialTheme.typography.titleSmall)
+                offer.description?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall)
+                }
+                offer.terms?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
     }
 }

@@ -646,11 +646,13 @@ class SyncManager(
             job.start()
             }
         }
-        if (includeOffers) startOffers(program)
+        if (includeOffers) startOffers(program, fromAppOpen = reason == RefreshReason.ON_START)
     }
 
-    private fun startOffers(program: Program, serviceHost: WebViewHost? = null): Job? = synchronized(inFlight) {
+    private fun startOffers(program: Program, serviceHost: WebViewHost? = null, fromAppOpen: Boolean = false): Job? = synchronized(inFlight) {
         if (offersSource == null || program.programId != "chase" || (serviceHost ?: host()) == null) return null
+        // An app-open balance check can finish while a manual Offers refresh is waiting for it.
+        if (fromAppOpen && hasServiceOffersRefresh()) return null
         offersJobs[program.programId]?.takeIf { it.isActive }?.let { return it }
         offersInterrupted -= program.programId
         val job = scope.launch(start = CoroutineStart.LAZY) { runOffers(program, serviceHost) }
@@ -696,10 +698,10 @@ class SyncManager(
                         val confirmed = confirmedByCard[card].orEmpty().mapTo(mutableSetOf()) {
                             it.key.offerId to it.key.sourceVersion
                         }
-                        val added = unadded.count { (it.id to it.sourceVersion) in confirmed }
+                        val remaining = unadded.filterNot { (it.id to it.sourceVersion) in confirmed }
                         CardOffersRefreshResult(savedCards[card]?.name ?: "Card", found.size, alreadyAdded,
-                            added, removed[card] ?: 0, unadded.size - added,
-                            cardReads.isEmpty() || cardReads.any { it.status != OfferReadStatus.COMPLETE })
+                            unadded.size - remaining.size, removed[card] ?: 0, remaining.size,
+                            cardReads.isEmpty() || cardReads.any { it.status != OfferReadStatus.COMPLETE }, remaining)
                     }
                     _offersRefreshResult.value = OffersRefreshResult(results.sumOf { it.found },
                         results.sumOf { it.alreadyAdded }, results.sumOf { it.removed }, results.sumOf { it.added },

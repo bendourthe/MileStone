@@ -109,7 +109,9 @@ internal fun PageRefreshConfirmation(page: RefreshPage, workload: PageRefreshWor
     }
     AlertDialog(onDismissRequest = onDismiss, modifier = Modifier.testTag("pageRefreshConfirmation"),
         title = { Text("Refresh ${page.pageLabel()}?") },
-        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        text = { if (page == RefreshPage.OFFERS) {
+            Text("Check supported programs for cards, add new offers if enabled, and remove expired offers.")
+        } else Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Scope", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(scopeLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,

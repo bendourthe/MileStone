@@ -401,6 +401,26 @@ class SyncManagerOffersTest {
         manager.stop("chase")
     }
 
+    @Test fun appOpenBalanceFinishingDuringManualOffersDoesNotStartAnotherOffersScan() = runTest {
+        connected()
+        val releaseBalance = CompletableDeferred<Unit>()
+        val serviceHost = object : WebViewHost by Host {}
+        val hosts = mutableListOf<WebViewHost>()
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
+            source = { _, _, _, _ -> releaseBalance.await(); SyncResult.Success(10) },
+            scope = backgroundScope, host = { Host }, cards = cards,
+            offersSource = { _, host, _ -> hosts += host })
+        val startup = manager.refreshAll(RefreshReason.ON_START)
+        runCurrent()
+        val manual = manager.refreshServiceOffers(serviceHost)
+        runCurrent()
+        assertTrue(manual.isActive)
+        releaseBalance.complete(Unit)
+        startup.join()
+        manual.join()
+        assertEquals(listOf(serviceHost), hosts)
+    }
+
     @Test fun manualOffersKeepsItsHostAndProgressAcrossActivityStopButUserCanStop() = runTest {
         connected()
         var activityHost: WebViewHost? = Host
