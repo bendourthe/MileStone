@@ -17,6 +17,8 @@ import com.bendourthe.milestone.domain.assignBenefitKeys
 import com.bendourthe.milestone.domain.InventoryOutcome
 import com.bendourthe.milestone.domain.FailureReason
 import com.bendourthe.milestone.domain.LoyaltyAccount
+import com.bendourthe.milestone.domain.OfferEnrollment
+import com.bendourthe.milestone.domain.OfferReadStatus
 import com.bendourthe.milestone.domain.Program
 import com.bendourthe.milestone.domain.SyncResult
 import kotlinx.coroutines.CancellationException
@@ -80,12 +82,17 @@ class SyncManager(
     val recoveringOnOpen: StateFlow<Boolean> = _recoveringOnOpen.asStateFlow()
     private var openRecoveryRuns = 0
     private val pageJobs = mutableMapOf<RefreshPage, Job>()
+    private val serviceJobs = mutableSetOf<Job>()
     private val _refreshingPages = MutableStateFlow<Set<RefreshPage>>(emptySet())
     val refreshingPages: StateFlow<Set<RefreshPage>> = _refreshingPages.asStateFlow()
     private val pagePrograms = mutableMapOf<RefreshPage, List<String>>()
     private val cardRefreshLocks = ConcurrentHashMap<String, Mutex>()
     private val _refreshProgress = MutableStateFlow<Map<RefreshPage, RefreshProgress>>(emptyMap())
     val refreshProgress: StateFlow<Map<RefreshPage, RefreshProgress>> = _refreshProgress.asStateFlow()
+    private val _offersRefreshResult = MutableStateFlow<OffersRefreshResult?>(null)
+    val offersRefreshResult = _offersRefreshResult.asStateFlow()
+
+    fun dismissOffersRefreshResult() { _offersRefreshResult.value = null }
 
     private val locks = ConcurrentHashMap<String, Mutex>()
     private val inFlight = mutableMapOf<String, Job>()
@@ -97,6 +104,7 @@ class SyncManager(
     /** At most one benefits read per program; guarded by the same lock as [inFlight]. */
     private val benefitsJobs = mutableMapOf<String, Job>()
     private val benefitsIncludeOffers = mutableMapOf<String, Boolean>()
+    private var manualOffersWaitingForBenefits: Job? = null
     private val offersJobs = mutableMapOf<String, Job>()
     private val refreshPasses = mutableSetOf<Job>()
     private val programRequests = mutableMapOf<String, MutableSet<Job>>()
@@ -222,7 +230,11 @@ class SyncManager(
     }
 
     /** One explicit page request owns its full downstream work, including queued post-inventory Offers reads. */
-    fun refreshPage(page: RefreshPage, target: RefreshTarget = RefreshTarget()): Job = synchronized(inFlight) {
+    fun refreshPage(page: RefreshPage, target: RefreshTarget = RefreshTarget()): Job = refreshPage(page, target, null)
+
+    internal fun refreshServiceOffers(serviceHost: WebViewHost): Job = refreshPage(RefreshPage.OFFERS, RefreshTarget(), serviceHost)
+
+    private fun refreshPage(page: RefreshPage, target: RefreshTarget, serviceHost: WebViewHost?): Job = synchronized(inFlight) {
         pageJobs[page]?.takeIf { it.isActive }?.let { return it }
         val job = scope.launch(start = CoroutineStart.LAZY) {
             ownedRefresh(null) {
@@ -231,11 +243,12 @@ class SyncManager(
                 _refreshProgress.update { it + (page to RefreshProgress(target, 0, ids.size)) }
                 coroutineScope {
                     ids.map { id -> launch {
-                        reportRefreshPhase(id, RefreshPhase.CONNECTING, target.card)
+                        reportRefreshPhase(id, RefreshPhase.CONNECTING, target.card, onlyPage = page)
                         if (target.card != null) refreshCard(target.card, page)
-                        else if (page == RefreshPage.OFFERS) refreshOffers(id, refreshCards = true, reason = RefreshReason.MANUAL).join()
+                        else if (page == RefreshPage.OFFERS) refreshOffers(id, afterCurrent = false, refreshCards = true,
+                            reason = RefreshReason.MANUAL, serviceHost = serviceHost).join()
                         else refresh(id, RefreshReason.MANUAL).join()
-                        if (target.card == null) awaitProgramWork(id)
+                        if (target.card == null && page != RefreshPage.OFFERS) awaitProgramWork(id)
                         _refreshProgress.update { progress -> progress[page]?.let { current ->
                             progress + (page to current.copy(completedPrograms = (current.completedPrograms + 1).coerceAtMost(current.totalPrograms)))
                         } ?: progress }
@@ -243,6 +256,7 @@ class SyncManager(
                 }
             }
         }
+        if (serviceHost != null) retainDuringActivityStop(job)
         pageJobs[page] = job
         _refreshingPages.update { it + page }
         job.invokeOnCompletion { synchronized(inFlight) {
@@ -271,6 +285,10 @@ class SyncManager(
     fun cancelPage(page: RefreshPage) {
         val (job, ids) = synchronized(inFlight) {
             val selected = pageJobs[page]
+            if (selected != null && selected in serviceJobs) {
+                cancelServiceOffers()
+                return
+            }
             selected to (pagePrograms[page] ?: if (selected != null) emptyList() else
                 (inFlight.keys + benefitsJobs.keys + offersJobs.keys + programRequests.keys).filter { id ->
                     when (page) {
@@ -288,23 +306,44 @@ class SyncManager(
         }
     }
 
-    private fun reportRefreshPhase(programId: String, phase: RefreshPhase, card: CardKey? = null) {
-        val pages = synchronized(inFlight) { pagePrograms.filterValues { programId in it }.keys.toSet() }
+    private fun reportRefreshPhase(programId: String, phase: RefreshPhase, card: CardKey? = null,
+        onlyPage: RefreshPage? = null, serviceOffers: Boolean? = null) {
+        val pages = synchronized(inFlight) {
+            val serviceOwnsOffers = hasServiceOffersRefresh()
+            pagePrograms.filter { (page, programs) ->
+                programId in programs && (onlyPage == null || onlyPage == page) &&
+                    (page != RefreshPage.OFFERS || serviceOffers == null || serviceOffers == serviceOwnsOffers)
+            }.keys
+        }
         _refreshProgress.update { progress -> progress.mapValues { (page, current) ->
-            if (page in pages && (current.phase != RefreshPhase.QUEUED || card != null) &&
+            val unrelatedSignIn = page == RefreshPage.OFFERS &&
+                current.phase in setOf(RefreshPhase.CHECKING_OFFERS, RefreshPhase.ADDING_OFFERS) &&
+                phase in setOf(RefreshPhase.SIGNING_IN, RefreshPhase.WAITING_FOR_CODE)
+            if (page in pages && (page != RefreshPage.OFFERS || phase != RefreshPhase.UPDATING_BENEFITS) &&
+                !unrelatedSignIn && (current.phase != RefreshPhase.QUEUED || card != null ||
+                    onlyPage == page || page == RefreshPage.OFFERS && serviceOffers == true) &&
                 (card == null || current.target.card == null || current.target.card == card))
                 current.copy(programId = programId, card = card ?: current.target.card, phase = phase, cardLabel = null, detail = null) else current
         } }
     }
 
     /** A current reader/action reports the card it is actually processing, without changing permissions or work. */
-    fun markCardActivity(programId: String, phase: RefreshPhase, label: String? = null, card: CardKey? = null, detail: RefreshDetail? = null) {
+    fun markCardActivity(programId: String, phase: RefreshPhase, label: String? = null, card: CardKey? = null,
+        detail: RefreshDetail? = null, serviceOfferProgress: Boolean = false) {
         if (card != null && card.programId != programId) return
+        val serviceOwnsOffers = synchronized(inFlight) { hasServiceOffersRefresh() }
         val title = label?.takeIf { it.isNotBlank() }?.let { com.bendourthe.milestone.domain.CardProducts.match(programId, it)?.name ?: it }
-        _refreshProgress.update { progress -> progress.mapValues { (_, current) ->
-            if (current.programId == programId && current.phase == phase &&
+        _refreshProgress.update { progress -> progress.mapValues { (page, current) ->
+            val offersPage = page == RefreshPage.OFFERS
+            val serviceTransition = serviceOfferProgress && offersPage && serviceOwnsOffers &&
+                current.phase == RefreshPhase.CHECKING_OFFERS
+            val matchingPage = if (serviceOfferProgress) offersPage && serviceOwnsOffers
+                else !offersPage || !serviceOwnsOffers || phase != RefreshPhase.ADDING_OFFERS
+            if (matchingPage && current.programId == programId && (current.phase == phase || serviceTransition) &&
                 (card == null || current.target.card == null || current.target.card == card))
-                current.copy(card = card ?: current.target.card, cardLabel = title ?: current.cardLabel.takeIf { current.card == card }, detail = detail) else current
+                current.copy(phase = phase, card = card ?: current.target.card,
+                    cardLabel = title ?: current.cardLabel.takeIf { current.card == card }, detail = detail)
+            else current
         } }
     }
 
@@ -364,36 +403,52 @@ class SyncManager(
     }
 
     /** A confirmed link needs a fresh read even if an earlier pass already visited that unlinked account. */
-    fun refreshOffers(programId: String, afterCurrent: Boolean = false, refreshCards: Boolean = false, reason: RefreshReason = RefreshReason.ON_START): Job = scope.launch {
+    fun refreshOffers(programId: String, afterCurrent: Boolean = false, refreshCards: Boolean = false, reason: RefreshReason = RefreshReason.ON_START): Job =
+        refreshOffers(programId, afterCurrent, refreshCards, reason, null)
+
+    private fun refreshOffers(programId: String, afterCurrent: Boolean, refreshCards: Boolean,
+        reason: RefreshReason, serviceHost: WebViewHost?): Job = launchSync(serviceHost) {
       ownedRefresh(programId) {
-        if (offersSource == null || programId != "chase" || host() == null) return@ownedRefresh
+        if (offersSource == null || programId != "chase" || (serviceHost ?: host()) == null) return@ownedRefresh
+        // Returning to the Activity must not start a second automatic Offers pass alongside the user's pass.
+        if (serviceHost == null && reason == RefreshReason.ON_START && !afterCurrent && !refreshCards &&
+            synchronized(inFlight) { hasServiceOffersRefresh() }) return@ownedRefresh
         val program = catalog.program(programId) ?: return@ownedRefresh
-        synchronized(inFlight) { connecting[programId] }?.join()
+        fun reportServiceStage(phase: RefreshPhase) {
+            if (serviceHost != null) reportRefreshPhase(programId, phase, onlyPage = RefreshPage.OFFERS)
+        }
+        suspend fun awaitEarlierRefresh(job: Job?) {
+            if (job?.isActive == true) reportServiceStage(RefreshPhase.QUEUED)
+            job?.join()
+        }
+        awaitEarlierRefresh(synchronized(inFlight) { connecting[programId] })
         val (programWork, programReason, programIncludesOffers) = synchronized(inFlight) {
             val work = inFlight[programId]?.takeIf { it.isActive }
             Triple(work, inFlightReason[programId].takeIf { work != null }, work != null && inFlightIncludesOffers[programId] != false)
         }
-        programWork?.join()
+        awaitEarlierRefresh(programWork)
         val existingOffers = synchronized(inFlight) { offersJobs[programId]?.takeIf { it.isActive } }
-        existingOffers?.join()
+        awaitEarlierRefresh(existingOffers)
         if (existingOffers != null && !afterCurrent && !refreshCards) return@ownedRefresh
         // Each new Offers refresh checks the actual session; an active program check already supplies that result.
         val currentAccount = accounts.observeAccounts().first().firstOrNull { it.programId == programId }
         if (!afterCurrent && !refreshCards && programWork != null && programIncludesOffers && programReason != null && programReason != RefreshReason.KEEP_ALIVE &&
             currentAccount?.status == AccountStatus.CONNECTED) return@ownedRefresh
         val checkSession = currentAccount != null && (currentAccount.status == AccountStatus.CONNECTED ||
-            isEligible(currentAccount, reason, clock()))
+            isEligible(currentAccount, reason, clock(), serviceHost = serviceHost))
         if (programWork == null && checkSession && sessions.get(programId) != null && programId !in sessionEnded) {
-            synchronized(inFlight) { offersJobs[programId] }?.join()
-            start(programId, RefreshReason.KEEP_ALIVE)?.join()
+            awaitEarlierRefresh(synchronized(inFlight) { offersJobs[programId] })
+            reportServiceStage(RefreshPhase.CONNECTING)
+            start(programId, RefreshReason.KEEP_ALIVE, includeBenefits = !refreshCards, serviceHost = serviceHost)?.join()
         }
         // A current balance does not establish a live issuer session for the independent Offers pass.
         if ((programId in sessionEnded || sessions.get(programId) == null) && maySignIn(programId, reason)) {
-            synchronized(inFlight) { offersJobs[programId] }?.join()
+            awaitEarlierRefresh(synchronized(inFlight) { offersJobs[programId] })
             val account = accounts.observeAccounts().first().firstOrNull { it.programId == programId }
             if (account != null && account.lastError != FailureReason.PasswordRefused &&
-                (account.status == AccountStatus.CONNECTED || isEligible(account, reason, clock()))) {
-                start(programId, reason, includeBenefits = !refreshCards)?.join()
+                (account.status == AccountStatus.CONNECTED || isEligible(account, reason, clock(), serviceHost = serviceHost))) {
+                reportServiceStage(RefreshPhase.CONNECTING)
+                start(programId, reason, includeBenefits = !refreshCards, serviceHost = serviceHost)?.join()
                 // Successful reconnection already starts Offers; join it without scheduling a second pass.
                 if (!refreshCards && accounts.observeAccounts().first().firstOrNull { it.programId == programId }?.status == AccountStatus.CONNECTED) {
                     synchronized(inFlight) { offersJobs[programId] }?.join()
@@ -401,15 +456,26 @@ class SyncManager(
                 }
             }
         }
-        if (refreshCards && host() != null) {
+        if (refreshCards && (serviceHost ?: host()) != null) {
             if (accounts.observeAccounts().first().firstOrNull { it.programId == programId }?.status != AccountStatus.CONNECTED) return@ownedRefresh
-            synchronized(inFlight) { benefitsJobs[programId] }?.join()
-            synchronized(inFlight) { offersJobs[programId] }?.join()
-            runCardInventory(program)
+            val earlierBenefits = synchronized(inFlight) {
+                benefitsJobs[programId].also { job ->
+                    if (serviceHost != null) manualOffersWaitingForBenefits = job
+                }
+            }
+            try {
+                awaitEarlierRefresh(earlierBenefits)
+            } finally {
+                if (serviceHost != null) synchronized(inFlight) {
+                    if (manualOffersWaitingForBenefits === earlierBenefits) manualOffersWaitingForBenefits = null
+                }
+            }
+            awaitEarlierRefresh(synchronized(inFlight) { offersJobs[programId] })
+            runCardInventory(program, serviceHost)
             // A broader concurrent refresh may have started Offers during inventory; finish that older read first.
-            synchronized(inFlight) { offersJobs[programId] }?.join()
+            awaitEarlierRefresh(synchronized(inFlight) { offersJobs[programId] })
         }
-        if (host() != null) startOffers(program)?.join()
+        if ((serviceHost ?: host()) != null) startOffers(program, serviceHost)?.join()
       }
     }
 
@@ -512,23 +578,46 @@ class SyncManager(
             listOfNotNull(inFlight.remove(programId), connecting.remove(programId), benefitsJobs.remove(programId), offersJobs.remove(programId))
     }
 
-    /** Cancels every headless job, benefits reads included, when the app leaves the foreground. */
+    /** Activity-backed jobs end when their window is gone. Explicit service work keeps its own window. */
     fun cancelHeadless() {
-        val (jobs, interrupted) = synchronized(inFlight) {
-            val reading = benefitsJobs.filterValues { it.isActive }.keys.toList()
-            offersInterrupted += offersJobs.filterValues { it.isActive }.keys
-            ((refreshPasses + programRequests.values.flatten() + inFlight.values + benefitsJobs.values + offersJobs.values).toList() to reading).also {
-                refreshPasses.clear()
-                programRequests.clear()
-                inFlight.clear()
-                benefitsJobs.clear()
-                offersJobs.clear()
-            }
+        synchronized(inFlight) {
+            val reading = benefitsJobs.filterValues { it.isActive && it !in serviceJobs }.keys
+            val readingOffers = offersJobs.filterValues { it.isActive && it !in serviceJobs }.keys
+            benefitsInterrupted += reading
+            offersInterrupted += readingOffers
+            reading.forEach { DiagnosticLog.i(TAG, "Benefits read for $it cancelled: MileStone left the screen") }
+            (refreshPasses + programRequests.values.flatten() + inFlight.values + benefitsJobs.values + offersJobs.values)
+                .filterNot { it in serviceJobs }.forEach { it.cancel() }
         }
-        benefitsInterrupted += interrupted
-        interrupted.forEach { DiagnosticLog.i(TAG, "Benefits read for $it cancelled: MileStone left the screen") }
+    }
+
+    private fun hasServiceOffersRefresh(): Boolean =
+        pageJobs[RefreshPage.OFFERS]?.let { it.isActive && it in serviceJobs } == true
+
+    private fun retainDuringActivityStop(job: Job) = synchronized(inFlight) {
+        serviceJobs += job
+        job.invokeOnCompletion { synchronized(inFlight) { serviceJobs.remove(job) } }
+        Unit
+    }
+
+    internal fun cancelServiceOffers() {
+        val jobs = synchronized(inFlight) { serviceJobs.toList() }
         jobs.forEach { it.cancel() }
     }
+
+    internal suspend fun awaitServiceOffersCleanup() {
+        while (true) {
+            val jobs = synchronized(inFlight) { serviceJobs.toList() }
+            if (jobs.isEmpty()) return
+            jobs.joinAll()
+        }
+    }
+
+    private fun launchSync(serviceHost: WebViewHost?, block: suspend () -> Unit): Job =
+        scope.launch(start = CoroutineStart.LAZY) { block() }.also { job ->
+            if (serviceHost != null) retainDuringActivityStop(job)
+            job.start()
+        }
 
     /** Deletes the program's cards, benefits, and reminder records at Sign out, after [stop]; the account row stays. */
     suspend fun clearCards(programId: String) {
@@ -557,29 +646,72 @@ class SyncManager(
             job.start()
             }
         }
-        if (includeOffers) startOffers(program)
+        if (includeOffers) startOffers(program, fromAppOpen = reason == RefreshReason.ON_START)
     }
 
-    private fun startOffers(program: Program): Job? = synchronized(inFlight) {
-        if (offersSource == null || program.programId != "chase" || host() == null) return null
+    private fun startOffers(program: Program, serviceHost: WebViewHost? = null, fromAppOpen: Boolean = false): Job? = synchronized(inFlight) {
+        if (offersSource == null || program.programId != "chase" || (serviceHost ?: host()) == null) return null
+        // An app-open balance check can finish while a manual Offers refresh is waiting for it.
+        if (fromAppOpen && hasServiceOffersRefresh()) return null
         offersJobs[program.programId]?.takeIf { it.isActive }?.let { return it }
         offersInterrupted -= program.programId
-        val job = scope.launch(start = CoroutineStart.LAZY) { runOffers(program) }
+        val job = scope.launch(start = CoroutineStart.LAZY) { runOffers(program, serviceHost) }
+        if (serviceHost != null) retainDuringActivityStop(job)
         offersJobs[program.programId] = job
         job.invokeOnCompletion { synchronized(inFlight) { if (offersJobs[program.programId] === job) offersJobs.remove(program.programId) } }
         job.start()
         job
     }
 
-    private suspend fun runOffers(program: Program) {
+    private suspend fun runOffers(program: Program, serviceHost: WebViewHost?) {
         val source = offersSource ?: return
         if (program.programId != "chase") return
         try {
             permits.withPermit {
-                val webViewHost = host() ?: return
+                val webViewHost = serviceHost ?: host() ?: return
                 val automation = offersAutomation?.takeIf { it.enabled(program, webViewHost) }
+                if (serviceHost != null) {
+                    val reads = mutableListOf<com.bendourthe.milestone.domain.OfferRead>()
+                    reportRefreshPhase(program.programId, RefreshPhase.CHECKING_OFFERS, serviceOffers = serviceHost != null)
+                    val discovered = withTimeoutOrNull(90_000) {
+                        source.readWithStoredResults(program, webViewHost, 90_000) { reads += it }
+                        true
+                    } == true
+                    val additions = if (automation?.enabled(program, webViewHost) == true) {
+                        automation.drain(program, webViewHost, reads)
+                    } else OfferAddPass()
+                    val removed = source.finishManualCleanup(reads) { current, total ->
+                        markCardActivity(program.programId, RefreshPhase.ADDING_OFFERS,
+                            detail = RefreshDetail(RefreshStep.REMOVING_OFFERS, current, total), serviceOfferProgress = true)
+                    }
+                    val savedCards = cards?.observeCards(program.programId)?.first().orEmpty().associateBy { it.key }
+                    val readsByCard = reads.groupBy { it.card }
+                    val confirmedByCard = additions.confirmations.groupBy { it.card }
+                    val today = Math.floorDiv(clock(), 86_400_000L)
+                    val results = (savedCards.keys + readsByCard.keys).map { card ->
+                        val cardReads = readsByCard[card].orEmpty()
+                        val found = cardReads.sortedByDescending { it.observedEpochMs }.flatMap { it.offers }
+                            .distinctBy { it.id to it.sourceVersion }
+                            .filter { it.expiryEpochDay?.let { expiry -> expiry >= today } != false }
+                        val alreadyAdded = found.count { it.sourceFresh && it.enrollment == OfferEnrollment.ADDED }
+                        val unadded = found.filter { it.sourceFresh && it.enrollment == OfferEnrollment.NOT_ADDED }
+                        val confirmed = confirmedByCard[card].orEmpty().mapTo(mutableSetOf()) {
+                            it.key.offerId to it.key.sourceVersion
+                        }
+                        val remaining = unadded.filterNot { (it.id to it.sourceVersion) in confirmed }
+                        CardOffersRefreshResult(savedCards[card]?.name ?: "Card", found.size, alreadyAdded,
+                            unadded.size - remaining.size, removed[card] ?: 0, remaining.size,
+                            cardReads.isEmpty() || cardReads.any { it.status != OfferReadStatus.COMPLETE }, remaining)
+                    }
+                    _offersRefreshResult.value = OffersRefreshResult(results.sumOf { it.found },
+                        results.sumOf { it.alreadyAdded }, results.sumOf { it.removed }, results.sumOf { it.added },
+                        results.sumOf { it.stillUnadded },
+                        !discovered || results.isEmpty() || results.any { it.incomplete },
+                        listOf(ProgramOffersRefreshResult(program.displayName, results)))
+                    return@withPermit
+                }
                 withTimeout(120_000) {
-                    reportRefreshPhase(program.programId, RefreshPhase.CHECKING_OFFERS)
+                    reportRefreshPhase(program.programId, RefreshPhase.CHECKING_OFFERS, serviceOffers = serviceHost != null)
                     if (automation == null) source.read(program, webViewHost, 120_000)
                     else {
                         // Keep the total ceiling and use the actual time left after discovery.
@@ -587,7 +719,7 @@ class SyncManager(
                         withTimeoutOrNull(90_000) { source.read(program, webViewHost, 90_000) }
                         val remaining = 120_000L - (elapsed() - started).coerceAtLeast(0)
                         if (remaining > 0 && automation.enabled(program, webViewHost)) {
-                            reportRefreshPhase(program.programId, RefreshPhase.ADDING_OFFERS)
+                            reportRefreshPhase(program.programId, RefreshPhase.ADDING_OFFERS, serviceOffers = serviceHost != null)
                             withTimeout(remaining) { automation.run(program, webViewHost, remaining) }
                         }
                     }
@@ -606,12 +738,14 @@ class SyncManager(
         }
     }
 
-    private suspend fun runCardInventory(program: Program) {
-        reportRefreshPhase(program.programId, RefreshPhase.UPDATING_CARDS)
+    private suspend fun runCardInventory(program: Program, serviceHost: WebViewHost?) {
+        reportRefreshPhase(program.programId, RefreshPhase.UPDATING_CARDS,
+            onlyPage = if (serviceHost != null) RefreshPage.OFFERS else null)
         val source = benefitsSource ?: return
+        val started = elapsed()
         val read = try {
             permits.withPermit {
-                val currentHost = host() ?: return
+                val currentHost = serviceHost ?: host() ?: return
                 withTimeout(BENEFITS_TIMEOUT_MS + BENEFITS_MARGIN_MS) { source.readInventory(program, currentHost, BENEFITS_TIMEOUT_MS) }
             }
         } catch (error: TimeoutCancellationException) {
@@ -621,6 +755,9 @@ class SyncManager(
         catch (_: Exception) {
             DiagnosticLog.i(TAG, "Card inventory for ${program.programId} unavailable; stored cards kept")
             return
+        } finally {
+            if (BuildConfig.DEBUG) DiagnosticLog.i(TAG,
+                "Offers card inventory for ${program.programId}: elapsedMs=${elapsed() - started}")
         }
         applyBenefits(program.programId, read, refreshOffersAfterInventory = false)
     }
@@ -725,8 +862,15 @@ class SyncManager(
                         "applied=$applied failed=${read.failed.size} stop=${read.stop ?: "none"}",
                 )
                 // Only an accepted complete inventory can unlock automatic association in a following Offers read.
-                if (refreshOffersAfterInventory && programId == "chase" && read.inventories.zip(outcomes).any { (inventory, outcome) ->
-                        inventory.complete && outcome == InventoryOutcome.APPLIED }) postInventoryOffers = refreshOffers(programId, afterCurrent = true)
+                if (refreshOffersAfterInventory && programId == "chase" && inventories.zip(outcomes).any { (inventory, outcome) ->
+                        inventory.complete && outcome == InventoryOutcome.APPLIED }) {
+                    val producer = currentCoroutineContext()[Job]
+                    // The manual refresh will read Offers after joining this exact inventory job.
+                    val manualRefreshWillReadOffers = synchronized(inFlight) {
+                        producer != null && producer === manualOffersWaitingForBenefits && hasServiceOffersRefresh()
+                    }
+                    if (!manualRefreshWillReadOffers) postInventoryOffers = refreshOffers(programId, afterCurrent = true)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -741,7 +885,8 @@ class SyncManager(
     private fun maySignIn(programId: String, reason: RefreshReason) =
         reason != RefreshReason.KEEP_ALIVE && canSignInAutomatically(programId)
 
-    private suspend fun isEligible(account: LoyaltyAccount, reason: RefreshReason, now: Long, recoveredAfterFlowUpdate: Boolean = false): Boolean {
+    private suspend fun isEligible(account: LoyaltyAccount, reason: RefreshReason, now: Long, recoveredAfterFlowUpdate: Boolean = false,
+        serviceHost: WebViewHost? = null): Boolean {
         fun selected(eligible: Boolean, why: String): Boolean {
             if (reason == RefreshReason.ON_START && BuildConfig.DEBUG) {
                 DiagnosticLog.i(TAG, "${account.programId} startup selection: $why")
@@ -756,7 +901,7 @@ class SyncManager(
             AccountStatus.UNSUPPORTED -> return selected(false, "unsupported")
         }
         if (catalog.program(account.programId)?.canSync != true) return selected(false, "unsupported")
-        if (host() == null || (sessions.get(account.programId) == null && !automatic)) return selected(false, "no-session-or-host")
+        if ((serviceHost ?: host()) == null || (sessions.get(account.programId) == null && !automatic)) return selected(false, "no-session-or-host")
         if (reason == RefreshReason.MANUAL) return true
         if (reason == RefreshReason.ON_START) {
             val updated = account.lastUpdatedEpochMs
@@ -787,7 +932,8 @@ class SyncManager(
      * Joins a running refresh, except a keep-alive one when this refresh may sign in: the keep-alive never types a
      * password, so the user opening MileStone while it runs replaces it.
      */
-    private fun start(programId: String, reason: RefreshReason, includeBenefits: Boolean = true, includeOffers: Boolean = true): Job? = synchronized(inFlight) {
+    private fun start(programId: String, reason: RefreshReason, includeBenefits: Boolean = true, includeOffers: Boolean = true,
+        serviceHost: WebViewHost? = null): Job? = synchronized(inFlight) {
         // A sign-in the user started (Add program, a tapped chip) owns the program until it ends; a refresh or its
         // retry never runs beside it, so one password is never submitted twice at once.
         if (connecting[programId]?.isActive == true) return null
@@ -796,7 +942,8 @@ class SyncManager(
             running.cancel()
         }
         _state.update { it + (programId to ProgramSyncState.Syncing) }
-        val job = scope.launch(start = CoroutineStart.LAZY) { runFetch(programId, reason, includeBenefits, includeOffers) }
+        val job = scope.launch(start = CoroutineStart.LAZY) { runFetch(programId, reason, includeBenefits, includeOffers, serviceHost) }
+        if (serviceHost != null) retainDuringActivityStop(job)
         inFlight[programId] = job
         inFlightReason[programId] = reason
         inFlightIncludesBenefits[programId] = includeBenefits
@@ -819,7 +966,8 @@ class SyncManager(
         job
     }
 
-    private suspend fun runFetch(programId: String, reason: RefreshReason, includeBenefits: Boolean, includeOffers: Boolean) {
+    private suspend fun runFetch(programId: String, reason: RefreshReason, includeBenefits: Boolean, includeOffers: Boolean,
+        serviceHost: WebViewHost?) {
         val program = catalog.program(programId) ?: return
         val signIn = maySignIn(programId, reason)
         val previous = accounts.observeAccounts().first().firstOrNull { it.programId == programId }
@@ -830,7 +978,7 @@ class SyncManager(
         val skipRead = signIn && (programId in sessionEnded || knownSignInRequired)
         if (skipRead) DiagnosticLog.i(TAG, "Signing $programId in without a session read: its last read did not reach the balance")
         val read = if (sessions.get(programId) != null && !skipRead) {
-            permits.withPermit { fetch(program, host() ?: throw CancellationException("No WebView host"), FETCH_TIMEOUT_MS, signIn = false) }
+            permits.withPermit { fetch(program, serviceHost ?: host() ?: throw CancellationException("No WebView host"), FETCH_TIMEOUT_MS, signIn = false) }
         } else {
             null
         }
@@ -839,7 +987,7 @@ class SyncManager(
             read != null && endsSession(read) -> { sessionEnded += programId }
         }
         return if (signIn && (read == null || needsSignIn(read))) {
-            signInPermits.withPermit { fetch(program, host() ?: throw CancellationException("No WebView host"), AUTO_SIGN_IN_TIMEOUT_MS, signIn = true) }
+            signInPermits.withPermit { fetch(program, serviceHost ?: host() ?: throw CancellationException("No WebView host"), AUTO_SIGN_IN_TIMEOUT_MS, signIn = true) }
         } else {
             read ?: throw CancellationException("No session")
         }

@@ -18,7 +18,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bendourthe.milestone.BuildConfig
 import com.bendourthe.milestone.MileStoneApplication
 import com.bendourthe.milestone.sync.ForegroundSyncObserver
+import com.bendourthe.milestone.sync.RefreshPage
 import com.bendourthe.milestone.sync.RefreshReason
+import com.bendourthe.milestone.sync.background.ManualOffersRefreshService
 import com.bendourthe.milestone.sync.background.Notifications
 import com.bendourthe.milestone.sync.webview.ActivityWebViewHost
 import com.bendourthe.milestone.sync.webview.AutoSignInSupport
@@ -80,17 +82,25 @@ class MainActivity : ComponentActivity() {
                     },
                     refreshingPages = container.syncManager.refreshingPages,
                     refreshProgress = container.syncManager.refreshProgress,
+                    offersRefreshResult = container.syncManager.offersRefreshResult,
+                    dismissOffersRefreshResult = container.syncManager::dismissOffersRefreshResult,
                     requestStopPage = container.syncManager::cancelPage,
                     requestScopedPageRefresh = { page, target ->
-                        container.scope.launch {
+                        if (page != RefreshPage.OFFERS || !ManualOffersRefreshService.start(this@MainActivity)) container.scope.launch {
                             container.syncManager.refreshProgramIds(page, target).forEach { container.vault.unblock(it) }
-                            container.syncManager.refreshPage(page, target).join()
+                            val sync = container.syncManager
+                            Notifications.trackPageRefresh(applicationContext, page, sync.refreshProgress, { sync.cancelPage(page) }) {
+                                sync.refreshPage(page, target).join()
+                            }
                         }
                     },
                     requestPageRefresh = { page ->
-                        container.scope.launch {
-                            container.syncManager.refreshProgramIds(page).forEach { container.vault.unblock(it) }
-                            container.syncManager.refreshPage(page).join()
+                        if (page != RefreshPage.OFFERS || !ManualOffersRefreshService.start(this@MainActivity)) container.scope.launch {
+                            val sync = container.syncManager
+                            sync.refreshProgramIds(page).forEach { container.vault.unblock(it) }
+                            Notifications.trackPageRefresh(applicationContext, page, sync.refreshProgress, { sync.cancelPage(page) }) {
+                                sync.refreshPage(page).join()
+                            }
                         }
                     },
                     openRefreshes = container.openRefreshes,

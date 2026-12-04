@@ -62,7 +62,7 @@ class ChaseOfferActionPortTest {
     private var watchLifetime=false
     private var poisonRouting=false
     private var poisonRenderer=false
-    private enum class SnapshotHydration { NONE, IDS, ACCOUNTS, CHURN, REMOVE_TARGET }
+    private enum class SnapshotHydration { NONE, IDS, ACCOUNTS, CHURN, REMOVE_TARGET, LATE_TARGET }
     private var nativeFallbackOnly=false
     private var rendererOnFirstViewLoadOnly=false
     private val pageLoadsInView=AtomicInteger(0)
@@ -184,14 +184,30 @@ class ChaseOfferActionPortTest {
         return ${script.trim().removeSuffix(";")};
     })()"""
     private fun hydratingManifest(script:String):String {
-        val before=if(snapshotHydration==SnapshotHydration.ACCOUNTS) """
+        val before=when(snapshotHydration){
+            SnapshotHydration.ACCOUNTS->"""
             const accountNode=document.getElementById('account'),fiberName=Object.getOwnPropertyNames(accountNode).find(n=>n.startsWith('__reactFiber'));
             const accountContext=accountNode[fiberName].dependencies.firstContext.memoizedValue;
-            const savedAccounts=accountContext.digitalProfileAccounts;
-            if(!window.fixtureHydrated)accountContext.digitalProfileAccounts=[];
-        """ else ""
+            window.fixtureAccounts=window.fixtureAccounts||accountContext.digitalProfileAccounts;
+            window.fixtureManifestReads=(window.fixtureManifestReads||0)+1;
+            accountContext.digitalProfileAccounts=window.fixtureManifestReads<4?[]:window.fixtureAccounts;
+            """
+            SnapshotHydration.LATE_TARGET->"""
+                const target=document.getElementById('fixture-offer'), substitute=target.cloneNode(true);
+                if(!window.fixtureHydrated){
+                    const fiberName=Object.getOwnPropertyNames(target).find(n=>n.startsWith('__reactFiber'));
+                    const props=target[fiberName].memoizedProps;
+                    substitute.id='fixture-other-offer';
+                    substitute.setAttribute('aria-label','2 of 2 Fixture');
+                    substitute[fiberName]={memoizedProps:{...props,moipMerchantOffer:{...props.moipMerchantOffer,offerIdentifier:substitute.id}}};
+                    target.replaceWith(substitute);
+                }
+            """
+            else->""
+        }
         val after=when(snapshotHydration){
-            SnapshotHydration.ACCOUNTS->"accountContext.digitalProfileAccounts=savedAccounts;"
+            SnapshotHydration.ACCOUNTS->""
+            SnapshotHydration.LATE_TARGET->"if(!window.fixtureHydrated)substitute.replaceWith(target);"
             SnapshotHydration.REMOVE_TARGET->"if(data&&data.ids.length&&!window.fixtureHydrated)document.getElementById('fixture-offer').remove();"
             SnapshotHydration.IDS,SnapshotHydration.CHURN->"""
                 if(data&&data.ids.length&&${if(snapshotHydration==SnapshotHydration.CHURN)"true"else"!window.fixtureHydrated"}){
@@ -355,6 +371,12 @@ class ChaseOfferActionPortTest {
         assertEquals(2,mutations.size)
         assertEquals(OfferActionCounts(added=2),ledger.observeCounts("chase").first())
     }
+    @Test fun exactOfferCanAppearAfterAnIncompleteFirstManifest()=runBlocking{
+        snapshotHydration=SnapshotHydration.LATE_TARGET
+        execute(limit=1,order=listOf(0))
+        assertEquals(listOf(accounts.first()),mutations.toList())
+        assertEquals(OfferActionCounts(added=1),ledger.observeCounts("chase").first())
+    }
     @Test fun constantlyChangingOfferSnapshotNeverDispatches()=runBlocking{
         snapshotHydration=SnapshotHydration.CHURN
         execute()
@@ -436,7 +458,8 @@ class ChaseOfferActionPortTest {
         for(card in cards)assertEquals(1,store.observeOffers(card).first().additionHistory.size)
     }
     @Test fun ordinaryAddBeforePayingStillConfirmsEveryExactCard()=runBlocking{
-        firstCardTerms="You must first add this offer to your card and then make a qualifying purchase."
+        firstCardTerms="You must first add this offer to your card and then make a qualifying purchase. " +
+            "Offer must be added to your eligible Chase card before making a qualifying purchase."
         execute(order=listOf(1,0))
         assertEquals(accounts.toSet(),mutations.toSet());assertEquals(2,mutations.size)
         assertEquals(OfferActionCounts(added=2),ledger.observeCounts("chase").first())

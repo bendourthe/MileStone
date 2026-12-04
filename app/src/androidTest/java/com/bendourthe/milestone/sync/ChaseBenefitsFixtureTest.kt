@@ -340,6 +340,15 @@ class ChaseBenefitsFixtureTest {
     }
 
     @Test
+    fun cardInventoryDoesNotReopenDashboardAfterMissingControl() = runBlocking {
+        variants += "nomore"
+        variants += "two"
+        val read = read(listOf(personal), inventoryOnly = true)
+        assertTrue(read.inventories.isEmpty())
+        assertTrue(readingCards.isEmpty())
+    }
+
+    @Test
     fun aMissingMoreControlStopsWithoutAnInventory() = runBlocking {
         variants += "nomore"
 

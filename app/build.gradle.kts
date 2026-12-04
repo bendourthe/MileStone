@@ -33,6 +33,17 @@ val releaseSigning: ReleaseSigning? = run {
     }
 }
 
+val robolectricRuntime by configurations.creating {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+
+val robolectricRuntimeDir = layout.buildDirectory.dir("robolectric-runtime")
+val prepareRobolectricRuntime by tasks.registering(Sync::class) {
+    from(robolectricRuntime)
+    into(robolectricRuntimeDir)
+}
+
 android {
     namespace = "com.bendourthe.milestone"
     compileSdk = 37
@@ -102,6 +113,9 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            it.dependsOn(prepareRobolectricRuntime)
+            it.inputs.dir(robolectricRuntimeDir)
+            it.systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
             // Robolectric loads app classes through its own class loader, which JaCoCo skips by default.
             it.extensions.configure(JacocoTaskExtension::class) {
                 isIncludeNoLocationClasses = true
@@ -187,6 +201,8 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
+    // The test package selects SDK 35 in robolectric.properties.
+    add(robolectricRuntime.name, "org.robolectric:android-all-instrumented:15-robolectric-13954326-i7")
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.room.testing)
     testImplementation(platform(libs.androidx.compose.bom))

@@ -11,13 +11,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bendourthe.milestone.sync.RefreshPage
 import com.bendourthe.milestone.sync.RefreshProgress
-import com.bendourthe.milestone.sync.RefreshPhase
+import com.bendourthe.milestone.sync.offerCompletionFraction
+import com.bendourthe.milestone.sync.offerCountsLabel
+import com.bendourthe.milestone.sync.stageLabel
 
 internal data class PageRefreshWorkload(val programs: Int, val cards: Int?, val newOffers: Int = 0) {
     val summary: String get() = "$programs ${if (programs == 1) "program" else "programs"}" +
@@ -39,6 +44,10 @@ internal fun RefreshPage.pageLabel(): String = when (this) {
 @Composable
 internal fun PageRefreshAction(page: RefreshPage, busy: Boolean, enabled: Boolean = true, onStop: (() -> Unit)? = null, onRequest: () -> Unit) {
     Box(contentAlignment = Alignment.Center) {
+        if (busy) CircularProgressIndicator(
+            modifier = Modifier.size(34.dp).clearAndSetSemantics {},
+            strokeWidth = 2.dp,
+        )
         IconButton(onClick = if (busy) onStop ?: {} else onRequest, enabled = if (busy) onStop != null else enabled,
             modifier = Modifier.testTag("refresh${page.name}").semantics { if (busy) stateDescription = "Refreshing" }) {
             Icon(if (busy) Icons.Filled.Stop else Icons.Filled.Refresh,
@@ -49,27 +58,41 @@ internal fun PageRefreshAction(page: RefreshPage, busy: Boolean, enabled: Boolea
 
 @Composable
 internal fun PageRefreshProgress(progress: RefreshProgress?, programLabel: String? = null, cardLabel: String? = null) {
-    val label = progress?.detail?.label() ?: when (progress?.phase) {
-        RefreshPhase.QUEUED -> "Waiting for current card refresh"
-        RefreshPhase.CONNECTING -> "Connecting"
-        RefreshPhase.SIGNING_IN -> "Signing in"
-        RefreshPhase.WAITING_FOR_CODE -> "Waiting for a text code"
-        RefreshPhase.UPDATING_CARDS -> "Detecting cards"
-        RefreshPhase.UPDATING_BENEFITS -> "Opening benefits"
-        RefreshPhase.CHECKING_OFFERS -> "Checking offers"
-        RefreshPhase.ADDING_OFFERS -> "Checking and adding offers"
-        null -> "Refreshing"
+    val program = programLabel?.takeIf { it.isNotBlank() }
+    val card = (cardLabel ?: progress?.cardLabel)?.takeIf { it.isNotBlank() }?.let { name ->
+        val prefix = if (progress?.programId == "chase") "Chase" else program
+        when {
+            program == null || prefix == null -> name
+            name.equals(prefix, ignoreCase = true) -> null
+            name.startsWith("$prefix ", ignoreCase = true) -> name.drop(prefix.length).trimStart()
+            else -> name
+        }
     }
+    val counts = progress.offerCountsLabel()
+    val stage = if (counts != null) "Adding offers" else progress.stageLabel()
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("pageRefreshProgress"),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge)
-        (cardLabel ?: progress?.cardLabel)?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium)
+        if (program == null) {
+            Text(stage, style = MaterialTheme.typography.labelLarge)
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(program, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                Text(stage, Modifier.weight(2f), style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.End)
+            }
         }
-        programLabel?.takeIf { it.isNotBlank() }?.let {
-            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (card != null || counts != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(card.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                counts?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End) }
+            }
         }
-        if (progress != null && progress.totalPrograms > 1) {
+        val offerFraction = progress.offerCompletionFraction()
+        if (offerFraction != null) {
+            LinearProgressIndicator(progress = { offerFraction }, modifier = Modifier.fillMaxWidth())
+        } else if (progress != null && progress.totalPrograms > 1) {
             LinearProgressIndicator(progress = { progress.completedPrograms.toFloat() / progress.totalPrograms }, modifier = Modifier.fillMaxWidth())
             Text("${progress.completedPrograms} of ${progress.totalPrograms} programs checked", style = MaterialTheme.typography.bodySmall)
         } else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -86,7 +109,9 @@ internal fun PageRefreshConfirmation(page: RefreshPage, workload: PageRefreshWor
     }
     AlertDialog(onDismissRequest = onDismiss, modifier = Modifier.testTag("pageRefreshConfirmation"),
         title = { Text("Refresh ${page.pageLabel()}?") },
-        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        text = { if (page == RefreshPage.OFFERS) {
+            Text("Check supported programs for cards, add new offers if enabled, and remove expired offers.")
+        } else Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Scope", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(scopeLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,

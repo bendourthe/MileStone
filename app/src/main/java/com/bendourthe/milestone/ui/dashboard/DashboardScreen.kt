@@ -112,7 +112,6 @@ fun DashboardScreen(
             com.bendourthe.milestone.ui.components.MileStoneHeader(
                 title = "Programs", brand = true,
                 actions = {
-                    onSearch?.let { com.bendourthe.milestone.ui.search.SearchAction(it) }
                     PageRefreshAction(RefreshPage.PROGRAMS, busy, state.canRefresh, onStop = { viewModel.stopPage(RefreshPage.PROGRAMS) }) { confirmPullRefresh = true }
                     Box {
                         IconButton(onClick = { filterOpen = true }, modifier = Modifier.semantics { stateDescription = filterCategory ?: "All programs" }) {
@@ -127,6 +126,7 @@ fun DashboardScreen(
                         }
                     }
                     SortMenu(state.sortMode, viewModel::setSortMode)
+                    onSearch?.let { com.bendourthe.milestone.ui.search.SearchAction(it) }
                 },
             )
             if (busy) com.bendourthe.milestone.ui.components.PageRefreshProgress(refreshProgress[RefreshPage.PROGRAMS],

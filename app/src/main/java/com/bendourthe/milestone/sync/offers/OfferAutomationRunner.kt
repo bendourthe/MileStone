@@ -4,6 +4,8 @@ import com.bendourthe.milestone.domain.*
 import com.bendourthe.milestone.sync.extract.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.flow.first
+import com.bendourthe.milestone.sync.OfferAddPass
 import com.bendourthe.milestone.sync.RefreshDetail
 import com.bendourthe.milestone.sync.RefreshStep
 import org.json.JSONObject
@@ -41,55 +43,122 @@ internal class OfferAutomationRunner(
     private val onProgress: ((CardKey, RefreshDetail) -> Unit)? = null,
 ) {
     private val running = Mutex()
+    /** One user-owned pass through the queue present at start. Each issuer session has its own deadline. */
+    suspend fun drain(programId: String, shouldReconcile: (OfferActionTarget) -> Boolean = { true },
+        scopeCards: Set<CardKey>? = null, defer: (OfferActionTarget) -> Boolean = { false },
+        shouldInspect: (OfferActionTarget) -> Boolean = { true }): OfferAddPass {
+        fun selected(work: OfferActionWork): Boolean =
+            if (work.state == OfferActionState.UNKNOWN) shouldReconcile(work.target) else shouldInspect(work.target)
+        if (scopeCards != null) return runPass(0, onlyCard = null, budgetMs = null,
+            scopeCards = scopeCards, defer = defer, admitted = ::selected)
+        val counts = ledger.observeCounts(programId).first()
+        return runPass(counts.pending + counts.unknown, onlyCard = null, budgetMs = null, admitted = ::selected)
+    }
+
     suspend fun run(maxTargets: Int = 20, budgetMs: Long = 30_000, onlyCard: CardKey? = null) {
         require(maxTargets in 1..250 && budgetMs in 1..120_000) { "Invalid automation budget" }
-        if (!running.tryLock()) return
+        runPass(maxTargets, onlyCard, budgetMs) { true }
+    }
+
+    private suspend fun runPass(maxTargets: Int, onlyCard: CardKey?, budgetMs: Long?,
+        scopeCards: Set<CardKey>? = null, defer: (OfferActionTarget) -> Boolean = { false },
+        admitted: (OfferActionWork) -> Boolean): OfferAddPass {
+        if (!running.tryLock()) return OfferAddPass()
         try {
-            withContext(dispatcher) {
-                if (!foreground()) return@withContext
+            return withContext(dispatcher) {
+                if (!foreground()) return@withContext OfferAddPass()
                 ledger.recover(clock())
-                withTimeoutOrNull(budgetMs) {
+                // A confirmed refresh owns an exact snapshot. Advancing the shared cursor can
+                // visit an older cycle and repeat an unrelated entry before reaching this batch.
+                val candidates = scopeCards?.flatMap { ledger.observeCardWork(it).first() }?.distinctBy { it.id }
+                    ?.filter { it.state in setOf(OfferActionState.PENDING, OfferActionState.UNKNOWN) && admitted(it) }
+                val batch = candidates?.filterNot { it.state == OfferActionState.PENDING && defer(it.target) }
+                suspend fun visitQueue(): OfferAddPass {
                     val started = elapsed()
+                    val manual = budgetMs == null
                     // Advance the durable cursor only when this target can receive its turn. Prefetching
                     // a whole batch would starve its later targets whenever the first exhausts the budget.
                     val visited = mutableSetOf<Long>()
                     val progressByCard = mutableMapOf<CardKey, Pair<Int, Int?>>()
-                    for (index in 0 until maxTargets) {
+                    val confirmations = mutableSetOf<OfferActionTarget>()
+                    var pending = 0
+                    var admittedCount = 0
+                    for (index in 0 until (batch?.size ?: maxTargets)) {
                         ensureActive()
-                        if (!foreground() || elapsed() - started >= budgetMs) break
-                        val work = (if (onlyCard == null) ledger.next(1) else ledger.nextForCard(onlyCard, 1)).singleOrNull() ?: break
+                        if (!foreground() || budgetMs != null && elapsed() - started >= budgetMs) break
+                        val work = batch?.get(index)
+                            ?: (if (onlyCard == null) ledger.next(1) else ledger.nextForCard(onlyCard, 1)).singleOrNull() ?: break
                         if (onlyCard != null && work.target.card != onlyCard) break
                         if (!visited.add(work.id)) break
-                        onTarget(work.target.card)
+                        if (manual && batch == null && !admitted(work)) continue
+                        admittedCount++
+                        if (!manual) onTarget(work.target.card)
                         val detail = onProgress?.let { callback ->
                             val key = work.target.card
                             val previous = progressByCard[key]
-                            val count = if (previous == null) ledger.pendingCount(key) else previous.second
-                            val position = (previous?.first ?: 0) + 1
+                            val count = when {
+                                batch != null -> batch.size
+                                previous != null -> previous.second
+                                manual -> ledger.observeCardWork(key).first().count { queued ->
+                                    queued.state in setOf(OfferActionState.PENDING, OfferActionState.UNKNOWN) && admitted(queued)
+                                }
+                                else -> ledger.pendingCount(key)
+                            }
+                            val position = if (batch != null) admittedCount else (previous?.first ?: 0) + 1
                             // A changed queue cannot turn an old count into an invented total.
                             val total = count?.takeIf { it >= position }
                             progressByCard[key] = position to total
-                            RefreshDetail(RefreshStep.CHECKING_OFFER, position, total).also { callback(key, it) }
+                            val step = if (manual) RefreshStep.PROCESSING_OFFER else RefreshStep.CHECKING_OFFER
+                            RefreshDetail(step, position, total, confirmations.size, pending).also { callback(key, it) }
                         }
-                        visit(work, detail)
+                        if (manual) {
+                            val added = withTimeoutOrNull(30_000L) { visit(work, detail) } == true
+                            if (added) confirmations += work.target else pending++
+                            detail?.let { onProgress?.invoke(work.target.card, it.copy(confirmed = confirmations.size, pending = pending)) }
+                        } else visit(work, detail)
                     }
+                    if (candidates != null) pending = candidates.size - confirmations.size
+                    if (manual && com.bendourthe.milestone.BuildConfig.DEBUG) {
+                        com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers",
+                            "chase refresh additions: scanned=${visited.size} selected=$admittedCount confirmed=${confirmations.size} pending=$pending deferred=${candidates?.size?.minus(batch?.size ?: 0) ?: 0} elapsedMs=${elapsed() - started}")
+                    }
+                    return OfferAddPass(confirmations.size, pending, confirmations.toSet())
                 }
+                if (budgetMs == null) visitQueue()
+                else withTimeoutOrNull(budgetMs) { visitQueue() } ?: OfferAddPass()
             }
         } finally { running.unlock() }
     }
-    private suspend fun visit(work: OfferActionWork, detail: RefreshDetail?) {
+    private suspend fun visit(work: OfferActionWork, detail: RefreshDetail?): Boolean {
         val request = requestId()
+        var confirmed = false
         try {
-            port.withSession(work, request) { active -> visitSession(work, request, active, detail) }
+            if (work.state != OfferActionState.UNKNOWN) {
+                val controls = ledger.controls(work.target.card)
+                if (!controls.enabled || !controls.cardEnabled) return false
+            }
+            port.withSession(work, request) { active ->
+                visitSession(work, request, active, detail) { confirmed = true }
+            }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { /* Opening errors retain pending work and never expose issuer values. */ }
+        return confirmed
     }
-    private suspend fun visitSession(work: OfferActionWork, request: String, active: OfferActionSession, detail: RefreshDetail?) {
+
+    private suspend fun visitSession(work: OfferActionWork, request: String, active: OfferActionSession,
+        detail: RefreshDetail?, onConfirmed: () -> Unit) {
         var attempted = false
         var pendingReason = OfferPendingReason.SOURCE_UNVERIFIED
+        suspend fun confirm() {
+            val proof = active.confirm() ?: return
+            val applied = ledger.reconcile(work.id, proof, clock())
+            if (applied && proof.enrollment == OfferEnrollment.ADDED) onConfirmed()
+            if (com.bendourthe.milestone.BuildConfig.DEBUG) com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers",
+                "chase action confirmation: enrollment=${proof.enrollment.name} applied=$applied")
+        }
         try {
             if (work.state == OfferActionState.UNKNOWN) {
-                active.confirm()?.let { ledger.reconcile(work.id, it, clock()) }
+                confirm()
                 return
             }
             val reservation = ledger.reserve(work.id, request, active.restriction, clock())
@@ -101,7 +170,13 @@ internal class OfferAutomationRunner(
                     OfferReservation.AwaitConfirmation -> "NEEDS_CONFIRMATION"
                 })
             if (reservation is OfferReservation.AwaitConfirmation) {
-                active.confirm()?.let { ledger.reconcile(work.id, it, clock()) }
+                confirm()
+                return
+            }
+            if (reservation == OfferReservation.AlreadyAdded) {
+                // History may remember an addition that the current issuer page did not confirm.
+                if (detail?.step == RefreshStep.PROCESSING_OFFER &&
+                    active.confirm()?.enrollment == OfferEnrollment.ADDED) onConfirmed()
                 return
             }
             if (reservation !is OfferReservation.Reserved) return
@@ -133,7 +208,7 @@ internal class OfferAutomationRunner(
             if (!ledger.markAttempted(work.id, request, reservedRevision, clock())) return
             attempted = true
             controls = ledger.controls(work.target.card)
-            detail?.let { onProgress?.invoke(work.target.card, it.copy(step = RefreshStep.ADDING_OFFER)) }
+            if (detail?.step == RefreshStep.CHECKING_OFFER) onProgress?.invoke(work.target.card, detail.copy(step = RefreshStep.ADDING_OFFER))
             currentCoroutineContext().ensureActive()
             if (controls.revision != reservedRevision || !ledger.verifyAttempt(work.id, request, reservedRevision, clock())) return
             val current = context() ?: return
@@ -141,11 +216,7 @@ internal class OfferAutomationRunner(
             if (!foreground() || OfferCommandGuard.denial(command, current, active.frame) != null) return
             active.dispatchNow(command)
             if (com.bendourthe.milestone.BuildConfig.DEBUG) com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers", "chase action dispatch: issued")
-            active.confirm()?.let {
-                val applied = ledger.reconcile(work.id, it, clock())
-                if (com.bendourthe.milestone.BuildConfig.DEBUG) com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers",
-                    "chase action confirmation: enrollment=${it.enrollment.name} applied=$applied")
-            }
+            confirm()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
