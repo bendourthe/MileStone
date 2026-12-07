@@ -7,18 +7,28 @@ import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
+private const val ACTION_CARD_HASHES = """
+    SELECT bindingHash FROM card_coverage WHERE programId = :program AND cardId = :card
+    UNION
+    SELECT s.accountHash FROM offer_card_sources s
+    JOIN offer_snapshots snap ON snap.programId = s.programId AND snap.connectionId = s.connectionId
+        AND snap.generation = s.generation AND snap.cardId = s.lastDigits
+    WHERE :program = 'amex' AND s.programId = :program AND s.connectionId = 'amex'
+        AND s.sourceKind = 'AMEX_CARD' AND snap.cardId = :card AND snap.status != 'FAILED'
+"""
+
 @Dao
 interface OfferActionDao {
     @Query("SELECT * FROM offer_automation_state WHERE id = 1") suspend fun control(): OfferAutomationStateEntity?
     @Upsert suspend fun control(value: OfferAutomationStateEntity)
     @Query("SELECT * FROM offer_automation_state WHERE id = 1") fun observeControl(): Flow<OfferAutomationStateEntity?>
     @Query("SELECT * FROM offer_card_controls") fun observeCardControls(): Flow<List<OfferCardControlEntity>>
-    @Query("SELECT DISTINCT bindingHash FROM card_coverage WHERE programId = :program AND cardId = :card")
+    @Query(ACTION_CARD_HASHES)
     fun observeCardHashes(program: String, card: String): Flow<List<String>>
     @Query("SELECT * FROM offer_card_controls WHERE programId = :program AND bankCardHash = :hash")
     suspend fun cardControl(program: String, hash: String): OfferCardControlEntity?
     @Upsert suspend fun cardControl(value: OfferCardControlEntity)
-    @Query("SELECT DISTINCT bindingHash FROM card_coverage WHERE programId = :program AND cardId = :card")
+    @Query(ACTION_CARD_HASHES)
     suspend fun cardHashes(program: String, card: String): List<String>
     @Query("SELECT * FROM offer_action_work WHERE id = :id") suspend fun work(id: Long): OfferActionWorkEntity?
     @Query("SELECT * FROM offer_action_work WHERE programId = :program AND bankCardHash = :hash AND offerId = :offer AND sourceVersion = :version")
@@ -30,6 +40,8 @@ interface OfferActionDao {
     suspend fun maxPending(): Long
     @Query("SELECT * FROM offer_action_work WHERE id <= :cutoff AND lastCycle < :cycle AND state IN ('PENDING', 'UNKNOWN') ORDER BY id LIMIT :limit")
     suspend fun next(cycle: Long, cutoff: Long, limit: Int): List<OfferActionWorkEntity>
+    @Query("SELECT * FROM offer_action_work WHERE programId = :program AND id <= :cutoff AND lastCycle < :cycle AND state IN ('PENDING', 'UNKNOWN') ORDER BY id LIMIT :limit")
+    suspend fun nextForProgram(program: String, cycle: Long, cutoff: Long, limit: Int): List<OfferActionWorkEntity>
     @Query("SELECT * FROM offer_action_work WHERE programId = :program AND bankCardHash IN (:hashes) AND id <= :cutoff AND lastCycle < :cycle AND state IN ('PENDING', 'UNKNOWN') ORDER BY id LIMIT :limit")
     suspend fun nextForCard(program: String, hashes: List<String>, cycle: Long, cutoff: Long, limit: Int): List<OfferActionWorkEntity>
     @Query("SELECT * FROM offer_action_work WHERE state IN ('RESERVED', 'ATTEMPTED')")

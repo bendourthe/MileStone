@@ -309,6 +309,12 @@ class HeadlessSyncFixtureTest {
         val readingCards = mutableListOf<CardKey>()
         val source = HeadlessWebViewBenefitsSource(WebViewProfileBackend(), interceptor = { loader.shouldInterceptRequest(it.url) },
             onCardReading = { key, _ -> readingCards += key })
+        val inventory = source.readInventory(program.copy(benefits = spec), host, 120_000)
+        assertEquals(null, inventory.stop)
+        assertTrue(inventory.cards?.complete == true)
+        assertEquals(3, inventory.cards?.cards?.size)
+        assertTrue(inventory.benefits.isEmpty())
+        assertTrue(readingCards.isEmpty())
         val read = source.readCard(program.copy(benefits = spec), host, 120_000, CardKey("fixture", "42005"), emptySet())
         assertEquals(null, read.stop)
         assertEquals(setOf("42005"), read.benefits.keys)

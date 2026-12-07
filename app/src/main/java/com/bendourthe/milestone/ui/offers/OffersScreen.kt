@@ -3,6 +3,8 @@ package com.bendourthe.milestone.ui.offers
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Check
@@ -15,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bendourthe.milestone.domain.*
@@ -35,7 +38,8 @@ private fun OffersRefreshResultCard(result: OffersRefreshResult, dismiss: () -> 
     var expanded by remember(result) { mutableStateOf(false) }
     ElevatedCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
         .testTag("offersRefreshResult").semantics { liveRegion = LiveRegionMode.Polite }) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 4.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp).padding(bottom = 4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Offers refresh summary", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 IconButton(onClick = dismiss) { Icon(Icons.Filled.Close, contentDescription = "Dismiss refresh summary") }
@@ -55,7 +59,8 @@ private fun OffersRefreshResultCard(result: OffersRefreshResult, dismiss: () -> 
                 }
             }
             if (expanded) {
-                Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     result.programs.forEach { program ->
                         HorizontalDivider()
                         Text(program.name, style = MaterialTheme.typography.titleSmall)
@@ -81,27 +86,33 @@ private fun OffersRefreshResultCard(result: OffersRefreshResult, dismiss: () -> 
 
 @Composable
 private fun OfferRefreshMetrics(found: Int, alreadyAdded: Int, added: Int, removed: Int, stillUnadded: Int) {
-    val spacing = Arrangement.spacedBy(12.dp)
+    val spacing = Arrangement.spacedBy(8.dp)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
             OfferRefreshMetric(found, "Found")
             OfferRefreshMetric(alreadyAdded, "Already added")
-            OfferRefreshMetric(added, "Newly added")
+            if (stillUnadded == 0) {
+                OfferRefreshMetric(added, "Newly added")
+                OfferRefreshMetric(removed, "Removed")
+            }
         }
-        HorizontalDivider()
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
-            OfferRefreshMetric(removed, "Removed")
-            OfferRefreshMetric(stillUnadded, "Not added")
-            Spacer(Modifier.weight(1f))
+        if (stillUnadded > 0) {
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
+                OfferRefreshMetric(added, "Newly added")
+                OfferRefreshMetric(removed, "Removed")
+                OfferRefreshMetric(stillUnadded, "Not added")
+            }
         }
     }
 }
 
 @Composable
 private fun RowScope.OfferRefreshMetric(count: Int, label: String) {
-    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(count.toString(), style = MaterialTheme.typography.titleMedium)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center)
     }
 }
 
@@ -219,7 +230,8 @@ fun OffersScreen(
             }
             com.bendourthe.milestone.ui.components.PageRefreshProgress(visibleProgress,
                 programs.firstOrNull { it.program.programId == visibleProgress?.programId }?.program?.displayName,
-                programs.flatMap { it.cards }.firstOrNull { it.card.key == visibleProgress?.card }?.title)
+                programs.flatMap { it.cards }.firstOrNull { it.card.key == visibleProgress?.card }?.title,
+                page = RefreshPage.OFFERS)
         }
     } }) { padding ->
         PullToRefreshBox(isRefreshing = false, onRefresh = { if (!isRefreshing && onRefresh != null && programs.isNotEmpty()) confirmRefresh = true },
@@ -229,6 +241,8 @@ fun OffersScreen(
             OffersUiState.Failed -> OffersMessage("Offers couldn't be loaded", Modifier)
             OffersUiState.NoPrograms -> OffersMessage("Add a supported program to load its offers", Modifier)
             is OffersUiState.Ready -> Column(Modifier.fillMaxSize()) {
+                if (!isRefreshing && (programId == null || programId == "amex"))
+                    AmexOfferChoiceDialog(viewModel.amexChoices, viewModel::chooseAmexCard)
                 if (programId == null && refreshResult != null) OffersRefreshResultCard(refreshResult, onDismissRefreshResult)
                 when {
                     programId != null -> {

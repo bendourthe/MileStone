@@ -40,7 +40,9 @@ data class CardOffersRefreshResult(
     val unaddedOffers: List<MerchantOffer> = emptyList(),
 )
 
-enum class RefreshPhase { QUEUED, CONNECTING, SIGNING_IN, WAITING_FOR_CODE, UPDATING_CARDS, UPDATING_BENEFITS, CHECKING_OFFERS, ADDING_OFFERS }
+enum class RefreshPhase {
+    QUEUED, CONNECTING, SIGNING_IN, WAITING_FOR_CODE, UPDATING_CARDS, UPDATING_BENEFITS, CHECKING_OFFERS, ADDING_OFFERS
+}
 
 enum class RefreshStep { DETECTING_CARDS, CARDS_FOUND, READING_CARD, READING_TRACKERS, READING_DETAILS, CARD_READ, CARD_PARTIAL, CARD_NOT_READ, OFFERS_FOUND, CHECKING_OFFER, ADDING_OFFER, PROCESSING_OFFER, REMOVING_OFFERS }
 
@@ -96,7 +98,7 @@ internal fun RefreshProgress?.offerCompletionFraction(): Float? = this?.detail
     ?.let { val done = if (it.step == RefreshStep.REMOVING_OFFERS) it.current ?: 0 else it.confirmed + it.pending
         (done.toFloat() / requireNotNull(it.total)).coerceIn(0f, 1f) }
 
-internal fun RefreshProgress?.stageLabel(): String {
+internal fun RefreshProgress?.stageLabel(page: RefreshPage? = null): String {
     val detail = this?.detail
     if (detail?.step == RefreshStep.PROCESSING_OFFER) {
         val position = detail.current?.let { " $it" + detail.total?.let { total -> " of $total" }.orEmpty() }.orEmpty()
@@ -104,7 +106,11 @@ internal fun RefreshProgress?.stageLabel(): String {
     }
     if (detail?.step == RefreshStep.OFFERS_FOUND) return "Detecting offers"
     return detail?.label() ?: when (this?.phase) {
-    RefreshPhase.QUEUED -> if (this?.target?.card == null) "Waiting for an earlier refresh" else "Waiting for current card refresh"
+    RefreshPhase.QUEUED -> when {
+        page == RefreshPage.OFFERS -> "Preparing offers refresh"
+        this?.target?.card == null -> "Waiting for an earlier refresh"
+        else -> "Waiting for current card refresh"
+    }
     RefreshPhase.CONNECTING -> "Connecting"
     RefreshPhase.SIGNING_IN -> "Signing in"
     RefreshPhase.WAITING_FOR_CODE -> "Waiting for a text code"

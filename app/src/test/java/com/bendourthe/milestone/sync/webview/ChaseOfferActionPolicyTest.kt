@@ -14,6 +14,16 @@ class ChaseOfferActionPolicyTest {
     @Test fun ordinaryTermsInMarketingDetailsDoNotRequireTheOptionalDedicatedField(){
         assertSame(OfferRestriction.Ordinary,classify(offer(null).copy(description="Earn cash back on qualifying purchases. Offer expires next month.")))
     }
+    @Test fun streamingViewerAccountsAreNotCardCapacity() {
+        val marketing = "The streaming service comes with 6 accounts per household, so everyone can watch what they want."
+        val fixture = offer("Offer rewards a qualifying subscription purchase.").copy(description = marketing)
+        assertSame(OfferRestriction.Ordinary, classify(fixture))
+        assertSame(OfferRestriction.Unverified, classify(fixture, control = false))
+        assertSame(OfferRestriction.Unverified,
+            classify(fixture.copy(terms = "Offer rewards a qualifying purchase. Offer limited to one card per household.")))
+        assertSame(OfferRestriction.Unverified,
+            classify(fixture.copy(description = "$marketing Offer can be added to only one eligible card.")))
+    }
     @Test fun marketingRestrictionsCannotBeHiddenByOrdinaryDedicatedTerms(){
         assertSame(OfferRestriction.Unverified,classify(offer().copy(description="Offer limited to one card per customer.")))
         assertSame(OfferRestriction.Unverified,classify(offer().copy(description="Enroll in a subscription to receive this offer.")))

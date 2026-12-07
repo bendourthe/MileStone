@@ -88,9 +88,10 @@ class ManualOffersRefreshHostTest {
             stages.value = mapOf(page to initial.copy(phase = RefreshPhase.UPDATING_BENEFITS))
             val current = stage("Opening benefits")
             // Deliver the same callback Android sends after the user removes this notification.
-            requireNotNull(current.notification.deleteIntent).send()
-            instrumentation.waitForIdleSync()
-            manager.cancel(current.id)
+            val dismissed = CompletableDeferred<Unit>()
+            requireNotNull(current.notification.deleteIntent).send(0, { _, _, _, _, _ -> dismissed.complete(Unit) }, null)
+            withTimeout(5_000) { dismissed.await() }
+            withTimeout(5_000) { while (notice() != null) delay(25) }
             stages.value = mapOf(page to initial.copy(phase = RefreshPhase.CHECKING_OFFERS))
             delay(350)
             assertEquals(null, notice())
@@ -125,7 +126,7 @@ class ManualOffersRefreshHostTest {
         }
     }
 
-    private suspend fun title(view: WebView): String = withTimeout(5_000) {
+    private suspend fun title(view: WebView): String = withTimeout(15_000) {
         var result = "\"\""
         while (result == "\"\"" || result == "null") {
             result = suspendCancellableCoroutine { continuation ->

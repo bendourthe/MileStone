@@ -96,7 +96,7 @@ object Notifications {
 
     internal fun updateRefreshingOffers(context: Context, token: String, progress: RefreshProgress?) {
         context.getSystemService(NotificationManager::class.java).notify(MANUAL_OFFERS_ID,
-            refreshingOffers(context, token, progress.stageLabel(), offerProgressCard(progress), progress.offerCompletionFraction(),
+            refreshingOffers(context, token, progress.stageLabel(RefreshPage.OFFERS), offerProgressCard(progress), progress.offerCompletionFraction(),
                 program = if (progress?.programId == "chase") "Chase" else null))
     }
 
@@ -152,7 +152,7 @@ object Notifications {
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
             val dismiss = noticeAction(dismissAction)
             val stopAction = noticeAction(action)
-            progress.map { it[page]?.stageLabel() }.distinctUntilChanged().collect { stage ->
+            progress.map { it[page]?.stageLabel(page) }.distinctUntilChanged().collect { stage ->
                 if (stage != null && !dismissed) {
                     manager.notify(id, Notification.Builder(context, PAGE_REFRESH_CHANNEL)
                         .setSmallIcon(R.drawable.ic_notification)

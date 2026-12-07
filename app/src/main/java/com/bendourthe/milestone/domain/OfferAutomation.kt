@@ -6,7 +6,12 @@ import kotlinx.coroutines.flow.Flow
 data class OfferActionKey(val programId: String, val bankCardHash: String, val offerId: String,
                           val sourceVersion: String? = null) {
     init {
-        require(programId == "chase" && HASH.matches(bankCardHash) && OFFER.matches(offerId)) { "Invalid offer action identity" }
+        val validOffer = when (programId) {
+            "chase" -> OFFER.matches(offerId)
+            "amex" -> HASH.matches(offerId)
+            else -> false
+        }
+        require(validOffer && HASH.matches(bankCardHash)) { "Invalid offer action identity" }
         require(sourceVersion == null || sourceVersion.isNotBlank() && sourceVersion.length <= 128) { "Invalid offer action version" }
     }
     override fun toString() = "OfferActionKey(<redacted>)"
@@ -20,8 +25,13 @@ data class OfferActionKey(val programId: String, val bankCardHash: String, val o
 data class OfferActionTarget(val key: OfferActionKey, val card: CardKey, val source: OfferSourceKey,
                              val generation: Long) {
     init {
+        val cardKindMatches = when (source.kind) {
+            OfferSourceKind.CHASE_ACCOUNT -> card.displayDigits == null
+            OfferSourceKind.AMEX_CARD -> source.connectionId == "amex" && card.displayDigits != null &&
+                key.bankCardHash == source.accountHash
+        }
         require(card.programId == key.programId && source.programId == key.programId &&
-            Regex("c_[0-9a-f]{16}").matches(card.cardId) && generation > 0) { "Invalid offer action binding" }
+            cardKindMatches && generation > 0) { "Invalid offer action binding" }
     }
     override fun toString() = "OfferActionTarget(<redacted>)"
 }
@@ -88,6 +98,7 @@ interface OfferActionLedger {
     suspend fun enqueue(targets: List<OfferActionTarget>, nowEpochMs: Long)
     /** Visits only one frozen cycle. Visiting never claims a bank action completed. */
     suspend fun next(limit: Int): List<OfferActionWork>
+    suspend fun nextForProgram(program: String, limit: Int) = next(limit).filter { it.target.key.programId == program }
     /** Exact-card selection must not advance or dispatch another card's work. */
     suspend fun nextForCard(card: CardKey, limit: Int): List<OfferActionWork> = emptyList()
     suspend fun reserve(id: Long, requestId: String, restriction: OfferRestriction, nowEpochMs: Long): OfferReservation
@@ -100,4 +111,5 @@ interface OfferActionLedger {
     suspend fun reconcile(id: Long, confirmation: OfferEnrollmentConfirmation, nowEpochMs: Long): Boolean
     /** Startup recovery preserves uncertain attempts and their explicit campaign reservations. */
     suspend fun recover(nowEpochMs: Long)
+    suspend fun recoverForProgram(program: String, nowEpochMs: Long) = recover(nowEpochMs)
 }

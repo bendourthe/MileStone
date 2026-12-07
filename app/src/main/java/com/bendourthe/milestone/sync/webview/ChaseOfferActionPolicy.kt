@@ -40,7 +40,7 @@ internal object ChaseOfferActionPolicy {
         // Recognized purchase/redemption conditions do not limit how many cards may add the offer.
         // Unsupported-action checks below still inspect every original clause.
         val ordinary = clauses.filter(::isOrdinaryInstruction).toSet()
-        val cardConditions = Regex("[^.!?;\\n\\r]+").replace(normalized) { clause ->
+        val cardConditions = Regex("[^.!?;\\n\\r]+").replace(viewerAccounts.replace(normalized, "streaming features")) { clause ->
             if (clause.value.trim().replace(Regex("\\s+"), " ") in ordinary) "purchase" else clause.value
         }.replace(Regex("\\s+"), " ").trim().replace(perCardRedemption, "purchase")
             .replace(purchaseQuantity, "purchase").replace(oneTimeRedemption, "redemption")
@@ -68,6 +68,10 @@ internal object ChaseOfferActionPolicy {
         "\\b(?:only\\s+)?(?:valid|available)\\s+(?:only\\s+)?(?:on|for)\\s+(?:(?:your|the|all)\\s+)?$cardModifiers(?:cards?|accounts?)\\b(?:\\s+only)?(?=\\s*(?:[.!?;]|$))")
     private val purchaseQuantity = Regex("\\b(?:one|single|first|initial)\\s+(?:(?:qualifying|eligible)\\s+)?(?:purchase|transaction|payment)\\b(?=\\s+(?:with|using|made|at|from|on)\\b)")
     private val oneTimeRedemption = Regex("\\bone[ -]time\\s+(?:cash\\s*back|rebate|credit|bonus)\\b")
+    // A streaming product's household viewer allowance is independent of offer enrollment.
+    private val viewerAccounts = Regex(
+        "\\bcomes\\s+with\\s+\\p{N}+\\s+(?:(?:viewer|streaming)\\s+)?(?:accounts|profiles)\\s+per\\s+household" +
+            "(?=,?\\s+so\\s+everyone\\s+can\\s+(?:watch|stream)\\b)")
     private val selection = Regex(
         "\\b(?:one|single|first|initial|sole|unique|either|whichever)\\b[^.!?;\\n\\r]{0,200}\\b(?:cards?|accounts?|customers?|cardmembers?|cardholders?|households?|persons?)\\b" +
         "|\\b(?:across|between|combined|shared)\\b[^.!?;\\n\\r]{0,120}\\b(?:cards|accounts|cardmembers|cardholders)\\b" +

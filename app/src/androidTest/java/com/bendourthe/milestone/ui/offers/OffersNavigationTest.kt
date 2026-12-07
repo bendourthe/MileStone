@@ -203,7 +203,11 @@ class OffersNavigationTest {
     }
 
     @Test fun emptyOffersStillShowsTheSharedDisabledControls() {
-        runBlocking { accounts.removeAccount("chase") }
+        runBlocking {
+            accounts.removeAccount("chase")
+            accounts.removeAccount("amex")
+            accounts.addAccount("delta", AccountStatus.CONNECTED, 3)
+        }
         launchApp(); tab("Offers"); waitText("Add a supported program to load its offers")
         for (name in listOf("Search", "Refresh offers", "Filter offers", "Sort offers")) {
             rule.onNodeWithContentDescription(name).assertIsDisplayed().assertIsNotEnabled()
@@ -349,6 +353,17 @@ class OffersNavigationTest {
             activePages.value = setOf(page)
             refreshProgress.value = mapOf(page to progress)
         }
+        rule.runOnIdle {
+            refreshProgress.value = mapOf(page to progress.copy(phase = com.bendourthe.milestone.sync.RefreshPhase.QUEUED))
+        }
+        waitText("Preparing offers refresh")
+        rule.onNodeWithText("Waiting for an earlier refresh").assertDoesNotExist()
+        rule.runOnIdle {
+            refreshProgress.value = mapOf(page to progress.copy(phase = com.bendourthe.milestone.sync.RefreshPhase.UPDATING_CARDS))
+        }
+        waitText("Detecting cards")
+        rule.onNodeWithText("Signing in").assertDoesNotExist()
+        rule.runOnIdle { refreshProgress.value = mapOf(page to progress) }
         waitText("Detecting offers")
         rule.onNode(hasText("Ink Business Preferred") and inProgress).assertDoesNotExist()
         rule.runOnIdle {
@@ -380,10 +395,11 @@ class OffersNavigationTest {
         waitText("Not added")
         val summary = hasAnyAncestor(hasTestTag("offersRefreshResult"))
         fun bounds(label: String) = rule.onNode(hasText(label) and summary).fetchSemanticsNode().boundsInRoot
-        assertEquals(bounds("Found").top, bounds("Newly added").top)
+        assertEquals(bounds("Found").top, bounds("Already added").top)
+        assertEquals(bounds("Newly added").top, bounds("Removed").top)
         assertEquals(bounds("Removed").top, bounds("Not added").top)
-        assertEquals(bounds("Found").left, bounds("Removed").left)
-        assertEquals(bounds("Already added").left, bounds("Not added").left)
+        assertTrue(bounds("Newly added").center.x < bounds("Found").center.x)
+        assertTrue(bounds("Already added").center.x < bounds("Not added").center.x)
         assertTrue(bounds("Found").top < bounds("Removed").top)
         rule.onNodeWithText("Example card").assertDoesNotExist()
         snapshot("offers-refresh-summary-collapsed")
@@ -398,6 +414,33 @@ class OffersNavigationTest {
         rule.onNodeWithText("Example card").assertDoesNotExist()
         rule.onNodeWithContentDescription("Dismiss refresh summary").performClick()
         rule.onNodeWithTag("offersRefreshResult").assertDoesNotExist()
+        rule.runOnIdle {
+            completedOffersRefresh.value = com.bendourthe.milestone.sync.OffersRefreshResult(17, 12, 1, 5, 0)
+        }
+        waitText("Offers refresh summary")
+        rule.onNodeWithText("Not added").assertDoesNotExist()
+        assertEquals(bounds("Found").top, bounds("Already added").top)
+        assertEquals(bounds("Found").top, bounds("Newly added").top)
+        assertEquals(bounds("Found").top, bounds("Removed").top)
+    }
+
+    @Test fun refreshDetailsCanScrollToAnOfferOnTheLastCard() {
+        launchApp(); tab("Offers")
+        val refresh = (1..12).map { index ->
+            com.bendourthe.milestone.sync.CardOffersRefreshResult("Example card $index", 1, 0, 0, 0, 1, false,
+                listOf(MerchantOffer(second, "fixture-$index", "Merchant $index", "Fixture discount", terms = "Terms $index")))
+        }
+        rule.runOnIdle {
+            completedOffersRefresh.value = com.bendourthe.milestone.sync.OffersRefreshResult(12, 0, 0, 0, 12,
+                programs = listOf(com.bendourthe.milestone.sync.ProgramOffersRefreshResult("Example bank", refresh)))
+        }
+        waitText("Show refresh details")
+        rule.onNodeWithText("Show refresh details").performClick()
+        val last = rule.onAllNodesWithText("Review unadded offers")[11]
+        last.performScrollTo().assertIsDisplayed().performClick()
+        rule.onNodeWithText("Merchant 12").performScrollTo().assertIsDisplayed().performClick()
+        rule.onNodeWithText("Terms 12").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Offers refresh summary").assertIsNotDisplayed()
     }
 
     @Test fun expiredAndUnlistedOffersLeaveBothCurrentListsWithoutErasingHistory() {
@@ -531,7 +574,7 @@ class OffersNavigationTest {
         rule.onNodeWithTag("storedOffers").performScrollToNode(hasTestTag("offersCard_chase_${first.cardId}"))
         val metric = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
         val count = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-        rule.onNode(hasText("1") and hasAnyAncestor(hasTestTag("offersSummaryPrograms")), useUnmergedTree = true)
+        rule.onNode(hasText("2") and hasAnyAncestor(hasTestTag("offersSummaryPrograms")), useUnmergedTree = true)
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(metric) }
         rule.onNodeWithTag("offersAddedCount_chase_${first.cardId}", useUnmergedTree = true)
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(count) }
@@ -686,13 +729,17 @@ class OffersNavigationTest {
     }
 
     @Test fun largeFontSectionsEmptyInstitutionAndRemovedCardsStayHonest() {
+        runBlocking { accounts.addAccount("delta", AccountStatus.CONNECTED, 3) }
         launchApp(fontScale = 1.5f, suppliedOffers = false)
         chase()
-        rule.onNodeWithTag("offersProgram_amex").assertDoesNotExist()
+        rule.onNodeWithTag("offersProgram_delta").assertDoesNotExist()
         snapshot("large-font")
         openCard(second)
         waitText("Offers have not been checked")
-        runBlocking { accounts.removeAccount("chase") }
+        runBlocking {
+            accounts.removeAccount("chase")
+            accounts.removeAccount("amex")
+        }
         waitText("Card is no longer available")
         tab("Offers"); waitText("Add a supported program to load its offers")
         rule.onNodeWithTag("offersProgram_chase").assertDoesNotExist()
@@ -768,7 +815,7 @@ class OffersNavigationTest {
                 eligibility = OfferEligibility.UNKNOWN)
         }) }
         launchApp(fontScale); tab("Offers"); waitTag("storedOffers")
-        rule.onNodeWithTag("offersSummaryPrograms").assertTextContains("1").assertTextContains("Programs")
+        rule.onNodeWithTag("offersSummaryPrograms").assertTextContains("2").assertTextContains("Programs")
         rule.onNodeWithTag("offersSummaryCards").assertTextContains("3").assertTextContains("Cards")
         rule.onNodeWithTag("offersSummaryOffers").assertTextContains("1").assertTextContains("Offers")
         rule.onNodeWithText("Counts incomplete", substring = true).assertDoesNotExist()
@@ -857,7 +904,10 @@ class OffersNavigationTest {
         rule.onNodeWithTag("storedOffers").performScrollToNode(hasText("First card offer"))
         rule.onNodeWithText("First card offer").performClick()
         rule.onNodeWithText("Hide details").assertExists()
-        runBlocking { accounts.removeAccount("chase") }
+        runBlocking {
+            accounts.removeAccount("chase")
+            accounts.removeAccount("amex")
+        }
         waitText("Add a supported program to load its offers")
         rule.onNodeWithText("First card offer").assertDoesNotExist()
     }

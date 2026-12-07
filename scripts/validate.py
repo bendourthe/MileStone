@@ -69,7 +69,9 @@ def groups(profile: str, host: str) -> list[Group]:
         Group("syntax", (Step(("python", "-m", "py_compile", "scripts/validate.py", "scripts/build_handbooks.py", "scripts/check_handbook_render.py")),
                          Step(("node", "--check", "app/src/main/assets/extract.js")),
                          Step(("node", "--check", "app/src/main/assets/chase-offers-read.js")),
-                         Step(("node", "--check", "app/src/main/assets/chase-offer-add.js")))),
+                         Step(("node", "--check", "app/src/main/assets/chase-offer-add.js")),
+                         Step(("node", "--check", "app/src/main/assets/amex-offers-picker.js")),
+                         Step(("node", "--check", "app/src/main/assets/amex-offers-document.js")))),
         Group("handbook-freshness", (Step(("python", "scripts/build_handbooks.py", "--check")),)),
     ]
     if profile == "fast":
@@ -86,7 +88,7 @@ def groups(profile: str, host: str) -> list[Group]:
         ]
     if profile == "platform":
         return [Group("android-emulator-runtime", (Step(("@emulator",)), gradle(host, ":app:connectedDebugAndroidTest",
-                      "-Pandroid.testInstrumentationRunnerArguments.notClass=com.bendourthe.milestone.ui.search.SearchLatencyTest", timeout=5400), Step(("@combined-coverage",))), True),
+                      "-Pandroid.testInstrumentationRunnerArguments.notClass=com.bendourthe.milestone.ui.search.SearchLatencyTest", timeout=7200), Step(("@combined-coverage",))), True),
                 Group("optimized-search-performance", (Step(("@optimized-search",), 2700),), True)]
     if profile == "release":
         return [Group("source-package", (Step(("@private",)), Step(("@source-package",), 300)), True)]
@@ -121,11 +123,10 @@ def spawn(argv: list[str], **kwargs) -> subprocess.Popen:
     flags = kwargs.pop("creationflags", 0)
     if flags & (0x10 | 0x8):  # CREATE_NEW_CONSOLE or DETACHED_PROCESS
         raise ValueError("Console-spawning creation flags are not allowed")
-    if os.name == "nt":
-        kwargs["creationflags"] = flags | subprocess.CREATE_NO_WINDOW
-    else:
+    if os.name != "nt":
+        flags = 0
         kwargs["start_new_session"] = True
-    return subprocess.Popen(argv, **kwargs)
+    return subprocess.Popen(argv, creationflags=flags | getattr(subprocess, "CREATE_NO_WINDOW", 0), **kwargs)
 
 
 class Run:

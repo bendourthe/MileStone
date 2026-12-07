@@ -37,7 +37,7 @@ class RoomOfferActionLedger(private val db: MileStoneDatabase) : OfferActionLedg
         }
     }
     override suspend fun enqueueRead(read: OfferRead) = db.withTransaction {
-        if (read.card.programId != "chase" || read.status == OfferReadStatus.FAILED) return@withTransaction
+        if (read.status == OfferReadStatus.FAILED) return@withTransaction
         val snapshot = db.offersDao().snapshot(read.card.programId, read.card.cardId) ?: return@withTransaction
         if (snapshot.connectionId != read.source.connectionId || snapshot.generation != read.generation ||
             snapshot.observedEpochMs != read.observedEpochMs || snapshot.status == "FAILED") return@withTransaction
@@ -65,7 +65,8 @@ class RoomOfferActionLedger(private val db: MileStoneDatabase) : OfferActionLedg
             val row = dao.work(target.key.programId, hash, offer.id, offer.sourceVersion.orEmpty()) ?: continue
             if (row.state in setOf("ATTEMPTED", "UNKNOWN")) {
                 val attempted = row.attemptedEpochMs
-                if (attempted != null && read.observedEpochMs > attempted)
+                // Amex requires a separate post-click issuer read through reconcile().
+                if (read.source.kind != OfferSourceKind.AMEX_CARD && attempted != null && read.observedEpochMs > attempted)
                     confirmed(row, offer.enrollment, read.observedEpochMs, read.observedEpochMs)
             } else if (offer.enrollment == OfferEnrollment.ADDED && row.state != "ADDED") {
                 // Bank-confirmed prior additions need no new attempt. Retain any explicit campaign hold.
@@ -120,12 +121,17 @@ class RoomOfferActionLedger(private val db: MileStoneDatabase) : OfferActionLedg
     override suspend fun next(limit: Int): List<OfferActionWork> = nextSelected(limit, null)
     override suspend fun nextForCard(card: CardKey, limit: Int): List<OfferActionWork> = nextSelected(limit, card)
 
-    private suspend fun nextSelected(limit: Int, card: CardKey?): List<OfferActionWork> = db.withTransaction {
+    override suspend fun nextForProgram(program: String, limit: Int) = nextSelected(limit, null, program)
+
+    private suspend fun nextSelected(limit: Int, card: CardKey?, program: String? = null): List<OfferActionWork> = db.withTransaction {
         require(limit in 1..250) { "Invalid action work limit" }
         val hashes = card?.let { dao.cardHashes(it.programId, it.cardId) }.orEmpty()
         if (card != null && hashes.isEmpty()) return@withTransaction emptyList()
-        suspend fun selected(cycle: Long, cutoff: Long) = if (card == null) dao.next(cycle, cutoff, limit)
-            else dao.nextForCard(card.programId, hashes, cycle, cutoff, limit)
+        suspend fun selected(cycle: Long, cutoff: Long) = when {
+            card != null -> dao.nextForCard(card.programId, hashes, cycle, cutoff, limit)
+            program != null -> dao.nextForProgram(program, cycle, cutoff, limit)
+            else -> dao.next(cycle, cutoff, limit)
+        }
         var state = state()
         var rows = if (state.cycle > 0) selected(state.cycle, state.cutoff) else emptyList()
         if (rows.isEmpty()) {
@@ -227,8 +233,11 @@ class RoomOfferActionLedger(private val db: MileStoneDatabase) : OfferActionLedg
         dao.update(row.copy(state = if (added) "ADDED" else "FAILED", reason = if (added) null else "DISPATCH_FAILED",
             reservedRevision = null, confirmedEpochMs = if (added) observed else null, updatedEpochMs = now))
     }
-    override suspend fun recover(nowEpochMs: Long) = db.withTransaction {
+    override suspend fun recover(nowEpochMs: Long) = recoverInterrupted(null, nowEpochMs)
+    override suspend fun recoverForProgram(program: String, nowEpochMs: Long) = recoverInterrupted(program, nowEpochMs)
+    private suspend fun recoverInterrupted(program: String?, nowEpochMs: Long) = db.withTransaction {
         for (row in dao.interrupted()) {
+            if (program != null && row.programId != program) continue
             if (row.state == "ATTEMPTED") dao.update(row.copy(state = "UNKNOWN", reason = "NEEDS_CONFIRMATION", updatedEpochMs = nowEpochMs))
             else {
                 dao.releaseCampaign(row.id)

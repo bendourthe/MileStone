@@ -57,7 +57,8 @@ internal fun PageRefreshAction(page: RefreshPage, busy: Boolean, enabled: Boolea
 }
 
 @Composable
-internal fun PageRefreshProgress(progress: RefreshProgress?, programLabel: String? = null, cardLabel: String? = null) {
+internal fun PageRefreshProgress(progress: RefreshProgress?, programLabel: String? = null, cardLabel: String? = null,
+    page: RefreshPage? = null) {
     val program = programLabel?.takeIf { it.isNotBlank() }
     val card = (cardLabel ?: progress?.cardLabel)?.takeIf { it.isNotBlank() }?.let { name ->
         val prefix = if (progress?.programId == "chase") "Chase" else program
@@ -69,7 +70,7 @@ internal fun PageRefreshProgress(progress: RefreshProgress?, programLabel: Strin
         }
     }
     val counts = progress.offerCountsLabel()
-    val stage = if (counts != null) "Adding offers" else progress.stageLabel()
+    val stage = if (counts != null) "Adding offers" else progress.stageLabel(page)
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("pageRefreshProgress"),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (program == null) {

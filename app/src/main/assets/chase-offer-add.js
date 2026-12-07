@@ -24,8 +24,19 @@
   if (row.id !== request.offer || !['NEW', 'SERVED'].includes(row.state) || !row.add || row.check) return reject('STATE');
   const tiles = Array.from(document.querySelectorAll('.offerTileGridSectionContainer [data-testid="commerce-tile"]'))
     .filter(tile => tile.getAttribute('id') === request.offer);
-  if (tiles.length !== 1) return reject('TILE');
-  const tile = tiles[0], plus = tile.querySelectorAll('[data-testid="commerce-tile-button"]');
+  if (tiles.length > 1) return reject('TILE');
+  let tile = tiles[0];
+  if (!tile || !tile.querySelector('[data-testid="commerce-tile-button"], [data-testid="commerce-tile-icon"]')) {
+    const featured = Array.from(document.querySelectorAll('.carouselOfferTileContainer [data-testid="commerce-tile"]'))
+      .filter(candidate => {
+        if (candidate.closest('.offerTileGridSectionContainer')) return false;
+        const id = candidate.getAttribute('id');
+        return id && (id === request.offer || id.replace(/^carousel_[0-9]{1,8}_/, '') === request.offer);
+      });
+    if (featured.length !== 1) return reject('TILE');
+    tile = featured[0];
+  }
+  const plus = tile.querySelectorAll('[data-testid="commerce-tile-button"]');
   if (plus.length !== 1 || tile.querySelectorAll('[data-testid="commerce-tile-icon"]').length) return reject('CONTROL');
   const button = plus[0].closest('button');
   const control = button && tile.contains(button) ? button : tile;

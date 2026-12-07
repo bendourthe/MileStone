@@ -67,7 +67,7 @@ internal class OfferAutomationRunner(
         try {
             return withContext(dispatcher) {
                 if (!foreground()) return@withContext OfferAddPass()
-                ledger.recover(clock())
+                ledger.recoverForProgram("chase", clock())
                 // A confirmed refresh owns an exact snapshot. Advancing the shared cursor can
                 // visit an older cycle and repeat an unrelated entry before reaching this batch.
                 val candidates = scopeCards?.flatMap { ledger.observeCardWork(it).first() }?.distinctBy { it.id }
@@ -87,7 +87,7 @@ internal class OfferAutomationRunner(
                         ensureActive()
                         if (!foreground() || budgetMs != null && elapsed() - started >= budgetMs) break
                         val work = batch?.get(index)
-                            ?: (if (onlyCard == null) ledger.next(1) else ledger.nextForCard(onlyCard, 1)).singleOrNull() ?: break
+                            ?: (if (onlyCard == null) ledger.nextForProgram("chase", 1) else ledger.nextForCard(onlyCard, 1)).singleOrNull() ?: break
                         if (onlyCard != null && work.target.card != onlyCard) break
                         if (!visited.add(work.id)) break
                         if (manual && batch == null && !admitted(work)) continue

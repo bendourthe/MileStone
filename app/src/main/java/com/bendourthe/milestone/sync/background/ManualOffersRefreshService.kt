@@ -10,6 +10,7 @@ import android.os.IBinder
 import com.bendourthe.milestone.DiagnosticLog
 import com.bendourthe.milestone.MileStoneApplication
 import com.bendourthe.milestone.sync.RefreshPage
+import com.bendourthe.milestone.sync.RefreshTarget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,13 +47,15 @@ class ManualOffersRefreshService : Service() {
         val token = UUID.randomUUID().toString()
         stopToken = token
         notificationDismissed = false
+        val target = RefreshTarget(programId = intent?.getStringExtra(EXTRA_PROGRAM_ID)?.takeIf { it.isNotBlank() })
+        val skipCardInventory = intent?.getBooleanExtra(EXTRA_SKIP_CARD_INVENTORY, false) == true
         startForeground(Notifications.MANUAL_OFFERS_ID, Notifications.refreshingOffers(this, token, null),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         task = container.scope.launch(Dispatchers.Main.immediate) {
             try {
                 container.vaultReady()
                 val sync = container.syncManager
-                sync.refreshProgramIds(RefreshPage.OFFERS).forEach { container.vault.unblock(it) }
+                sync.refreshProgramIds(RefreshPage.OFFERS, target).forEach { container.vault.unblock(it) }
                 VirtualDisplayWebViewHost(this@ManualOffersRefreshService).withSharedDisplay { host ->
                     container.manualOffersHost = host
                     coroutineScope {
@@ -62,7 +65,7 @@ class ManualOffersRefreshService : Service() {
                                     if (!notificationDismissed) Notifications.updateRefreshingOffers(this@ManualOffersRefreshService, token, progress)
                                 }
                         }
-                        val refresh = sync.refreshServiceOffers(host)
+                        val refresh = sync.refreshServiceOffers(host, target, skipCardInventory)
                         try {
                             refresh.join()
                         } finally {
@@ -105,6 +108,8 @@ class ManualOffersRefreshService : Service() {
         private const val ACTION_STOP = "com.bendourthe.milestone.action.STOP_OFFERS_REFRESH"
         private const val ACTION_DISMISS_NOTIFICATION = "com.bendourthe.milestone.action.DISMISS_OFFERS_PROGRESS"
         private const val EXTRA_STOP_TOKEN = "stopToken"
+        private const val EXTRA_PROGRAM_ID = "programId"
+        private const val EXTRA_SKIP_CARD_INVENTORY = "skipCardInventory"
 
         internal fun stopIntent(context: Context, token: String) =
             Intent(context, ManualOffersRefreshService::class.java).setAction(ACTION_STOP).putExtra(EXTRA_STOP_TOKEN, token)
@@ -113,9 +118,13 @@ class ManualOffersRefreshService : Service() {
             Intent(context, ManualOffersRefreshService::class.java).setAction(ACTION_DISMISS_NOTIFICATION)
                 .putExtra(EXTRA_STOP_TOKEN, token)
 
-        internal fun start(context: Context): Boolean {
+        internal fun start(context: Context, programId: String? = null, skipCardInventory: Boolean = false): Boolean {
             try {
-                context.startForegroundService(Intent(context, ManualOffersRefreshService::class.java))
+                val intent = Intent(context, ManualOffersRefreshService::class.java).apply {
+                    if (!programId.isNullOrBlank()) putExtra(EXTRA_PROGRAM_ID, programId)
+                    if (skipCardInventory) putExtra(EXTRA_SKIP_CARD_INVENTORY, true)
+                }
+                context.startForegroundService(intent)
                 return true
             } catch (error: IllegalStateException) {
                 if (Build.VERSION.SDK_INT < 31 || error !is ForegroundServiceStartNotAllowedException) throw error
