@@ -27,7 +27,12 @@ data class OffersRefreshResult(
     val programs: List<ProgramOffersRefreshResult> = emptyList(),
 )
 
-data class ProgramOffersRefreshResult(val name: String, val cards: List<CardOffersRefreshResult>)
+data class ProgramOffersRefreshResult(
+    val name: String,
+    val cards: List<CardOffersRefreshResult>,
+    val programId: String = "",
+    val brandColorArgb: Long? = null,
+)
 
 data class CardOffersRefreshResult(
     val name: String,
@@ -38,6 +43,7 @@ data class CardOffersRefreshResult(
     val stillUnadded: Int,
     val incomplete: Boolean,
     val unaddedOffers: List<MerchantOffer> = emptyList(),
+    val lastDigits: String? = null,
 )
 
 enum class RefreshPhase {

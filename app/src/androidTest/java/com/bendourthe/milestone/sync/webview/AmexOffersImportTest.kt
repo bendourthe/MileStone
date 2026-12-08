@@ -528,7 +528,7 @@ class AmexOffersImportTest {
         } finally { db.close() }
     }
 
-    @Test fun offerAlreadyAddedOnPersonalCardStillOfferedOnBusinessCardsPromptsAndEnrolls() = runBlocking<Unit> {
+    @Test fun offerAlreadyAddedOnPersonalCardStillListedOnBusinessCardsIsTreatedAsClaimed() = runBlocking<Unit> {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(),
             MileStoneDatabase::class.java).build()
         try {
@@ -650,17 +650,11 @@ class AmexOffersImportTest {
                 { true }, { listOf(c0, c1, c2) }, intercept)
             val program = requireNotNull(StaticCatalogRepository().program("amex"))
             source.read(program, host, 60_000)
-            val firstPass = enroll.run(host, { true }) { _, _, _ -> }
-            assertEquals(0, firstPass.confirmed)
-            val choice = choices.waiting.value.single()
-            assertEquals("Dual Wave Offer", choice.title)
-            assertEquals(listOf(c1, c2), choice.cards.map { it.key })
-            assertTrue(choices.choose(choice, choice.cards.first(), false))
-
-            source.read(program, host, 60_000)
-            val secondPass = enroll.run(host, { true }) { _, _, _ -> }
-            assertEquals(1, secondPass.confirmed)
-            assertEquals(setOf("Base 1", "Dual Wave Offer"),
+            val pass = enroll.run(host, { true }) { _, _, _ -> }
+            assertEquals(0, pass.confirmed)
+            assertEquals(0, pass.pending)
+            assertTrue(choices.waiting.value.isEmpty())
+            assertEquals(setOf("Base 1"),
                 store.observeOffers(c1).first().offers.filter { it.isCurrentAdded() }.map { it.title }.toSet())
         } finally { db.close() }
     }

@@ -799,4 +799,75 @@ class SyncManagerOffersTest {
         assertEquals(listOf("American Express"), manager.offersRefreshResult.value?.programs?.map { it.name })
     }
 
+    @Test fun amexConfirmedExclusiveOfferIsExcludedFromSiblingCardUnaddedCounts() = runTest {
+        val amex = requireNotNull(StaticCatalogRepository().program("amex"))
+        accounts.addAccount("amex", AccountStatus.CONNECTED, 0)
+        sessions.markConnected("amex", 1)
+        val platinum = com.bendourthe.milestone.domain.CardKey("amex", "11001")
+        val aspire = com.bendourthe.milestone.domain.CardKey("amex", "11002")
+        val cardRepo = object : CardRepository by cards {
+            override fun observeCards(programId: String) = kotlinx.coroutines.flow.flowOf(
+                if (programId == "amex") listOf(
+                    com.bendourthe.milestone.domain.Card("amex", "11001", "Platinum Card", 0, 1, null),
+                    com.bendourthe.milestone.domain.Card("amex", "11002", "Hilton Honors Aspire Card", 0, 1, null),
+                ) else emptyList()
+            )
+        }
+        val source1 = com.bendourthe.milestone.domain.OfferSourceKey("amex", com.bendourthe.milestone.domain.OfferSourceKind.AMEX_CARD, "1".repeat(64))
+        val source2 = com.bendourthe.milestone.domain.OfferSourceKey("amex", com.bendourthe.milestone.domain.OfferSourceKind.AMEX_CARD, "2".repeat(64))
+        val sharedId = "a".repeat(64)
+        val alreadyOnFirstId = "c".repeat(64)
+        val stillOpenId = "b".repeat(64)
+        val offersSource = object : OffersSource {
+            override fun supports(programId: String) = programId == "amex"
+            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long) {}
+            override suspend fun readWithStoredResults(program: Program, host: WebViewHost, budgetMs: Long,
+                onStored: (OfferRead) -> Unit) {
+                val pAdded = com.bendourthe.milestone.domain.MerchantOffer(platinum, alreadyOnFirstId, "Existing", "Added",
+                    enrollment = com.bendourthe.milestone.domain.OfferEnrollment.ADDED, sourceFresh = true)
+                val pShared = com.bendourthe.milestone.domain.MerchantOffer(platinum, sharedId, "Shared", "Shared offer",
+                    enrollment = com.bendourthe.milestone.domain.OfferEnrollment.NOT_ADDED, sourceFresh = true)
+                val aAdded = com.bendourthe.milestone.domain.MerchantOffer(aspire, "a1", "Existing", "Added",
+                    enrollment = com.bendourthe.milestone.domain.OfferEnrollment.ADDED, sourceFresh = true)
+                val aShared = com.bendourthe.milestone.domain.MerchantOffer(aspire, sharedId, "Shared", "Shared offer",
+                    enrollment = com.bendourthe.milestone.domain.OfferEnrollment.NOT_ADDED, sourceFresh = true)
+                val aAlreadyClaimed = com.bendourthe.milestone.domain.MerchantOffer(aspire, alreadyOnFirstId, "Existing", "Added",
+                    enrollment = com.bendourthe.milestone.domain.OfferEnrollment.NOT_ADDED, sourceFresh = true)
+                val aStillOpen = com.bendourthe.milestone.domain.MerchantOffer(aspire, stillOpenId, "Other", "Other offer",
+                    enrollment = com.bendourthe.milestone.domain.OfferEnrollment.NOT_ADDED, sourceFresh = true)
+                onStored(OfferRead(source1, platinum, 1, 10, OfferReadStatus.PARTIAL, listOf(pAdded)))
+                onStored(OfferRead(source1, platinum, 1, 11, OfferReadStatus.COMPLETE, listOf(pAdded, pShared)))
+                onStored(OfferRead(source2, aspire, 1, 12, OfferReadStatus.PARTIAL, listOf(aAdded)))
+                onStored(OfferRead(source2, aspire, 1, 13, OfferReadStatus.COMPLETE, listOf(aAdded, aShared, aAlreadyClaimed, aStillOpen)))
+            }
+        }
+        val automation = object : OffersAutomation {
+            override fun enabled(program: Program, host: WebViewHost) = program.programId == "amex"
+            override suspend fun run(program: Program, host: WebViewHost, budgetMs: Long) {}
+            override suspend fun drain(program: Program, host: WebViewHost, reads: Collection<OfferRead>): OfferAddPass {
+                val target = com.bendourthe.milestone.domain.OfferActionTarget(
+                    com.bendourthe.milestone.domain.OfferActionKey("amex", source1.accountHash, sharedId, null),
+                    platinum, source1, 1)
+                return OfferAddPass(confirmed = 1, pending = 0, confirmations = setOf(target))
+            }
+        }
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(amex)),
+            BalanceSource { _, _, _, _ -> SyncResult.Success(10) }, backgroundScope, host = { Host },
+            cards = cardRepo, offersSource = offersSource, offersAutomation = automation)
+        val refresh = manager.refreshServiceOffers(object : WebViewHost by Host {}, RefreshTarget(programId = "amex"), skipCardInventory = true)
+        runCurrent()
+        refresh.join()
+        val result = requireNotNull(manager.offersRefreshResult.value)
+        assertFalse(result.incomplete)
+        assertEquals(1, result.added)
+        assertEquals(1, result.pending)
+        val programResult = result.programs.single()
+        assertEquals("amex", programResult.programId)
+        val pCard = programResult.cards.first { it.name == "Platinum Card" }
+        val aCard = programResult.cards.first { it.name == "Hilton Honors Aspire Card" }
+        assertEquals(2, pCard.found); assertEquals(1, pCard.alreadyAdded); assertEquals(1, pCard.added); assertEquals(0, pCard.stillUnadded); assertFalse(pCard.incomplete)
+        assertEquals(2, aCard.found); assertEquals(1, aCard.alreadyAdded); assertEquals(0, aCard.added); assertEquals(1, aCard.stillUnadded); assertFalse(aCard.incomplete)
+        assertEquals(listOf(stillOpenId), aCard.unaddedOffers.map { it.id })
+    }
+
 }

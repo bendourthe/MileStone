@@ -392,22 +392,22 @@ class OffersNavigationTest {
         waitTag("offersRefreshResult")
         waitText("Offers refresh summary")
         waitText("Newly added")
-        waitText("Not added")
+        rule.onNodeWithText("Not added").assertDoesNotExist()
+        waitText("3 offers not added")
+        rule.onNodeWithText("Review merchant (Example card)").assertDoesNotExist()
         val summary = hasAnyAncestor(hasTestTag("offersRefreshResult"))
         fun bounds(label: String) = rule.onNode(hasText(label) and summary).fetchSemanticsNode().boundsInRoot
         assertEquals(bounds("Found").top, bounds("Already added").top)
-        assertEquals(bounds("Newly added").top, bounds("Removed").top)
-        assertEquals(bounds("Removed").top, bounds("Not added").top)
-        assertTrue(bounds("Newly added").center.x < bounds("Found").center.x)
-        assertTrue(bounds("Already added").center.x < bounds("Not added").center.x)
-        assertTrue(bounds("Found").top < bounds("Removed").top)
+        assertEquals(bounds("Found").top, bounds("Newly added").top)
+        assertEquals(bounds("Found").top, bounds("Removed").top)
         rule.onNodeWithText("Example card").assertDoesNotExist()
         snapshot("offers-refresh-summary-collapsed")
         rule.onNodeWithText("Show refresh details").performClick()
         waitText("Example bank")
         waitText("Example card")
         snapshot("offers-refresh-summary-expanded")
-        rule.onNodeWithText("Review unadded offers").performClick()
+        val cardBox = hasAnyAncestor(hasTestTag("refreshDetailCard__Example card"))
+        rule.onNode(hasTestTag("unaddedOffersAlert") and cardBox).performClick()
         rule.onNodeWithText("Review merchant").performClick()
         waitText("Fixture terms for review")
         rule.onNodeWithText("Hide refresh details").performClick()
@@ -419,6 +419,7 @@ class OffersNavigationTest {
         }
         waitText("Offers refresh summary")
         rule.onNodeWithText("Not added").assertDoesNotExist()
+        rule.onNodeWithTag("unaddedOffersAlert").assertDoesNotExist()
         assertEquals(bounds("Found").top, bounds("Already added").top)
         assertEquals(bounds("Found").top, bounds("Newly added").top)
         assertEquals(bounds("Found").top, bounds("Removed").top)
@@ -436,11 +437,43 @@ class OffersNavigationTest {
         }
         waitText("Show refresh details")
         rule.onNodeWithText("Show refresh details").performClick()
-        val last = rule.onAllNodesWithText("Review unadded offers")[11]
+        val lastCard = hasAnyAncestor(hasTestTag("refreshDetailCard__Example card 12"))
+        val last = rule.onNode(hasTestTag("unaddedOffersAlert") and lastCard)
         last.performScrollTo().assertIsDisplayed().performClick()
         rule.onNodeWithText("Merchant 12").performScrollTo().assertIsDisplayed().performClick()
         rule.onNodeWithText("Terms 12").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Offers refresh summary").assertIsNotDisplayed()
+    }
+
+    @Test fun refreshDetailsSeparateCardsWithArtworkAndConsistentMetrics() {
+        launchApp(); tab("Offers")
+        val platinum = com.bendourthe.milestone.sync.CardOffersRefreshResult("Platinum Card", 89, 82, 7, 0, 0, true, lastDigits = "11001")
+        val bizPlat = com.bendourthe.milestone.sync.CardOffersRefreshResult("Business Platinum Card", 317, 316, 0, 0, 1, true,
+            listOf(MerchantOffer(second, "unadded-1", "Review merchant", "Fixture discount")), lastDigits = "11006")
+        rule.runOnIdle {
+            completedOffersRefresh.value = com.bendourthe.milestone.sync.OffersRefreshResult(406, 398, 0, 7, 1, true,
+                programs = listOf(com.bendourthe.milestone.sync.ProgramOffersRefreshResult("American Express",
+                    listOf(platinum, bizPlat), programId = "amex")))
+        }
+        waitText("Show refresh details")
+        rule.onNodeWithText("Show refresh details").performClick()
+        rule.onNodeWithText("Not added").assertDoesNotExist()
+        for (cardName in listOf("Platinum Card", "Business Platinum Card")) {
+            val tag = "refreshDetailCard_amex_$cardName"
+            val inCard = hasAnyAncestor(hasTestTag(tag))
+            rule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
+            rule.onNode(hasTestTag("cardArtwork") and inCard).assertIsDisplayed()
+            fun bounds(label: String) = rule.onNode(hasText(label) and inCard).fetchSemanticsNode().boundsInRoot
+            assertEquals(bounds("Found").top, bounds("Already added").top)
+            assertEquals(bounds("Found").top, bounds("Newly added").top)
+            assertEquals(bounds("Found").top, bounds("Removed").top)
+        }
+        val platinumBox = hasAnyAncestor(hasTestTag("refreshDetailCard_amex_Platinum Card"))
+        val bizPlatBox = hasAnyAncestor(hasTestTag("refreshDetailCard_amex_Business Platinum Card"))
+        rule.onNode(hasTestTag("unaddedOffersAlert") and platinumBox).assertDoesNotExist()
+        rule.onNode(hasTestTag("unaddedOffersAlert") and bizPlatBox).assertIsDisplayed()
+        rule.onNodeWithText("Review merchant").assertDoesNotExist()
+        snapshot("offers-refresh-details-cards")
     }
 
     @Test fun expiredAndUnlistedOffersLeaveBothCurrentListsWithoutErasingHistory() {

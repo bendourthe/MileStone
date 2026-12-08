@@ -39,62 +39,6 @@ internal class AmexOffersEnrollment(
         fun skip(reason: String) { skips[reason] = (skips[reason] ?: 0) + 1 }
     }
 
-    private class EnrollmentCampaign(
-        val id: String,
-        val title: String,
-        val cards: List<AmexEnrollmentInventory.CardOffers>,
-        val priorAddedCount: Int,
-    )
-
-    private class CandidateAnalysis(
-        val campaigns: List<EnrollmentCampaign>,
-        val eligibleRaw: Int,
-        val reofferedAfterAdded: Int,
-        val filteredAmbiguous: Int,
-        val filteredConflicting: Int,
-    )
-
-    private fun analyzeCandidates(inventory: AmexEnrollmentInventory, today: Long): CandidateAnalysis {
-        val addedCountById = mutableMapOf<String, Int>()
-        val eligible = linkedMapOf<String, MutableList<AmexEnrollmentInventory.CardOffers>>()
-        val titles = mutableMapOf<String, String>()
-        val conflictingTitles = mutableSetOf<String>()
-        val displayKeysByCard = mutableMapOf<String, MutableMap<CardKey, MutableSet<String>>>()
-        for (card in inventory.cards) for (row in card.read.offers) {
-            if (!row.sourceFresh || row.expiryEpochDay?.let { it < today } == true) continue
-            if (row.enrollment == OfferEnrollment.ADDED) {
-                addedCountById[row.id] = (addedCountById[row.id] ?: 0) + 1
-            }
-            val displayKey = row.merchant.trim().lowercase(java.util.Locale.ROOT) + "\u0000" +
-                row.title.trim().lowercase(java.util.Locale.ROOT)
-            displayKeysByCard.getOrPut(displayKey) { mutableMapOf() }
-                .getOrPut(card.read.card) { mutableSetOf() } += row.id
-            if (row.enrollment == OfferEnrollment.NOT_ADDED && row.eligibility == OfferEligibility.ELIGIBLE) {
-                eligible.getOrPut(row.id) { mutableListOf() } += card
-                val previous = titles.putIfAbsent(row.id, row.title)
-                if (previous != null && !previous.trim().equals(row.title.trim(), ignoreCase = true)) conflictingTitles += row.id
-            }
-        }
-        val ambiguous = displayKeysByCard.values.filter { it.size > 1 && it.values.distinct().size > 1 }
-            .flatMapTo(mutableSetOf()) { it.values.flatten() }
-        var reofferedAfterAdded = 0
-        var filteredAmbiguous = 0
-        var filteredConflicting = 0
-        val campaigns = mutableListOf<EnrollmentCampaign>()
-        for ((id, matches) in eligible) {
-            when {
-                id in ambiguous -> filteredAmbiguous++
-                id in conflictingTitles -> filteredConflicting++
-                else -> {
-                    val priorAdded = addedCountById[id] ?: 0
-                    if (priorAdded > 0) reofferedAfterAdded++
-                    campaigns += EnrollmentCampaign(id, titles.getValue(id), matches, priorAdded)
-                }
-            }
-        }
-        return CandidateAnalysis(campaigns, eligible.size, reofferedAfterAdded, filteredAmbiguous, filteredConflicting)
-    }
-
     suspend fun run(host: WebViewHost, active: () -> Boolean, progress: (CardKey, Int, Int) -> Unit): OfferAddPass {
         if (!running.tryLock()) return OfferAddPass()
         try {
@@ -113,7 +57,7 @@ internal class AmexOffersEnrollment(
             }
             ledger.recoverForProgram("amex", nextTime())
             val sorted = order().withIndex().associate { it.value to it.index }
-            val analysis = analyzeCandidates(inventory, LocalDate.now().toEpochDay())
+            val analysis = inventory.analyze(LocalDate.now().toEpochDay())
             val campaigns = analysis.campaigns
             val questions = campaigns.filter { it.cards.size > 1 }.map { campaign ->
                 AmexEnrollmentChoices.Choice(campaign.id, campaign.title, campaign.cards.map { it.option }
@@ -127,10 +71,7 @@ internal class AmexOffersEnrollment(
                 val eligible = campaign.cards.mapTo(mutableSetOf()) { it.option.binding }
                 val binding = eligible.singleOrNull() ?: choices.selected(campaign.id, eligible)
                 campaign.cards.singleOrNull { it.option.binding == binding }?.let { card ->
-                    val campaignHash = if (campaign.priorAddedCount > 0) {
-                        keys().hash("amex:offer-wave", "${campaign.id}:${campaign.priorAddedCount}")
-                    } else campaign.id
-                    val rule = OfferRestriction.Exclusive(scope, campaignHash, true, eligible, selectedCard = binding)
+                    val rule = OfferRestriction.Exclusive(scope, campaign.id, true, eligible, selectedCard = binding)
                     Triple(card, campaign.id, rule)
                 }
             }
@@ -185,7 +126,7 @@ internal class AmexOffersEnrollment(
             if (active() && connected() && ledger.observeControls().first().enabled) choices.publish(questions)
             DiagnosticLog.i("MileStoneOffers",
                 "amex enrollment: cards=${inventory.cards.size} eligibleRaw=${analysis.eligibleRaw} " +
-                    "reoffered=${analysis.reofferedAfterAdded} filteredAmbiguous=${analysis.filteredAmbiguous} " +
+                    "filteredAdded=${analysis.filteredAdded} filteredAmbiguous=${analysis.filteredAmbiguous} " +
                     "filteredConflicting=${analysis.filteredConflicting} campaigns=${campaigns.size} " +
                     "selected=${selected.size} questions=${questions.size} clicked=${stats.clicked} " +
                     "settled=${stats.settled} reloaded=${stats.reloaded} confirmed=${confirmed.size} skips=${stats.skips}")
@@ -309,12 +250,13 @@ internal class AmexOffersEnrollment(
     private suspend fun confirm(document: AmexOffersSource.Document, card: AmexEnrollmentInventory.CardOffers,
         confirmed: MutableSet<OfferActionTarget>, active: () -> Boolean, nextTime: () -> Long, stats: RunStats) {
         val hasher = keys()
-        for (attempt in 0..1) {
+        val maxAttempt = 2
+        for (attempt in 0..maxAttempt) {
             val waiting = ledger.observeCardWork(card.read.card).first().filter {
                 it.state == OfferActionState.UNKNOWN && it.target.source == card.read.source
             }
             if (waiting.isEmpty()) return
-            if (attempt > 0) delay(1_000)
+            if (attempt > 0) delay(1_500)
             if (!active() || !connected()) return
             if (!document.onCard(card.page, false)) {
                 stats.skip("confirm-onCard")
@@ -334,12 +276,20 @@ internal class AmexOffersEnrollment(
             }
             val observed = offers.mapTo(hashSetOf()) { it.id }
             val matching = waiting.filter { it.target.key.offerId in observed }
+            var reconciled = 0
             for (work in matching) {
                 val target = work.target.copy(source = read.source, generation = read.generation)
-                if (ledger.reconcile(work.id, OfferEnrollmentConfirmation(target, time, OfferEnrollment.ADDED), nextTime()))
+                if (ledger.reconcile(work.id, OfferEnrollmentConfirmation(target, time, OfferEnrollment.ADDED), nextTime())) {
                     confirmed += target
+                    reconciled++
+                } else if (attempt == maxAttempt) {
+                    stats.skip("confirm-reconcile-false")
+                }
             }
-            if (matching.size == waiting.size) return
+            if (reconciled == waiting.size) return
+            if (attempt == maxAttempt) {
+                repeat((waiting.size - matching.size).coerceAtLeast(0)) { stats.skip("confirm-not-in-enrolled") }
+            }
         }
     }
 }

@@ -6,15 +6,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
@@ -33,18 +37,30 @@ import com.bendourthe.milestone.ui.components.PageRefreshAction
 import com.bendourthe.milestone.ui.components.PageRefreshConfirmation
 import com.bendourthe.milestone.ui.components.PageRefreshWorkload
 
+private val OfferWarningYellow = Color(0xFFFFD54F)
+private val OfferWarningInk = Color(0xFF3B2A00)
+
 @Composable
 private fun OffersRefreshResultCard(result: OffersRefreshResult, dismiss: () -> Unit) {
     var expanded by remember(result) { mutableStateOf(false) }
+    val allUnadded = remember(result) {
+        result.programs.flatMap { program ->
+            program.cards.flatMap { card -> card.unaddedOffers.map { card.name to it } }
+        }
+    }
     ElevatedCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
         .testTag("offersRefreshResult").semantics { liveRegion = LiveRegionMode.Polite }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp).padding(bottom = 4.dp)) {
+            .padding(horizontal = 16.dp).padding(bottom = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Offers refresh summary", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 IconButton(onClick = dismiss) { Icon(Icons.Filled.Close, contentDescription = "Dismiss refresh summary") }
             }
-            OfferRefreshMetrics(result.found, result.alreadyAdded, result.added, result.removed, result.pending)
+            OfferRefreshMetrics(result.found, result.alreadyAdded, result.added, result.removed)
+            if (result.pending > 0 || allUnadded.isNotEmpty()) {
+                UnaddedOffersAlert(maxOf(result.pending, allUnadded.size), allUnadded, showCardName = true)
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
                     if (result.incomplete) {
@@ -60,21 +76,33 @@ private fun OffersRefreshResultCard(result: OffersRefreshResult, dismiss: () -> 
             }
             if (expanded) {
                 Column(Modifier.padding(bottom = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     result.programs.forEach { program ->
                         HorizontalDivider()
                         Text(program.name, style = MaterialTheme.typography.titleSmall)
                         program.cards.forEach { card ->
-                            Column(Modifier.padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(card.name, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                                    if (card.incomplete) {
-                                        Text("Offer list partially read", style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedCard(Modifier.fillMaxWidth()
+                                .testTag("refreshDetailCard_${program.programId}_${card.name}")) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        CardArtwork(program.programId, card.name, Modifier.width(56.dp),
+                                            brandColorArgb = program.brandColorArgb, lastDigits = card.lastDigits)
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(card.name, style = MaterialTheme.typography.titleSmall)
+                                            if (card.incomplete) {
+                                                Text("Offer list partially read", style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        }
+                                    }
+                                    OfferRefreshMetrics(card.found, card.alreadyAdded, card.added, card.removed)
+                                    if (card.stillUnadded > 0 || card.unaddedOffers.isNotEmpty()) {
+                                        UnaddedOffersAlert(maxOf(card.stillUnadded, card.unaddedOffers.size),
+                                            card.unaddedOffers.map { card.name to it }, showCardName = false)
                                     }
                                 }
-                                OfferRefreshMetrics(card.found, card.alreadyAdded, card.added, card.removed, card.stillUnadded)
-                                if (card.unaddedOffers.isNotEmpty()) UnaddedOffers(card.unaddedOffers)
                             }
                         }
                     }
@@ -85,25 +113,12 @@ private fun OffersRefreshResultCard(result: OffersRefreshResult, dismiss: () -> 
 }
 
 @Composable
-private fun OfferRefreshMetrics(found: Int, alreadyAdded: Int, added: Int, removed: Int, stillUnadded: Int) {
-    val spacing = Arrangement.spacedBy(8.dp)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
-            OfferRefreshMetric(found, "Found")
-            OfferRefreshMetric(alreadyAdded, "Already added")
-            if (stillUnadded == 0) {
-                OfferRefreshMetric(added, "Newly added")
-                OfferRefreshMetric(removed, "Removed")
-            }
-        }
-        if (stillUnadded > 0) {
-            HorizontalDivider()
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
-                OfferRefreshMetric(added, "Newly added")
-                OfferRefreshMetric(removed, "Removed")
-                OfferRefreshMetric(stillUnadded, "Not added")
-            }
-        }
+private fun OfferRefreshMetrics(found: Int, alreadyAdded: Int, added: Int, removed: Int) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OfferRefreshMetric(found, "Found")
+        OfferRefreshMetric(alreadyAdded, "Already added")
+        OfferRefreshMetric(added, "Newly added")
+        OfferRefreshMetric(removed, "Removed")
     }
 }
 
@@ -117,24 +132,47 @@ private fun RowScope.OfferRefreshMetric(count: Int, label: String) {
 }
 
 @Composable
-private fun UnaddedOffers(offers: List<MerchantOffer>) {
-    var show by remember(offers) { mutableStateOf(false) }
-    var selected by remember(offers) { mutableStateOf<MerchantOffer?>(null) }
-    TextButton(onClick = { show = !show }) {
-        Text(if (show) "Hide offers to review" else "Review unadded offers")
-    }
-    if (show) {
-        offers.forEach { offer ->
-            TextButton(onClick = { selected = offer.takeUnless { it == selected } }) {
-                Text(offer.merchant)
-            }
-            if (selected == offer) {
-                Text(offer.title, style = MaterialTheme.typography.titleSmall)
-                offer.description?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall)
+private fun UnaddedOffersAlert(count: Int, offers: List<Pair<String, MerchantOffer>>, showCardName: Boolean) {
+    var expanded by remember(count, offers) { mutableStateOf(false) }
+    var selected by remember(count, offers) { mutableStateOf<Pair<String, MerchantOffer>?>(null) }
+    val label = "$count ${if (count == 1) "offer" else "offers"} not added"
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Surface(
+            onClick = { if (offers.isNotEmpty()) expanded = !expanded },
+            enabled = offers.isNotEmpty(),
+            color = OfferWarningYellow,
+            contentColor = OfferWarningInk,
+            shape = MaterialTheme.shapes.small,
+            modifier = Modifier.fillMaxWidth().testTag("unaddedOffersAlert"),
+        ) {
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp).heightIn(min = 44.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(16.dp))
+                Text(label, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
+                if (offers.isNotEmpty()) {
+                    Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                        contentDescription = if (expanded) "Hide unadded offers" else "Show unadded offers",
+                        modifier = Modifier.size(20.dp))
                 }
-                offer.terms?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (expanded) {
+            Column(Modifier.fillMaxWidth().padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                offers.forEach { entry ->
+                    val (cardName, offer) = entry
+                    TextButton(onClick = { selected = entry.takeUnless { it == selected } }) {
+                        Text(if (showCardName) "${offer.merchant} ($cardName)" else offer.merchant)
+                    }
+                    if (selected == entry) {
+                        Text(offer.title, style = MaterialTheme.typography.titleSmall)
+                        offer.description?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall)
+                        }
+                        offer.terms?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                 }
             }
         }

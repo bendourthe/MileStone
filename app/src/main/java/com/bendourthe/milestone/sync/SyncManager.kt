@@ -689,26 +689,49 @@ class SyncManager(
                     val readsByCard = reads.groupBy { it.card }
                     val confirmedByCard = additions.confirmations.groupBy { it.card }
                     val today = Math.floorDiv(clock(), 86_400_000L)
-                    val results = (savedCards.keys + readsByCard.keys).map { card ->
-                        val cardReads = readsByCard[card].orEmpty()
-                        val found = cardReads.sortedByDescending { it.observedEpochMs }.flatMap { it.offers }
+                    val foundByCard = (savedCards.keys + readsByCard.keys).associateWith { card ->
+                        readsByCard[card].orEmpty().sortedByDescending { it.observedEpochMs }.flatMap { it.offers }
                             .distinctBy { it.id to it.sourceVersion }
                             .filter { it.expiryEpochDay?.let { expiry -> expiry >= today } != false }
+                    }
+                    val claimedInProgram = if (program.programId == "amex") {
+                        buildSet {
+                            additions.confirmations.forEach { add(it.key.offerId to it.key.sourceVersion) }
+                            foundByCard.values.flatten().forEach { offer ->
+                                if (offer.sourceFresh && offer.enrollment == OfferEnrollment.ADDED) {
+                                    add(offer.id to offer.sourceVersion)
+                                }
+                            }
+                        }
+                    } else emptySet()
+                    val results = (savedCards.keys + readsByCard.keys).map { card ->
+                        val cardReads = readsByCard[card].orEmpty()
+                        val found = foundByCard[card].orEmpty()
                         val alreadyAdded = found.count { it.sourceFresh && it.enrollment == OfferEnrollment.ADDED }
                         val unadded = found.filter { it.sourceFresh && it.enrollment == OfferEnrollment.NOT_ADDED }
                         val confirmed = confirmedByCard[card].orEmpty().mapTo(mutableSetOf()) {
                             it.key.offerId to it.key.sourceVersion
                         }
-                        val remaining = unadded.filterNot { (it.id to it.sourceVersion) in confirmed }
-                        CardOffersRefreshResult(savedCards[card]?.name ?: "Card", found.size, alreadyAdded,
-                            unadded.size - remaining.size, removed[card] ?: 0, remaining.size,
-                            cardReads.isEmpty() || cardReads.any { it.status != OfferReadStatus.COMPLETE }, remaining)
+                        val claimedElsewhere = if (claimedInProgram.isEmpty()) 0 else unadded.count {
+                            val key = it.id to it.sourceVersion
+                            key in claimedInProgram && key !in confirmed
+                        }
+                        val added = unadded.count { (it.id to it.sourceVersion) in confirmed }
+                        val remaining = unadded.filterNot {
+                            val key = it.id to it.sourceVersion
+                            key in confirmed || key in claimedInProgram
+                        }
+                        CardOffersRefreshResult(savedCards[card]?.name ?: "Card",
+                            (found.size - claimedElsewhere).coerceAtLeast(0), alreadyAdded, added,
+                            removed[card] ?: 0, remaining.size,
+                            cardReads.maxByOrNull { it.observedEpochMs }?.status != OfferReadStatus.COMPLETE,
+                            remaining, savedCards[card]?.lastDigits)
                     }
                     manualOfferResults[program.programId] = OffersRefreshResult(results.sumOf { it.found },
                         results.sumOf { it.alreadyAdded }, results.sumOf { it.removed }, results.sumOf { it.added },
                         results.sumOf { it.stillUnadded },
                         !discovered || results.isEmpty() || results.any { it.incomplete },
-                        listOf(ProgramOffersRefreshResult(program.displayName, results)))
+                        listOf(ProgramOffersRefreshResult(program.displayName, results, program.programId, program.brandColorArgb)))
                     return@withPermit
                 }
                 withTimeout(120_000) {
