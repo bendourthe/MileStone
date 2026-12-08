@@ -2,7 +2,7 @@ package com.bendourthe.milestone.domain
 
 import kotlinx.coroutines.flow.Flow
 
-enum class OfferSourceKind(val programId: String) { CHASE_ACCOUNT("chase") }
+enum class OfferSourceKind(val programId: String) { CHASE_ACCOUNT("chase"), AMEX_CARD("amex") }
 
 /** Source identity is a keyed hash in its own namespace, never an issuer key or display detail. */
 data class OfferSourceKey(val connectionId: String, val kind: OfferSourceKind, val accountHash: String) {

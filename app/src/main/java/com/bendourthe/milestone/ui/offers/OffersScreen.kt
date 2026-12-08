@@ -3,17 +3,25 @@ package com.bendourthe.milestone.ui.offers
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bendourthe.milestone.domain.*
@@ -22,10 +30,154 @@ import com.bendourthe.milestone.ui.components.ProgramBadge
 import com.bendourthe.milestone.ui.benefits.BenefitsHeader
 import com.bendourthe.milestone.ui.search.SearchAction
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.bendourthe.milestone.sync.OffersRefreshResult
 import com.bendourthe.milestone.sync.RefreshPage
+import com.bendourthe.milestone.sync.RefreshPhase
 import com.bendourthe.milestone.ui.components.PageRefreshAction
 import com.bendourthe.milestone.ui.components.PageRefreshConfirmation
 import com.bendourthe.milestone.ui.components.PageRefreshWorkload
+
+private val OfferWarningYellow = Color(0xFFFFD54F)
+private val OfferWarningInk = Color(0xFF3B2A00)
+
+@Composable
+private fun OffersRefreshResultCard(result: OffersRefreshResult, dismiss: () -> Unit) {
+    var expanded by remember(result) { mutableStateOf(false) }
+    val allUnadded = remember(result) {
+        result.programs.flatMap { program ->
+            program.cards.flatMap { card -> card.unaddedOffers.map { card.name to it } }
+        }
+    }
+    ElevatedCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+        .testTag("offersRefreshResult").semantics { liveRegion = LiveRegionMode.Polite }) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp).padding(bottom = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Offers refresh summary", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                IconButton(onClick = dismiss) { Icon(Icons.Filled.Close, contentDescription = "Dismiss refresh summary") }
+            }
+            OfferRefreshMetrics(result.found, result.alreadyAdded, result.added, result.removed)
+            if (result.pending > 0 || allUnadded.isNotEmpty()) {
+                UnaddedOffersAlert(maxOf(result.pending, allUnadded.size), allUnadded, showCardName = true)
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    if (result.incomplete) {
+                        Text("Some card results are incomplete", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (result.programs.isNotEmpty()) {
+                    TextButton(onClick = { expanded = !expanded }) {
+                        Text(if (expanded) "Hide refresh details" else "Show refresh details")
+                    }
+                }
+            }
+            if (expanded) {
+                Column(Modifier.padding(bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    result.programs.forEach { program ->
+                        HorizontalDivider()
+                        Text(program.name, style = MaterialTheme.typography.titleSmall)
+                        program.cards.forEach { card ->
+                            OutlinedCard(Modifier.fillMaxWidth()
+                                .testTag("refreshDetailCard_${program.programId}_${card.name}")) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        CardArtwork(program.programId, card.name, Modifier.width(56.dp),
+                                            brandColorArgb = program.brandColorArgb, lastDigits = card.lastDigits)
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(card.name, style = MaterialTheme.typography.titleSmall)
+                                            if (card.incomplete) {
+                                                Text("Offer list partially read", style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        }
+                                    }
+                                    OfferRefreshMetrics(card.found, card.alreadyAdded, card.added, card.removed)
+                                    if (card.stillUnadded > 0 || card.unaddedOffers.isNotEmpty()) {
+                                        UnaddedOffersAlert(maxOf(card.stillUnadded, card.unaddedOffers.size),
+                                            card.unaddedOffers.map { card.name to it }, showCardName = false)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfferRefreshMetrics(found: Int, alreadyAdded: Int, added: Int, removed: Int) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OfferRefreshMetric(found, "Found")
+        OfferRefreshMetric(alreadyAdded, "Already added")
+        OfferRefreshMetric(added, "Newly added")
+        OfferRefreshMetric(removed, "Removed")
+    }
+}
+
+@Composable
+private fun RowScope.OfferRefreshMetric(count: Int, label: String) {
+    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(count.toString(), style = MaterialTheme.typography.titleMedium)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun UnaddedOffersAlert(count: Int, offers: List<Pair<String, MerchantOffer>>, showCardName: Boolean) {
+    var expanded by remember(count, offers) { mutableStateOf(false) }
+    var selected by remember(count, offers) { mutableStateOf<Pair<String, MerchantOffer>?>(null) }
+    val label = "$count ${if (count == 1) "offer" else "offers"} not added"
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Surface(
+            onClick = { if (offers.isNotEmpty()) expanded = !expanded },
+            enabled = offers.isNotEmpty(),
+            color = OfferWarningYellow,
+            contentColor = OfferWarningInk,
+            shape = MaterialTheme.shapes.small,
+            modifier = Modifier.fillMaxWidth().testTag("unaddedOffersAlert"),
+        ) {
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp).heightIn(min = 44.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(16.dp))
+                Text(label, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
+                if (offers.isNotEmpty()) {
+                    Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                        contentDescription = if (expanded) "Hide unadded offers" else "Show unadded offers",
+                        modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+        if (expanded) {
+            Column(Modifier.fillMaxWidth().padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                offers.forEach { entry ->
+                    val (cardName, offer) = entry
+                    TextButton(onClick = { selected = entry.takeUnless { it == selected } }) {
+                        Text(if (showCardName) "${offer.merchant} ($cardName)" else offer.merchant)
+                    }
+                    if (selected == entry) {
+                        Text(offer.title, style = MaterialTheme.typography.titleSmall)
+                        offer.description?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall)
+                        }
+                        offer.terms?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 private class OrderedCardOffers(val source: List<MerchantOffer>, val order: OfferSort, val offers: List<MerchantOffer>)
 
@@ -43,6 +195,8 @@ fun OffersScreen(
     isRefreshing: Boolean = false,
     onStopRefresh: (() -> Unit)? = null,
     refreshProgress: com.bendourthe.milestone.sync.RefreshProgress? = null,
+    refreshResult: OffersRefreshResult? = null,
+    onDismissRefreshResult: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val programs = (state as? OffersUiState.Ready)?.programs.orEmpty()
@@ -73,7 +227,6 @@ fun OffersScreen(
             navigationIcon = { if (programId != null) OffersBack(onBack) },
             actions = {
                 val ready = state is OffersUiState.Ready
-                if (programId == null) SearchAction(enabled = ready) { byProgram = false; searchRequests++ }
                 PageRefreshAction(RefreshPage.OFFERS, isRefreshing, onRefresh != null && programs.isNotEmpty(), onStop = onStopRefresh) { confirmRefresh = true }
                 if (programId == null) Box {
                     IconButton(onClick = { filterOpen = true }, enabled = ready, modifier = Modifier.semantics {
@@ -106,11 +259,18 @@ fun OffersScreen(
                             } }
                         }
                     }
-                    if (programId == null) OffersSortMenu(order, { order = it }, allowCard = !byProgram, enabled = ready)
+                if (programId == null) OffersSortMenu(order, { order = it }, allowCard = !byProgram, enabled = ready)
+                if (programId == null) SearchAction(enabled = ready) { byProgram = false; searchRequests++ }
             })
-        if (isRefreshing) com.bendourthe.milestone.ui.components.PageRefreshProgress(refreshProgress,
-            programs.firstOrNull { it.program.programId == refreshProgress?.programId }?.program?.displayName,
-            programs.flatMap { it.cards }.firstOrNull { it.card.key == refreshProgress?.card }?.title)
+        if (isRefreshing) {
+            val visibleProgress = refreshProgress?.let { progress ->
+                if (progress.phase == RefreshPhase.ADDING_OFFERS) progress else progress.copy(card = null, cardLabel = null)
+            }
+            com.bendourthe.milestone.ui.components.PageRefreshProgress(visibleProgress,
+                programs.firstOrNull { it.program.programId == visibleProgress?.programId }?.program?.displayName,
+                programs.flatMap { it.cards }.firstOrNull { it.card.key == visibleProgress?.card }?.title,
+                page = RefreshPage.OFFERS)
+        }
     } }) { padding ->
         PullToRefreshBox(isRefreshing = false, onRefresh = { if (!isRefreshing && onRefresh != null && programs.isNotEmpty()) confirmRefresh = true },
             modifier = Modifier.fillMaxSize().padding(padding).testTag("offersPullRefresh")) {
@@ -119,6 +279,9 @@ fun OffersScreen(
             OffersUiState.Failed -> OffersMessage("Offers couldn't be loaded", Modifier)
             OffersUiState.NoPrograms -> OffersMessage("Add a supported program to load its offers", Modifier)
             is OffersUiState.Ready -> Column(Modifier.fillMaxSize()) {
+                if (!isRefreshing && (programId == null || programId == "amex"))
+                    AmexOfferChoiceDialog(viewModel.amexChoices, viewModel::chooseAmexCard)
+                if (programId == null && refreshResult != null) OffersRefreshResultCard(refreshResult, onDismissRefreshResult)
                 when {
                     programId != null -> {
                         if (visible.any { it.pending.isNotEmpty() }) OffersSummary(visible, viewModel::beginMatch, allowExpand = false)
@@ -193,8 +356,8 @@ fun CardOffersScreen(viewModel: OffersViewModel, key: CardKey?, onBack: () -> Un
     }
     Scaffold(topBar = { BenefitsHeader(tile?.title ?: "Card offers", showMark = false,
         actions = {
-            onSearch?.let { SearchAction(it) }
             if (tile != null) OffersSortMenu(order, { order = it }, allowCard = false)
+            onSearch?.let { SearchAction(it) }
         }, navigationIcon = { OffersBack(onBack) }) }) { padding ->
         if (tile == null) OffersMessage(when (state) {
             OffersUiState.Loading -> "Loading cards"

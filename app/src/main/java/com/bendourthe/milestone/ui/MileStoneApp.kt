@@ -155,6 +155,7 @@ fun MileStoneApp(
     val benefits = benefitsViewModel ?: appBenefitsViewModel()
     val refreshingPages by dashboardViewModel.refreshingPages.collectAsStateWithLifecycle()
     val refreshProgress by dashboardViewModel.refreshProgress.collectAsStateWithLifecycle()
+    val offersRefreshResult by dashboardViewModel.offersRefreshResult.collectAsStateWithLifecycle()
     val refreshCardCount by benefits.refreshCardCount.collectAsStateWithLifecycle()
 
     val navigationScope = rememberCoroutineScope()
@@ -264,6 +265,7 @@ fun MileStoneApp(
             composable<Offers> {
                 DestinationInsets(bottom) {
                     com.bendourthe.milestone.ui.offers.OffersScreen(offersViewModel ?: appOffersViewModel(),
+                        refreshResult = offersRefreshResult, onDismissRefreshResult = dashboardViewModel.dismissOffersRefreshResult,
                         onRefresh = { dashboardViewModel.refreshPage(RefreshPage.OFFERS) }, isRefreshing = RefreshPage.OFFERS in refreshingPages,
                         onStopRefresh = { dashboardViewModel.stopPage(RefreshPage.OFFERS) }, refreshProgress = refreshProgress[RefreshPage.OFFERS],
                         onOpenProgram = { navController.navigate(ProgramOffers(it)) { launchSingleTop = true } },
@@ -451,11 +453,20 @@ private fun appBenefitsViewModel(): BenefitsViewModel {
 /** Uses local card/account observation only; the foundation offer source is explicitly not checked. */
 @Composable
 private fun appOffersViewModel(): com.bendourthe.milestone.ui.offers.OffersViewModel {
-    val container = (LocalContext.current.applicationContext as MileStoneApplication).container
+    val appContext = LocalContext.current.applicationContext
+    val container = (appContext as MileStoneApplication).container
     val owner = LocalActivity.current as ViewModelStoreOwner
     return viewModel(viewModelStoreOwner = owner) {
         com.bendourthe.milestone.ui.offers.OffersViewModel(container.cards, container.catalog, container.accounts,
             offers = container.offers, cardLinks = container.offerCardLinks, actions = container.offerActions,
+            amexChoices = container.amexOfferChoices,
+            resumeAmexEnrollment = {
+                if (!com.bendourthe.milestone.sync.background.ManualOffersRefreshService.start(appContext,
+                        programId = "amex", skipCardInventory = true)) {
+                    container.syncManager.refreshPage(RefreshPage.OFFERS,
+                        com.bendourthe.milestone.sync.RefreshTarget(programId = "amex"))
+                }
+            },
             onCardMatched = { container.syncManager.refreshOffers(it, afterCurrent = true) })
     }
 }

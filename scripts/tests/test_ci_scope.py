@@ -20,8 +20,8 @@ def block(name):
 class CiScopeTest(unittest.TestCase):
     def execute(self, script, **values):
         env = dict(os.environ, **values)
-        flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-        return subprocess.run([BASH, "-c", script], env=env, capture_output=True, timeout=15, creationflags=flags)
+        return subprocess.run([BASH, "-c", script], env=env, capture_output=True, timeout=15,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
     def classify(self, paths, fail="false", base="a" * 40):
         # Git is the dependency fault injection. The actual workflow's Bash classifier runs unchanged.

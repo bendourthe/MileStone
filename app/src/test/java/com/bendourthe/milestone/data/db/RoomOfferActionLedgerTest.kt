@@ -372,6 +372,99 @@ class RoomOfferActionLedgerTest {
         assertEquals(2, issuer.confirmations)
         assertEquals(2, ledger.observeCounts("chase").first().added)
     }
+    @Test fun manualQueueContinuesPastTheAmbientBudgetAndSkipsAnExcludedCandidate() = runTest {
+        val offers = (1..6).toList()
+        publish(0, offers = offers)
+        ledger.enqueue(offers.map { target(0, offer = it) }, ++now)
+        val openings = ArrayDeque(offers.drop(1))
+        var elapsed = 0L
+        val issuer = Issuer().also { simulated ->
+            simulated.onOpen = {
+                publish(0, offers = listOf(openings.removeFirst()), status = OfferReadStatus.PARTIAL)
+                elapsed += 25_000
+            }
+            simulated.onConfirm = { simulated.confirmations < 5 }
+            simulated.onConfirmedRead = { work ->
+                val offer = offers.single { offerId(it) == work.target.key.offerId }
+                publish(0, offers = listOf(offer), status = OfferReadStatus.PARTIAL, enrollment = OfferEnrollment.ADDED)
+            }
+        }
+        val progress = mutableListOf<String>()
+        val runner = OfferAutomationRunner(ledger, issuer, { true }, { ++now }, { elapsed },
+            Dispatchers.Unconfined, onProgress = { _, detail -> progress += detail.label() })
+        runner.drain("chase") { it.key.offerId != offerId(1) }
+        assertTrue(elapsed > 120_000L)
+        assertEquals(5, issuer.opens)
+        assertEquals(5, issuer.dispatches)
+        assertEquals(OfferActionCounts(added = 4, pending = 1, unknown = 1), ledger.observeCounts("chase").first())
+        assertTrue(progress.all { it.startsWith("Processing offer ") })
+        assertEquals("Processing offer 1 of 5 (0 confirmed, 0 pending)", progress.first())
+        assertEquals("Processing offer 5 of 5 (4 confirmed, 1 pending)", progress.last())
+    }
+
+    @Test fun manualRefreshDefersUncertainAttemptsAbsentFromTheCurrentList() = runTest {
+        ledger.enqueue(listOf(target(0)), ++now)
+        val first = Issuer().also { it.onConfirm = { false } }
+        execute(first, Dispatchers.Unconfined)
+        assertEquals(1, ledger.observeCounts("chase").first().unknown)
+        val next = Issuer()
+        OfferAutomationRunner(ledger, next, { true }, { ++now }, { 0L }, Dispatchers.Unconfined)
+            .drain("chase", shouldReconcile = { false })
+        assertEquals(0, next.opens)
+        assertEquals(0, next.dispatches)
+        assertEquals(1, ledger.observeCounts("chase").first().unknown)
+    }
+
+    @Test fun manualProgressSharesOneTotalAcrossCardsAndSkipsKnownDeferredWork() = runTest {
+        publish(0, offers = listOf(1, 2))
+        ledger.enqueue(listOf(target(0), target(0, offer = 2), target(1)), ++now)
+        val issuer = Issuer().also { fake ->
+            fake.onConfirmedRead = { work ->
+                val card = cardKeys.indexOf(work.target.card)
+                publish(card, offers = listOf(1), status = OfferReadStatus.PARTIAL, enrollment = OfferEnrollment.ADDED)
+            }
+        }
+        val progress = mutableListOf<Pair<Int?, Int?>>()
+        val result = OfferAutomationRunner(ledger, issuer, { true }, { ++now }, { 0L }, Dispatchers.Unconfined,
+            onProgress = { _, detail -> progress += detail.current to detail.total })
+            .drain("chase", scopeCards = cardKeys.toSet(), defer = { it.key.offerId == offerId(2) })
+        assertEquals(2, issuer.opens)
+        assertEquals(2, issuer.dispatches)
+        assertEquals(2, result.confirmed)
+        assertEquals(1, result.pending)
+        assertEquals(listOf(1 to 2, 2 to 2), progress.distinct())
+    }
+
+    @Test fun manualBatchReachesNewOfferBeyondAnOlderPartialQueueCycle() = runTest {
+        publish(0, offers = listOf(1, 2, 3))
+        ledger.enqueue(listOf(target(0), target(0, offer = 2)), ++now)
+        assertEquals(offerId(1), ledger.next(1).single().target.key.offerId)
+        ledger.enqueue(listOf(target(0, offer = 3)), ++now)
+        val issuer = Issuer().also { fake ->
+            fake.onConfirmedRead = { publish(0, offers = listOf(3), status = OfferReadStatus.PARTIAL,
+                enrollment = OfferEnrollment.ADDED) }
+        }
+        val result = OfferAutomationRunner(ledger, issuer, { true }, { ++now }, { 0L }, Dispatchers.Unconfined)
+            .drain("chase", scopeCards = setOf(cardKeys[0])) { it.key.offerId == offerId(3) }
+        assertEquals(1, issuer.dispatches)
+        assertEquals(0, result.pending)
+        assertEquals(offerId(3), result.confirmations.single().key.offerId)
+    }
+
+    @Test fun manualCounterRequiresIssuerEvidenceEvenForAnAlreadyAddedWorkItem() = runTest {
+        ledger.enqueue(listOf(target(0)), ++now)
+        val alreadyAdded = object : OfferActionLedger by ledger {
+            override suspend fun reserve(id: Long, requestId: String, restriction: OfferRestriction,
+                nowEpochMs: Long): OfferReservation = OfferReservation.AlreadyAdded
+        }
+        val issuer = Issuer().also { it.onConfirm = { false } }
+        val progress = mutableListOf<String>()
+        OfferAutomationRunner(alreadyAdded, issuer, { true }, { ++now }, { 0L }, Dispatchers.Unconfined,
+            onProgress = { _, detail -> progress += detail.label() }).drain("chase")
+        assertEquals(0, issuer.dispatches)
+        assertEquals("Processing offer 1 of 1 (0 confirmed, 1 pending)", progress.last())
+    }
+
     @Test fun progressCallbackCannotBypassTheLastForegroundCheck() = runTest {
         ledger.enqueue(listOf(target(0)), ++now)
         var active = true

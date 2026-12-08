@@ -5,18 +5,37 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import com.bendourthe.milestone.R
+import com.bendourthe.milestone.domain.CardProducts
 import com.bendourthe.milestone.domain.Program
+import com.bendourthe.milestone.sync.RefreshPage
+import com.bendourthe.milestone.sync.stageLabel
+import com.bendourthe.milestone.sync.offerCompletionFraction
+import com.bendourthe.milestone.sync.RefreshProgress
 import com.bendourthe.milestone.ui.MainActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import java.util.UUID
 
 /** The quiet "refreshing" notification and the per-program "needs you" notification. Neither shows a balance. */
 object Notifications {
     const val REFRESHING_ID = 1
+    const val MANUAL_OFFERS_ID = 2
+    private const val MANUAL_OFFERS_CHANNEL = "manual_offers_refresh"
+    private const val PAGE_REFRESH_CHANNEL = "manual_page_refresh"
     private const val REFRESH_CHANNEL = "background_refresh"
     private const val NEEDS_YOU_CHANNEL = "needs_you"
+    private val trackedPages = mutableSetOf<RefreshPage>()
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -25,6 +44,12 @@ object Notifications {
                 description = "Shown briefly while MileStone keeps your programs connected"
                 setShowBadge(false)
             },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(MANUAL_OFFERS_CHANNEL, "Offers refresh", NotificationManager.IMPORTANCE_LOW),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(PAGE_REFRESH_CHANNEL, "Manual refresh", NotificationManager.IMPORTANCE_LOW),
         )
         manager.createNotificationChannel(
             NotificationChannel(NEEDS_YOU_CHANNEL, "Sign-in needed", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -39,6 +64,121 @@ object Notifications {
             .setContentTitle("Keeping programs connected")
             .setOngoing(true)
             .build()
+
+    private fun offerProgressCard(progress: RefreshProgress?): String? = progress?.cardLabel?.let { name ->
+        progress.programId?.let { CardProducts.match(it, name)?.name }
+    }
+
+    internal fun refreshingOffers(context: Context, token: String, progress: String?, card: String? = null,
+        fraction: Float? = null, program: String? = null): Notification {
+        val stop = PendingIntent.getService(context, token.hashCode(), ManualOffersRefreshService.stopIntent(context, token),
+            PendingIntent.FLAG_IMMUTABLE)
+        val dismiss = PendingIntent.getService(context, token.hashCode(),
+            ManualOffersRefreshService.dismissIntent(context, token), PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(context, MANUAL_OFFERS_ID, Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Builder(context, MANUAL_OFFERS_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("MileStone is refreshing offers")
+            .setStyle(Notification.BigTextStyle()
+                .setBigContentTitle(listOfNotNull(program, card?.removePrefix("$program ")).distinct().joinToString(" \u00B7 ").ifEmpty { null })
+                .bigText(progress ?: "Starting refresh"))
+            .setDeleteIntent(dismiss)
+            .setShowWhen(false)
+            .setContentIntent(open)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setOnlyAlertOnce(true)
+            .setOngoing(true)
+            .setProgress(if (fraction == null) 0 else 100, ((fraction ?: 0f) * 100).toInt(), fraction == null)
+            .addAction(Notification.Action.Builder(null, "Stop", stop).build())
+            .build()
+    }
+
+    internal fun updateRefreshingOffers(context: Context, token: String, progress: RefreshProgress?) {
+        context.getSystemService(NotificationManager::class.java).notify(MANUAL_OFFERS_ID,
+            refreshingOffers(context, token, progress.stageLabel(RefreshPage.OFFERS), offerProgressCard(progress), progress.offerCompletionFraction(),
+                program = if (progress?.programId == "chase") "Chase" else null))
+    }
+
+    internal suspend fun trackPageRefresh(
+        context: Context,
+        page: RefreshPage,
+        progress: Flow<Map<RefreshPage, RefreshProgress>>,
+        stop: () -> Unit,
+        refresh: suspend () -> Unit,
+    ) = withContext(Dispatchers.Main.immediate) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (page == RefreshPage.OFFERS || !manager.areNotificationsEnabled()) {
+            refresh()
+            return@withContext
+        }
+        if (!trackedPages.add(page)) return@withContext
+        val title = when (page) {
+            RefreshPage.PROGRAMS -> "Programs refresh"
+            RefreshPage.BENEFITS -> "Benefits refresh"
+            RefreshPage.OFFERS -> error("Offers has a service notification")
+        }
+        val id = when (page) {
+            RefreshPage.PROGRAMS -> 3
+            RefreshPage.BENEFITS -> 4
+            RefreshPage.OFFERS -> error("Offers has a service notification")
+        }
+        val action = "${context.packageName}.REFRESH_NOTICE.${UUID.randomUUID()}"
+        val dismissAction = "$action.DISMISS"
+        var dismissed = false
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                when (intent.action) {
+                    dismissAction -> {
+                        dismissed = true
+                        manager.cancel(id)
+                    }
+                    action -> stop()
+                }
+            }
+        }
+        val filter = IntentFilter(action).apply { addAction(dismissAction) }
+        try {
+            ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        } catch (error: SecurityException) {
+            trackedPages.remove(page)
+            refresh()
+            return@withContext
+        }
+        val observer = launch {
+            fun noticeAction(name: String) = PendingIntent.getBroadcast(context, id,
+                Intent(name).setPackage(context.packageName), PendingIntent.FLAG_IMMUTABLE)
+            val open = PendingIntent.getActivity(context, id, Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
+            val dismiss = noticeAction(dismissAction)
+            val stopAction = noticeAction(action)
+            progress.map { it[page]?.stageLabel(page) }.distinctUntilChanged().collect { stage ->
+                if (stage != null && !dismissed) {
+                    manager.notify(id, Notification.Builder(context, PAGE_REFRESH_CHANNEL)
+                        .setSmallIcon(R.drawable.ic_notification)
+                        .setContentTitle(title)
+                        .setContentText(stage)
+                        .setStyle(Notification.BigTextStyle().bigText(stage))
+                        .setVisibility(Notification.VISIBILITY_PRIVATE)
+                        .setShowWhen(false)
+                        .setOnlyAlertOnce(true)
+                        .setContentIntent(open)
+                        .setDeleteIntent(dismiss)
+                        .setProgress(0, 0, true)
+                        .addAction(Notification.Action.Builder(null, "Stop", stopAction).build())
+                        .build())
+                }
+            }
+        }
+        try {
+            refresh()
+        } finally {
+            observer.cancel()
+            trackedPages.remove(page)
+            context.unregisterReceiver(receiver)
+            manager.cancel(id)
+        }
+    }
 
     fun needsYou(context: Context, program: Program) {
         if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return

@@ -46,6 +46,7 @@
     return location.href===before?JSON.stringify({version:1,nonce:request.nonce,...result}):null;
   }
   if(accounts.size!==1)return null;
+  const wanted=new Set(request.mode==='rows'?request.ids:[]);
   const account=[...accounts][0],grids=Array.from(document.querySelectorAll('.offerTileGridSectionContainer'));
   if(grids.length!==1)return null;
   const grid=Array.from(grids[0].querySelectorAll('[data-testid="commerce-tile"]'));
@@ -115,6 +116,11 @@
     const canonical=previous?.controls&&!controls?previous:value;
     offers.set(value.id,{...canonical,controls:controls||previous?.controls||null,conflict});
   }
+  function tileControls(tile){
+    const add=tile.querySelectorAll('[data-testid="commerce-tile-button"]').length;
+    const check=tile.querySelectorAll('[data-testid="commerce-tile-icon"]').length;
+    return {add:add===1,check:check===1,marked:add+check>0};
+  }
   for(const tile of grid){
     const root=scalar(tile.getAttribute('id')),match=/^(\d{1,6}) of (\d{1,6})(?:\s|$)/.exec(tile.getAttribute('aria-label')||'');
     if(!match||+match[1]<1||+match[1]>+match[2]||+match[2]>5000||positions.has(+match[1]))complete=false;
@@ -124,8 +130,7 @@
     if(offers.has(root))complete=false;
     const value=candidates[0],fields=actionFields(value.offer);
     const ambiguous=candidates.some(x=>actionFields(x.offer).some((field,index)=>field!==fields[index]));
-    insert(value,{add:tile.querySelectorAll('[data-testid="commerce-tile-button"]').length===1,
-      check:tile.querySelectorAll('[data-testid="commerce-tile-icon"]').length===1},ambiguous);
+    insert(value,tileControls(tile),ambiguous);
   }
   function children(props){
     const found=[],seen=new WeakSet();let nodes=0,hitLimit=false;
@@ -141,6 +146,7 @@
     }
     visit(props,0,'props');return {found,hitLimit};
   }
+  const featuredControls=new Map();
   for(const carousel of carousels){
     const visible=Array.from(carousel.querySelectorAll('[data-testid="commerce-tile"]')),reported=new Set();let labelsValid=visible.length>0;
     for(const tile of visible){const match=/^(\d{1,6}) of (\d{1,6})(?:\s|$)/.exec(tile.getAttribute('aria-label')||'');
@@ -155,7 +161,19 @@
       if(labelsValid&&total&&ids.size===total&&result.found.length===total&&matches)candidates.set([...ids].sort().join('\u0000'),result.found);
     }
     if(candidates.size!==1){complete=false;continue;}
-    for(const item of [...candidates.values()][0])insert(item,null);
+    const items=[...candidates.values()][0];
+    for(const item of items)insert(item,null);
+    if(wanted.size===0)continue;
+    const ids=new Set(items.map(item=>item.id));
+    for(const tile of visible){
+      if(tile.closest('.offerTileGridSectionContainer'))continue;
+      const raw=scalar(tile.getAttribute('id'));
+      if(!raw)continue;
+      const plain=raw.replace(/^carousel_[0-9]{1,8}_/,''),matches=[...new Set([raw,plain])].filter(id=>ids.has(id));
+      if(matches.length!==1||!wanted.has(matches[0]))continue;
+      const id=matches[0],controls=featuredControls.get(id)||[];
+      controls.push(tileControls(tile));featuredControls.set(id,controls);
+    }
   }
   if(mismatch||location.href!==before||offers.size>5000)return null;
   const total=totals.size===1?[...totals][0]:null;
@@ -163,10 +181,12 @@
     document.querySelectorAll('.carouselExploreMoreGridContainer').length===1&&
     document.querySelectorAll('.carouselExploreMoreVirtualGridContainer').length===0;
   const sourceAccountData=accountData(account),sourceAccounts=sourceAccountData.accounts.map(x=>x.id);
-  const ids=[...offers.keys()],wanted=new Set(request.mode==='rows'?request.ids:[]),rows=[];
+  const ids=[...offers.keys()],rows=[];
   if(request.mode==='rows')for(const id of ids){
     if(!wanted.has(id))continue;
     const item=offers.get(id),display=own(item.offer,'offerDisplayDetails'),merchant=own(item.offer,'merchantDetails');
+    const replicas=featuredControls.get(id);
+    const controls=item.controls?.marked ? item.controls : replicas?.length===1 ? replicas[0] : null;
     const state=own(item.offer,'offerStatusName'),categories=own(item.offer,'offerCategories');
     const fields=detailFields(item.offer),[reward,marketing,terms,endDate,endTimestamp]=fields;
     const description=[...new Set([reward.value,marketing.value].filter(value=>value&&value.trim()))].join('\n\n');
@@ -176,7 +196,7 @@
       description:text(description,8192)||null,terms:terms.value,
       endDate:endDate.complete?endDate.value:'',endTimestamp:endTimestamp.value,
       state:!item.conflict&&(detailsComplete||state==='ACTIVATED')&&['ACTIVATED','NEW','SERVED'].includes(state)?state:'UNKNOWN',
-      add:!item.conflict&&item.controls?.add===true,check:!item.conflict&&item.controls?.check===true});
+      add:!item.conflict&&controls?.add===true,check:!item.conflict&&controls?.check===true});
   }
   const packet={version:1,nonce:request.nonce,complete,limited,accountsComplete:sourceAccountData.complete,accounts:sourceAccounts,ids,rows};
   if(diagnostics)packet.limitFlags=limitFlags;

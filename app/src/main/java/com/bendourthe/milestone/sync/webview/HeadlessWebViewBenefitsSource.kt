@@ -43,11 +43,14 @@ class HeadlessWebViewBenefitsSource(
 ) : BenefitsSource {
     override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead = readSelected(program, host, budgetMs, null)
 
+    override suspend fun readInventory(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead =
+        readSelected(program, host, budgetMs, null, inventoryOnly = true)
+
     override suspend fun readCard(program: Program, host: WebViewHost, budgetMs: Long, card: CardKey, bindings: Set<String>): BenefitsRead =
         if (card.programId == program.programId && CardKey.isValidLastDigits(card.cardId)) readSelected(program, host, budgetMs, card.cardId)
         else BenefitsRead(null, emptyMap(), stop = BenefitsStop.UNSUPPORTED)
 
-    private suspend fun readSelected(program: Program, host: WebViewHost, budgetMs: Long, onlyDigits: String?): BenefitsRead {
+    private suspend fun readSelected(program: Program, host: WebViewHost, budgetMs: Long, onlyDigits: String?, inventoryOnly: Boolean = false): BenefitsRead {
         val spec = program.benefits ?: return BenefitsRead(null, emptyMap(), stop = BenefitsStop.UNSUPPORTED)
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
@@ -55,7 +58,7 @@ class HeadlessWebViewBenefitsSource(
             return BenefitsRead(null, emptyMap(), stop = BenefitsStop.UNSUPPORTED)
         }
         return host.withAttachedWebView { webView ->
-            val run = Run(webView, program, spec, BenefitsReadBudget(SystemClock.elapsedRealtime() + budgetMs - SCRIPT_MARGIN_MS), onlyDigits)
+            val run = Run(webView, program, spec, BenefitsReadBudget(SystemClock.elapsedRealtime() + budgetMs - SCRIPT_MARGIN_MS), onlyDigits, inventoryOnly)
             try {
                 run.start()
                 withTimeoutOrNull((budgetMs - SCRIPT_MARGIN_MS).coerceAtLeast(1_000)) { run.done.await() } ?: run.result(BenefitsStop.BUDGET)
@@ -73,6 +76,7 @@ class HeadlessWebViewBenefitsSource(
         private val spec: BenefitsSpec,
         private val budget: BenefitsReadBudget,
         private val onlyDigits: String?,
+        private val inventoryOnly: Boolean,
     ) {
         val done = CompletableDeferred<BenefitsRead>()
         private val profileName = SessionProfiles.profileName(program.programId)
@@ -139,12 +143,15 @@ class HeadlessWebViewBenefitsSource(
         }
 
         private fun onMessage(message: BridgeMessage?) {
+            if (done.isCompleted) return
             when (message) {
                 is BridgeMessage.Cards -> {
                     cards = message.list
                     progress(com.bendourthe.milestone.sync.RefreshStep.CARDS_FOUND, current = totalCards())
+                    if (inventoryOnly) finish(null)
                 }
                 is BridgeMessage.Benefits -> {
+                    if (inventoryOnly) return
                     if (target != null && message.lastDigits != target) {
                         reads.onViewAllFailed()
                         failed += target!!

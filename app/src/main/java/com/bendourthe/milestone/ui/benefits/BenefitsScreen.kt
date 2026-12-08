@@ -151,9 +151,8 @@ fun BenefitsScreen(
     val refreshLabel = refreshTarget.card?.let { card -> refreshCards.firstOrNull { it.key == card }?.displayName }
         ?: cardsState?.programs?.firstOrNull { it.programId == refreshTarget.programId }?.name
     Scaffold(topBar = { Column { BenefitsHeader(if (programId == null) "Benefits" else selectedProgram?.name ?: "Card benefits", showMark = programId == null, actions = {
-        if (connections != null && selectedProgram?.signIns == true) ConnectionsAction(connections, selectedProgram, onAddSignIn)
-        onSearch?.let { com.bendourthe.milestone.ui.search.SearchAction(it) }
         PageRefreshAction(RefreshPage.BENEFITS, isRefreshing, canRefresh, onStop = onStopRefresh) { confirmRefresh = true }
+        if (connections != null && selectedProgram?.signIns == true) ConnectionsAction(connections, selectedProgram, onAddSignIn)
         Box {
             IconButton(onClick = { filterOpen = true }, enabled = cardsState != null) { Icon(Icons.Filled.FilterAlt, contentDescription = "Filter benefits") }
             DropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false }) {
@@ -178,6 +177,7 @@ fun BenefitsScreen(
                 }
             }
         }
+        onSearch?.let { com.bendourthe.milestone.ui.search.SearchAction(it) }
     }) {
         if (programId != null) IconButton(onClick = onBackToPrograms) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to institutions")

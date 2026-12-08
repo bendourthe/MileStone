@@ -86,12 +86,12 @@ fun CardBenefitsScreen(viewModel: BenefitsViewModel, key: CardKey, onBack: () ->
     LaunchedEffect(page) { if (page == null) onGone() }
     Scaffold(topBar = { Column {
         BenefitsHeader("Card benefits", showMark = false, actions = {
-            onSearch?.let { com.bendourthe.milestone.ui.search.SearchAction(it) }
             com.bendourthe.milestone.ui.components.PageRefreshAction(com.bendourthe.milestone.sync.RefreshPage.BENEFITS,
                 isRefreshing, onRefresh != null && page != null && page !== LOADING, onStop = onStopRefresh) { confirmRefresh = true }
             CardBenefitsMenus(key, page?.preferences ?: com.bendourthe.milestone.domain.BenefitsDisplayPreferences(), page != null && page !== LOADING,
                 onSort = { viewModel.setSort(key, it) }, onCompletedLast = { viewModel.setCompletedLast(key, it) },
                 segment = page?.segment, onSegment = if (page?.segmented == true) { segment -> viewModel.setSegment(key, segment) } else null)
+            onSearch?.let { com.bendourthe.milestone.ui.search.SearchAction(it) }
         }) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Benefits") }
         }

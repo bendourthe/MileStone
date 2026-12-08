@@ -9,16 +9,12 @@ import com.bendourthe.milestone.domain.*
 import com.bendourthe.milestone.sync.WebViewHost
 import com.bendourthe.milestone.sync.extract.*
 import com.bendourthe.milestone.sync.offers.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.security.SecureRandom
 
-private enum class ChaseActionReadStage { CONTEXT, OPEN, CARD, OFFER, ROWS, EVIDENCE, PROJECTION, WITNESS }
+private enum class ChaseActionReadStage { CONTEXT, OPEN, CARD, ROWS, EVIDENCE, PROJECTION, WITNESS }
 
 /** One connection's isolated page is lent through dispatch, fresh confirmation and cleanup.
  * No sign-in, guessed issuer request, merchant destination or Add-all operation exists here.
@@ -123,15 +119,8 @@ internal class ChaseOfferActionPort(
             if (!foreground() || closed || !binding(work)) return unavailableRead(ChaseActionReadStage.CONTEXT, sourceDocument)
             val selected = sourceDocument.open(account) ?: return unavailableRead(ChaseActionReadStage.OPEN, sourceDocument)
             if (selected.account.resolveCard(connection, connection.connectionId, keys, links) != work.target.card) return unavailableRead(ChaseActionReadStage.CARD, sourceDocument)
-            val raw = withContext(Dispatchers.Default) {
-                val context = currentCoroutineContext()
-                selected.data.ids.singleOrNull { id ->
-                    context.ensureActive()
-                    ChaseOffersEnvelope.localId(keys, id) == work.target.key.offerId
-                }
-            } ?: return unavailableRead(ChaseActionReadStage.OFFER, sourceDocument)
-            // PageReader.rows revalidates document URL/generation after this off-main private scan.
-            val (snapshot, rows) = sourceDocument.qualifiedRow(selected, raw) ?: return unavailableRead(ChaseActionReadStage.ROWS, sourceDocument)
+            val (snapshot, raw, rows) = sourceDocument.qualifiedOffer(selected, work.target.key.offerId)
+                ?: return unavailableRead(ChaseActionReadStage.ROWS, sourceDocument)
             if (sourceDocument.state(work.target.source.accountHash) != ChaseOffersFreshnessState.QUALIFIED || !binding(work)) return unavailableRead(ChaseActionReadStage.EVIDENCE, sourceDocument)
             var offer = rows.offers(work.target.card, keys, true).singleOrNull() ?: return unavailableRead(ChaseActionReadStage.PROJECTION, sourceDocument)
             val witness = rows.actionWitness(raw) ?: return unavailableRead(ChaseActionReadStage.WITNESS, sourceDocument)
@@ -218,14 +207,19 @@ internal class ChaseOfferActionPort(
                     if (remaining <= 0) return@withAttachedWebView null
                     withTimeoutOrNull(remaining) {
                         val mirror = ChaseOffersDocument(mirrorView, keys, deadline, interceptor)
-                        while (foreground() && !closed) {
-                            val read = readFresh(mirror)
-                            if (read?.offers?.singleOrNull()?.enrollment == OfferEnrollment.ADDED)
-                                return@withTimeoutOrNull OfferEnrollmentConfirmation(work.target, read.observedEpochMs, OfferEnrollment.ADDED)
-                            // A negative or unavailable read cannot resolve a still-running attempt.
-                            delay(200)
+                        try {
+                            while (foreground() && !closed && !mirror.failed) {
+                                val read = readFresh(mirror)
+                                if (read?.offers?.singleOrNull()?.enrollment == OfferEnrollment.ADDED)
+                                    return@withTimeoutOrNull OfferEnrollmentConfirmation(work.target, read.observedEpochMs, OfferEnrollment.ADDED)
+                                // A failed renderer cannot recover in this document. Keep the unconfirmed
+                                // attempt for a later read instead of repeatedly reopening the failed page.
+                                if (!mirror.failed) delay(200)
+                            }
+                            null
+                        } finally {
+                            mirror.close()
                         }
-                        null
                     }
                 } finally {
                     profiles.unregister(profile, mirrorView)

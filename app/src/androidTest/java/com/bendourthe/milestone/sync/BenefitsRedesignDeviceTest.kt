@@ -314,20 +314,25 @@ class BenefitsRedesignDeviceTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("benefitsList").fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(hasContentDescription("card ending ${key.cardId}", substring = true)).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("cardBenefitsList").fetchSemanticsNodes().isNotEmpty() }
+        fun awaitPreferences(matches: (com.bendourthe.milestone.domain.BenefitsDisplayPreferences) -> Boolean) = runBlocking {
+            kotlinx.coroutines.withTimeout(5_000) {
+                viewModel.card(key).first { page -> page != null && matches(page.preferences) }!!.preferences
+            }
+        }
         com.bendourthe.milestone.domain.BenefitsSort.entries.forEach { choice ->
             compose.onNodeWithTag("benefitsSort").performClick()
             if (choice == com.bendourthe.milestone.domain.BenefitsSort.NAME_ASC) capture("owner-sort-menu", "benefitsSortMenu")
             compose.onNodeWithText(choice.label).performClick()
-            compose.waitUntil(5_000) { runBlocking { viewModel.card(key).first()!!.preferences.sort == choice } }
+            awaitPreferences { it.sort == choice }
         }
         compose.onNodeWithTag("benefitsFilters").performClick()
         capture("owner-filter-menu", "benefitsFilterMenu")
         compose.onNodeWithTag("benefitsCompletedLast").performClick()
-        compose.waitUntil(5_000) { runBlocking { viewModel.card(key).first()!!.preferences.completedLast } }
+        awaitPreferences { it.completedLast }
         val list = compose.onNodeWithTag("cardBenefitsList")
         list.performScrollToNode(hasTestTag("category_OTHER"))
         compose.onNodeWithTag("category_OTHER").performClick()
-        compose.waitUntil(5_000) { runBlocking { com.bendourthe.milestone.domain.BenefitsCategory.OTHER !in viewModel.card(key).first()!!.preferences.collapsed } }
+        awaitPreferences { com.bendourthe.milestone.domain.BenefitsCategory.OTHER !in it.collapsed }
         capture("owner-categories")
         list.performScrollToNode(hasTestTag("welcomeSetup"))
         compose.onNodeWithTag("welcomeSetup").performClick()
@@ -340,8 +345,7 @@ class BenefitsRedesignDeviceTest {
         capture("owner-calendar", "welcomeDateDialog")
         compose.onNodeWithText("Use date").performClick()
         compose.onNodeWithText("Save").performClick()
-        compose.waitUntil(5_000) { runBlocking { viewModel.card(key).first()!!.preferences.welcomeBonus != null } }
-        val setup = runBlocking { viewModel.card(key).first()!!.preferences.welcomeBonus!! }
+        val setup = awaitPreferences { it.welcomeBonus != null }.welcomeBonus!!
         org.junit.Assert.assertEquals(1_234_550L, setup.spentCents)
         org.junit.Assert.assertEquals(5_000_000L, setup.targetCents)
         org.junit.Assert.assertEquals(java.time.LocalDate.of(2027, 1, 15), setup.deadline)

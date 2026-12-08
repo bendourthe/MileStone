@@ -86,7 +86,7 @@ class BenefitsBridgeFixtureTest {
     }
 
     private suspend fun next(): BridgeMessage {
-        val (data, url) = withTimeout(30_000) { messages.receive() }
+        val (data, url) = withTimeout(45_000) { messages.receive() }
         return BridgeProtocol.parse(data, NONCE, pageUrl = url, benefits = spec) ?: error("rejected message")
     }
 

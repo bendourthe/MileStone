@@ -77,6 +77,23 @@ class SyncManagerOffersTest {
             if (waitAutomation) try { awaitCancellation() } finally { events += "automation cancelled" }
         }
     }
+    @Test fun amexInventorySchedulesOffersOnlyOnceAfterACompleteProgramRead() = runTest {
+        val amex = requireNotNull(StaticCatalogRepository().program("amex"))
+        accounts.addAccount("amex", AccountStatus.CONNECTED, 1)
+        sessions.markConnected("amex", 1)
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(amex)),
+            source = { _, _, _, _ -> SyncResult.Success(10) }, scope = backgroundScope,
+            host = { Host }, cards = cards,
+            offersSource = ProgramOffersSource(mapOf("amex" to OffersSource { p, _, _ -> events += p.programId })))
+        val list = CardList.from(listOf(CardDraft("Fixture card", "12345")), true)
+        val read = BenefitsRead(list, emptyMap())
+        manager.applyBenefits("amex", read.copy(cards = list.copy(complete = false)))
+        manager.applyBenefits("amex", read, refreshOffersAfterInventory = false)
+        assertTrue(events.isEmpty())
+        manager.applyBenefits("amex", read)
+        assertEquals(listOf("amex"), events)
+    }
+
     private suspend fun connected() {
         accounts.addAccount("chase", AccountStatus.CONNECTED, 1)
         sessions.markConnected("chase", 1)
@@ -222,7 +239,7 @@ class SyncManagerOffersTest {
 
     @Test fun openingOffersRepairsAnActuallyExpiredSessionBeforeDiscovery() = runTest {
         connected(); sessionRead = SyncResult.NeedsReconnect
-        manager(benefitsEnabled = false, automaticSignIn = true).refreshOffersAll().join()
+        manager(automaticSignIn = true).refreshOffersAll().join()
         assertEquals(listOf(false, true), fetchSteps)
         assertEquals(listOf("offers"), events)
         assertEquals(AccountStatus.CONNECTED, accounts.accounts.value.single().status)
@@ -387,10 +404,153 @@ class SyncManagerOffersTest {
         }
     }
 
-    @Test fun offersPageRefreshReadsInventoryWithoutReadingTrackers() = runTest {
+    @Test fun stoppingAServiceBeforeItOwnsWorkLeavesAnAutomaticOffersReadRunning() = runTest {
+        connected()
+        waitOffers = true
+        val manager = manager()
+        val automatic = manager.refreshOffers("chase")
+        runCurrent()
+        assertEquals(listOf("offers"), events)
+        manager.cancelServiceOffers()
+        runCurrent()
+        assertTrue(automatic.isActive)
+        assertEquals(listOf("offers"), events)
+        manager.stop("chase")
+    }
+
+    @Test fun appOpenBalanceFinishingDuringManualOffersDoesNotStartAnotherOffersScan() = runTest {
+        connected()
+        val releaseBalance = CompletableDeferred<Unit>()
+        val serviceHost = object : WebViewHost by Host {}
+        val hosts = mutableListOf<WebViewHost>()
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
+            source = { _, _, _, _ -> releaseBalance.await(); SyncResult.Success(10) },
+            scope = backgroundScope, host = { Host }, cards = cards,
+            offersSource = { _, host, _ -> hosts += host })
+        val startup = manager.refreshAll(RefreshReason.ON_START)
+        runCurrent()
+        val manual = manager.refreshServiceOffers(serviceHost)
+        runCurrent()
+        assertTrue(manual.isActive)
+        releaseBalance.complete(Unit)
+        startup.join()
+        manual.join()
+        assertEquals(listOf(serviceHost), hosts)
+    }
+
+    @Test fun appOpenOffersSignInFinishingDuringManualOffersProducesManualResults() = runTest {
+        connected()
+        val releaseSignIn = CompletableDeferred<Unit>()
+        val serviceHost = object : WebViewHost by Host {}
+        val hosts = mutableListOf<WebViewHost>()
+        val card = com.bendourthe.milestone.domain.CardKey("chase", "1001")
+        val sourceKey = com.bendourthe.milestone.domain.OfferSourceKey("chase", com.bendourthe.milestone.domain.OfferSourceKind.CHASE_ACCOUNT, "a".repeat(64))
+        val offer = com.bendourthe.milestone.domain.MerchantOffer(card, "offer-1", "Merchant", "10% back",
+            enrollment = com.bendourthe.milestone.domain.OfferEnrollment.ADDED, sourceFresh = true)
+        val offersSource = object : OffersSource {
+            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long) { hosts += host }
+            override suspend fun readWithStoredResults(program: Program, host: WebViewHost, budgetMs: Long,
+                onStored: (com.bendourthe.milestone.domain.OfferRead) -> Unit) {
+                hosts += host
+                onStored(com.bendourthe.milestone.domain.OfferRead(sourceKey, card, 1, 1,
+                    com.bendourthe.milestone.domain.OfferReadStatus.COMPLETE, listOf(offer)))
+            }
+        }
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
+            source = { _, _, _, _ -> releaseSignIn.await(); SyncResult.Success(10) },
+            scope = backgroundScope, host = { Host }, cards = cards, offersSource = offersSource)
+        val startup = manager.refreshOffersAll()
+        runCurrent()
+        val manual = manager.refreshServiceOffers(serviceHost)
+        runCurrent()
+        assertTrue(manual.isActive)
+        releaseSignIn.complete(Unit)
+        startup.join()
+        manual.join()
+        assertEquals(listOf(serviceHost), hosts)
+        val summary = requireNotNull(manager.offersRefreshResult.value)
+        assertEquals(1, summary.found)
+        assertEquals(1, summary.alreadyAdded)
+    }
+
+    @Test fun manualOffersKeepsItsHostAndProgressAcrossActivityStopButUserCanStop() = runTest {
+        connected()
+        var activityHost: WebViewHost? = Host
+        val serviceHost = object : WebViewHost by Host {}
+        val reading = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        var readCount = 0
+        val card = com.bendourthe.milestone.domain.CardKey("chase", "1001")
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
+            source = { _, host, _, _ -> assertSame(serviceHost, host); SyncResult.Success(10) },
+            scope = backgroundScope, host = { activityHost }, cards = cards,
+            offersSource = { _, host, _ ->
+                assertSame(serviceHost, host)
+                readCount++
+                reading.complete(Unit)
+                try { release.await() } finally { events += "released" }
+            })
+        val refresh = manager.refreshServiceOffers(serviceHost)
+        reading.await()
+        assertSame(refresh, manager.refreshServiceOffers(serviceHost))
+        manager.cancelHeadless()
+        activityHost = null
+        runCurrent()
+        assertTrue(refresh.isActive)
+        assertTrue(RefreshPage.OFFERS in manager.refreshingPages.value)
+        assertEquals(RefreshPhase.UPDATING_CARDS, manager.refreshProgress.value[RefreshPage.OFFERS]?.phase)
+        manager.markCardActivity("chase", RefreshPhase.CHECKING_OFFERS, card = card)
+        assertEquals(RefreshPhase.CHECKING_OFFERS, manager.refreshProgress.value[RefreshPage.OFFERS]?.phase)
+        activityHost = Host
+        val opening = manager.refreshOffersAll()
+        runCurrent()
+        assertTrue("Returning can finish its automatic request while the manual refresh continues", opening.isCompleted)
+        assertTrue(refresh.isActive)
+        assertEquals(1, readCount)
+        val addProgress = RefreshDetail(RefreshStep.PROCESSING_OFFER, 1, 13)
+        manager.markCardActivity("chase", RefreshPhase.ADDING_OFFERS, card = card, detail = addProgress)
+        assertEquals(RefreshPhase.CHECKING_OFFERS, manager.refreshProgress.value[RefreshPage.OFFERS]?.phase)
+        manager.markCardActivity("chase", RefreshPhase.ADDING_OFFERS, card = card, detail = addProgress,
+            serviceOfferProgress = true)
+        assertEquals(RefreshPhase.ADDING_OFFERS, manager.refreshProgress.value[RefreshPage.OFFERS]?.phase)
+        assertEquals(addProgress, manager.refreshProgress.value[RefreshPage.OFFERS]?.detail)
+        manager.cancelPage(RefreshPage.OFFERS)
+        refresh.join()
+        assertTrue(refresh.isCancelled)
+        assertTrue(manager.refreshingPages.value.isEmpty())
+        assertEquals(listOf("released"), events)
+    }
+
+    @Test fun overlappingBenefitsDoesNotReplaceTheOffersStageOnReturn() = runTest {
+        connected()
+        benefitsRelease = CompletableDeferred()
+        offersRelease = CompletableDeferred()
+        val manager = manager()
+        val opening = manager.refreshOffers("chase")
+        runCurrent()
+        val offers = manager.refreshPage(RefreshPage.OFFERS)
+        runCurrent()
+        val benefits = manager.refreshPage(RefreshPage.BENEFITS)
+        runCurrent()
+        assertTrue("The Benefits read is active", "benefits" in events && benefits.isActive)
+        assertTrue(offers.isActive)
+        assertEquals(RefreshPhase.UPDATING_BENEFITS, manager.refreshProgress.value[RefreshPage.BENEFITS]?.phase)
+        assertTrue(manager.refreshProgress.value[RefreshPage.OFFERS]?.phase != RefreshPhase.UPDATING_BENEFITS)
+        benefitsRelease?.complete(Unit)
+        offersRelease?.complete(Unit)
+        opening.join()
+        offers.join()
+        benefits.join()
+        assertTrue(manager.refreshProgress.value.isEmpty())
+    }
+
+    @Test fun offersPageRefreshGoesDirectlyToOffersWithoutReadingBenefits() = runTest {
         connected()
         val inventory = object : BenefitsSource {
-            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead = error("Offers must not read trackers")
+            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
+                events += "unexpected tracker read"
+                return BenefitsRead(null, emptyMap())
+            }
             override suspend fun readInventory(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
                 events += "inventory"
                 return BenefitsRead(null, emptyMap(), inventories = listOf(ConnectionInventory("chase", "chase", emptyList(), complete = false)))
@@ -402,11 +562,11 @@ class SyncManagerOffersTest {
             offersSource = { _, _, _ -> events += "offers" })
         manager.refreshPage(RefreshPage.OFFERS).join()
         assertEquals(listOf(false), fetchSteps)
-        assertEquals(listOf("inventory", "offers"), events)
+        assertEquals(listOf("offers"), events)
         assertTrue(manager.refreshingPages.value.isEmpty())
     }
 
-    @Test fun expiredOffersPageRefreshReconnectsThenReadsOnlyInventoryAndOffers() = runTest {
+    @Test fun expiredOffersPageRefreshReconnectsThenGoesDirectlyToOffers() = runTest {
         connected()
         val inventory = object : BenefitsSource {
             override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
@@ -424,7 +584,7 @@ class SyncManagerOffersTest {
             benefitsSource = inventory, cards = cards, offersSource = { _, _, _ -> events += "offers" })
         manager.refreshPage(RefreshPage.OFFERS).join()
         assertEquals(listOf(false, true), fetchSteps)
-        assertEquals(listOf("inventory", "offers"), events)
+        assertEquals(listOf("offers"), events)
     }
 
     @Test fun broaderProgramsRefreshKeepsTrackersWhenJoiningOffersSignIn() = runTest {
@@ -463,38 +623,40 @@ class SyncManagerOffersTest {
         assertTrue(manager.refreshingPages.value.isEmpty())
     }
 
-    @Test fun manualOffersReadsAgainWhenBroaderWorkStartsOffersDuringInventory() = runTest {
+    @Test fun manualOffersCompletesWhileAnIndependentBenefitsReadIsStillRunning() = runTest {
         connected()
-        val inventoryStarted = kotlinx.coroutines.CompletableDeferred<Unit>()
-        val releaseInventory = kotlinx.coroutines.CompletableDeferred<Unit>()
-        val oldOffersStarted = kotlinx.coroutines.CompletableDeferred<Unit>()
-        val releaseOldOffers = kotlinx.coroutines.CompletableDeferred<Unit>()
-        var inventoryComplete = false
-        var postInventoryReads = 0
-        val inventory = object : BenefitsSource {
-            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead = BenefitsRead(null, emptyMap())
-            override suspend fun readInventory(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
-                inventoryStarted.complete(Unit)
-                releaseInventory.await()
-                inventoryComplete = true
+        val benefitsStarted = CompletableDeferred<Unit>()
+        val releaseBenefits = CompletableDeferred<Unit>()
+        val serviceHost = object : WebViewHost by Host {}
+        val benefitsSource = object : BenefitsSource {
+            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
+                benefitsStarted.complete(Unit)
+                releaseBenefits.await()
                 return BenefitsRead(null, emptyMap())
+            }
+            override suspend fun readInventory(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
+                error("Offers must use its own card selector")
             }
         }
         val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
             source = { _, _, _, _ -> SyncResult.Success(10) }, scope = backgroundScope, host = { Host },
-            benefitsSource = inventory, cards = cards, offersSource = { _, _, _ ->
-                if (inventoryComplete) postInventoryReads++
-                else { oldOffersStarted.complete(Unit); releaseOldOffers.await() }
+            benefitsSource = benefitsSource, cards = cards, offersSource = { _, host, _ ->
+                events += if (host === serviceHost) "manual offers" else "earlier offers"
             })
-        val offers = manager.refreshPage(RefreshPage.OFFERS); runCurrent()
-        assertTrue(inventoryStarted.isCompleted)
-        val broader = manager.refreshPage(RefreshPage.BENEFITS); runCurrent()
-        assertTrue(oldOffersStarted.isCompleted)
-        releaseInventory.complete(Unit); runCurrent()
-        assertTrue(offers.isActive)
-        releaseOldOffers.complete(Unit)
-        broader.join(); offers.join()
-        assertTrue("Manual Offers must read after its inventory completes", postInventoryReads > 0)
+        try {
+            val benefits = manager.refreshPage(RefreshPage.BENEFITS)
+            benefitsStarted.await()
+            runCurrent()
+            val manual = manager.refreshServiceOffers(serviceHost)
+            runCurrent()
+            assertTrue("Offers must complete without waiting for Benefits", manual.isCompleted)
+            assertTrue("The separately requested Benefits read must continue", benefits.isActive)
+            assertEquals(listOf("earlier offers", "manual offers"), events)
+            releaseBenefits.complete(Unit)
+            benefits.join()
+        } finally {
+            releaseBenefits.complete(Unit)
+        }
     }
 
     @Test fun pageRefreshStaysBusyThroughDownstreamReadsAndSharesRepeatedRequests() = runTest {
@@ -603,6 +765,109 @@ class SyncManagerOffersTest {
         manager.applyInteractive("chase", SyncResult.Success(10)); runCurrent()
         assertEquals(1, events.count { it == "offers" })
         manager.stop("chase")
+    }
+
+    @Test fun scopedServiceOffersRefreshRunsOnlyTargetProgramAndSkipsInventoryWhenRequested() = runTest {
+        connected()
+        val amex = requireNotNull(StaticCatalogRepository().program("amex"))
+        accounts.addAccount("amex", AccountStatus.CONNECTED, 0)
+        sessions.markConnected("amex", 1)
+        val serviceHost = object : WebViewHost by Host {}
+        val readPrograms = mutableListOf<String>()
+        var inventoryReads = 0
+        val benefitsSource = object : BenefitsSource {
+            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long) = BenefitsRead(null, emptyMap())
+            override suspend fun readInventory(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
+                inventoryReads++
+                return BenefitsRead(null, emptyMap())
+            }
+        }
+        val offersSource = object : OffersSource {
+            override fun supports(programId: String) = programId in setOf("chase", "amex")
+            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long) { readPrograms += program.programId }
+            override suspend fun readWithStoredResults(program: Program, host: WebViewHost, budgetMs: Long,
+                onStored: (OfferRead) -> Unit) { readPrograms += program.programId }
+        }
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program, amex)),
+            BalanceSource { _, _, _, _ -> SyncResult.Success(10) }, backgroundScope, host = { Host },
+            benefitsSource = benefitsSource, cards = cards, offersSource = offersSource)
+        val refresh = manager.refreshServiceOffers(serviceHost, RefreshTarget(programId = "amex"), skipCardInventory = true)
+        runCurrent()
+        refresh.join()
+        assertEquals(listOf("amex"), readPrograms)
+        assertEquals(0, inventoryReads)
+        assertEquals(listOf("American Express"), manager.offersRefreshResult.value?.programs?.map { it.name })
+    }
+
+    @Test fun amexConfirmedExclusiveOfferIsExcludedFromSiblingCardUnaddedCounts() = runTest {
+        val amex = requireNotNull(StaticCatalogRepository().program("amex"))
+        accounts.addAccount("amex", AccountStatus.CONNECTED, 0)
+        sessions.markConnected("amex", 1)
+        val platinum = com.bendourthe.milestone.domain.CardKey("amex", "11001")
+        val aspire = com.bendourthe.milestone.domain.CardKey("amex", "11002")
+        val cardRepo = object : CardRepository by cards {
+            override fun observeCards(programId: String) = kotlinx.coroutines.flow.flowOf(
+                if (programId == "amex") listOf(
+                    com.bendourthe.milestone.domain.Card("amex", "11001", "Platinum Card", 0, 1, null),
+                    com.bendourthe.milestone.domain.Card("amex", "11002", "Hilton Honors Aspire Card", 0, 1, null),
+                ) else emptyList()
+            )
+        }
+        val source1 = com.bendourthe.milestone.domain.OfferSourceKey("amex", com.bendourthe.milestone.domain.OfferSourceKind.AMEX_CARD, "1".repeat(64))
+        val source2 = com.bendourthe.milestone.domain.OfferSourceKey("amex", com.bendourthe.milestone.domain.OfferSourceKind.AMEX_CARD, "2".repeat(64))
+        val sharedId = "a".repeat(64)
+        val alreadyOnFirstId = "c".repeat(64)
+        val stillOpenId = "b".repeat(64)
+        val offersSource = object : OffersSource {
+            override fun supports(programId: String) = programId == "amex"
+            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long) {}
+            override suspend fun readWithStoredResults(program: Program, host: WebViewHost, budgetMs: Long,
+                onStored: (OfferRead) -> Unit) {
+                val pAdded = com.bendourthe.milestone.domain.MerchantOffer(platinum, alreadyOnFirstId, "Existing", "Added",
+                    enrollment = com.bendourthe.milestone.domain.OfferEnrollment.ADDED, sourceFresh = true)
+                val pShared = com.bendourthe.milestone.domain.MerchantOffer(platinum, sharedId, "Shared", "Shared offer",
+                    enrollment = com.bendourthe.milestone.domain.OfferEnrollment.NOT_ADDED, sourceFresh = true)
+                val aAdded = com.bendourthe.milestone.domain.MerchantOffer(aspire, "a1", "Existing", "Added",
+                    enrollment = com.bendourthe.milestone.domain.OfferEnrollment.ADDED, sourceFresh = true)
+                val aShared = com.bendourthe.milestone.domain.MerchantOffer(aspire, sharedId, "Shared", "Shared offer",
+                    enrollment = com.bendourthe.milestone.domain.OfferEnrollment.NOT_ADDED, sourceFresh = true)
+                val aAlreadyClaimed = com.bendourthe.milestone.domain.MerchantOffer(aspire, alreadyOnFirstId, "Existing", "Added",
+                    enrollment = com.bendourthe.milestone.domain.OfferEnrollment.NOT_ADDED, sourceFresh = true)
+                val aStillOpen = com.bendourthe.milestone.domain.MerchantOffer(aspire, stillOpenId, "Other", "Other offer",
+                    enrollment = com.bendourthe.milestone.domain.OfferEnrollment.NOT_ADDED, sourceFresh = true)
+                onStored(OfferRead(source1, platinum, 1, 10, OfferReadStatus.PARTIAL, listOf(pAdded)))
+                onStored(OfferRead(source1, platinum, 1, 11, OfferReadStatus.COMPLETE, listOf(pAdded, pShared)))
+                onStored(OfferRead(source2, aspire, 1, 12, OfferReadStatus.PARTIAL, listOf(aAdded)))
+                onStored(OfferRead(source2, aspire, 1, 13, OfferReadStatus.COMPLETE, listOf(aAdded, aShared, aAlreadyClaimed, aStillOpen)))
+            }
+        }
+        val automation = object : OffersAutomation {
+            override fun enabled(program: Program, host: WebViewHost) = program.programId == "amex"
+            override suspend fun run(program: Program, host: WebViewHost, budgetMs: Long) {}
+            override suspend fun drain(program: Program, host: WebViewHost, reads: Collection<OfferRead>): OfferAddPass {
+                val target = com.bendourthe.milestone.domain.OfferActionTarget(
+                    com.bendourthe.milestone.domain.OfferActionKey("amex", source1.accountHash, sharedId, null),
+                    platinum, source1, 1)
+                return OfferAddPass(confirmed = 1, pending = 0, confirmations = setOf(target))
+            }
+        }
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(amex)),
+            BalanceSource { _, _, _, _ -> SyncResult.Success(10) }, backgroundScope, host = { Host },
+            cards = cardRepo, offersSource = offersSource, offersAutomation = automation)
+        val refresh = manager.refreshServiceOffers(object : WebViewHost by Host {}, RefreshTarget(programId = "amex"), skipCardInventory = true)
+        runCurrent()
+        refresh.join()
+        val result = requireNotNull(manager.offersRefreshResult.value)
+        assertFalse(result.incomplete)
+        assertEquals(1, result.added)
+        assertEquals(1, result.pending)
+        val programResult = result.programs.single()
+        assertEquals("amex", programResult.programId)
+        val pCard = programResult.cards.first { it.name == "Platinum Card" }
+        val aCard = programResult.cards.first { it.name == "Hilton Honors Aspire Card" }
+        assertEquals(2, pCard.found); assertEquals(1, pCard.alreadyAdded); assertEquals(1, pCard.added); assertEquals(0, pCard.stillUnadded); assertFalse(pCard.incomplete)
+        assertEquals(2, aCard.found); assertEquals(1, aCard.alreadyAdded); assertEquals(0, aCard.added); assertEquals(1, aCard.stillUnadded); assertFalse(aCard.incomplete)
+        assertEquals(listOf(stillOpenId), aCard.unaddedOffers.map { it.id })
     }
 
 }

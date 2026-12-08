@@ -240,6 +240,35 @@ class ChaseOfferControlTest {
             document.body.appendChild(carousel);
         })()""")
     }
+    private suspend fun featuredOnlyAddControl(view: WebView, copies: Int = 1) {
+        val terms = "Offer rewards an ordinary purchase."
+        js(view, "tile[fiberKey].memoizedProps.moipMerchantOffer.offerDisplayDetails={termsAndConditionsText:${JSONObject.quote(terms)}}")
+        repeat(copies) { addCarouselReplica(view, terms) }
+        js(view, """tile.replaceChildren(); window.featuredClicks=0;
+            document.querySelectorAll('.carouselOfferTileContainer [data-testid="commerce-tile"]').forEach(candidate => {
+              candidate.onclick=()=>{window.featuredClicks++};
+            });""")
+    }
+
+    @Test fun uniqueFeaturedAddControlDispatchesOnlyThatOfferOnce() = fixture { view, page ->
+        featuredOnlyAddControl(view)
+        val control = ChaseOfferControl(view, keys, { true }) { context(OfferExecutionMode.PRODUCTION) }
+        assertTrue(arm(control, view, page))
+        control.dispatchNow(command())
+        control.dispatchNow(command())
+        assertEquals("0", js(view, "window.clicks"))
+        assertEquals("1", js(view, "window.featuredClicks"))
+    }
+
+    @Test fun duplicateFeaturedControlsCannotDispatchAnOffer() = fixture { view, page ->
+        featuredOnlyAddControl(view, copies = 2)
+        val control = ChaseOfferControl(view, keys, { true }) { context(OfferExecutionMode.PRODUCTION) }
+        assertFalse(arm(control, view, page))
+        control.dispatchNow(command())
+        assertEquals("0", js(view, "window.clicks"))
+        assertEquals("0", js(view, "window.featuredClicks"))
+    }
+
     @Test fun conflictingCarouselCannotCertifyRestrictedGridTerms() = fixture { view,page ->
         js(view,"tile[fiberKey].memoizedProps.moipMerchantOffer.offerDisplayDetails={termsAndConditionsText:'Offer limited to 1 Visa card.'}")
         addCarouselReplica(view,"Synthetic ordinary offer terms")

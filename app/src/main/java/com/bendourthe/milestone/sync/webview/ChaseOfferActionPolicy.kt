@@ -39,11 +39,12 @@ internal object ChaseOfferActionPolicy {
         val clauses = normalized.split(Regex("[.!?;\\n\\r]+")).map { it.trim().replace(Regex("\\s+"), " ") }
         // Recognized purchase/redemption conditions do not limit how many cards may add the offer.
         // Unsupported-action checks below still inspect every original clause.
-        var cardConditions = restrictionText.replace(perCardRedemption, "purchase")
+        val ordinary = clauses.filter(::isOrdinaryInstruction).toSet()
+        val cardConditions = Regex("[^.!?;\\n\\r]+").replace(viewerAccounts.replace(normalized, "streaming features")) { clause ->
+            if (clause.value.trim().replace(Regex("\\s+"), " ") in ordinary) "purchase" else clause.value
+        }.replace(Regex("\\s+"), " ").trim().replace(perCardRedemption, "purchase")
             .replace(purchaseQuantity, "purchase").replace(oneTimeRedemption, "redemption")
             .replace(eligibleInstruments, "purchase")
-        for (sentence in clauses) if (beforePurchase.matches(sentence))
-            cardConditions = cardConditions.replace(sentence, "purchase")
         if (!Regex("\\boffer\\b").containsMatchIn(restrictionText))
             return unverified(ChaseOfferRestrictionReason.MISSING_OFFER_MARKER)
         if (selection.containsMatchIn(cardConditions) ||
@@ -52,8 +53,11 @@ internal object ChaseOfferActionPolicy {
             return unverified(ChaseOfferRestrictionReason.CARD_CAPACITY)
         for (sentence in clauses) {
             if (paidAction.containsMatchIn(sentence) || immediateFee.containsMatchIn(sentence) ||
-                activation.containsMatchIn(sentence) && !beforePurchase.matches(sentence))
+                separateEnrollment.containsMatchIn(sentence) || addConsent.containsMatchIn(sentence) ||
+                enrollmentFee.containsMatchIn(sentence))
                 return unverified(ChaseOfferRestrictionReason.ACTIVATION_CLAUSE)
+            if (chooseCard.containsMatchIn(sentence) || otherCard.containsMatchIn(sentence))
+                return unverified(ChaseOfferRestrictionReason.CARD_CAPACITY)
         }
         return OfferRestriction.Ordinary
     }
@@ -64,6 +68,10 @@ internal object ChaseOfferActionPolicy {
         "\\b(?:only\\s+)?(?:valid|available)\\s+(?:only\\s+)?(?:on|for)\\s+(?:(?:your|the|all)\\s+)?$cardModifiers(?:cards?|accounts?)\\b(?:\\s+only)?(?=\\s*(?:[.!?;]|$))")
     private val purchaseQuantity = Regex("\\b(?:one|single|first|initial)\\s+(?:(?:qualifying|eligible)\\s+)?(?:purchase|transaction|payment)\\b(?=\\s+(?:with|using|made|at|from|on)\\b)")
     private val oneTimeRedemption = Regex("\\bone[ -]time\\s+(?:cash\\s*back|rebate|credit|bonus)\\b")
+    // A streaming product's household viewer allowance is independent of offer enrollment.
+    private val viewerAccounts = Regex(
+        "\\bcomes\\s+with\\s+\\p{N}+\\s+(?:(?:viewer|streaming)\\s+)?(?:accounts|profiles)\\s+per\\s+household" +
+            "(?=,?\\s+so\\s+everyone\\s+can\\s+(?:watch|stream)\\b)")
     private val selection = Regex(
         "\\b(?:one|single|first|initial|sole|unique|either|whichever)\\b[^.!?;\\n\\r]{0,200}\\b(?:cards?|accounts?|customers?|cardmembers?|cardholders?|households?|persons?)\\b" +
         "|\\b(?:across|between|combined|shared)\\b[^.!?;\\n\\r]{0,120}\\b(?:cards|accounts|cardmembers|cardholders)\\b" +
@@ -78,19 +86,46 @@ internal object ChaseOfferActionPolicy {
     private const val capacityWord = "(?!(?:purchas\\w*|transactions?|payments?|pay\\w*|spend\\w*|charg\\w*|when|if|using|with|made|make|before|after|during|gift)\\b)[\\p{L}\\p{N}][\\p{L}\\p{N}.'-]*"
     private const val capacityPrefix = "(?:limit(?:ed)?\\s+(?:to|of)|maximum(?:\\s+of)?|at\\s+most|no\\s+more\\s+than|up\\s+to|restricted\\s+to|capped\\s+at|only|(?:valid|available)\\s+(?:on|for))"
     private val uncertainCardCapacity = Regex(
-        "\\b$capacityPrefix\\s+(?:$capacityWord\\s+){0,12}(?:cards?|accounts?)\\b" +
-        // Longer ambiguous capacity clauses never become proof of ordinary terms.
-        "|\\b$capacityPrefix\\s+(?:$capacityWord\\s+){13}" +
-        "|\\b(?:valid|available)\\s+(?:on|for)\\s+(?:$capacityWord\\s+){7}")
+        "\\b$capacityPrefix\\s+(?:$capacityWord\\s+){0,32}(?:cards?|accounts?)\\b")
     private val cardGroup = Regex("\\b(?:a|an)\\s+(?:$capacityWord\\s+){1,6}of\\s+(?:$capacityWord\\s+){0,8}(?:cards|accounts)\\b")
     private val paidAction = Regex("\\b(?:this|the) (?:action|addition|activation|enrollment|registration) (?:(?:will|does) )?(?:costs?|charges?|requires? (?:a )?(?:fee|payment))\\b")
     private val immediateFee = Regex(
         "(?<!no )\\b(?:fees?|payments?)\\b[^.!?;\\r\\n]{0,80}\\b(?:charged|collected|due|payable)\\b[^.!?;\\r\\n]{0,80}\\b(?:immediately|upfront|automatically)\\b" +
         "|\\b(?:charged|collected)\\b[^.!?;\\r\\n]{0,60}(?<!no )\\bfees? (?:immediately|upfront|automatically)\\b")
-    private val activation = Regex("\\b(?:add(?:ed|ing|s)?|activat\\w*|enroll\\w*|register\\w*|select\\w*|choos\\w*|choic\\w*|pick\\w*|opt[ -]?in|assign\\w*|attach\\w*|claim\\w*|elect\\w*|link\\w*)\\b")
+    // Shopping copy often uses "select", "choose", and "link". These words do not
+    // require a new action unless they refer to payment, consent, registration or a different card.
+    private val separateEnrollment = Regex(
+        "\\b(?:enroll\\w*|register\\w*|subscribe\\w*|opt[ -]?in)\\b[^.!?;\\r\\n]{0,100}\\b" +
+            "(?:membership|subscription|merchant|retailer|service|website|account|profile|program|plan)\\b" +
+        "|\\b(?:link|assign|attach)\\s+(?:(?:this|the|your|an)\\s+)?(?:account|profile|card|membership|subscription|offer)\\b" +
+        "|\\b(?:activate|claim)\\b[^.!?;\\r\\n]{0,60}\\b(?:with|on|through|via|at)\\s+(?:the |a )?" +
+            "(?:merchant|retailer|website|partner)\\b")
+    private val addConsent = Regex(
+        "\\bby (?:adding|activating|enrolling|registering|claiming)\\b[^.!?;\\r\\n]{0,100}\\b" +
+            "(?:agree|consent|authorize|accept|commit)\\b")
+    private val enrollmentFee = Regex(
+        "\\b(?:pay|incur|requires?)\\b[^.!?;\\r\\n]{0,50}\\b(?:activation|enrollment|registration)\\s+fees?\\b")
+    private val otherCard = Regex(
+        "\\b(?:add\\w*|activat\\w*)\\b[^.!?;\\r\\n]{0,60}\\b(?:to|on|with)\\s+(?:a\\s+)?" +
+            "(?:another|different|alternate|separate|other)\\s+$cardModifiers(?:card|account)\\b")
+    private val chooseCard = Regex(
+        "\\b(?:choose|select|pick|assign)\\s+(?:which\\s+|any\\s+|one\\s+of\\s+)?" +
+            "(?:(?:a|an|the|your|this)\\s+)?$cardModifiers(?:cards?|accounts?)\\b" +
+        "|\\b(?:selection|choice)\\s+of\\s+(?:(?:a|an|the|your)\\s+)?$cardModifiers(?:cards?|accounts?)\\b" +
+        "|\\b(?:card|account)\\s+of\\s+your\\s+choice\\b")
+    private fun isOrdinaryInstruction(sentence: String): Boolean =
+        beforePurchase.matches(sentence) || passiveBeforePurchase.matches(sentence) || oneRedemption.matches(sentence)
+
     private const val exactCard = "your ${cardModifiers}card"
     private const val purchase = "(?:(?:a|an) )?(?:(?:qualifying|eligible) )?purchase"
     private const val addOffer = "(?:add|activate) (?:this|the) offer(?: to $exactCard)?"
+    private val passiveBeforePurchase = Regex(
+        "(?:(?:this|the) )?offer must be (?:added|activated)(?: (?:to|on) $exactCard)? " +
+        "before (?:(?:making|completing) $purchase(?: with $exactCard)?|(?:purchase|purchasing)|(?:using|paying with) $exactCard)")
+    private val oneRedemption = Regex(
+        "(?:(?:this|the) )?offer (?:(?:is )?valid(?: for)?|(?:may|can) be redeemed) " +
+        "(?:one[ -]time(?: only)?|only once|once(?: only)?)" +
+        "(?: per ${cardModifiers}card| (?:on|when making) $purchase(?: made)? with $exactCard)?")
     private val beforePurchase = Regex("(?:you (?:must|need to|will need to) )?(?:first )?$addOffer " +
         "(?:before (?:(?:you (?:make|complete)|making|completing) $purchase(?: with $exactCard)?|(?:you (?:use|pay with)|using|paying with) $exactCard)" +
         "|and then (?:make|complete) $purchase(?: with $exactCard)?)")

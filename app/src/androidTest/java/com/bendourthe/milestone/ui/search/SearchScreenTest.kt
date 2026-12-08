@@ -429,10 +429,10 @@ class SearchScreenTest {
         val filter = rule.onNodeWithContentDescription("Filter programs").fetchSemanticsNode().boundsInRoot
         val sort = rule.onNodeWithContentDescription("Sort programs").fetchSemanticsNode().boundsInRoot
         val add = rule.onNodeWithContentDescription("Add program").fetchSemanticsNode().boundsInRoot
-        assertTrue("Primary actions share Search, Refresh, Filter, Sort order", search.right <= refresh.left && refresh.right <= filter.left && filter.right <= sort.left)
-        assertTrue("Add remains visible below the shared header", add.top >= sort.bottom)
+        assertTrue("Primary actions share Refresh, Filter, Sort, Search order", refresh.right <= filter.left && filter.right <= sort.left && sort.right <= search.left)
+        assertTrue("Add remains visible below the shared header", add.top >= search.bottom)
         val mark = rule.onNode(hasText("Programs") and !hasClickAction()).fetchSemanticsNode().boundsInRoot
-        assertTrue("Page title precedes the right actions without overlap", mark.right <= search.left)
+        assertTrue("Page title precedes the right actions without overlap", mark.right <= refresh.left)
         snapshot("rewards")
     }
 

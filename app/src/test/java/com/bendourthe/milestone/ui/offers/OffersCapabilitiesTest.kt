@@ -19,13 +19,16 @@ class OffersCapabilitiesTest {
     @Before fun setup() = Dispatchers.setMain(dispatcher)
     @After fun teardown() = Dispatchers.resetMain()
 
-    @Test fun defaultCoverageShowsChaseAndExcludesUnsupportedAmex() = runTest(dispatcher) {
+    @Test fun defaultCoverageShowsBothIssuersAndRetainsAmexWhenChaseIsRemoved() = runTest(dispatcher) {
         accounts.addAccount("amex", AccountStatus.CONNECTED, 1)
         accounts.addAccount("chase", AccountStatus.CONNECTED, 1)
         OffersViewModel(cards, testCatalog, accounts).uiState.test {
             val state = awaitUntil { it is OffersUiState.Ready } as OffersUiState.Ready
-            assertEquals(listOf("chase"), state.programs.map { it.program.programId })
+            assertEquals(setOf("amex", "chase"), state.programs.map { it.program.programId }.toSet())
             accounts.removeAccount("chase")
+            val remaining = awaitUntil { it is OffersUiState.Ready && it.programs.size == 1 } as OffersUiState.Ready
+            assertEquals("amex", remaining.programs.single().program.programId)
+            accounts.removeAccount("amex")
             assertEquals(OffersUiState.NoPrograms, awaitUntil { it == OffersUiState.NoPrograms })
         }
     }

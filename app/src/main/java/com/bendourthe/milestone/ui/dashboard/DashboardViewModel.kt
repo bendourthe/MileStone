@@ -94,6 +94,8 @@ class DashboardViewModel(
     private val requestScopedPageRefresh: ((RefreshPage, RefreshTarget) -> Unit)? = null,
     private val requestStopPage: (RefreshPage) -> Unit = {},
     val refreshProgress: StateFlow<Map<RefreshPage, RefreshProgress>> = MutableStateFlow(emptyMap()),
+    val offersRefreshResult: StateFlow<com.bendourthe.milestone.sync.OffersRefreshResult?> = MutableStateFlow(null),
+    val dismissOffersRefreshResult: () -> Unit = {},
 ) : ViewModel() {
     fun refreshAll() = requestRefreshAll()
 

@@ -52,9 +52,15 @@ class OffersViewModel(
     private val offers: OffersRepository = NotCheckedOffersRepository,
     private val cardLinks: OfferCardLinkRepository? = null,
     private val actions: OfferActionLedger? = null,
-    private val offerPrograms: Set<String> = setOf("chase"),
+    private val offerPrograms: Set<String> = setOf("chase", "amex"),
+    val amexChoices: AmexEnrollmentChoices = AmexEnrollmentChoices(),
+    private val resumeAmexEnrollment: () -> Unit = {},
     private val onCardMatched: (String) -> Unit = {},
 ) : ViewModel() {
+    fun chooseAmexCard(choice: AmexEnrollmentChoices.Choice, card: AmexEnrollmentChoices.CardOption, remaining: Boolean) {
+        if (amexChoices.choose(choice, card, remaining) && amexChoices.waiting.value.isEmpty()) resumeAmexEnrollment()
+    }
+
     val automationAvailable: Boolean get() = actions != null
     private val controlError = MutableStateFlow<String?>(null)
     val automationError: StateFlow<String?> = controlError.asStateFlow()

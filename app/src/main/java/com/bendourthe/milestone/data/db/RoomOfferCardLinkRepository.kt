@@ -11,7 +11,7 @@ class RoomOfferCardLinkRepository(private val db: MileStoneDatabase) : OfferCard
     private val cards = db.cardDao()
 
     override fun observePending(programId: String): Flow<List<PendingOfferCard>> = dao.observePending(programId).map { rows ->
-        rows.map { row -> PendingOfferCard(row.key(), row.generation, row.observedEpochMs, row.label, row.lastDigits) }
+        rows.filterNot { it.sourceKind == OfferSourceKind.AMEX_CARD.name }.map { row -> PendingOfferCard(row.key(), row.generation, row.observedEpochMs, row.label, row.lastDigits) }
     }
 
     override fun observeCandidates(source: OfferSourceKey): Flow<List<CardKey>> =
@@ -73,7 +73,22 @@ class RoomOfferCardLinkRepository(private val db: MileStoneDatabase) : OfferCard
     }
 
     override suspend fun resolve(source: OfferSourceKey): OfferCardLink? = db.withTransaction {
-        row(source)?.let { verified(it, source) }
+        val observed = row(source) ?: return@withTransaction null
+        if (source.kind == OfferSourceKind.AMEX_CARD) resolveAmex(observed, source) else verified(observed, source)
+    }
+
+    /** Benefits keeps Amex cards under their display ending in the original program profile.
+     * Recheck the catalog product on every write because a product upgrade can reuse that ending.
+     * Leave Benefits coverage untouched so its complete inventory still retires canceled cards. */
+    private suspend fun resolveAmex(row: OfferCardSourceEntity, source: OfferSourceKey): OfferCardLink? {
+        if (source.connectionId != "amex" || row.programId != "amex" ||
+            cards.connection(source.connectionId)?.programId != "amex") return null
+        val ending = row.lastDigits?.takeIf(CardKey::isValidLastDigits) ?: return null
+        val saved = cards.card("amex", ending) ?: return null
+        if (saved.lastDigits != ending || cards.coverageOfCard("amex", ending).isNotEmpty()) return null
+        val observed = row.label?.let { CardProducts.match("amex", it) } ?: return null
+        if (CardProducts.match("amex", saved.name)?.name != observed.name) return null
+        return OfferCardLink(source, CardKey("amex", ending), OfferLinkMethod.CATALOG)
     }
 
     private suspend fun row(key: OfferSourceKey) = dao.source(key.connectionId, key.kind.name, key.accountHash)

@@ -14,6 +14,16 @@ class ChaseOfferActionPolicyTest {
     @Test fun ordinaryTermsInMarketingDetailsDoNotRequireTheOptionalDedicatedField(){
         assertSame(OfferRestriction.Ordinary,classify(offer(null).copy(description="Earn cash back on qualifying purchases. Offer expires next month.")))
     }
+    @Test fun streamingViewerAccountsAreNotCardCapacity() {
+        val marketing = "The streaming service comes with 6 accounts per household, so everyone can watch what they want."
+        val fixture = offer("Offer rewards a qualifying subscription purchase.").copy(description = marketing)
+        assertSame(OfferRestriction.Ordinary, classify(fixture))
+        assertSame(OfferRestriction.Unverified, classify(fixture, control = false))
+        assertSame(OfferRestriction.Unverified,
+            classify(fixture.copy(terms = "Offer rewards a qualifying purchase. Offer limited to one card per household.")))
+        assertSame(OfferRestriction.Unverified,
+            classify(fixture.copy(description = "$marketing Offer can be added to only one eligible card.")))
+    }
     @Test fun marketingRestrictionsCannotBeHiddenByOrdinaryDedicatedTerms(){
         assertSame(OfferRestriction.Unverified,classify(offer().copy(description="Offer limited to one card per customer.")))
         assertSame(OfferRestriction.Unverified,classify(offer().copy(description="Enroll in a subscription to receive this offer.")))
@@ -82,6 +92,24 @@ class ChaseOfferActionPolicyTest {
     }
     @Test fun knownBeforePurchaseRequirementDoesNotChooseACardOrEnrollAService(){
         assertSame(OfferRestriction.Ordinary,classify(offer("You must add this offer to your card before making a qualifying purchase. Offer expires next month.")))
+    }
+    @Test fun ordinaryAddAndRedemptionWordingDoesNotBlockTheCardControl(){
+        val ordinary = "Offer valid one time only on a qualifying purchase made with your card. " +
+            "Offer must be added to your eligible Chase card before making a qualifying purchase."
+        assertSame(OfferRestriction.Ordinary, classify(offer(ordinary)))
+        assertSame(OfferRestriction.Unverified, classify(offer(ordinary + " Offer limited to one eligible card.")))
+        assertSame(OfferRestriction.Unverified, classify(offer(ordinary + " By adding this offer you agree to a fee.")))
+    }
+    @Test fun shoppingInstructionsDoNotLookLikeASeparateEnrollmentOrCardLimit(){
+        val ordinary = "Choose from the seasonal collection or select your favorite style. " +
+            "Offer valid on online orders shipped to domestic addresses during the promotion period. " +
+            "Pick a participating location or follow the link for product details. Payment must be made directly with the merchant."
+        assertSame(OfferRestriction.Ordinary, classify(offer(ordinary)))
+        for (clause in listOf("Choose your card for this offer.", "Register this offer with the merchant.",
+            "By adding this offer you agree to a new subscription.", "Link your account to claim this offer.",
+            "Offer limited to a pair of unfamiliar premium network cards.")) {
+            assertSame(clause, OfferRestriction.Unverified, classify(offer("$ordinary $clause")))
+        }
     }
     @Test fun oneTimeRedemptionAndExclusiveMarketingDoNotCreateACrossCardReservation(){
         assertSame(OfferRestriction.Ordinary,classify(offer("Exclusive offer. Offer valid one time. Earn cash back on a purchase.")))
