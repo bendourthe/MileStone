@@ -4,7 +4,7 @@
 - **Date**: 2026-11-22
 - **Author**: Benjamin Dourthe
 - **Origin**: v0.6.0 T002
-- **Related**: [plan](../releases/v0/v0.6/plans/v0.6.0-merchant-offers.md), [source evidence](../releases/v0/v0.6/development/v0.6.0-offer-capture-record.md), [ADR-0009](0009-chase-benefits.md)
+- **Related**: [plan](../archives/v0/v0.6/plans/v0.6.0-merchant-offers.md), [source evidence](../archives/v0/v0.6/development/v0.6.0-offer-capture-record.md), [ADR-0009](0009-chase-benefits.md)
 
 ## Owner Scope | 2026-11-23
 
