@@ -8,7 +8,7 @@ v0.5.0 adds Chase card benefits. MileStone reads each Chase card's benefits, cre
 
 v0.4.0 added a top-right Search icon for added programs and stored cards and benefits. A program-only query such as Amex includes all its stored card benefits. Selecting a match opens and briefly highlights its exact destination; Back retains the search context. Search runs locally without requesting a refresh or sign-in.
 
-v0.6.0 adds a dedicated Chase Offers tab with a count dashboard, local search, program and card filters, and offer details. MileStone automatically adds verified eligible Chase offers by default. Use Settings to turn off automatic adding or refresh on app open. Partial updates retain saved offers and addition history. Amex Offers remains deferred.
+v0.6.0 adds a dedicated Offers tab for Chase and American Express with a collapsible count dashboard, local search, program and card filters, and offer details. MileStone automatically adds verified eligible Chase offers and single-card Amex offers by default, and prompts you to pick a card when an Amex offer is shared across multiple cards. Use Settings to turn off automatic adding or refresh on app open. Partial updates retain saved offers and addition history, and the refresh summary shows per-card artwork, counts, and collapsible alerts for any unadded offers.
 
 See the [Search handbook](docs/handbooks/global-search.md) for matching, navigation and privacy details.
 

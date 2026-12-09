@@ -6,13 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-## [0.6.0] - 2026-12-01
+## [0.6.0] - 2026-12-08
 
 ### Added
 
-- A dedicated Chase Offers tab shows confirmed offers across cards, with a collapsible count dashboard, All offers and By program views, offer search, program and card filters, and sorting by merchant, card, or expiration.
-- MileStone adds verified eligible Chase offers to each eligible card by default and shows them after Chase confirms enrollment. Settings lets you turn off automatic adding and control whether Offers refreshes when MileStone opens. Amex Offers remains deferred pending an issuer-authorized connection.
-- Programs, Benefits, and Offers have consistent toolbar controls. Refresh shows what it will update, supports cancellation, and reports progress while finding cards, reading benefits, and adding offers. On Benefits, it can refresh the selected program or card.
+- A dedicated Offers tab shows confirmed Chase and American Express merchant offers across cards, with a collapsible count dashboard, All offers and By program views, offer search, program and card filters, and sorting by merchant, card, or expiration.
+- MileStone automatically adds verified eligible Chase offers to each eligible card and single-card American Express offers by default, confirming enrollment on a fresh issuer page before showing them. For shared American Express offers available on multiple cards, MileStone opens a card chooser with a reusable choice option. Settings lets you turn off automatic adding and control whether Offers refreshes when MileStone opens.
+- Programs, Benefits, and Offers have consistent toolbar controls. Refresh shows what it will update, continues across app switches with shared Stop controls in the app and notification, and reports live progress while finding cards, reading benefits, and adding offers. On Benefits, it can refresh the selected program or card.
+- A redesigned Offers refresh summary scrolls with the page and shows per-card bordered artwork, a single four-metric row (Found, Already added, Newly added, Removed), and a collapsed-by-default warning banner when any offers remain unadded.
 
 ### Changed
 
@@ -21,7 +22,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- The Offers dashboard and offer list count the same confirmed offers for each card. Partial updates keep earlier confirmed offers, while expired offers leave the current list.
+- The Offers dashboard and offer list count the same confirmed offers for each card. Partial updates keep earlier confirmed offers, while expired and withdrawn offers leave the current list once complete coverage confirms removal.
+- American Express offers already added on another card are treated as claimed across sibling cards so they do not appear as unadded warnings or retry failed enrollments.
 - Amex Benefits follows the selected card's full benefits list and recognizes upgraded card products, including Hilton Honors Aspire. Benefits Search displays saved tracker progress.
 - Saved sign-in recovery handles more observed issuer steps, including session checks for Delta and Aeroplan.
 
