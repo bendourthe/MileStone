@@ -1,11 +1,17 @@
 package com.bendourthe.milestone.ui.offers
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bendourthe.milestone.domain.*
@@ -51,6 +57,69 @@ internal fun OfferCardContext(offer: MerchantOffer, program: Program?, card: Car
             }
             Text(cardTitle, style = MaterialTheme.typography.bodyMedium)
 
+        }
+    }
+}
+
+/** Canonical read-only offer tile reused inside Benefits Category mode; opens the exact offer details route. */
+@Composable
+fun CategoryOfferTile(
+    offer: MerchantOffer,
+    statusLabel: String,
+    expiryText: String?,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val label = "Open ${offer.merchant.ifBlank { offer.title }} offer details"
+    ElevatedCard(
+        onClick = onOpen,
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .testTag("categoryOffer_${offer.card.programId}_${offer.card.cardId}_${offer.id}")
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                onClick(label = label) { onOpen(); true }
+            },
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Text(
+                    offer.merchant.ifBlank { "Merchant unavailable" },
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    color = Color.Transparent,
+                ) {
+                    Text(
+                        statusLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
+            }
+            Text(offer.title, style = MaterialTheme.typography.bodyMedium)
+            expiryText?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            offer.description?.takeIf(String::isNotBlank)?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

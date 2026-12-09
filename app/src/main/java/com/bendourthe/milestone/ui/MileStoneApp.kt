@@ -323,6 +323,7 @@ fun MileStoneApp(
                         onSearch = openBenefitsSearch,
                         onRefresh = { target -> dashboardViewModel.refreshPage(RefreshPage.BENEFITS, target) }, isRefreshing = RefreshPage.BENEFITS in refreshingPages,
                         onStopRefresh = { dashboardViewModel.stopPage(RefreshPage.BENEFITS) }, refreshProgress = refreshProgress[RefreshPage.BENEFITS],
+                        onOpenOffer = { offer -> navController.navigate(OfferDetails(offer.card.programId, offer.card.cardId, offer.id, offer.sourceVersion)) { launchSingleTop = true } },
                     )
                 }
             }
@@ -447,7 +448,16 @@ fun MileStoneApp(
 private fun appBenefitsViewModel(): BenefitsViewModel {
     val container = (LocalContext.current.applicationContext as MileStoneApplication).container
     val owner = LocalActivity.current as ViewModelStoreOwner
-    return viewModel(viewModelStoreOwner = owner) { BenefitsViewModel(container.cards, container.catalog, container.accounts, reminders = container.reminderSettings, displaySettings = container.benefitsDisplaySettings) }
+    return viewModel(viewModelStoreOwner = owner) {
+        BenefitsViewModel(
+            container.cards,
+            container.catalog,
+            container.accounts,
+            reminders = container.reminderSettings,
+            displaySettings = container.benefitsDisplaySettings,
+            offers = container.offers,
+        )
+    }
 }
 
 /** Uses local card/account observation only; the foundation offer source is explicitly not checked. */

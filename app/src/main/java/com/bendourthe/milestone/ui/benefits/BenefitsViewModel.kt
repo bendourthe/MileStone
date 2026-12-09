@@ -7,10 +7,24 @@ import com.bendourthe.milestone.domain.Benefit
 import com.bendourthe.milestone.domain.BenefitSection
 import com.bendourthe.milestone.domain.CardNames
 import com.bendourthe.milestone.domain.BenefitsDisplaySettings
+import com.bendourthe.milestone.domain.BenefitsGroupingMode
+import com.bendourthe.milestone.domain.OfferReadStatus
+import com.bendourthe.milestone.domain.OfferSnapshot
+import com.bendourthe.milestone.domain.OffersRepository
 import com.bendourthe.milestone.domain.WelcomeBonusSetup
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicLong
 import com.bendourthe.milestone.domain.BenefitsSort
 import com.bendourthe.milestone.domain.BenefitsCategory
 import com.bendourthe.milestone.domain.BenefitsDisplayPreferences
@@ -148,6 +162,8 @@ class BenefitsViewModel(
     private val locale: Locale = Locale.getDefault(),
     private val reminders: ReminderSettings? = null,
     private val displaySettings: BenefitsDisplaySettings? = null,
+    private val offers: OffersRepository? = null,
+    private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val programs = catalog.programs.filter { it.benefits != null }
     /** Confirmation needs card metadata only, not benefit rows or their complete presentation. */
@@ -161,6 +177,64 @@ class BenefitsViewModel(
     // Production supplies DataStore; previews and existing test callers can keep an in-memory state.
     private val temporaryPreferences = MutableStateFlow<Map<CardKey, BenefitsDisplayPreferences>>(emptyMap())
     private val settingsErrors = MutableStateFlow<Map<CardKey, String>>(emptyMap())
+    private val temporaryGrouping = MutableStateFlow(BenefitsGroupingMode.BY_PROGRAM)
+    private val groupingError = MutableStateFlow<String?>(null)
+    val groupingSettingsError: StateFlow<String?> = groupingError.asStateFlow()
+    private val groupingWriteSeq = AtomicLong(0)
+    private val groupingRetry = MutableStateFlow(0)
+    @Volatile private var lastGoodGrouping: BenefitsGroupingMode = BenefitsGroupingMode.BY_PROGRAM
+    private val categoryRetry = MutableStateFlow(0)
+    private val projectionSeq = AtomicLong(0)
+    @Volatile private var lastGoodCategories: List<CategoryOverviewSection>? = null
+
+    val groupingMode: StateFlow<BenefitsGroupingMode> = if (displaySettings == null) {
+        temporaryGrouping.asStateFlow()
+    } else {
+        groupingRetry.flatMapLatest {
+            displaySettings.observeGroupingMode()
+                .onEach { mode ->
+                    lastGoodGrouping = mode
+                    groupingError.value = null
+                }
+                .catch { error ->
+                    if (error is CancellationException) throw error
+                    groupingError.value = "Could not load grouping preference. Showing last available view."
+                    emit(lastGoodGrouping)
+                }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BenefitsGroupingMode.BY_PROGRAM)
+    }
+
+    fun setGroupingMode(mode: BenefitsGroupingMode) {
+        val settings = displaySettings
+        if (settings == null) {
+            lastGoodGrouping = mode
+            temporaryGrouping.value = mode
+            groupingError.value = null
+            return
+        }
+        val token = groupingWriteSeq.incrementAndGet()
+        viewModelScope.launch {
+            try {
+                settings.setGroupingMode(mode)
+                if (groupingWriteSeq.get() == token) {
+                    lastGoodGrouping = mode
+                    val hadError = groupingError.value != null
+                    groupingError.value = null
+                    if (hadError) groupingRetry.update { it + 1 }
+                }
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                if (groupingWriteSeq.get() == token) {
+                    groupingError.value = "Could not save grouping preference. Please try again."
+                }
+            }
+        }
+    }
+
+    fun retryCategoryOverview() {
+        categoryRetry.update { it + 1 }
+        if (groupingError.value != null) groupingRetry.update { it + 1 }
+    }
 
     private fun preferences(key: CardKey) = displaySettings?.observe(key)
         ?: temporaryPreferences.map { it[key] ?: BenefitsDisplayPreferences() }
@@ -238,6 +312,85 @@ class BenefitsViewModel(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BenefitsUiState.Loading)
+
+    /** Read-only five-category aggregate across all added programs, projected off the main thread. */
+    val categoryOverview: StateFlow<CategoryOverviewState> = categoryRetry
+        .flatMapLatest {
+            accounts.observeAccounts()
+                .map { list -> list.map { it.programId }.filter { id -> programs.any { it.programId == id } }.distinct() }
+                .flatMapLatest { added ->
+                    if (added.isEmpty()) {
+                        return@flatMapLatest flowOf<CategoryOverviewState>(
+                            CategoryOverviewState.Ready(
+                                BenefitsCategoryProjection.project(emptyList(), clock(), zone, locale, hasOfferSource = offers != null),
+                            ),
+                        )
+                    }
+                    combine(added.map { id -> cardsWithBenefits(id) }) { perProgram ->
+                        perProgram.flatMap { it }
+                    }.flatMapLatest { entries ->
+                        val cardKeys = entries.mapTo(mutableSetOf()) { it.first.key }
+                        observeOfferSnapshots(cardKeys).mapLatest { snapshots ->
+                            val seq = projectionSeq.incrementAndGet()
+                            val sources = entries.mapNotNull { (card, benefits, prefs) ->
+                                catalog.program(card.programId)?.let { program ->
+                                    CategoryCardSource(program, card, benefits, prefs, snapshots[card.key])
+                                }
+                            }
+                            val sections = withContext(worker) {
+                                val ctx = currentCoroutineContext()
+                                BenefitsCategoryProjection.project(
+                                    sources = sources,
+                                    nowMs = clock(),
+                                    zone = zone,
+                                    locale = locale,
+                                    hasOfferSource = offers != null,
+                                    checkActive = { ctx.ensureActive() },
+                                )
+                            }
+                            if (projectionSeq.get() == seq) {
+                                lastGoodCategories = sections
+                                CategoryOverviewState.Ready(sections)
+                            } else {
+                                CategoryOverviewState.Ready(lastGoodCategories ?: sections)
+                            }
+                        }
+                    }
+                }
+                .catch { error ->
+                    if (error is CancellationException) throw error
+                    val retained = lastGoodCategories
+                    emit(
+                        CategoryOverviewState.Ready(
+                            sections = retained ?: BenefitsCategoryProjection.project(emptyList(), clock(), zone, locale, hasOfferSource = false),
+                            readError = "Could not load categorized benefits. Showing last available content.",
+                        ),
+                    )
+                }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoryOverviewState.Loading)
+
+    private fun observeOfferSnapshots(cardKeys: Set<CardKey>): Flow<Map<CardKey, OfferSnapshot>> {
+        val repository = offers ?: return flowOf(emptyMap())
+        if (cardKeys.isEmpty()) return flowOf(emptyMap())
+        return repository.observeOffers(cardKeys).map { snapshots ->
+            cardKeys.associateWith { key ->
+                snapshots[key]?.takeIf { it.card == key } ?: OfferSnapshot(key, OfferReadStatus.FAILED)
+            }
+        }.catch { error ->
+            if (error is CancellationException) throw error
+            emitAll(
+                combine(cardKeys.map { key ->
+                    repository.observeOffers(key).map { snapshot ->
+                        key to (snapshot.takeIf { it.card == key } ?: OfferSnapshot(key, OfferReadStatus.FAILED))
+                    }.catch { cardError ->
+                        if (cardError is CancellationException) throw cardError
+                        emit(key to OfferSnapshot(key, OfferReadStatus.FAILED))
+                    }
+                }) { it.toMap() },
+            )
+        }
+    }
 
     /** One card's page, or null once the card is no longer stored (removed from the account or signed out). */
     fun card(key: CardKey): Flow<CardPageUi?> =

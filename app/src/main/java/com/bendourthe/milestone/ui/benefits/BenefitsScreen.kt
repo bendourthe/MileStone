@@ -28,7 +28,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ElevatedCard
@@ -59,7 +61,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bendourthe.milestone.domain.BenefitsGroupingMode
 import com.bendourthe.milestone.domain.CardKey
+import com.bendourthe.milestone.domain.MerchantOffer
 import com.bendourthe.milestone.ui.MileStoneMark
 import com.bendourthe.milestone.ui.theme.HeaderTeal
 import androidx.compose.foundation.layout.width
@@ -107,13 +111,22 @@ fun BenefitsScreen(
     connections: ConnectionsViewModel? = null,
     /** Opens the site for a newly added sign-in of a program, in its own profile. */
     onAddSignIn: (programId: String, connectionId: String) -> Unit = { _, _ -> },
+    /** Opens an exact merchant offer detail route from Category mode. */
+    onOpenOffer: (MerchantOffer) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val groupingMode by viewModel.groupingMode.collectAsStateWithLifecycle()
+    val groupingError by viewModel.groupingSettingsError.collectAsStateWithLifecycle()
+    val categoryState by viewModel.categoryOverview.collectAsStateWithLifecycle()
     var confirmRefresh by rememberSaveable { mutableStateOf(false) }
     var filterOpen by remember { mutableStateOf(false) }
     var sortOpen by remember { mutableStateOf(false) }
     var selectedFilter by rememberSaveable(programId) { mutableStateOf<String?>(null) }
     var mostBenefits by rememberSaveable { mutableStateOf(false) }
+    var collapsedCategories by rememberSaveable { mutableStateOf(BenefitsOverviewCategory.defaultCollapsedKeys.toList()) }
+    var collapsedCards by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val programListState = rememberLazyListState()
+    val categoryListState = rememberLazyListState()
     val cardsState = state as? BenefitsUiState.Cards
     val canRefresh = onRefresh != null && cardsState?.programs?.isNotEmpty() == true
     val displayed = remember(state, selectedFilter, mostBenefits, programId) {
@@ -203,9 +216,48 @@ fun BenefitsScreen(
                     }
                 })
             }
+            if (programId == null && cardsState != null) {
+                BenefitsGroupingSelector(
+                    selectedMode = groupingMode,
+                    onSelect = viewModel::setGroupingMode,
+                )
+                groupingError?.let { error ->
+                    Text(
+                        error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .testTag("benefitsGroupingError"),
+                    )
+                }
+            }
             PullToRefreshBox(isRefreshing = false, onRefresh = { if (!isRefreshing && canRefresh) confirmRefresh = true },
                 modifier = Modifier.weight(1f).testTag("benefitsPullRefresh")) {
-                BenefitsBody(displayed, onOpenCard, PaddingValues(bottom = outer.calculateBottomPadding()), programId, onOpenProgram)
+                if (programId == null && cardsState != null && groupingMode == BenefitsGroupingMode.BY_CATEGORY) {
+                    BenefitsCategoryBody(
+                        state = categoryState,
+                        listState = categoryListState,
+                        collapsedCategories = collapsedCategories.toSet(),
+                        collapsedCards = collapsedCards.toSet(),
+                        onToggleCategory = { category ->
+                            val key = category.name
+                            collapsedCategories = if (key in collapsedCategories) collapsedCategories - key else collapsedCategories + key
+                        },
+                        onToggleCard = { group ->
+                            val key = group.collapseKey
+                            collapsedCards = if (key in collapsedCards) collapsedCards - key else collapsedCards + key
+                        },
+                        onOpenCard = onOpenCard,
+                        onOpenOffer = onOpenOffer,
+                        onRetry = viewModel::retryCategoryOverview,
+                        padding = PaddingValues(bottom = outer.calculateBottomPadding()),
+                        filterProgramId = selectedFilter,
+                    )
+                } else {
+                    BenefitsBody(displayed, onOpenCard, PaddingValues(bottom = outer.calculateBottomPadding()), programId, onOpenProgram, programListState)
+                }
             }
         }
     }
@@ -234,7 +286,7 @@ private fun PermissionBanner(onAllow: () -> Unit) {
 
 @Composable
 private fun BenefitsBody(state: BenefitsUiState, onOpenCard: (CardKey) -> Unit, padding: PaddingValues,
-                         programId: String?, onOpenProgram: (String) -> Unit) {
+                         programId: String?, onOpenProgram: (String) -> Unit, listState: LazyListState) {
     when (val s = state) {
         BenefitsUiState.Loading -> Box(Modifier.fillMaxSize().padding(padding))
         is BenefitsUiState.NoProgram -> Message(
@@ -277,6 +329,7 @@ private fun BenefitsBody(state: BenefitsUiState, onOpenCard: (CardKey) -> Unit, 
                     Modifier.padding(padding),
                 )
             } else LazyColumn(
+                state = listState,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp + padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxSize().testTag(if (programId == null) "benefitsInstitutions" else "benefitsList"),
