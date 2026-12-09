@@ -33,6 +33,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -379,6 +385,48 @@ internal fun BenefitsCategoryBody(
             val sections = if (filterProgramId == null) state.sections else state.sections.map { section ->
                 val filteredCards = section.cards.filter { it.key.programId == filterProgramId }
                 section.copy(cards = filteredCards, itemCount = filteredCards.sumOf { it.items.size })
+            }
+            val flatKeys = remember(sections, collapsedCategories, collapsedCards, state.readError) {
+                buildList {
+                    if (state.readError != null) add("catReadError")
+                    sections.forEach { section ->
+                        add("catHeader:${section.category.name}")
+                        if (section.category.name !in collapsedCategories) {
+                            if (section.statusNote != null) add("catStatus:${section.category.name}")
+                            if (section.cards.isEmpty()) {
+                                add("catEmpty:${section.category.name}")
+                            } else {
+                                section.cards.forEach { cardGroup ->
+                                    add("catCard:${section.category.name}:${cardGroup.key.programId}:${cardGroup.key.cardId}")
+                                    if (cardGroup.collapseKey !in collapsedCards) {
+                                        cardGroup.items.forEach { add(it.listKey) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            var anchorKey by remember { mutableStateOf<String?>(null) }
+            LaunchedEffect(listState) {
+                snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key as? String }
+                    .collect { key -> if (key != null) anchorKey = key }
+            }
+            LaunchedEffect(flatKeys) {
+                if (flatKeys.isEmpty()) return@LaunchedEffect
+                val currentAnchor = anchorKey
+                val currentIndex = listState.firstVisibleItemIndex
+                val currentOffset = listState.firstVisibleItemScrollOffset
+                if (currentAnchor != null) {
+                    val targetIndex = flatKeys.indexOf(currentAnchor)
+                    if (targetIndex >= 0 && targetIndex != currentIndex) {
+                        listState.scrollToItem(targetIndex, currentOffset)
+                    } else if (targetIndex < 0 && currentIndex >= flatKeys.size) {
+                        listState.scrollToItem((flatKeys.size - 1).coerceAtLeast(0), 0)
+                    }
+                } else if (currentIndex >= flatKeys.size) {
+                    listState.scrollToItem((flatKeys.size - 1).coerceAtLeast(0), 0)
+                }
             }
             LazyColumn(
                 state = listState,

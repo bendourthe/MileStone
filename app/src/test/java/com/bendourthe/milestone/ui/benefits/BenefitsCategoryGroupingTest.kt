@@ -5,6 +5,8 @@ import com.bendourthe.milestone.domain.*
 import com.bendourthe.milestone.ui.FakeAccounts
 import com.bendourthe.milestone.ui.FakeCards
 import com.bendourthe.milestone.ui.offers.OffersBrowsing
+import com.bendourthe.milestone.ui.search.SearchUiState
+import com.bendourthe.milestone.ui.search.SearchViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -336,5 +338,38 @@ class BenefitsCategoryGroupingTest {
         vm.setGroupingMode(BenefitsGroupingMode.BY_CATEGORY)
         assertEquals(BenefitsGroupingMode.BY_CATEGORY, vm.groupingMode.first { it == BenefitsGroupingMode.BY_CATEGORY })
         assertNull(vm.groupingSettingsError.value)
+    }
+
+    @Test fun collapsedCategoryBenefitsAndOffersRemainDiscoverableThroughGlobalSearch() = runTest {
+        val accounts = FakeAccounts()
+        val cards = FakeCards()
+        val amex = CardKey("amex", "71008")
+        val chase = CardKey("chase", "c_0000000000000001")
+        accounts.addAccount("amex", AccountStatus.CONNECTED, now)
+        accounts.addAccount("chase", AccountStatus.CONNECTED, now)
+        cards.applyCardList("amex", CardList.from(listOf(CardDraft("Platinum Card", "71008")), true), now)
+        cards.cards.value = cards.cards.value + Card("chase", "4455", "Sapphire Reserve", 0, now, now, cardId = chase.cardId, segment = CardSegment.PERSONAL)
+        cards.applyCardBenefits(chase, assignBenefitKeys(chase, listOf(
+            BenefitDraft(BenefitSection.OTHER, "DashPass", null, null, null, null, false),
+        )), now)
+        val offerRepo = OffersRepository { key ->
+            kotlinx.coroutines.flow.flowOf(
+                if (key == chase) OfferSnapshot(key, OfferReadStatus.COMPLETE, listOf(
+                    MerchantOffer(key, "o1", "Coffee Co", "10% back",
+                        enrollment = OfferEnrollment.ADDED, presence = OfferPresence.LISTED,
+                        sourceFresh = true, expiryEpochDay = todayEpochDay + 14),
+                ), now) else OfferSnapshot(key, OfferReadStatus.COMPLETE, emptyList(), now),
+            )
+        }
+        val search = SearchViewModel(accounts, cards, catalog, null, { now }, zone, locale, worker = mainDispatcher, offers = offerRepo)
+
+        // DashPass is in Other benefits (collapsed by default) and Coffee Co is in Merchant offers (collapsed by default).
+        search.setQuery("DashPass")
+        val benefitResults = search.state.first { it is SearchUiState.Results } as SearchUiState.Results
+        assertTrue(benefitResults.results.groups(SearchTab.BENEFITS).flatMap { it.hits }.any { it.entry.title == "DashPass" })
+
+        search.setQuery("Coffee Co")
+        val offerResults = search.state.first { it is SearchUiState.Results } as SearchUiState.Results
+        assertEquals(1, offerResults.results.count(SearchTab.OFFERS))
     }
 }

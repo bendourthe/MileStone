@@ -145,6 +145,14 @@ fun BenefitsScreen(
         if (cardsState != null && selectedFilter != null &&
             (if (programId == null) cardsState.programs.none { it.programId == selectedFilter }
              else cardsState.tiles.none { it.key.programId == programId && it.key.cardId == selectedFilter })) selectedFilter = null
+        if (cardsState != null && collapsedCards.isNotEmpty()) {
+            val activeCards = cardsState.tiles.mapTo(mutableSetOf()) { "${it.key.programId}:${it.key.cardId}" }
+            val retained = collapsedCards.filter { key ->
+                val suffix = key.substringAfter(':', "")
+                suffix in activeCards
+            }
+            if (retained.size != collapsedCards.size) collapsedCards = retained
+        }
     }
     LaunchedEffect(connections) { connections?.messages?.collect { snackbarHostState.showSnackbar(it) } }
     val remindersOn by viewModel.remindersEnabled.collectAsStateWithLifecycle()

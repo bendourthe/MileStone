@@ -62,6 +62,7 @@ internal fun OfferCardContext(offer: MerchantOffer, program: Program?, card: Car
 }
 
 /** Canonical read-only offer tile reused inside Benefits Category mode; opens the exact offer details route. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CategoryOfferTile(
     offer: MerchantOffer,
@@ -83,18 +84,17 @@ fun CategoryOfferTile(
             },
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
+            Text(
+                offer.merchant.ifBlank { "Merchant unavailable" },
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(offer.title, style = MaterialTheme.typography.bodyMedium)
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.Top,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
-                    offer.merchant.ifBlank { "Merchant unavailable" },
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
                 Surface(
                     shape = MaterialTheme.shapes.small,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
@@ -106,10 +106,14 @@ fun CategoryOfferTile(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
-            }
-            Text(offer.title, style = MaterialTheme.typography.bodyMedium)
-            expiryText?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                expiryText?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    )
+                }
             }
             offer.description?.takeIf(String::isNotBlank)?.let {
                 Text(

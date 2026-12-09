@@ -1,9 +1,15 @@
 package com.bendourthe.milestone.ui.benefits
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -254,5 +260,54 @@ class BenefitsCategoryScreenTest {
         list.performScrollToNode(hasTestTag("categoryCardToggle_OTHER_BENEFITS_chase_${newCard.cardId}"))
         rule.onNodeWithTag("categoryCardToggle_OTHER_BENEFITS_chase_${newCard.cardId}")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
+    }
+
+    @Test fun narrowWidthAnd200PercentFontKeepHeaderSelectorAndTargetsAccessibleAndZeroCategoriesVisible() {
+        val settings = createSettings()
+        runBlocking {
+            accounts.addAccount("amex", AccountStatus.CONNECTED, now)
+            cards.applyCardList("amex", CardList.from(listOf(CardDraft("Platinum Card", "71008")), true), now)
+            cards.applyCardBenefits(
+                amexPlat,
+                assignBenefitKeys(
+                    amexPlat,
+                    listOf(BenefitDraft(BenefitSection.CREDIT_EARNED, "Airline Fee Credit", 5_000, 15_000, 20_000, "Annual", false)),
+                ),
+                now,
+            )
+            settings.setGroupingMode(BenefitsGroupingMode.BY_CATEGORY)
+        }
+        val viewModel = BenefitsViewModel(cards, StaticCatalogRepository(), accounts, { now }, ZoneOffset.UTC, Locale.US,
+            displaySettings = settings, offers = offersRepo)
+        var searchClicked = 0
+
+        rule.setContent {
+            val base = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale = 2.0f)) {
+                MileStoneTheme {
+                    Box(Modifier.width(320.dp)) {
+                        BenefitsScreen(
+                            viewModel = viewModel,
+                            onOpenCard = {},
+                            onOpenProgram = {},
+                            onSearch = { searchClicked++ },
+                        )
+                    }
+                }
+            }
+        }
+
+        rule.waitUntil(3_000) { rule.onAllNodesWithTag("benefitsCategoryList").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("groupingMode_BY_PROGRAM").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        rule.onNodeWithTag("groupingMode_BY_CATEGORY").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        rule.onNodeWithContentDescription("Search").assertIsDisplayed().performClick()
+        assertEquals(1, searchClicked)
+
+        // Zero-count Welcome bonus remains visible with a clear empty message.
+        val list = rule.onNodeWithTag("benefitsCategoryList")
+        list.performScrollToNode(hasTestTag("categoryEmpty_WELCOME_BONUS"))
+        rule.onNodeWithTag("categoryEmpty_WELCOME_BONUS").assertIsDisplayed()
+        list.performScrollToNode(hasTestTag("categoryCardToggle_CREDITS_amex_71008"))
+        rule.onNodeWithTag("categoryCardToggle_CREDITS_amex_71008").assertHeightIsAtLeast(48.dp)
     }
 }
