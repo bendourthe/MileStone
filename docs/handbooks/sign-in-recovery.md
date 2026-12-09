@@ -26,7 +26,7 @@ A future issuer layout change must be tied to an observed step and a boundary re
 
 ## Current Qualification
 
-Local fixtures establish only the structures they exercise. Candidate-specific installed outcomes and remaining failures belong in the [v0.6 evidence](../releases/v0/v0.6/development/planning/offers-and-sign-in-corrections-20261126.md); a successful build or synthetic fixture does not qualify a live issuer. Chase Offers reuses uniquely matching Benefits cards through complete same-connection inventories and the card catalog. No card is created or merged by that association, and names or endings alone do not establish a match. Ambiguous identities remain unresolved.
+Local fixtures establish only the structures they exercise. Candidate-specific installed outcomes and remaining failures belong in the [v0.6 evidence](../archives/v0/v0.6/development/planning/offers-and-sign-in-corrections-20261126.md); a successful build or synthetic fixture does not qualify a live issuer. Chase Offers reuses uniquely matching Benefits cards through complete same-connection inventories and the card catalog. No card is created or merged by that association, and names or endings alone do not establish a match. Ambiguous identities remain unresolved.
 
 
 ## Flow Update Recovery
