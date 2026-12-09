@@ -73,13 +73,13 @@ class MileStoneAppTest {
     private fun barItem(label: String) = rule.onNode(hasText(label) and hasClickAction())
 
     @Test
-    fun theBarReadsRewardsBenefitsSettingsAndBenefitsOpens() {
+    fun theBarReadsProgramsBenefitsOffersSettingsAndBenefitsOpens() {
         launch()
-        val labels = rule.onAllNodes(hasClickAction() and (hasText("Rewards") or hasText("Benefits") or hasText("Settings")))
+        val labels = rule.onAllNodes(hasClickAction() and (hasText("Programs") or hasText("Benefits") or hasText("Offers") or hasText("Settings")))
             .fetchSemanticsNodes()
             .sortedBy { it.boundsInRoot.left }
             .map { node -> node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString { it.text }.orEmpty() }
-        check(labels == listOf("Rewards", "Benefits", "Settings")) { "bar order: $labels" }
+        check(labels == listOf("Programs", "Benefits", "Offers", "Settings")) { "bar order: $labels" }
         barItem("Benefits").performClick()
         rule.onNodeWithText("No card benefits yet").assertIsDisplayed()
         check(stack().lastOrNull() == "Benefits") { "stack: ${stack()}" }
@@ -101,13 +101,13 @@ class MileStoneAppTest {
         rule.onNodeWithText("No programs yet").assertIsDisplayed()
         rule.onNodeWithContentDescription("Add program").performClick()
         rule.onNodeWithText("Add a program").assertIsDisplayed()
-        rule.onNode(hasText("Rewards") and hasClickAction()).assertDoesNotExist()
+        rule.onNode(hasText("Programs") and hasClickAction()).assertDoesNotExist()
         pressBack()
         rule.onNodeWithText("No programs yet").assertIsDisplayed()
         barItem("Settings").performClick()
         rule.onNodeWithText("Default sort").assertIsDisplayed()
         rule.onNodeWithText("Version 0.1.0").performScrollTo().assertIsDisplayed()
-        barItem("Rewards").performClick()
+        barItem("Programs").performClick()
         rule.onNodeWithText("No programs yet").assertIsDisplayed()
         barItem("Settings").performClick()
         rule.mainClock.advanceTimeBy(2_000)
@@ -278,7 +278,7 @@ class MileStoneAppTest {
 
         // So does coming back from another tab.
         rule.onNodeWithTag("benefitsProgram_amex").performClick()
-        barItem("Rewards").performClick()
+        barItem("Programs").performClick()
         rule.onNodeWithTag("dashboardList").assertIsDisplayed()
         barItem("Benefits").performClick()
         rule.onNodeWithTag("benefitsInstitutions").assertIsDisplayed()
@@ -294,7 +294,7 @@ class MileStoneAppTest {
             rule.onNodeWithTag("benefitsProgram_amex").performClick()
             rule.onNode(hasContentDescription("card ending 1234", substring = true)).performClick()
             rule.onNodeWithTag("cardBenefitsList").assertIsDisplayed()
-            barItem("Rewards").performClick()
+            barItem("Programs").performClick()
             rule.onNodeWithTag("dashboardList").assertIsDisplayed()
             assertEquals("Dashboard", stack().last())
         }
@@ -303,7 +303,7 @@ class MileStoneAppTest {
             rule.onNodeWithText("American Express").performClick()
             rule.onNode(hasContentDescription("card ending 1234", substring = true)).performClick()
             rule.onNodeWithTag("cardBenefitsList").assertIsDisplayed()
-            barItem("Rewards").performClick()
+            barItem("Programs").performClick()
             rule.onNodeWithTag("dashboardList").assertIsDisplayed()
             assertEquals("Dashboard", stack().last())
         }

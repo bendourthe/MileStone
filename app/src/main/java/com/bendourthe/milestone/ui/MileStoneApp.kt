@@ -1,5 +1,7 @@
 package com.bendourthe.milestone.ui
 
+import com.bendourthe.milestone.sync.RefreshPage
+
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
@@ -15,10 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.activity.compose.LocalActivity
 import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.filled.Loyalty
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.Loyalty
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,6 +55,7 @@ import com.bendourthe.milestone.ui.search.message
 import androidx.compose.runtime.remember
 import androidx.navigation.NavBackStackEntry
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -91,6 +96,18 @@ data object Search
 data object Benefits
 
 @Serializable
+data object Offers
+
+@Serializable
+data class ProgramOffers(val programId: String)
+
+@Serializable
+data class CardOffers(val programId: String, val cardId: String)
+
+@Serializable
+data class OfferDetails(val programId: String, val cardId: String, val offerId: String, val sourceVersion: String? = null)
+
+@Serializable
 data class ProgramBenefits(val programId: String)
 
 /** One card's benefits page; the card is named by its program and last digits only. */
@@ -108,8 +125,9 @@ private data class TopLevel(
 )
 
 private val topLevels = listOf(
-    TopLevel(Dashboard, Dashboard::class, "Rewards", Icons.Filled.Loyalty, Icons.Outlined.Loyalty),
+    TopLevel(Dashboard, Dashboard::class, "Programs", Icons.Filled.EmojiEvents, Icons.Outlined.EmojiEvents),
     TopLevel(Benefits, Benefits::class, "Benefits", Icons.Filled.CreditCard, Icons.Outlined.CreditCard, listOf(ProgramBenefits::class, CardBenefits::class)),
+    TopLevel(Offers, Offers::class, "Offers", Icons.Filled.LocalOffer, Icons.Outlined.LocalOffer, listOf(ProgramOffers::class, CardOffers::class, OfferDetails::class)),
     TopLevel(Settings, Settings::class, "Settings", Icons.Filled.Settings, Icons.Outlined.Settings),
 )
 
@@ -128,17 +146,28 @@ fun MileStoneApp(
     createSearchViewModel: (() -> com.bendourthe.milestone.ui.search.SearchViewModel)? = null,
     /** Issuer sign-ins for Personal and Business pages (ADR-0009); null hides them (tests). */
     connections: com.bendourthe.milestone.ui.benefits.ConnectionsViewModel? = null,
+    offersViewModel: com.bendourthe.milestone.ui.offers.OffersViewModel? = null,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val showBar = destination?.hasRoute(Catalog::class) != true && destination?.hasRoute(Search::class) != true
     val benefits = benefitsViewModel ?: appBenefitsViewModel()
+    val refreshingPages by dashboardViewModel.refreshingPages.collectAsStateWithLifecycle()
+    val refreshProgress by dashboardViewModel.refreshProgress.collectAsStateWithLifecycle()
+    val offersRefreshResult by dashboardViewModel.offersRefreshResult.collectAsStateWithLifecycle()
+    val refreshCardCount by benefits.refreshCardCount.collectAsStateWithLifecycle()
 
     val navigationScope = rememberCoroutineScope()
     val density = LocalDensity.current
     var bottomBarHeight by remember { mutableStateOf(0.dp) }
-    val openSearch: () -> Unit = { navController.navigate(Search) { launchSingleTop = true } }
+    val openSearchFor: (com.bendourthe.milestone.domain.SearchTab?) -> Unit = { tab ->
+        navController.navigate(Search) { launchSingleTop = true }
+        navController.currentBackStackEntry?.savedStateHandle?.set("searchScope", tab?.name)
+    }
+    val openSearch: () -> Unit = { openSearchFor(null) }
+    val openBenefitsSearch: () -> Unit = { openSearchFor(com.bendourthe.milestone.domain.SearchTab.BENEFITS) }
+    val openOffersSearch: () -> Unit = { openSearchFor(com.bendourthe.milestone.domain.SearchTab.OFFERS) }
     val activity = LocalActivity.current
 
     Scaffold(
@@ -150,11 +179,11 @@ fun MileStoneApp(
                         NavigationBarItem(
                             selected = selected,
                             onClick = {
-                                // Benefits always opens on its program page; the other tabs come back where they were.
-                                // Rewards is the start page and is never removed, so restoring there would bring
-                                // back the pages just saved (a Benefits card) instead of the Rewards page.
+                                // Benefits and Offers open on their institution pages; other tabs come back where they were.
+                                // Programs is the start page and is never removed, so restoring there would bring
+                                // back the pages just saved (a Benefits card) instead of the Programs page.
                                 val start = navController.graph.findStartDestination()
-                                val fresh = top.route == Benefits || start.hasRoute(top.routeClass)
+                                val fresh = top.route == Benefits || top.route == Offers || start.hasRoute(top.routeClass)
                                 navController.navigate(top.route) {
                                     popUpTo(start.id) { saveState = true }
                                     launchSingleTop = true
@@ -162,7 +191,7 @@ fun MileStoneApp(
                                 }
                             },
                             icon = { Icon(if (selected) top.selected else top.unselected, contentDescription = null) },
-                            label = { Text(top.label) },
+                            label = { Text(top.label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
                             alwaysShowLabel = true,
                         )
                     }
@@ -186,7 +215,7 @@ fun MileStoneApp(
                     val request = resultSearch?.reveal?.takeIf { it.target is SearchTarget.ProgramTarget }
 
                     // A benefit reminder opens its card page once, from the start destination so the graph is set;
-                    // clearing the action keeps a rotation or a return to Rewards from opening it again.
+                    // clearing the action keeps a rotation or a return to Programs from opening it again.
                     LaunchedEffect(Unit) {
                         val intent = activity?.intent ?: return@LaunchedEffect
                         if (intent.action != AndroidReminderNotifier.ACTION_OPEN_CARD) return@LaunchedEffect
@@ -221,6 +250,8 @@ fun MileStoneApp(
                         },
                         onSignIn = { programId -> signIn?.connect(programId) },
                         onSearch = openSearch,
+                        refreshCardCount = refreshCardCount,
+                        refreshingPage = RefreshPage.PROGRAMS in refreshingPages,
                         reveal = request,
                         validateReveal = { resultSearch?.validateReveal(it) ?: SearchValidation.UNAVAILABLE },
                         onRevealInvalid = { result -> navigationScope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) {
@@ -231,6 +262,57 @@ fun MileStoneApp(
                     )
                 }
             }
+            composable<Offers> {
+                DestinationInsets(bottom) {
+                    com.bendourthe.milestone.ui.offers.OffersScreen(offersViewModel ?: appOffersViewModel(),
+                        refreshResult = offersRefreshResult, onDismissRefreshResult = dashboardViewModel.dismissOffersRefreshResult,
+                        onRefresh = { dashboardViewModel.refreshPage(RefreshPage.OFFERS) }, isRefreshing = RefreshPage.OFFERS in refreshingPages,
+                        onStopRefresh = { dashboardViewModel.stopPage(RefreshPage.OFFERS) }, refreshProgress = refreshProgress[RefreshPage.OFFERS],
+                        onOpenProgram = { navController.navigate(ProgramOffers(it)) { launchSingleTop = true } },
+                        onOpenCard = { navController.navigate(CardOffers(it.programId, it.cardId)) { launchSingleTop = true } },
+                        onOpenOffer = { navController.navigate(OfferDetails(it.card.programId, it.card.cardId, it.id, it.sourceVersion)) { launchSingleTop = true } })
+                }
+            }
+            composable<ProgramOffers> { entry ->
+                DestinationInsets(bottom) {
+                    val route = entry.toRoute<ProgramOffers>()
+                    com.bendourthe.milestone.ui.offers.OffersScreen(offersViewModel ?: appOffersViewModel(),
+                        onRefresh = { dashboardViewModel.refreshPage(RefreshPage.OFFERS) }, isRefreshing = RefreshPage.OFFERS in refreshingPages,
+                        onStopRefresh = { dashboardViewModel.stopPage(RefreshPage.OFFERS) }, refreshProgress = refreshProgress[RefreshPage.OFFERS],
+                        onOpenProgram = { navController.navigate(ProgramOffers(it)) { launchSingleTop = true } },
+                        onOpenCard = { navController.navigate(CardOffers(it.programId, it.cardId)) { launchSingleTop = true } },
+                        programId = route.programId, onBack = { navController.popBackStack() },
+                        onOpenOffer = { navController.navigate(OfferDetails(it.card.programId, it.card.cardId, it.id, it.sourceVersion)) { launchSingleTop = true } })
+                }
+            }
+            composable<CardOffers> { entry ->
+                DestinationInsets(bottom) {
+                    val route = entry.toRoute<CardOffers>()
+                    val key = remember(route) { runCatching { CardKey(route.programId, route.cardId) }.getOrNull() }
+                    com.bendourthe.milestone.ui.offers.CardOffersScreen(offersViewModel ?: appOffersViewModel(), key,
+                        onBack = { navController.popBackStack() }, onSearch = openOffersSearch,
+                        onOpenOffer = { navController.navigate(OfferDetails(it.card.programId, it.card.cardId, it.id, it.sourceVersion)) { launchSingleTop = true } })
+                }
+            }
+            composable<OfferDetails> { entry ->
+                DestinationInsets(bottom) {
+                    val route = entry.toRoute<OfferDetails>()
+                    val key = remember(route) { runCatching { CardKey(route.programId, route.cardId) }.getOrNull() }
+                    val resultSearch = resultSearchViewModel(navController, entry, createSearchViewModel)
+                    val request = resultSearch?.reveal?.takeIf {
+                        val target = it.target as? SearchTarget.OfferTarget
+                        target != null && target.card == key && target.offerId == route.offerId && target.sourceVersion == route.sourceVersion
+                    }
+                    com.bendourthe.milestone.ui.offers.OfferDetailsScreen(offersViewModel ?: appOffersViewModel(), key,
+                        route.offerId, route.sourceVersion, onBack = { navController.popBackStack() }, reveal = request,
+                        validateReveal = { resultSearch?.validateReveal(it) ?: SearchValidation.READ_ERROR },
+                        onRevealInvalid = { result -> navigationScope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) {
+                            request?.invalidate()
+                            resultSearch?.report(result)
+                            if (navController.currentBackStackEntry == entry) navController.popBackStack()
+                        } })
+                }
+            }
             composable<Benefits> {
                 DestinationInsets(bottom) {
                     BenefitsScreen(
@@ -238,7 +320,9 @@ fun MileStoneApp(
                         onOpenCard = { key -> navController.navigate(CardBenefits(key.programId, key.cardId)) { launchSingleTop = true } },
                         snackbarHostState = snackbarHostState,
                         onOpenProgram = { programId -> navController.navigate(ProgramBenefits(programId)) { launchSingleTop = true } },
-                        onSearch = openSearch,
+                        onSearch = openBenefitsSearch,
+                        onRefresh = { target -> dashboardViewModel.refreshPage(RefreshPage.BENEFITS, target) }, isRefreshing = RefreshPage.BENEFITS in refreshingPages,
+                        onStopRefresh = { dashboardViewModel.stopPage(RefreshPage.BENEFITS) }, refreshProgress = refreshProgress[RefreshPage.BENEFITS],
                     )
                 }
             }
@@ -246,7 +330,9 @@ fun MileStoneApp(
                 DestinationInsets(bottom) {
                     val route = entry.toRoute<ProgramBenefits>()
                     BenefitsScreen(benefits, onOpenCard = { key -> navController.navigate(CardBenefits(key.programId, key.cardId)) { launchSingleTop = true } },
-                        snackbarHostState = snackbarHostState, programId = route.programId, onBackToPrograms = { navController.popBackStack() }, onSearch = openSearch,
+                        snackbarHostState = snackbarHostState, programId = route.programId, onBackToPrograms = { navController.popBackStack() }, onSearch = openBenefitsSearch,
+                        onRefresh = { target -> dashboardViewModel.refreshPage(RefreshPage.BENEFITS, target) }, isRefreshing = RefreshPage.BENEFITS in refreshingPages,
+                        onStopRefresh = { dashboardViewModel.stopPage(RefreshPage.BENEFITS) }, refreshProgress = refreshProgress[RefreshPage.BENEFITS],
                         connections = connections, onAddSignIn = { programId, connectionId -> signIn?.openConnection(programId, connectionId) })
                 }
             }
@@ -259,6 +345,7 @@ fun MileStoneApp(
                         is SearchTarget.ProgramTarget -> false
                         is SearchTarget.CardTarget -> target.card == key
                         is SearchTarget.BenefitTarget -> target.card == key
+                        is SearchTarget.OfferTarget -> false
                     } }
                     val invalid: (SearchValidation) -> Unit = { result -> navigationScope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) {
                         val alreadyShown = request?.consumed == true
@@ -279,7 +366,10 @@ fun MileStoneApp(
                         }
                     } }
                     if (key == null) LaunchedEffect(Unit) { gone() } else {
-                        CardBenefitsScreen(benefits, key, onBack = { navController.popBackStack() }, onGone = gone, onSearch = openSearch,
+                        CardBenefitsScreen(benefits, key, onBack = { navController.popBackStack() }, onGone = gone, onSearch = openBenefitsSearch,
+                            onRefresh = { dashboardViewModel.refreshPage(RefreshPage.BENEFITS, com.bendourthe.milestone.sync.RefreshTarget(key.programId, key)) },
+                            onStopRefresh = { dashboardViewModel.stopPage(RefreshPage.BENEFITS) }, isRefreshing = RefreshPage.BENEFITS in refreshingPages,
+                            refreshProgress = refreshProgress[RefreshPage.BENEFITS],
                             reveal = request, validateReveal = { visit, source -> resultSearch?.validateReveal(visit, source) ?: SearchValidation.UNAVAILABLE }, onRevealInvalid = invalid, snackbarHostState = snackbarHostState)
                     }
                 }
@@ -289,7 +379,9 @@ fun MileStoneApp(
                     val search = appSearchViewModel(entry, createSearchViewModel)
                     val scope = rememberCoroutineScope()
                     var selecting by remember { mutableStateOf(false) }
-                    com.bendourthe.milestone.ui.search.SearchScreen(search, onBack = { navController.popBackStack() }, selecting = selecting, onSelect = { target ->
+                    com.bendourthe.milestone.ui.search.SearchScreen(search, onBack = { navController.popBackStack() }, selecting = selecting,
+                        onlyTab = entry.savedStateHandle.get<String>("searchScope")?.let { value -> runCatching { com.bendourthe.milestone.domain.SearchTab.valueOf(value) }.getOrNull() },
+                        onSelect = { target ->
                         if (!selecting && navController.currentBackStackEntry == entry) {
                             selecting = true
                             scope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) {
@@ -302,6 +394,7 @@ fun MileStoneApp(
                                                 is SearchTarget.ProgramTarget -> Dashboard
                                                 is SearchTarget.CardTarget -> CardBenefits(target.card.programId, target.card.cardId)
                                                 is SearchTarget.BenefitTarget -> CardBenefits(target.card.programId, target.card.cardId)
+                                                is SearchTarget.OfferTarget -> OfferDetails(target.card.programId, target.card.cardId, target.offerId, target.sourceVersion)
                                             }
                                             navController.navigate(route) { launchSingleTop = true }
                                         }
@@ -328,6 +421,7 @@ fun MileStoneApp(
                         },
                         benefitReminders = reminders.takeIf { benefits.hasReminderSetting },
                         onBenefitReminders = benefits::setRemindersEnabled,
+                        offerSettings = { com.bendourthe.milestone.ui.offers.OfferAutomationSettings(offersViewModel ?: appOffersViewModel()) },
                     )
                 }
             }
@@ -356,6 +450,27 @@ private fun appBenefitsViewModel(): BenefitsViewModel {
     return viewModel(viewModelStoreOwner = owner) { BenefitsViewModel(container.cards, container.catalog, container.accounts, reminders = container.reminderSettings, displaySettings = container.benefitsDisplaySettings) }
 }
 
+/** Uses local card/account observation only; the foundation offer source is explicitly not checked. */
+@Composable
+private fun appOffersViewModel(): com.bendourthe.milestone.ui.offers.OffersViewModel {
+    val appContext = LocalContext.current.applicationContext
+    val container = (appContext as MileStoneApplication).container
+    val owner = LocalActivity.current as ViewModelStoreOwner
+    return viewModel(viewModelStoreOwner = owner) {
+        com.bendourthe.milestone.ui.offers.OffersViewModel(container.cards, container.catalog, container.accounts,
+            offers = container.offers, cardLinks = container.offerCardLinks, actions = container.offerActions,
+            amexChoices = container.amexOfferChoices,
+            resumeAmexEnrollment = {
+                if (!com.bendourthe.milestone.sync.background.ManualOffersRefreshService.start(appContext,
+                        programId = "amex", skipCardInventory = true)) {
+                    container.syncManager.refreshPage(RefreshPage.OFFERS,
+                        com.bendourthe.milestone.sync.RefreshTarget(programId = "amex"))
+                }
+            },
+            onCardMatched = { container.syncManager.refreshOffers(it, afterCurrent = true) })
+    }
+}
+
 /** The prior Search entry owns the visit through a result page and across configuration changes. */
 @Composable
 private fun resultSearchViewModel(nav: NavHostController, entry: androidx.navigation.NavBackStackEntry,
@@ -368,7 +483,7 @@ private fun resultSearchViewModel(nav: NavHostController, entry: androidx.naviga
 private fun appSearchViewModel(owner: ViewModelStoreOwner, create: (() -> com.bendourthe.milestone.ui.search.SearchViewModel)?): com.bendourthe.milestone.ui.search.SearchViewModel {
     val container = if (create == null) (LocalContext.current.applicationContext as MileStoneApplication).container else null
     return viewModel(viewModelStoreOwner = owner) {
-        create?.invoke() ?: com.bendourthe.milestone.ui.search.SearchViewModel(container!!.accounts, container.cards, container.catalog, container.benefitsDisplaySettings)
+        create?.invoke() ?: com.bendourthe.milestone.ui.search.SearchViewModel(container!!.accounts, container.cards, container.catalog, container.benefitsDisplaySettings, offers = container.offers)
     }
 }
 

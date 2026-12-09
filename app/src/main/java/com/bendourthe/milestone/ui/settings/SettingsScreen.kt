@@ -54,14 +54,16 @@ fun SettingsScreen(
     /** The "Benefit reminders" setting; null hides the row. */
     benefitReminders: Boolean? = null,
     onBenefitReminders: (Boolean) -> Unit = {},
+    offerSettings: @Composable () -> Unit = {},
 ) {
     val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
     val refreshInterval by viewModel.refreshInterval.collectAsStateWithLifecycle()
+    val refreshOffersOnOpen by viewModel.refreshOffersOnOpen.collectAsStateWithLifecycle()
     var showLicenses by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Settings") },
+            com.bendourthe.milestone.ui.components.MileStoneHeader(
+                title = "Settings",
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
             )
         },
@@ -90,6 +92,15 @@ fun SettingsScreen(
                     modifier = Modifier.selectable(selected = refreshInterval == interval, role = Role.RadioButton) { viewModel.setRefreshInterval(interval) },
                 )
             }
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            GroupTitle("Offers")
+            offerSettings()
+            ListItem(
+                headlineContent = { Text("Refresh offers when app opens") },
+                trailingContent = { Switch(checked = refreshOffersOnOpen, onCheckedChange = null) },
+                modifier = Modifier.toggleable(value = refreshOffersOnOpen, role = Role.Switch,
+                    onValueChange = viewModel::setRefreshOffersOnOpen),
+            )
             if (benefitReminders != null) {
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 GroupTitle("Notifications")

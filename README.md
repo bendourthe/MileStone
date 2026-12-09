@@ -8,6 +8,8 @@ v0.5.0 adds Chase card benefits. MileStone reads each Chase card's benefits, cre
 
 v0.4.0 added a top-right Search icon for added programs and stored cards and benefits. A program-only query such as Amex includes all its stored card benefits. Selecting a match opens and briefly highlights its exact destination; Back retains the search context. Search runs locally without requesting a refresh or sign-in.
 
+v0.6.0 adds a dedicated Offers tab for Chase and American Express with a collapsible count dashboard, local search, program and card filters, and offer details. MileStone automatically adds verified eligible Chase offers and single-card Amex offers by default, and prompts you to pick a card when an Amex offer is shared across multiple cards. Use Settings to turn off automatic adding or refresh on app open. Partial updates retain saved offers and addition history, and the refresh summary shows per-card artwork, counts, and collapsible alerts for any unadded offers.
+
 See the [Search handbook](docs/handbooks/global-search.md) for matching, navigation and privacy details.
 
 ## What's in v0.3.1
@@ -112,7 +114,7 @@ Selector work for a program needs a copy of its real balance page. Captures hold
 
 ## Version
 
-The current version is v0.5.0. It is recorded as the `0.5.0` heading in `CHANGELOG.md` and as `versionName = "0.5.0"` (`versionCode = 6`) in `app/build.gradle.kts`. Releases are tagged `vX.Y.Z` on `main`.
+The current version is v0.6.0. It is recorded as the `0.6.0` heading in `CHANGELOG.md` and as `versionName = "0.6.0"` (`versionCode = 8`) in `app/build.gradle.kts`. Releases are tagged `vX.Y.Z` on `main`.
 
 ## Layout
 

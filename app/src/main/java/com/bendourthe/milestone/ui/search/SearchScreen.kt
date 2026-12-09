@@ -1,5 +1,6 @@
 package com.bendourthe.milestone.ui.search
 
+import com.bendourthe.milestone.ui.benefits.BenefitProgress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -45,20 +46,23 @@ import androidx.compose.ui.semantics.contentDescription
 import com.bendourthe.milestone.ui.theme.HeaderTeal
 
 @Composable
-fun SearchAction(onClick: () -> Unit) {
-    IconButton(onClick = onClick) { Icon(Icons.Filled.Search, contentDescription = "Search") }
+fun SearchAction(onClick: () -> Unit) = SearchAction(enabled = true, onClick = onClick)
+
+@Composable
+fun SearchAction(enabled: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled) { Icon(Icons.Filled.Search, contentDescription = "Search") }
 }
 
 /** Query and position live only in the navigation entry's view model. */
 @Composable
-fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onSelect: (SearchTarget) -> Unit, selecting: Boolean = false) {
+fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onSelect: (SearchTarget) -> Unit, selecting: Boolean = false, onlyTab: SearchTab? = null) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val publishedVersion by viewModel.publishedQueryVersion.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val chosenTab by viewModel.selectedTab.collectAsStateWithLifecycle()
     val collapsed by viewModel.collapsed.collectAsStateWithLifecycle()
-    val activeTab = chosenTab ?: (state as? SearchUiState.Results)?.results?.initialTab ?: SearchTab.REWARDS
+    val activeTab = onlyTab ?: chosenTab ?: (state as? SearchUiState.Results)?.results?.initialTab ?: SearchTab.REWARDS
     val lists = rememberSearchLists(viewModel, state)
     val listState = lists.getValue(activeTab)
     val focus = remember { FocusRequester() }
@@ -78,7 +82,7 @@ fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onSelect: (Sear
     SearchContent(query, state, listState, focus, viewModel::setQuery,
         onClear = { viewModel.clear(); focus.requestFocus() }, onRetry = viewModel::retry,
         onBack = { keyboard?.hide(); onBack() }, onSelect = { keyboard?.hide(); onSelect(it) }, selecting = selecting, notice = notice,
-        selectedTab = activeTab, onTab = viewModel::selectTab, collapsed = collapsed, onToggleGroup = viewModel::toggleGroup,
+        selectedTab = activeTab, onTab = viewModel::selectTab, collapsed = collapsed, onToggleGroup = viewModel::toggleGroup, onlyTab = onlyTab,
         updating = publishedVersion != viewModel.queryVersion ||
             ((state as? SearchUiState.Results)?.requestVersion?.let { it != viewModel.queryVersion } == true))
 }
@@ -106,15 +110,15 @@ internal fun SearchContent(query: String, state: SearchUiState, listState: LazyL
     focus: FocusRequester, onQuery: (String) -> Unit, onClear: () -> Unit, onRetry: () -> Unit,
     onBack: () -> Unit, onSelect: (SearchTarget) -> Unit, selecting: Boolean = false, notice: String? = null,
     selectedTab: SearchTab? = null, onTab: (SearchTab) -> Unit = {},
-    collapsed: Set<String> = emptySet(), onToggleGroup: (String) -> Unit = {}, updating: Boolean = false) {
+    collapsed: Set<String> = emptySet(), onToggleGroup: (String) -> Unit = {}, updating: Boolean = false, onlyTab: SearchTab? = null) {
     val keyboard = LocalSoftwareKeyboardController.current
     Scaffold(topBar = {
-        TopAppBar(title = { Text("Search") }, navigationIcon = {
+        TopAppBar(title = { Text(onlyTab?.let { "Search ${it.label.lowercase(java.util.Locale.ROOT)}" } ?: "Search") }, navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
         }, colors = TopAppBarDefaults.topAppBarColors(containerColor = HeaderTeal))
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
-            OutlinedTextField(value = query, onValueChange = onQuery, label = { Text("Search stored items", maxLines = 1) },
+            OutlinedTextField(value = query, onValueChange = onQuery, label = { Text(onlyTab?.let { "Search ${it.label.lowercase(java.util.Locale.ROOT)}" } ?: "Search stored items", maxLines = 1) },
                 singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                     .focusRequester(focus).testTag("globalSearchQuery"),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
@@ -122,12 +126,13 @@ internal fun SearchContent(query: String, state: SearchUiState, listState: LazyL
                 trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = onClear) {
                     Icon(Icons.Filled.Close, contentDescription = "Clear search")
                 } })
-            val activeTab = selectedTab ?: (state as? SearchUiState.Results)?.results?.initialTab ?: SearchTab.REWARDS
-            TabRow(selectedTabIndex = activeTab.ordinal, containerColor = MaterialTheme.colorScheme.surface) {
-                SearchTab.entries.forEach { tab ->
+            val activeTab = onlyTab ?: selectedTab ?: (state as? SearchUiState.Results)?.results?.initialTab ?: SearchTab.REWARDS
+            val tabs = onlyTab?.let { listOf(it) } ?: SearchTab.entries
+            TabRow(selectedTabIndex = tabs.indexOf(activeTab).coerceAtLeast(0), containerColor = MaterialTheme.colorScheme.surface) {
+                tabs.forEach { tab ->
                     val count = (state as? SearchUiState.Results)?.results?.count(tab) ?: 0
                     Tab(selected = activeTab == tab, onClick = { onTab(tab) },
-                        modifier = Modifier.testTag("searchTab${tab.name}"), text = { Text("${tab.label} ($count)") })
+                        modifier = Modifier.testTag("searchTab${tab.name}"), text = { Text("${tab.label} ($count)", maxLines = 1, overflow = TextOverflow.Ellipsis) })
                 }
             }
             if (selecting) {
@@ -145,8 +150,8 @@ internal fun SearchContent(query: String, state: SearchUiState, listState: LazyL
                     LinearProgressIndicator(Modifier.fillMaxWidth().testTag("searchLoading"))
                     Text("Reading stored items", Modifier.padding(16.dp))
                 }
-                SearchUiState.Start -> Text(if (updating) "Updating results" else "Search programs, cards, and benefits", Modifier.padding(16.dp))
-                SearchUiState.Empty -> Text(if (updating) "Updating results" else "No matches in your stored items",
+                SearchUiState.Start -> Text(if (updating) "Updating results" else onlyTab?.let { "Search your stored ${it.label.lowercase(java.util.Locale.ROOT)}" } ?: "Search programs, cards, benefits, and offers", Modifier.padding(16.dp))
+                SearchUiState.Empty -> Text(if (updating) "Updating results" else onlyTab?.let { "No matches in your stored ${it.label.lowercase(java.util.Locale.ROOT)}" } ?: "No matches in your stored items",
                     Modifier.padding(16.dp).testTag(if (updating) "searchUpdating" else "searchEmpty"))
                 SearchUiState.ReadError -> Column(Modifier.padding(16.dp)) {
                     Text("Stored items could not be read")
@@ -181,7 +186,11 @@ private fun ColumnScope.SearchResultList(results: SearchResults, listState: Lazy
                         Modifier.testTag("searchProgramGroup"), program = true, display = group.programDisplay, onToggle = { onToggleGroup(programKey) })
                 }
                 if (programKey !in collapsed) {
-                    results.cards(group.programId).forEach { cardGroup ->
+                    if (activeTab == SearchTab.OFFERS) {
+                        items(group.hits, key = { it.entry.id }, contentType = { "offer" }) { hit ->
+                            CompactOfferResult(hit, enabled = !selecting) { onSelect(hit.entry.target) }
+                        }
+                    } else results.cards(group.programId).forEach { cardGroup ->
                         val card = cardGroup.card
                         val first = cardGroup.context
                         val cardHit = cardGroup.cardHit
@@ -258,6 +267,22 @@ private fun SearchCardHeader(name: String, card: CardKey, digits: String?, count
     }
 }
 
+
+@Composable
+private fun CompactOfferResult(hit: SearchHit, enabled: Boolean, onClick: () -> Unit) {
+    val entry = hit.entry
+    val target = entry.target as SearchTarget.OfferTarget
+    Surface(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("searchOffer"),
+        shape = MaterialTheme.shapes.small, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(entry.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("${entry.cardName.orEmpty()} | Ending ${entry.cardDigits ?: target.card.displayDigits ?: "unavailable"}", style = MaterialTheme.typography.bodySmall)
+            entry.enrollment?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
+            entry.freshnessNote?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
+    }
+}
+
 @Composable
 private fun CompactBenefitResult(hit: SearchHit, enabled: Boolean, onClick: () -> Unit) {
     val entry = hit.entry
@@ -270,9 +295,14 @@ private fun CompactBenefitResult(hit: SearchHit, enabled: Boolean, onClick: () -
         },
         shape = MaterialTheme.shapes.small, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         color = MaterialTheme.colorScheme.surface) {
-        Text(entry.title, Modifier.padding(horizontal = 12.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-            textDecoration = if (entry.completed) TextDecoration.LineThrough else null)
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(entry.title, style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                textDecoration = if (entry.completed) TextDecoration.LineThrough else null)
+            BenefitProgress(entry.progress, entry.amounts, entry.inlineProgressAmounts,
+                (entry.target as SearchTarget.BenefitTarget).benefitKey)
+            entry.period?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
     }
 }
 

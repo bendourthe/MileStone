@@ -107,3 +107,15 @@ Origin: v0.3.0 plan, task 3.1 (T012). This amends the outcome: a third page is r
 | any other | View-all benefits | Dropped and counted. |
 
 **Storage.** Each card read names the sections it covered: a Rewards page alone covers the tracker sections (spend progress, credits, completed, other); a list covers the listed section; an activity page, or Rewards plus view-all, covers all. Only those sections are replaced, in one transaction under the program's lock, so a read that reaches only part of a card's pages never erases what the other pages stored.
+
+## Amendment 2026-11-30: Selected-Card Standalone Lists
+
+The owner reports a refresh that applies one card and leaves three unread. Count-only source diagnostics identify a switched View-all response without the preceding Rewards-to-list message; rejecting it leaves the reader waiting until the unchanged whole-read budget expires. A card switch is allowed to land on that page directly.
+
+The native reader can accept this standalone response only when its requested card matches the parsed selected card on the current qualified View-all page. Existing origin, current-page and nonce checks remain required. A full page reload or an already-selected requested card need not carry a page-local switch flag; that flag does not survive a new document. This path grants LISTED coverage only. It never treats the list page's repeated trackers as tracker coverage or erases stored unread sections. An unsolicited, wrong-card or unsettled empty standalone list remains rejected; traversal proceeds to later cards instead of waiting on a discarded response. The existing awaited View-all path remains unchanged, including same-card checking and empty-list readiness.
+
+The decision does not admit Amex merchant offers, construct issuer addresses, extend read deadlines, change credentials or SMS permissions, or count a dispatched enrollment as confirmed. Actual card and page stages feed the existing page progress flow, with partial and failed outcomes distinguished from successful reads. Synthetic core, real WebView traversal and normal/large-text progress tests qualify the implementation separately from live source acceptance.
+
+## Amendment 2026-12-01
+
+LISTED-only admission prevents starvation but does not establish tracker freshness. When the unchanged read budget allows, the native reader may try one existing same-origin Rewards anchor on that requested card's qualified list. Returned pages keep the current-page, nonce and native card-binding requirements. Navigation that fails or never completes retains the list and proceeds with partial feedback; it does not retry indefinitely. A later Rewards read retains the already-qualified list until a new list replaces it, avoiding deletion or duplicate list entries. Matching section generations make unread trackers explicit on the card tile and detail page. No new credential, SMS, merchant-offer activation or address-construction authority follows from this amendment.

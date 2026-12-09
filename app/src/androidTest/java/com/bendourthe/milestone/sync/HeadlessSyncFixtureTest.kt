@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -109,6 +110,155 @@ class HeadlessSyncFixtureTest {
         assertTrue(sessions.get("fixture")!!.lastVerifiedEpochMs > 1)
     }
 
+    private suspend fun readSignedOutAccountMarker(marker: Boolean, becomesSignedIn: Boolean = false): com.bendourthe.milestone.domain.SyncResult {
+        lateinit var host: WebViewHost
+        scenario.onActivity { host = ActivityWebViewHost(it) }
+        val clicks = java.util.concurrent.atomic.AtomicInteger()
+        val url = "https://$HOST/assets/fixtures/account-marker.html"
+        val spec = ExtractionSpec.Selector(SelectorStrategy.CSS, ".points-balance", Regex("/account-overview"), Regex("/signin"),
+            signedOutSelector = ".ac-account-menu-button-not-logged-in")
+        val source = HeadlessWebViewBalanceSource(WebViewProfileBackend(), interceptor = { request ->
+            if (request.url.path == "/unexpected-sign-in-click") clicks.incrementAndGet()
+            val html = """<html><body><input type="search" aria-label="Search flights">
+                <header class="${if (marker) "ac-account-menu-button-not-logged-in" else "footer-signin"}">
+                <button onclick="location.href='/unexpected-sign-in-click'">Sign in</button></header>
+                ${if (becomesSignedIn) "<script>setTimeout(()=>{document.querySelector('header').remove();const p=document.createElement('span');p.className='points-balance';p.textContent='10';document.body.appendChild(p);},500)</script>" else ""}
+                </body></html>"""
+            WebResourceResponse("text/html", "UTF-8", html.byteInputStream())
+        })
+        val observed = withTimeout(40_000) {
+            source.fetch(program.copy(programId = "aeroplan", loginUrl = url, dashboardUrl = url,
+                syncCapability = SyncCapability.Automatic(spec)), host, 10_000, false)
+        }
+        assertEquals("A session check reports account state without opening a sign-in control", 0, clicks.get())
+        return observed
+    }
+
+    @Test fun explicitSignedOutAccountMenuRequestsReconnectWithoutClicking() = runBlocking {
+        assertEquals(com.bendourthe.milestone.domain.SyncResult.NeedsReconnect, readSignedOutAccountMarker(true))
+    }
+    @Test fun transientSignedOutMarkerCannotInterruptAValidSession() = runBlocking {
+        assertTrue(readSignedOutAccountMarker(true, becomesSignedIn = true) is com.bendourthe.milestone.domain.SyncResult.Success)
+    }
+    @Test fun genericSignInLinkDoesNotProveTheSessionIsSignedOut() = runBlocking {
+        assertEquals(com.bendourthe.milestone.domain.SyncResult.Failure(com.bendourthe.milestone.domain.FailureReason.NeedsAttention),
+            readSignedOutAccountMarker(false))
+    }
+
+    @Test fun headlessSourceReturnsItsViewForOneDetachedHostDestroy() = runBlocking {
+        val destroyed = java.util.concurrent.atomic.AtomicInteger()
+        val destroyedWhileAttached = java.util.concurrent.atomic.AtomicInteger()
+        lateinit var activity: ComponentActivity
+        scenario.onActivity { activity = it }
+        val host = object : WebViewHost {
+            override suspend fun <T> withAttachedWebView(block: suspend (android.webkit.WebView) -> T): T =
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    val parent = activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                    val view = object : android.webkit.WebView(activity) {
+                        override fun destroy() {
+                            destroyed.incrementAndGet()
+                            if (this.parent != null) destroyedWhileAttached.incrementAndGet()
+                            super.destroy()
+                        }
+                    }
+                    parent.addView(view, 0, android.widget.FrameLayout.LayoutParams(-1, -1))
+                    try { block(view) } finally {
+                        parent.removeView(view)
+                        view.destroy()
+                    }
+                }
+        }
+        val url = "https://$HOST/assets/fixtures/signin-empty.html"
+        val source = HeadlessWebViewBalanceSource(WebViewProfileBackend(), interceptor = { request ->
+            if (request.url.toString() == url)
+                WebResourceResponse("text/html", "UTF-8", "<html><body>Fixture sign-in</body></html>".byteInputStream())
+            else loader.shouldInterceptRequest(request.url)
+        })
+        val observed = withTimeout(40_000) {
+            source.fetch(program.copy(programId = "ownership-fixture", loginUrl = url, dashboardUrl = url), host, 6_000, false)
+        }
+        assertEquals(com.bendourthe.milestone.domain.SyncResult.NeedsReconnect, observed)
+        assertEquals("The lending host owns native destruction", 1, destroyed.get())
+        assertEquals("Detach before native destruction", 0, destroyedWhileAttached.get())
+    }
+
+    @Test fun aStandaloneBridgeDetachesBeforeItsSingleNativeDestroy() {
+        val destroyed = java.util.concurrent.atomic.AtomicInteger()
+        val destroyedWhileAttached = java.util.concurrent.atomic.AtomicInteger()
+        scenario.onActivity { activity ->
+            val view = object : android.webkit.WebView(activity) {
+                override fun destroy() {
+                    destroyed.incrementAndGet()
+                    if (parent != null) destroyedWhileAttached.incrementAndGet()
+                    super.destroy()
+                }
+            }
+            activity.setContentView(view)
+            val bridge = com.bendourthe.milestone.sync.webview.LoginBridge(view, program, WebViewProfileBackend())
+            try {
+                bridge.destroy()
+                bridge.destroy()
+            } finally {
+                // The bridge is the owner in this mode; the activity is closed by tearDown.
+                bridge.destroy()
+            }
+        }
+        assertEquals("Bridge destruction is idempotent", 1, destroyed.get())
+        assertEquals("Detach before native destruction", 0, destroyedWhileAttached.get())
+    }
+
+    @Test fun aSlowInitialLoginDocumentReceivesOnlyRemainingReadTime() = runBlocking {
+        val configuredTimeout = kotlinx.coroutines.CompletableDeferred<Long>()
+        val host = object : WebViewHost {
+            override suspend fun <T> withAttachedWebView(block: suspend (android.webkit.WebView) -> T): T =
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    lateinit var view: android.webkit.WebView
+                    lateinit var parent: android.view.ViewGroup
+                    scenario.onActivity { owner ->
+                        parent = owner.findViewById(android.R.id.content)
+                        view = object : android.webkit.WebView(owner) {
+                            private var observing = false
+                            override fun loadUrl(url: String) {
+                                if (!observing) {
+                                    observing = true
+                                    val origins = setOf("https://$HOST")
+                                    androidx.webkit.WebViewCompat.addWebMessageListener(this, "FixtureBudget", origins) { _, message, _, mainFrame, _ ->
+                                        if (mainFrame) message.data?.toLongOrNull()?.takeIf { it in 1L..30_000L }?.let { configuredTimeout.complete(it) }
+                                    }
+                                    // Ordered after the production document-start script, before any reply task.
+                                    androidx.webkit.WebViewCompat.addDocumentStartJavaScript(this, """(function(){
+                                        var receive=window.MileStoneBridge.onmessage;
+                                        window.MileStoneBridge.onmessage=function(event){
+                                            var config;try{config=JSON.parse(event.data)}catch(_){}
+                                            if(config&&Number.isInteger(config.timeoutMs))FixtureBudget.postMessage(String(config.timeoutMs));
+                                            return receive.call(this,event);
+                                        };
+                                    })()""", origins)
+                                }
+                                super.loadUrl(url)
+                            }
+                        }
+                        parent.addView(view, 0, android.widget.FrameLayout.LayoutParams(-1, -1))
+                    }
+                    try { block(view) } finally { parent.removeView(view); view.destroy() }
+                }
+        }
+        val url = "https://$HOST/assets/fixtures/signin-empty.html"
+        val source = HeadlessWebViewBalanceSource(WebViewProfileBackend(), interceptor = { request ->
+            if (request.url.toString() == url) {
+                Thread.sleep(4_000)
+                WebResourceResponse("text/html", "UTF-8", "<html><body>Fixture sign-in</body></html>".byteInputStream())
+            } else loader.shouldInterceptRequest(request.url)
+        })
+        // Observe the six-second read contract without timing cold native setup/cleanup against it.
+        val (observed, pageBudget) = withTimeout(40_000) {
+            source.fetch(program.copy(programId = "deadline-fixture", loginUrl = url, dashboardUrl = url), host, 6_000, false) to
+                configuredTimeout.await()
+        }
+        assertEquals(com.bendourthe.milestone.domain.SyncResult.NeedsReconnect, observed)
+        assertEquals("Four seconds of loading consume the read budget and its existing native margin", 1L, pageBudget)
+    }
+
     /** A manager whose benefits read goes through [intercept], over the synthetic Rewards, activity, and view-all pages. */
     private fun benefitsManager(host: WebViewHost, intercept: (WebResourceRequest) -> WebResourceResponse?): Pair<SyncManager, RoomCardRepository> {
         val spec = BenefitsSpec(
@@ -146,6 +296,137 @@ class HeadlessSyncFixtureTest {
 
     private suspend fun sections(cards: RoomCardRepository, digits: String) =
         cards.observeBenefits(CardKey("fixture", digits)).first().groupingBy { if (it.section == BenefitSection.LISTED) "listed" else "trackers" }.eachCount()
+
+    @Test
+    fun amexAdapterSelectedCardReadsOnlyThatCardsBenefitsAndProductMetadata() = runBlocking {
+        lateinit var host: WebViewHost
+        scenario.onActivity { host = ActivityWebViewHost(it) }
+        val spec = BenefitsSpec(entryUrl = "https://$HOST/assets/fixtures/benefits-rewards.html", host = HOST,
+            paths = setOf("/assets/fixtures"), selectors = StaticCatalogRepository.AMEX_BENEFITS.selectors + mapOf(
+                "activityLink" to "a[href*='benefits-activity']", "viewAllLink" to "a[href*='benefits-view-all']",
+                "activityPath" to "/assets/fixtures/benefits-activity", "rewardsPath" to "/assets/fixtures/benefits-",
+                "viewAllPath" to "/assets/fixtures/benefits-view-all"))
+        val readingCards = mutableListOf<CardKey>()
+        val source = HeadlessWebViewBenefitsSource(WebViewProfileBackend(), interceptor = { loader.shouldInterceptRequest(it.url) },
+            onCardReading = { key, _ -> readingCards += key })
+        val inventory = source.readInventory(program.copy(benefits = spec), host, 120_000)
+        assertEquals(null, inventory.stop)
+        assertTrue(inventory.cards?.complete == true)
+        assertEquals(3, inventory.cards?.cards?.size)
+        assertTrue(inventory.benefits.isEmpty())
+        assertTrue(readingCards.isEmpty())
+        val read = source.readCard(program.copy(benefits = spec), host, 120_000, CardKey("fixture", "42005"), emptySet())
+        assertEquals(null, read.stop)
+        assertEquals(setOf("42005"), read.benefits.keys)
+        assertTrue(readingCards.isNotEmpty())
+        assertEquals(setOf(CardKey("fixture", "42005")), readingCards.toSet())
+        assertEquals(listOf("42005"), read.cards?.cards?.map { it.lastDigits })
+        assertTrue(read.cards?.complete == true)
+        assertEquals("Fixture Hotel Card", read.cards?.cards?.single()?.name)
+        assertEquals(8, read.benefits.getValue("42005").size)
+    }
+
+    private suspend fun readStandaloneCardSwitch(wrongCard: Boolean = false, rewardsLink: Boolean = false,
+        wrongRevisit: Boolean = false, budgetMs: Long = 120_000, stallRevisit: Boolean = false,
+        onRevisitAttempt: () -> Unit = {}): Pair<BenefitsRead, List<RefreshDetail>> {
+        lateinit var host: WebViewHost
+        scenario.onActivity { host = ActivityWebViewHost(it) }
+        val spec = BenefitsSpec(entryUrl = "https://$HOST/assets/fixtures/benefits-rewards.html", host = HOST,
+            paths = setOf("/assets/fixtures"), selectors = StaticCatalogRepository.AMEX_BENEFITS.selectors + mapOf(
+                "activityLink" to "a[href*='benefits-activity']", "viewAllLink" to "a[href*='benefits-view-all']",
+                "activityPath" to "/assets/fixtures/benefits-activity", "rewardsPath" to "/assets/fixtures/benefits-",
+                "viewAllPath" to "/assets/fixtures/benefits-view-all"))
+        val progress = mutableListOf<com.bendourthe.milestone.sync.RefreshDetail>()
+        val source = HeadlessWebViewBenefitsSource(WebViewProfileBackend(), interceptor = { request ->
+            val response = if (request.url.path == "/assets/fixtures/revisit-observed") {
+                onRevisitAttempt()
+                WebResourceResponse("text/plain", "utf-8", "ok".byteInputStream())
+            } else loader.shouldInterceptRequest(request.url)
+            if (request.url.path == "/assets/fixtures/benefits-rewards.html" && response != null) {
+                val html = response.data.bufferedReader().use { it.readText() }
+                    .replace("benefits-rewards-2.html", "benefits-view-all.html?card=" + if (wrongCard) "33006" else "42005")
+                WebResourceResponse("text/html", "utf-8", html.byteInputStream())
+            } else if (wrongRevisit && request.url.path == "/assets/fixtures/benefits-rewards-3.html" && response != null) {
+                val html = response.data.bufferedReader().use { it.readText() }.replace("42005", "52005")
+                WebResourceResponse("text/html", "utf-8", html.byteInputStream())
+            } else if (rewardsLink && request.url.path == "/assets/fixtures/benefits-view-all.html" && response != null) {
+                val html = response.data.bufferedReader().use { it.readText() }.replace("</body>",
+                    "<a href='https://$HOST/assets/fixtures/benefits-rewards-${if (wrongRevisit) 3 else 2}.html' " +
+                        (if (stallRevisit) "onclick=\"fetch('/assets/fixtures/revisit-observed');return false;\"" else "") + ">Rewards</a></body>")
+                WebResourceResponse("text/html", "utf-8", html.byteInputStream())
+            } else response
+        }, onReadProgress = { _, _, _, detail -> progress += detail })
+        val read = source.read(program.copy(benefits = spec), host, budgetMs)
+        return read to progress
+    }
+
+    @Test fun aCardSwitchLandingDirectlyOnItsListDoesNotStarveLaterCards() = runBlocking {
+        val (read, progress) = readStandaloneCardSwitch()
+        assertEquals(null, read.stop)
+        assertTrue(read.failed.isEmpty())
+        assertEquals(setOf("71008", "42005", "33006"), read.benefits.keys)
+        assertEquals(setOf(BenefitSection.LISTED), read.sections["42005"])
+        assertTrue(read.benefits.getValue("42005").all { it.section == BenefitSection.LISTED })
+        assertTrue(progress.any { it.step == RefreshStep.CARDS_FOUND && it.current == 3 })
+        assertTrue(progress.any { it.current == 3 && it.total == 3 })
+        assertTrue(progress.any { it.step == RefreshStep.CARD_READ && it.current == 1 })
+        assertTrue(progress.any { it.step == RefreshStep.CARD_PARTIAL && it.current == 2 })
+        assertFalse(progress.any { it.step == RefreshStep.CARD_READ && it.current == 2 })
+    }
+
+    @Test fun aStandaloneListRevisitsItsExistingRewardsLinkAndReadsTrackers() = runBlocking {
+        val (read, progress) = readStandaloneCardSwitch(rewardsLink = true)
+        assertEquals(null, read.stop)
+        assertTrue(read.failed.isEmpty())
+        assertEquals(BenefitsRead.ALL_SECTIONS, read.sections["42005"])
+        assertEquals(4, read.benefits.getValue("42005").count { it.section != BenefitSection.LISTED })
+        assertEquals(4, read.benefits.getValue("42005").count { it.section == BenefitSection.LISTED })
+        assertTrue(progress.any { it.step == RefreshStep.READING_TRACKERS && it.current == 2 })
+        assertTrue(progress.any { it.step == RefreshStep.CARD_READ && it.current == 2 })
+        assertEquals(setOf("71008", "42005", "33006"), read.benefits.keys)
+    }
+
+    @Test fun aRewardsRevisitWithoutTheRequestedCardKeepsListAndContinues() = runBlocking {
+        val (read, progress) = readStandaloneCardSwitch(rewardsLink = true, wrongRevisit = true)
+        assertEquals(null, read.stop)
+        assertTrue(read.failed.isEmpty())
+        assertEquals(BenefitsRead.LIST_SECTIONS, read.sections["42005"])
+        assertTrue(read.benefits.getValue("42005").all { it.section == BenefitSection.LISTED })
+        assertTrue(read.benefits.containsKey("33006"))
+        assertFalse(progress.any { it.step == RefreshStep.CARD_READ && it.current == 2 })
+        assertTrue(progress.any { it.step == RefreshStep.CARD_PARTIAL && it.current == 2 })
+    }
+
+    @Test fun insufficientSecondPageBudgetSkipsTrackerRevisitAndKeepsLaterCards() = runBlocking {
+        val (read, progress) = readStandaloneCardSwitch(rewardsLink = true, budgetMs = 70_000)
+        assertEquals(null, read.stop)
+        assertEquals(BenefitsRead.LIST_SECTIONS, read.sections["42005"])
+        assertTrue(read.benefits.containsKey("33006"))
+        assertFalse(progress.any { it.step == RefreshStep.CARD_READ && it.current == 2 })
+        assertTrue(progress.any { it.step == RefreshStep.CARD_PARTIAL && it.current == 2 })
+    }
+
+    @Test fun aNonNavigatingRewardsLinkIsTriedOnceThenContinuesWithPartialData() = runBlocking {
+        val attempts = java.util.concurrent.atomic.AtomicInteger()
+        val (read, progress) = readStandaloneCardSwitch(rewardsLink = true, stallRevisit = true,
+            onRevisitAttempt = { attempts.incrementAndGet() })
+        assertEquals(1, attempts.get())
+        assertEquals(null, read.stop)
+        assertEquals(BenefitsRead.LIST_SECTIONS, read.sections["42005"])
+        assertTrue(read.benefits.containsKey("33006"))
+        assertTrue(progress.any { it.step == RefreshStep.CARD_PARTIAL && it.current == 2 })
+        assertFalse(progress.any { it.step == RefreshStep.CARD_READ && it.current == 2 })
+    }
+
+    @Test fun aRejectedStandaloneCardStillAllowsLaterCardsWithoutSuccessFeedback() = runBlocking {
+        val (read, progress) = readStandaloneCardSwitch(wrongCard = true)
+        assertEquals(null, read.stop)
+        assertEquals(setOf("42005"), read.failed)
+        assertEquals(setOf("71008", "33006"), read.benefits.keys)
+        assertFalse(read.sections.containsKey("42005"))
+        assertTrue(progress.any { it.step == RefreshStep.CARD_NOT_READ && it.current == 2 })
+        assertFalse(progress.any { it.step == RefreshStep.CARD_READ && it.current == 2 })
+    }
 
     @Test
     fun aRefreshStoresTheBalanceThenEveryCardsBenefits() = runBlocking {
@@ -206,4 +487,118 @@ class HeadlessSyncFixtureTest {
     private companion object {
         const val HOST = "appassets.androidplatform.net"
     }
+    @Test fun startupOffersOffStillReadsTheFixtureBalanceAndAllowsConfirmedManualOffers() = runBlocking {
+        lateinit var host: WebViewHost
+        scenario.onActivity { host = ActivityWebViewHost(it) }
+        val chase = program.copy(programId = "chase")
+        val fixtureCatalog = object : CatalogRepository {
+            override val programs = listOf(chase)
+            override fun program(programId: String) = programs.firstOrNull { it.programId == programId }
+            override fun search(query: String) = programs
+        }
+        val offerReads = java.util.concurrent.atomic.AtomicInteger()
+        val actionPasses = java.util.concurrent.atomic.AtomicInteger()
+        val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val manager = SyncManager(accounts, sessions, fixtureCatalog,
+            HeadlessWebViewBalanceSource(WebViewProfileBackend(), interceptor = { loader.shouldInterceptRequest(it.url) }),
+            refreshScope, host = { host }, cards = RoomCardRepository(db),
+            offersSource = { _, _, _ -> offerReads.incrementAndGet(); Unit },
+            offersAutomation = object : OffersAutomation {
+                override fun enabled(program: Program, host: WebViewHost) = true
+                override suspend fun run(program: Program, host: WebViewHost, budgetMs: Long) { actionPasses.incrementAndGet() }
+            })
+        try {
+            accounts.addAccount("chase", AccountStatus.CONNECTED, 1)
+            sessions.markConnected("chase", 1)
+            withTimeout(40_000) { manager.refreshAll(RefreshReason.ON_START, includeOffers = false).join() }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            val saved = accounts.observeAccounts().first().single()
+            assertEquals(AccountStatus.CONNECTED, saved.status)
+            assertTrue("The actual WebView read must update the stored account", saved.lastUpdatedEpochMs != null)
+            assertEquals("Startup-off must not reach the Offers source", 0, offerReads.get())
+            assertEquals("Startup-off must not reach the action runner", 0, actionPasses.get())
+            withTimeout(40_000) { manager.refreshPage(RefreshPage.PROGRAMS).join() }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            assertEquals("Explicit refresh retains its Offers work", 1, offerReads.get())
+            assertEquals(1, actionPasses.get())
+            assertTrue(manager.refreshingPages.value.isEmpty())
+        } finally { refreshScope.cancel() }
+    }
+
+    @Test fun freshStartupDoesNotLoadTheIssuerButExplicitRefreshStillWorks() = runBlocking {
+        lateinit var host: WebViewHost
+        scenario.onActivity { host = ActivityWebViewHost(it) }
+        val requests = java.util.concurrent.atomic.AtomicInteger()
+        val manager = SyncManager(accounts, sessions, catalog,
+            HeadlessWebViewBalanceSource(WebViewProfileBackend(), interceptor = {
+                if (it.isForMainFrame) requests.incrementAndGet()
+                loader.shouldInterceptRequest(it.url)
+            }), scope, host = { host }, scheduledBefore = { it - 60_000 })
+        accounts.addAccount("fixture", AccountStatus.CONNECTED, 1)
+        accounts.applySyncResult("fixture", com.bendourthe.milestone.domain.SyncResult.Success(142_500), System.currentTimeMillis())
+        sessions.markConnected("fixture", 1)
+        withTimeout(40_000) { manager.refreshAll(RefreshReason.ON_START).join() }
+        assertEquals(0, requests.get())
+        withTimeout(40_000) { manager.refresh("fixture", RefreshReason.MANUAL).join() }
+        assertTrue(requests.get() > 0)
+        assertEquals(AccountStatus.CONNECTED, accounts.observeAccounts().first().single().status)
+    }
+
+    @Test fun anIssuerNetworkFailureDoesNotRequestSavedCredentialsOrReloadTheWholeAttempt() = runBlocking {
+        lateinit var host: WebViewHost
+        scenario.onActivity { host = ActivityWebViewHost(it) }
+        val requests = java.util.concurrent.atomic.AtomicInteger()
+        val credentialPlans = java.util.concurrent.atomic.AtomicInteger()
+        val reads = java.util.concurrent.atomic.AtomicInteger()
+        val source = HeadlessWebViewBalanceSource(WebViewProfileBackend(), interceptor = {
+                if (it.isForMainFrame) requests.incrementAndGet()
+                WebResourceResponse("text/html", "utf-8", 503, "Unavailable", emptyMap(),
+                    "<html><body>Fixture unavailable</body></html>".byteInputStream())
+            }, autoSignIn = {
+                credentialPlans.incrementAndGet()
+                com.bendourthe.milestone.sync.webview.AutoSignInSupport.NONE
+            })
+        val manager = SyncManager(accounts, sessions, catalog, BalanceSource { program, viewHost, budget, signIn ->
+            reads.incrementAndGet()
+            source.fetch(program, viewHost, budget, signIn)
+        }, scope, host = { host }, canSignInAutomatically = { true })
+        accounts.addAccount("fixture", AccountStatus.CONNECTED, 1)
+        sessions.markConnected("fixture", 1)
+        withTimeout(40_000) { manager.refreshAll(RefreshReason.MANUAL).join() }
+        // The existing same-view 5xx recovery reloads once; the whole refresh is not restarted.
+        assertEquals(2, requests.get())
+        assertEquals(1, reads.get())
+        assertEquals(0, credentialPlans.get())
+        // Android may deliver a generic transport error before the HTTP-code callback.
+        assertTrue(accounts.observeAccounts().first().single().lastError is com.bendourthe.milestone.domain.FailureReason.Network)
+    }
+
+    @Test fun hyattSavedSignInUsesThePublishedPasswordRouteAndReturnsToItsDashboard() = runBlocking {
+        lateinit var host: WebViewHost
+        scenario.onActivity { host = ActivityWebViewHost(it) }
+        val liveProgram = StaticCatalogRepository().program("hyatt")!!
+        val fixtureProgram = liveProgram.copy(syncCapability = SyncCapability.Automatic(
+            ExtractionSpec.Selector(SelectorStrategy.CSS, ".points-balance", Regex("/profile/"), Regex("/member/sign-in"))))
+        val paths = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val credentials = java.util.concurrent.atomic.AtomicInteger()
+        val source = HeadlessWebViewBalanceSource(WebViewProfileBackend(), interceptor = { request ->
+            val path = request.url.path.orEmpty()
+            if (request.isForMainFrame) paths += path
+            when (path) {
+                "/en-US/member/sign-in/traditional" -> WebResourceResponse("text/html", "utf-8", testAssets.assets.open("fixtures/hyatt-traditional-sign-in.html"))
+                "/profile/en-US/account-overview" -> WebResourceResponse("text/html", "utf-8", "<div class='points-balance'>142,500</div>".byteInputStream())
+                else -> WebResourceResponse("text/html", "utf-8", "<div>Unexpected fixture path</div>".byteInputStream())
+            }
+        }, autoSignIn = {
+            com.bendourthe.milestone.sync.webview.AutoSignInSupport(
+                com.bendourthe.milestone.sync.webview.AutoSignInPlan(true, false),
+                credentials = { credentials.incrementAndGet(); com.bendourthe.milestone.data.credentials.Credentials("fixture-member", "fixture-password", "Fixture") },
+                awaitCode = { error("This fixture requires no verification code") })
+        })
+        val result = withTimeout(40_000) { source.fetch(fixtureProgram, host, 30_000, signIn = true) }
+        assertEquals(com.bendourthe.milestone.domain.SyncResult.Success(142_500), result)
+        assertEquals(listOf("/en-US/member/sign-in/traditional", "/profile/en-US/account-overview"), paths.toList())
+        assertEquals(1, credentials.get())
+    }
+
 }

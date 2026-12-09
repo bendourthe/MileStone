@@ -69,13 +69,13 @@ class ConnectionSessions(
 
     /**
      * After the legacy sign-in of [programId] is signed out: returns true when other sign-ins remain, in which case
-     * only the legacy connection (and the cards only it reached) is removed; false means the caller clears the
-     * program's cards as before.
+     * its coverage and the cards only it reached are cleared. Its declaration remains for the next sign-in.
+     * False means the caller clears the program's cards as before.
      */
     suspend fun afterLegacySignOut(programId: String): Boolean {
         val others = connections.connections(programId).filterNot { it.connectionId == legacyId(programId) }
         if (others.isEmpty()) return false
-        connections.removeConnection(legacyId(programId))
+        connections.clearConnectionCoverage(legacyId(programId))
         return true
     }
 

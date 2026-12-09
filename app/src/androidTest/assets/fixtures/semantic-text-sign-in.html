@@ -1,0 +1,8 @@
+<!doctype html><html><body><form id="signin">
+<label>Membership number<input type="" id="member" autocomplete="username"></label>
+<label>Last name<input type="entry" id="surname" autocomplete="family-name"></label>
+<label>Password<input type="password" id="password" autocomplete="current-password"></label>
+<button type="submit" disabled>Sign In</button></form><script>
+var form=document.querySelector('form');form.addEventListener('input',function(){document.querySelector('button').disabled=!(member.value&&surname.value&&password.value)});
+form.addEventListener('submit',function(e){e.preventDefault();if(member.value==='fixture-member'&&surname.value==='Fixture'&&password.value==='fixture-password'){form.remove();document.body.insertAdjacentHTML('beforeend','<div class="points-balance">9,876</div>')}});
+</script></body></html>

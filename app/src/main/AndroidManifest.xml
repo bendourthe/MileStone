@@ -42,6 +42,11 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <service
+            android:name=".sync.background.ManualOffersRefreshService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <receiver
             android:name=".sync.background.KeepAliveReceiver"
             android:exported="false">

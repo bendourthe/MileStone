@@ -35,4 +35,16 @@ class DataStoreSettingsRepositoryTest {
         tmp.root.resolve("broken.preferences_pb").writeBytes(byteArrayOf(0x7f, 0x00, 0x13, 0x37, 0x42))
         assertEquals(SortMode.BY_CATEGORY, repo(this, "broken").sortMode.first())
     }
+
+    @Test
+    fun offersRefreshDefaultsOnAndPersistsIndependentlyOfGlobalSchedule() = runTest(UnconfinedTestDispatcher()) {
+        val settings = repo(this)
+        assertEquals(true, settings.refreshOffersOnOpen.first())
+        settings.setRefreshInterval(com.bendourthe.milestone.domain.RefreshInterval.DAILY)
+        settings.setRefreshOffersOnOpen(false)
+        assertEquals(false, settings.refreshOffersOnOpen.first())
+        assertEquals(com.bendourthe.milestone.domain.RefreshInterval.DAILY, settings.refreshInterval.first())
+        settings.setRefreshOffersOnOpen(true)
+        assertEquals(true, settings.refreshOffersOnOpen.first())
+    }
 }

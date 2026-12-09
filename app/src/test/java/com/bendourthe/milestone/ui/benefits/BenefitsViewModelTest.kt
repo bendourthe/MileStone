@@ -16,6 +16,25 @@ import java.time.ZoneOffset
 import java.util.Locale
 
 class BenefitsViewModelTest {
+    @Test fun completionSummaryCountsBenefitsRatherThanRefreshTasks() {
+        val tile = BenefitsViewModel.tile(card(now), listOf(credit("Completed credit", 0, done = true)), now, zone, locale)
+        assertEquals("1 benefit completed", tile.completedLabel)
+        val multiple = BenefitsViewModel.tile(card(now), listOf(credit("First", 0, done = true), credit("Second", 0, done = true)), now, zone, locale)
+        assertEquals("2 benefits completed", multiple.completedLabel)
+    }
+    @Test fun aListOnlyRefreshDoesNotMakeSavedTrackersLookCurrent() {
+        val card = card(now)
+        val preferences = com.bendourthe.milestone.domain.BenefitsDisplayPreferences(readState =
+            com.bendourthe.milestone.domain.BenefitsReadState(2, now, mapOf(BenefitSection.LISTED to 2L), card.benefitsReadGeneration))
+        val saved = listOf(credit("Saved credit", 100))
+        val note = "Spending and credit trackers were not updated."
+        assertEquals(note, BenefitsViewModel.tile(card, saved, now, zone, locale, preferences).staleNote)
+        assertEquals(note, BenefitsViewModel.page(card, saved, now, zone, locale, preferences).staleNote)
+        val full = preferences.copy(readState = preferences.readState.copy(sections = BenefitSection.entries.associateWith { 2L }))
+        assertNull(BenefitsViewModel.page(card, saved, now, zone, locale, full).staleNote)
+        val staleMetadata = preferences.copy(readState = preferences.readState.copy(readEpochMs = now - 1))
+        assertNull(BenefitsViewModel.page(card, saved, now, zone, locale, staleMetadata).staleNote)
+    }
     private val zone = ZoneOffset.UTC
     private val locale = Locale.US
     private val now = LocalDate.of(2026, 11, 12).atStartOfDay(zone).toInstant().toEpochMilli()
@@ -27,6 +46,17 @@ class BenefitsViewModelTest {
 
     private fun credit(title: String, left: Long?, end: LocalDate? = null, done: Boolean = false, label: String? = "Oct - Dec") =
         assignBenefitKeys(key, listOf(BenefitDraft(BenefitSection.CREDIT_EARNED, title, 0, left, left, label, completed = done, periodEnd = end))).single()
+
+    @Test fun creditProgressUsesKnownTargetAndRemainingWithoutInventingUnknownAmounts() {
+        fun row(earned: Long?, left: Long?, target: Long?) = assignBenefitKeys(key, listOf(
+            BenefitDraft(BenefitSection.CREDIT_EARNED, "Airline fee credit", earned, left, target, "Annual", false))).single()
+        val partial = BenefitsViewModel.item(row(null, 15_000, 20_000), locale)
+        assertEquals(0.25f, partial.progress!!, 0.0001f)
+        assertEquals("$50/$200", partial.amounts)
+        assertEquals(0.25f, BenefitsViewModel.item(row(5_000, 15_000, null), locale).progress!!, 0.0001f)
+        assertNull(BenefitsViewModel.item(row(null, null, null), locale).progress)
+        assertNull(BenefitsViewModel.item(row(null, 25_000, 20_000), locale).progress)
+    }
 
     @Test
     fun nextCreditIsTheOpenCreditEndingFirst() {
@@ -57,7 +87,7 @@ class BenefitsViewModelTest {
     fun staleNoteForAFailedReadOrOldBenefitsOnly() {
         assertNull(BenefitsViewModel.staleNote(card(now - day), now, zone, locale))
         assertEquals("Not updated since Nov 2", BenefitsViewModel.staleNote(card(now - 10 * day), now, zone, locale))
-        assertEquals("Not updated since Nov 11", BenefitsViewModel.staleNote(card(now - day, listRead = now), now, zone, locale))
+        assertEquals("Benefits update incomplete. Last updated Nov 11", BenefitsViewModel.staleNote(card(now - day, listRead = now), now, zone, locale))
         assertEquals("Benefits not read yet", BenefitsViewModel.staleNote(card(null), now, zone, locale))
     }
 
@@ -77,7 +107,7 @@ class BenefitsViewModelTest {
 
         assertTrue(BenefitsViewModel.item(credit("Unknown period", 500, end = null), locale).noReminder)
         assertFalse(BenefitsViewModel.item(credit("Known period", 500, end = LocalDate.of(2026, 12, 31)), locale).noReminder)
-        assertEquals("\$5.50 left", BenefitsViewModel.item(credit("Cents", 550).copy(earnedCents = null), locale).amounts)
+        assertEquals("\$0/\$5.50", BenefitsViewModel.item(credit("Cents", 550).copy(earnedCents = null), locale).amounts)
     }
 
     @Test

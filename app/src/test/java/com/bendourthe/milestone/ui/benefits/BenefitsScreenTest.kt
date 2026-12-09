@@ -108,11 +108,11 @@ class BenefitsScreenTest {
         rule.onNodeWithText("Platinum", useUnmergedTree = true).assertExists()
         // Compact tile: the ending shares a line with the benefit count, and the completed count with the freshness.
         rule.onNodeWithText("…71008 · ", substring = true, useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("1 completed · Updated 1 d ago", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("1 benefit completed · Updated 1 d ago", useUnmergedTree = true).assertExists()
         // The tile no longer repeats the next credit; the card's page lists every credit.
         rule.onAllNodesWithText("Shopping Credit", substring = true, useUnmergedTree = true).assertCountEquals(0)
         rule.onNodeWithText("Hotel", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("Not updated since Oct 23", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Benefits update incomplete. Last updated Oct 23", useUnmergedTree = true).assertExists()
         rule.onAllNodesWithText("No open credits", useUnmergedTree = true).assertCountEquals(0)
     }
 

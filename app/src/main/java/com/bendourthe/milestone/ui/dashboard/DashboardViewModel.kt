@@ -11,6 +11,9 @@ import com.bendourthe.milestone.domain.SortMode
 import com.bendourthe.milestone.domain.usecase.DashboardEntry
 import com.bendourthe.milestone.domain.usecase.ObserveDashboard
 import com.bendourthe.milestone.sync.ProgramSyncState
+import com.bendourthe.milestone.sync.RefreshPage
+import com.bendourthe.milestone.sync.RefreshTarget
+import com.bendourthe.milestone.sync.RefreshProgress
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -85,8 +88,23 @@ class DashboardViewModel(
     private val requestRefresh: (programId: String) -> Unit = {},
     /** Programs with a saved sign-in: a session that ended for one of them signs in again by itself, so it needs no prompt. */
     savedSignIns: Flow<Set<String>> = flowOf(emptySet()),
+    recoveringOnOpen: Flow<Boolean> = flowOf(false),
+    private val requestPageRefresh: ((RefreshPage) -> Unit)? = null,
+    val refreshingPages: StateFlow<Set<RefreshPage>> = MutableStateFlow(emptySet()),
+    private val requestScopedPageRefresh: ((RefreshPage, RefreshTarget) -> Unit)? = null,
+    private val requestStopPage: (RefreshPage) -> Unit = {},
+    val refreshProgress: StateFlow<Map<RefreshPage, RefreshProgress>> = MutableStateFlow(emptyMap()),
+    val offersRefreshResult: StateFlow<com.bendourthe.milestone.sync.OffersRefreshResult?> = MutableStateFlow(null),
+    val dismissOffersRefreshResult: () -> Unit = {},
 ) : ViewModel() {
     fun refreshAll() = requestRefreshAll()
+
+    fun refreshPage(page: RefreshPage, target: RefreshTarget = RefreshTarget()) {
+        requestScopedPageRefresh?.let { it(page, target); return }
+        if (target.programId == null) requestPageRefresh?.let { it(page) } ?: if (page == RefreshPage.PROGRAMS) requestRefreshAll() else Unit
+    }
+
+    fun stopPage(page: RefreshPage) = requestStopPage(page)
 
     fun refresh(programId: String) = requestRefresh(programId)
 
@@ -95,8 +113,8 @@ class DashboardViewModel(
     val messages: Flow<String> = messageChannel.receiveAsFlow()
 
     private val live: Flow<DashboardUiState> = settings.sortMode.flatMapLatest { mode ->
-        combine(observeDashboard(mode), syncState, savedSignIns) { entries, sync, saved ->
-            DashboardUiState(isLoading = false, sortMode = mode, tiles = entries.map { it.toTile(sync[it.program.programId], it.program.programId in saved) })
+        combine(observeDashboard(mode), syncState, savedSignIns, recoveringOnOpen) { entries, sync, saved, recovering ->
+            DashboardUiState(isLoading = false, sortMode = mode, tiles = entries.map { it.toTile(sync[it.program.programId], it.program.programId in saved, recovering) })
         }
     }
 
@@ -144,7 +162,7 @@ class DashboardViewModel(
         }
     }
 
-    private fun DashboardEntry.toTile(sync: ProgramSyncState?, hasSavedSignIn: Boolean) = TileUiState(
+    private fun DashboardEntry.toTile(sync: ProgramSyncState?, hasSavedSignIn: Boolean, recovering: Boolean) = TileUiState(
         programId = program.programId,
         displayName = program.displayName,
         monogram = program.monogram,
@@ -159,9 +177,10 @@ class DashboardViewModel(
             ProgramSyncState.AwaitingCode -> "Waiting for the texted code..."
             ProgramSyncState.Idle, null -> null
         },
-        needsReconnect = account.status == AccountStatus.NEEDS_RECONNECT && !hasSavedSignIn,
+        needsReconnect = account.status == AccountStatus.NEEDS_RECONNECT && !hasSavedSignIn && !recovering && (sync == null || sync == ProgramSyncState.Idle),
         hasSavedSignIn = hasSavedSignIn,
-        errorReason = account.lastError.takeIf { account.status == AccountStatus.ERROR },
+        errorReason = account.lastError.takeIf { account.status == AccountStatus.ERROR && (sync == null || sync == ProgramSyncState.Idle) &&
+            (!recovering || it == FailureReason.PasswordRefused || it == FailureReason.CodeMissing || it == FailureReason.VerificationRequired) },
         canSync = program.canSync,
         isConnected = account.status == AccountStatus.CONNECTED,
         typeLabel = program.balanceUnit.typeLabel,

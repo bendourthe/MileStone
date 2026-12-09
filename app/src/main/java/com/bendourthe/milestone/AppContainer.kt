@@ -38,6 +38,11 @@ import com.bendourthe.milestone.data.credentials.FileCredentialVault
 import com.bendourthe.milestone.data.credentials.KeystoreSecretBox
 import com.bendourthe.milestone.domain.FailureReason
 import com.bendourthe.milestone.domain.Program
+import com.bendourthe.milestone.domain.MerchantOffer
+import com.bendourthe.milestone.domain.OfferActionTarget
+import com.bendourthe.milestone.domain.OfferEnrollment
+import com.bendourthe.milestone.domain.OfferPresence
+import com.bendourthe.milestone.domain.OfferRead
 import com.bendourthe.milestone.domain.SyncResult
 import com.bendourthe.milestone.sync.RefreshReason
 import com.bendourthe.milestone.sync.ReturnTracker
@@ -47,6 +52,7 @@ import com.bendourthe.milestone.sync.background.ScheduledRefreshScheduler
 import com.bendourthe.milestone.sync.mfa.OneTimeCodeInbox
 import com.bendourthe.milestone.sync.webview.AutoSignInSupport
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -72,6 +78,25 @@ class AppContainer(context: Context) {
     private val cardStore by lazy { RoomCardRepository(database) }
     val cards: CardRepository get() = cardStore
     val connections: ConnectionRepository get() = cardStore
+    val offerCardLinks: com.bendourthe.milestone.domain.OfferCardLinkRepository by lazy {
+        com.bendourthe.milestone.data.db.RoomOfferCardLinkRepository(database)
+    }
+    /** Records an observed account only. It cannot resolve a card, admit a source, or add an offer. */
+    suspend fun recordChaseOffersSource(connectionId: String,
+        account: com.bendourthe.milestone.sync.extract.ChaseOfferAccount,
+        context: com.bendourthe.milestone.sync.extract.ChaseOfferObservation) {
+        if (connections.connections("chase").none { it.connectionId == connectionId }) return
+        val now = System.currentTimeMillis().coerceAtLeast(1)
+        val key = com.bendourthe.milestone.domain.OfferSourceKey(connectionId,
+            com.bendourthe.milestone.domain.OfferSourceKind.CHASE_ACCOUNT, account.bindingHash(bindingHasher))
+        offerCardLinks.recordSource(com.bendourthe.milestone.domain.PendingOfferCard(key, now, now, context.label))
+    }
+    val offers: com.bendourthe.milestone.domain.OfferStore by lazy {
+        com.bendourthe.milestone.data.db.RoomOffersRepository(database)
+    }
+    val offerActions: com.bendourthe.milestone.domain.OfferActionLedger by lazy {
+        com.bendourthe.milestone.data.db.RoomOfferActionLedger(database)
+    }
     val settings: SettingsRepository by lazy { DataStoreSettingsRepository(appContext.settingsStore) }
     val benefitsDisplaySettings: BenefitsDisplaySettings by lazy { DataStoreBenefitsDisplaySettings(appContext.settingsStore) }
     val observeDashboard: ObserveDashboard by lazy { ObserveDashboard(accounts, catalog) }
@@ -106,6 +131,10 @@ class AppContainer(context: Context) {
     @Volatile
     var backgroundHost: WebViewHost? = null
 
+    /** Owns only the specific Offers refresh confirmed by the user. */
+    @Volatile
+    internal var manualOffersHost: WebViewHost? = null
+
     /** Set only while the scheduled refresh runs in the background, the one background run that may sign in. */
     @Volatile
     var scheduledRun = false
@@ -123,8 +152,8 @@ class AppContainer(context: Context) {
 
     /**
      * A refused password stops automatic sign-in at once, so a changed password cannot lock the account. A sign-in
-     * that stopped on an unknown page a third time in a row stops too, after the open refresh's retry and one more
-     * open; a missing texted code or form sends no wrong password.
+     * that stopped on an unknown page a third time in a row stops too. Each refresh makes one attempt, and failed
+     * startup recovery respects backoff; a missing texted code or form sends no wrong password.
      */
     private suspend fun onSignInStopped(programId: String, why: SignInStop) {
         val previous = accounts.observeAccounts().first().firstOrNull { it.programId == programId }
@@ -146,9 +175,47 @@ class AppContainer(context: Context) {
         // Catches up a reminder check the phone missed; records keep it from repeating one already posted.
         benefitReminders.check()
         vaultReady()
+        val recoveredAfterFlowUpdate = com.bendourthe.milestone.sync.SignInFlowRecovery(appContext.getSharedPreferences("sign-in-flow-recovery", Context.MODE_PRIVATE))
+            .prepare(accounts.observeAccounts().first(), vault.statuses.value, vault::unblock)
+        if (BuildConfig.DEBUG) runCatching {
+            vault.statuses.value.forEach { (programId, status) ->
+                DiagnosticLog.i("MileStoneSignIn", "$programId saved sign-in status: saved=${status.saved} blocked=${status.blocked} readTexts=${status.readTexts}")
+            }
+            cards.allCardsWithBenefits().entries.groupBy { it.key.key.programId }.forEach { (programId, entries) ->
+                val rows = entries.flatMap { it.value }
+                val trackers = rows.count { it.section != com.bendourthe.milestone.domain.BenefitSection.LISTED }
+                val numeric = rows.count { it.earnedCents != null || it.remainingCents != null || it.targetCents != null }
+                DiagnosticLog.i("MileStoneBenefits", "$programId stored benefit coverage: cards=${entries.size} rows=${rows.size} trackers=$trackers numeric=$numeric listed=${rows.size - trackers}")
+            }
+        }
         var refreshed = emptyList<String>()
-        syncManager.refreshAll(RefreshReason.ON_START) { refreshed = it }.join()
+        val planned = CompletableDeferred<Unit>()
+        val checkOffers = settings.refreshOffersOnOpen.first()
+        val balances = syncManager.refreshAll(RefreshReason.ON_START, recoverAfterFlowUpdate = recoveredAfterFlowUpdate, includeOffers = checkOffers) { refreshed = it; planned.complete(Unit) }
+        balances.invokeOnCompletion { planned.complete(Unit) }
+        planned.await()
+        if (balances.isCancelled) return
+        val offerRefresh = if (checkOffers) syncManager.refreshOffersAll() else null
+        balances.join()
+        if (balances.isCancelled) return
         if (summarize && refreshed.isNotEmpty()) openRefreshDone.send(refreshed.toSet())
+        offerRefresh?.join()
+    }
+
+    val amexOfferChoices = com.bendourthe.milestone.domain.AmexEnrollmentChoices()
+    private val amexOffersSource by lazy {
+        com.bendourthe.milestone.sync.webview.AmexOffersSource(profiles, connected = {
+            sessions.get("amex") != null &&
+                connectionSessions.legacy("amex", CardSegment.PERSONAL, System.currentTimeMillis()) != null
+        }, links = offerCardLinks, store = offers, keys = { bindingHasher },
+            onCardReading = { key, name ->
+                syncManager.markCardActivity("amex", com.bendourthe.milestone.sync.RefreshPhase.CHECKING_OFFERS, name, key)
+            })
+    }
+    private val amexEnrollment by lazy {
+        com.bendourthe.milestone.sync.webview.AmexOffersEnrollment(amexOffersSource, profiles, offerActions, offers,
+            amexOfferChoices, { bindingHasher }, { sessions.get("amex") != null },
+            { cards.observeCards("amex").first().map { it.key } })
     }
 
     val syncManager: SyncManager by lazy {
@@ -161,7 +228,11 @@ class AppContainer(context: Context) {
             onResult = ::onSyncResult,
             scheduledBefore = { now -> settings.refreshInterval.first().lastAt(now) },
             benefitsSource = AdapterBenefitsSource(
-                HeadlessWebViewBenefitsSource(profiles),
+                HeadlessWebViewBenefitsSource(profiles, onCardReading = { key, name ->
+                    syncManager.markCardActivity(key.programId, com.bendourthe.milestone.sync.RefreshPhase.UPDATING_BENEFITS, name, key)
+                }, onReadProgress = { id, key, name, detail ->
+                    syncManager.markCardActivity(id, com.bendourthe.milestone.sync.RefreshPhase.UPDATING_BENEFITS, name, key, detail)
+                }),
                 ChaseBenefitsSource(
                     profiles, sessions,
                     connections = { program ->
@@ -169,10 +240,93 @@ class AppContainer(context: Context) {
                         connections.connections(program.programId)
                     },
                     hasher = { bindingHasher },
+                    onCardReading = { id, name -> syncManager.markCardActivity(id, com.bendourthe.milestone.sync.RefreshPhase.UPDATING_BENEFITS, name) },
                 ),
             ),
             cards = cards,
+            cardBindings = { key -> database.cardDao().coverageOfCard(key.programId, key.cardId).mapTo(mutableSetOf()) { it.bindingHash } },
+            onCardProductRead = cardStore::updateCardProduct,
             onCardBenefitsStored = benefitsDisplaySettings::recordReadOutcome,
+            offersSource = com.bendourthe.milestone.sync.ProgramOffersSource(mapOf(
+                "amex" to amexOffersSource,
+                "chase" to com.bendourthe.milestone.sync.webview.ChaseOffersSource(
+                profiles, sessions, connections = { program ->
+                    connectionSessions.legacy(program.programId, CardSegment.PERSONAL, System.currentTimeMillis())
+                    connections.connections(program.programId)
+                },
+                links = offerCardLinks, store = offers, onReadStored = { read ->
+                    offerActions.enqueueRead(read)
+                    syncManager.markCardActivity(read.card.programId, com.bendourthe.milestone.sync.RefreshPhase.CHECKING_OFFERS,
+                        card = read.card, detail = com.bendourthe.milestone.sync.RefreshDetail(
+                            com.bendourthe.milestone.sync.RefreshStep.OFFERS_FOUND,
+                            read.offers.count { it.enrollment == com.bendourthe.milestone.domain.OfferEnrollment.NOT_ADDED }, read.offers.size))
+                },
+                cursor = com.bendourthe.milestone.sync.offers.OfferReadContinuation(
+                    appContext.getSharedPreferences("offer_read_progress", Context.MODE_PRIVATE)),
+                hasher = { bindingHasher },
+                onCardReading = { key, name -> syncManager.markCardActivity(key.programId, com.bendourthe.milestone.sync.RefreshPhase.CHECKING_OFFERS, name, key) },
+            ))),
+            offersAutomation = object : com.bendourthe.milestone.sync.OffersAutomation {
+                override fun enabled(program: Program, host: WebViewHost): Boolean =
+                    program.programId in setOf("chase", "amex") &&
+                        (manualOffersHost?.let { it === host } ?: (webViewHost === host)) &&
+                        BuildConfig.BUILD_TYPE !in setOf("capture", "benchmark")
+                override suspend fun run(program: Program, host: WebViewHost, budgetMs: Long) { runSelected(program, host, budgetMs, null) }
+                override suspend fun runCard(program: Program, host: WebViewHost, budgetMs: Long, card: com.bendourthe.milestone.domain.CardKey) {
+                    runSelected(program, host, budgetMs, card)
+                }
+                override suspend fun drain(program: Program, host: WebViewHost, reads: Collection<OfferRead>) =
+                    runSelected(program, host, null, null, reads)
+                private suspend fun runSelected(program: Program, host: WebViewHost, budgetMs: Long?,
+                    card: com.bendourthe.milestone.domain.CardKey?, reads: Collection<OfferRead> = emptyList()): com.bendourthe.milestone.sync.OfferAddPass {
+                    if (!enabled(program, host)) return com.bendourthe.milestone.sync.OfferAddPass()
+                    if (program.programId == "amex") {
+                        if (card != null) return com.bendourthe.milestone.sync.OfferAddPass()
+                        suspend fun enroll() = amexEnrollment.run(host, { enabled(program, host) }) { key, current, total ->
+                            syncManager.markCardActivity("amex", com.bendourthe.milestone.sync.RefreshPhase.ADDING_OFFERS,
+                                card = key, detail = com.bendourthe.milestone.sync.RefreshDetail(
+                                    com.bendourthe.milestone.sync.RefreshStep.PROCESSING_OFFER, current, total),
+                                serviceOfferProgress = budgetMs == null)
+                        }
+                        return if (budgetMs == null) enroll() else kotlinx.coroutines.withTimeoutOrNull(budgetMs) { enroll() }
+                            ?: com.bendourthe.milestone.sync.OfferAddPass()
+                    }
+                    val mode = when (BuildConfig.BUILD_TYPE) {
+                        "capture" -> com.bendourthe.milestone.sync.extract.OfferExecutionMode.CAPTURE
+                        "benchmark" -> com.bendourthe.milestone.sync.extract.OfferExecutionMode.TEST
+                        else -> com.bendourthe.milestone.sync.extract.OfferExecutionMode.PRODUCTION
+                    }
+                    val foreground = { enabled(program, host) }
+                    val cardNames = cards.observeCards(program.programId).first().associate { it.key to it.name }
+                    val port = com.bendourthe.milestone.sync.webview.ChaseOfferActionPort(host, profiles, sessions,
+                        connections = { connections.connections("chase") }, links = offerCardLinks, store = offers,
+                        ledger = offerActions, keys = bindingHasher, foreground = foreground, mode = mode)
+                    val runner = com.bendourthe.milestone.sync.offers.OfferAutomationRunner(offerActions, port, foreground,
+                        onTarget = { key -> syncManager.markCardActivity(key.programId, com.bendourthe.milestone.sync.RefreshPhase.ADDING_OFFERS, label = cardNames[key], card = key) },
+                        onProgress = { key, detail -> syncManager.markCardActivity(key.programId,
+                            com.bendourthe.milestone.sync.RefreshPhase.ADDING_OFFERS, label = cardNames[key], card = key, detail = detail,
+                            serviceOfferProgress = budgetMs == null) })
+                    if (budgetMs == null) {
+                        // The discovery snapshot is a shortlist, never permission to click. Unknown attempts
+                        // reconcile separately, and the action port still validates the live exact-card control.
+                        val discoveryTime = System.currentTimeMillis()
+                        val today = Math.floorDiv(discoveryTime, 86_400_000L)
+                        val listed = reads.associate { read ->
+                            val source = Triple(read.source, read.card, read.generation)
+                            source to read.offers.filter { offer ->
+                                offer.presence == OfferPresence.LISTED && offer.expiryEpochDay?.let { it >= today } != false
+                            }.associateBy { it.id to it.sourceVersion }
+                        }
+                        fun observed(target: OfferActionTarget): MerchantOffer? =
+                            listed[Triple(target.source, target.card, target.generation)]?.get(target.key.offerId to target.key.sourceVersion)
+                        return runner.drain(program.programId, shouldReconcile = { observed(it) != null },
+                            scopeCards = reads.mapTo(mutableSetOf()) { it.card }) { target ->
+                            observed(target)?.let { it.sourceFresh && it.enrollment == OfferEnrollment.NOT_ADDED } == true
+                        }
+                    } else runner.run(maxTargets = 250, budgetMs = budgetMs.coerceIn(1, 120_000), onlyCard = card)
+                    return com.bendourthe.milestone.sync.OfferAddPass()
+                }
+            },
         )
     }
 
@@ -191,6 +345,7 @@ class AppContainer(context: Context) {
 
     /** Signing out also forgets the saved sign-in and the program's cards and benefits; the tile stays. */
     suspend fun signOut(programId: String) {
+        if (programId == "amex") amexOfferChoices.clear()
         syncManager.stop(programId)
         sessionProfiles.signOut(programId)
         vault.delete(programId)

@@ -25,7 +25,8 @@ data class ChaseCardOption(val control: String, val name: String, val lastDigits
  * unparseable value stays null.
  */
 object ChaseBenefitsReader {
-    const val MAX_CARDS = 20
+    // Keep the selector payload well below the 256 KiB bridge limit; match CHASE_MAX_CARDS in extract.js.
+    const val MAX_CARDS = 128
     const val MAX_GROUPS = 30
     const val MAX_ROWS = 150
     const val MAX_TRACKERS = 20

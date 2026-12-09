@@ -64,13 +64,17 @@ import androidx.compose.ui.text.style.TextDecoration
  * One card's benefits in the requested display categories, with independent collapse and saved sorting. [onGone] runs once if the card is no longer stored while the page is open.
  */
 @Composable
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 fun CardBenefitsScreen(viewModel: BenefitsViewModel, key: CardKey, onBack: () -> Unit, onGone: () -> Unit, onSearch: (() -> Unit)? = null,
     reveal: SearchReveal? = null,
     validateReveal: suspend (SearchReveal, CardPageSource?) -> SearchValidation = { _, _ -> SearchValidation.UNAVAILABLE },
-    onRevealInvalid: (SearchValidation) -> Unit = {}, snackbarHostState: androidx.compose.material3.SnackbarHostState? = null) {
+    onRevealInvalid: (SearchValidation) -> Unit = {}, snackbarHostState: androidx.compose.material3.SnackbarHostState? = null,
+    onRefresh: (() -> Unit)? = null, onStopRefresh: (() -> Unit)? = null, isRefreshing: Boolean = false,
+    refreshProgress: com.bendourthe.milestone.sync.RefreshProgress? = null) {
     val flow = remember(key) { viewModel.card(key) }
     val page by flow.collectAsStateWithLifecycle(initialValue = LOADING)
     var showWelcome by rememberSaveable(key.programId, key.cardId) { mutableStateOf(false) }
+    var confirmRefresh by rememberSaveable(key.programId, key.cardId) { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val view = LocalView.current
     LaunchedEffect(reveal) {
@@ -80,16 +84,20 @@ fun CardBenefitsScreen(viewModel: BenefitsViewModel, key: CardKey, onBack: () ->
         }
     }
     LaunchedEffect(page) { if (page == null) onGone() }
-    Scaffold(topBar = {
+    Scaffold(topBar = { Column {
         BenefitsHeader("Card benefits", showMark = false, actions = {
-            onSearch?.let { com.bendourthe.milestone.ui.search.SearchAction(it) }
+            com.bendourthe.milestone.ui.components.PageRefreshAction(com.bendourthe.milestone.sync.RefreshPage.BENEFITS,
+                isRefreshing, onRefresh != null && page != null && page !== LOADING, onStop = onStopRefresh) { confirmRefresh = true }
             CardBenefitsMenus(key, page?.preferences ?: com.bendourthe.milestone.domain.BenefitsDisplayPreferences(), page != null && page !== LOADING,
                 onSort = { viewModel.setSort(key, it) }, onCompletedLast = { viewModel.setCompletedLast(key, it) },
                 segment = page?.segment, onSegment = if (page?.segmented == true) { segment -> viewModel.setSegment(key, segment) } else null)
+            onSearch?.let { com.bendourthe.milestone.ui.search.SearchAction(it) }
         }) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Benefits") }
         }
-    }, snackbarHost = { snackbarHostState?.let { androidx.compose.material3.SnackbarHost(it) } }) { padding ->
+        if (isRefreshing) com.bendourthe.milestone.ui.components.PageRefreshProgress(refreshProgress,
+            cardLabel = page?.displayName?.takeIf { refreshProgress?.card == key })
+    } }, snackbarHost = { snackbarHostState?.let { androidx.compose.material3.SnackbarHost(it) } }) { padding ->
         val current = page
         if (current == null || current === LOADING) {
             Box(Modifier.fillMaxSize().padding(padding))
@@ -133,11 +141,14 @@ fun CardBenefitsScreen(viewModel: BenefitsViewModel, key: CardKey, onBack: () ->
                 if (finished == null) onRevealInvalid(SearchValidation.READ_ERROR)
             }
         }
+        androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing = false,
+            onRefresh = { if (!isRefreshing && onRefresh != null) confirmRefresh = true },
+            modifier = Modifier.fillMaxSize().padding(padding).testTag("cardBenefitsPullRefresh")) {
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxSize().padding(padding).testTag("cardBenefitsList"),
+            modifier = Modifier.fillMaxSize().testTag("cardBenefitsList"),
         ) {
             current.settingsError?.let { error ->
                 item("settingsError") { Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }) }
@@ -202,7 +213,12 @@ fun CardBenefitsScreen(viewModel: BenefitsViewModel, key: CardKey, onBack: () ->
             }
         }
     }
+    }
     val current = page
+    if (confirmRefresh && current != null && current !== LOADING) com.bendourthe.milestone.ui.components.PageRefreshConfirmation(
+        com.bendourthe.milestone.sync.RefreshPage.BENEFITS, com.bendourthe.milestone.ui.components.PageRefreshWorkload(1, 1),
+        onConfirm = { confirmRefresh = false; onRefresh?.invoke() }, onDismiss = { confirmRefresh = false },
+        scopeLabel = "${current.displayName} \u00b7 ${current.digitsLabel}")
     if (showWelcome && current != null && current !== LOADING) {
         WelcomeBonusDialog(current.preferences.welcomeBonus, onSave = { viewModel.setWelcomeBonus(key, it) }, onDismiss = { showWelcome = false })
     }
@@ -221,18 +237,7 @@ internal fun BenefitRow(item: BenefitUi, highlighted: Boolean = false) {
                 if (item.completed) Icon(Icons.Filled.CheckCircle, contentDescription = "Completed", tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.testTag("benefitCompleted:${item.key}"))
             }
-            item.progress?.let { progress ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.weight(1f).padding(vertical = 4.dp)
-                        .testTag("benefitProgress:${item.key}"))
-                    if (item.inlineProgressAmounts) item.amounts?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("benefitAmounts:${item.key}"))
-                    }
-                }
-            }
-            if (!item.inlineProgressAmounts || item.progress == null) item.amounts?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("benefitAmounts:${item.key}"))
-            }
+            BenefitProgress(item.progress, item.amounts, item.inlineProgressAmounts, item.key)
             item.period?.let { Text("Period: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (item.noReminder) {
                 Text("No reminder for this credit", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -253,3 +258,24 @@ private fun BenefitEnrollment(label: String, modifier: Modifier = Modifier) {
 
 /** A marker for "not loaded yet", told apart from null ("card gone"). */
 private val LOADING = CardPageUi("", "", null, emptyList())
+
+/** Shared tracker rendering for a card page and its Search result. */
+@Composable
+internal fun BenefitProgress(progress: Float?, amounts: String?, inlineAmounts: Boolean, key: String) {
+            progress?.let { progress ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.weight(1f).padding(vertical = 4.dp)
+                        .testTag("benefitProgress:${key}"))
+                    if (inlineAmounts) amounts?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("benefitAmounts:${key}"))
+                    }
+                }
+            }
+            if (!inlineAmounts || progress == null) amounts?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("benefitAmounts:${key}"))
+            }
+            if (inlineAmounts && progress == null && amounts == null) {
+                Text("Progress has not been read", style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("benefitProgressUnknown:${key}"))
+            }
+ }

@@ -16,6 +16,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.FilterAlt
+import com.bendourthe.milestone.sync.RefreshPage
+import com.bendourthe.milestone.ui.components.PageRefreshAction
+import com.bendourthe.milestone.ui.components.PageRefreshConfirmation
+import com.bendourthe.milestone.ui.components.PageRefreshWorkload
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
@@ -71,12 +76,20 @@ fun DashboardScreen(
     onOpenBenefits: (programId: String) -> Unit = {},
     onSignIn: (programId: String) -> Unit = {},
     onSearch: (() -> Unit)? = null,
+    refreshCardCount: Int? = null,
+    refreshingPage: Boolean = false,
     reveal: com.bendourthe.milestone.ui.search.SearchReveal? = null,
     validateReveal: suspend (com.bendourthe.milestone.ui.search.SearchReveal) -> com.bendourthe.milestone.ui.search.SearchValidation = { com.bendourthe.milestone.ui.search.SearchValidation.UNAVAILABLE },
     onRevealInvalid: (com.bendourthe.milestone.ui.search.SearchValidation) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var confirmPullRefresh by remember { mutableStateOf(false) }
+    var filterOpen by remember { mutableStateOf(false) }
+    var filterCategory by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    val busy = refreshingPage || state.isRefreshing
+    val refreshProgress by viewModel.refreshProgress.collectAsStateWithLifecycle()
+    val visibleState = if (filterCategory == null) state else state.copy(tiles = state.tiles.filter { it.categoryLabel == filterCategory })
+    LaunchedEffect(reveal) { if (reveal != null) filterCategory = null }
     LaunchedEffect(reveal, state.isLoading, state.tiles) {
         val request = reveal
         val target = request?.target as? com.bendourthe.milestone.domain.SearchTarget.ProgramTarget
@@ -93,77 +106,55 @@ fun DashboardScreen(
         viewModel.messages.collect { snackbarHostState.showSnackbar(it, withDismissAction = true, duration = SnackbarDuration.Long) }
     }
 
-    val compactBrand = onSearch != null && (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f ||
-        androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 400)
     Scaffold(
         topBar = {
-          Box {
-            TopAppBar(
-                title = {
-                    if (onSearch != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                        MileStoneMark(44.dp, contentDescription = if (compactBrand) "MileStone" else null)
-                        if (!compactBrand) Text("MileStone", modifier = Modifier.padding(start = 8.dp))
-                    } else Text("MileStone")
-                },
-                // A band a little darker than the bottom bar sets the header apart from the aurora below.
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = HeaderTeal),
+          Column {
+            com.bendourthe.milestone.ui.components.MileStoneHeader(
+                title = "Programs", brand = true,
                 actions = {
-                    onSearch?.let { com.bendourthe.milestone.ui.search.SearchAction(it) }
-                    if (state.canRefresh) {
-                        Box(contentAlignment = Alignment.Center) {
-                            IconButton(
-                                onClick = viewModel::refreshAll,
-                                enabled = !state.isRefreshing,
-                                modifier = Modifier.semantics { if (state.isRefreshing) stateDescription = "Refreshing" },
-                            ) {
-                                Icon(Icons.Filled.Refresh, contentDescription = "Refresh All")
+                    PageRefreshAction(RefreshPage.PROGRAMS, busy, state.canRefresh, onStop = { viewModel.stopPage(RefreshPage.PROGRAMS) }) { confirmPullRefresh = true }
+                    Box {
+                        IconButton(onClick = { filterOpen = true }, modifier = Modifier.semantics { stateDescription = filterCategory ?: "All programs" }) {
+                            Icon(Icons.Filled.FilterAlt, contentDescription = "Filter programs")
+                        }
+                        DropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false }) {
+                            (listOf<String?>(null) + state.tiles.map { it.categoryLabel }.filter { it.isNotBlank() }.distinct().sorted()).forEach { category ->
+                                DropdownMenuItem(text = { Text(category ?: "All programs") },
+                                    trailingIcon = { if (category == filterCategory) Icon(Icons.Filled.Check, contentDescription = "Selected") },
+                                    onClick = { filterCategory = category; filterOpen = false })
                             }
-                            if (state.isRefreshing) CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(32.dp))
                         }
                     }
                     SortMenu(state.sortMode, viewModel::setSortMode)
-                    IconButton(onClick = onAddProgram) { Icon(Icons.Filled.Add, contentDescription = "Add program") }
+                    onSearch?.let { com.bendourthe.milestone.ui.search.SearchAction(it) }
                 },
             )
-            // Centered on the whole bar, not on the space between the title and the actions, which sits left of the
-            // screen's center because the title is wider than the actions. The status bar inset keeps it in the 64 dp
-            // row; 44 dp raised 3 dp leaves about 7 dp above the mark and 13 dp below it.
-            if (onSearch == null) Box(
-                Modifier.matchParentSize().windowInsetsPadding(TopAppBarDefaults.windowInsets),
-                contentAlignment = Alignment.Center,
-            ) { MileStoneMark(44.dp, Modifier.offset(y = (-3).dp), contentDescription = if (compactBrand) "MileStone" else null) }
+            if (busy) com.bendourthe.milestone.ui.components.PageRefreshProgress(refreshProgress[RefreshPage.PROGRAMS],
+                state.tiles.firstOrNull { it.programId == refreshProgress[RefreshPage.PROGRAMS]?.programId }?.displayName)
           }
+        },
+        floatingActionButton = {
+            androidx.compose.material3.FloatingActionButton(onClick = onAddProgram) { Icon(Icons.Filled.Add, contentDescription = "Add program") }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         when {
             state.isLoading -> Box(Modifier.fillMaxSize().padding(padding))
             state.isEmpty -> EmptyDashboard(Modifier.padding(padding))
-            // The refresh button carries the only spinner, so the pull indicator never stays on screen. A pull is easy to
-            // make by accident while scrolling and a full refresh can take minutes, so it asks first; the button does not.
+            // Header and top-of-list pull share the same confirmation; only the header carries the work indicator.
             else -> PullToRefreshBox(
                 isRefreshing = false,
-                onRefresh = { if (!state.isRefreshing) confirmPullRefresh = true },
-                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+                onRefresh = { if (!busy && state.canRefresh) confirmPullRefresh = true },
+                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).testTag("programsPullRefresh"),
             ) {
-                TileList(state, viewModel, tileMenuItems, onSignIn, benefitsPrograms, onOpenBenefits, PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = padding.calculateBottomPadding() + 16.dp), reveal, validateReveal, onRevealInvalid)
+                TileList(visibleState, viewModel, tileMenuItems, onSignIn, benefitsPrograms, onOpenBenefits, PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = padding.calculateBottomPadding() + 80.dp), reveal, validateReveal, onRevealInvalid, allowReorder = filterCategory == null)
             }
         }
     }
-    if (confirmPullRefresh) {
-        AlertDialog(
-            onDismissRequest = { confirmPullRefresh = false },
-            title = { Text("Refresh all programs?") },
-            text = { Text("Every program refreshes, signing in one at a time where needed. This can take a few minutes.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmPullRefresh = false
-                    viewModel.refreshAll()
-                }) { Text("Refresh all") }
-            },
-            dismissButton = { TextButton(onClick = { confirmPullRefresh = false }) { Text("Cancel") } },
-        )
-    }
+    if (confirmPullRefresh) PageRefreshConfirmation(RefreshPage.PROGRAMS,
+        PageRefreshWorkload(state.tiles.count { it.canSync }, refreshCardCount),
+        onConfirm = { confirmPullRefresh = false; viewModel.refreshPage(RefreshPage.PROGRAMS) },
+        onDismiss = { confirmPullRefresh = false })
 }
 
 @Composable
@@ -212,6 +203,7 @@ private fun TileList(
     reveal: com.bendourthe.milestone.ui.search.SearchReveal?,
     validateReveal: suspend (com.bendourthe.milestone.ui.search.SearchReveal) -> com.bendourthe.milestone.ui.search.SearchValidation,
     onRevealInvalid: (com.bendourthe.milestone.ui.search.SearchValidation) -> Unit,
+    allowReorder: Boolean = true,
 ) {
     val listState = rememberLazyListState()
     var highlightedProgram by remember(reveal) { mutableStateOf<String?>(null) }
@@ -277,8 +269,8 @@ private fun TileList(
             }
             if (section != null && section in collapsedSections) return@forEachIndexed
             item(key = tile.programId) {
-                ReorderableItem(reorderState, key = tile.programId, enabled = state.canReorder) {
-                    val moveActions = if (state.canReorder) {
+                ReorderableItem(reorderState, key = tile.programId, enabled = (state.canReorder && allowReorder)) {
+                    val moveActions = if ((state.canReorder && allowReorder)) {
                         listOfNotNull(
                             if (index > 0) CustomAccessibilityAction("Move up") { viewModel.onMove(index, index - 1); viewModel.onDragEnd(); true } else null,
                             if (index < state.tiles.lastIndex) CustomAccessibilityAction("Move down") { viewModel.onMove(index, index + 1); viewModel.onDragEnd(); true } else null,
@@ -288,7 +280,7 @@ private fun TileList(
                     }
                     ProgramTile(
                         tile = tile,
-                        showDragHandle = state.canReorder,
+                        showDragHandle = (state.canReorder && allowReorder),
                         onRemove = { viewModel.remove(tile.programId) },
                         onErrorClick = { onSignIn(tile.programId) },
                         onOpen = if (tile.programId in benefitsPrograms) ({ onOpenBenefits(tile.programId) }) else null,
@@ -299,7 +291,7 @@ private fun TileList(
                                     .testTag("searchProgramHighlight").semantics { stateDescription = "Search result" }
                                 else Modifier)
                             .longPressDraggableHandle(
-                                enabled = state.canReorder,
+                                enabled = (state.canReorder && allowReorder),
                                 onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
                                 onDragStopped = { viewModel.onDragEnd() },
                             )

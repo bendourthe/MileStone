@@ -16,6 +16,7 @@ import com.bendourthe.milestone.domain.BenefitDraft
 import com.bendourthe.milestone.domain.BenefitsAdapter
 import com.bendourthe.milestone.domain.BenefitsSpec
 import com.bendourthe.milestone.domain.CardSegment
+import com.bendourthe.milestone.domain.CardKey
 import com.bendourthe.milestone.domain.Connection
 import com.bendourthe.milestone.domain.ConnectionInventory
 import com.bendourthe.milestone.domain.Program
@@ -47,8 +48,17 @@ class ChaseBenefitsSource(
     private val connections: suspend (Program) -> List<Connection>,
     private val hasher: () -> BindingHasher,
     private val interceptor: ((WebResourceRequest) -> WebResourceResponse?)? = null,
+    private val onCardReading: (String, String) -> Unit = { _, _ -> },
 ) : BenefitsSource {
-    override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead {
+    override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead = read(program, host, budgetMs, inventoryOnly = false)
+
+    override suspend fun readInventory(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead = read(program, host, budgetMs, inventoryOnly = true)
+
+    override suspend fun readCard(program: Program, host: WebViewHost, budgetMs: Long, card: CardKey, bindings: Set<String>): BenefitsRead =
+        if (card.programId == program.programId && bindings.isNotEmpty()) read(program, host, budgetMs, inventoryOnly = false, onlyBindings = bindings)
+        else BenefitsRead(null, emptyMap(), stop = BenefitsStop.UNSUPPORTED)
+
+    private suspend fun read(program: Program, host: WebViewHost, budgetMs: Long, inventoryOnly: Boolean, onlyBindings: Set<String>? = null): BenefitsRead {
         val spec = program.benefits?.takeIf { it.adapter == BenefitsAdapter.CHASE }
             ?: return BenefitsRead(null, emptyMap(), stop = BenefitsStop.UNSUPPORTED)
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
@@ -69,7 +79,7 @@ class ChaseBenefitsSource(
                 break
             }
             val result = host.withAttachedWebView { webView ->
-                val run = Run(webView, program, spec, connection, keys, read.keys.toSet(), SystemClock.elapsedRealtime() + left)
+                val run = Run(webView, program, spec, connection, keys, read.keys.toSet(), SystemClock.elapsedRealtime() + left, inventoryOnly, onlyBindings)
                 try {
                     run.start()
                     withTimeoutOrNull(left.coerceAtLeast(1_000)) { run.done.await() } ?: run.result(BenefitsStop.BUDGET)
@@ -101,6 +111,8 @@ class ChaseBenefitsSource(
         private val keys: BindingHasher,
         private val alreadyRead: Set<String>,
         private val deadline: Long,
+        private val inventoryOnly: Boolean,
+        private val onlyBindings: Set<String>?,
     ) {
         val done = CompletableDeferred<ConnectionResult>()
         private val profileName = ConnectionSessions.profileName(connection.connectionId)
@@ -160,13 +172,17 @@ class ChaseBenefitsSource(
                 is BridgeMessage.ChaseCards -> {
                     cards = message.cards
                     complete = message.complete
+                    if (inventoryOnly) { finish(null); return }
                     // The page goes on to read the card it shows; when an earlier connection already read that card,
                     // move straight to the next card instead (a new config replaces the page's current run).
                     val shown = message.cards.firstOrNull { it.selected }
-                    if (shown != null && keys.hash(program.programId, shown.control) in alreadyRead) next()
+                    if (shown != null && (keys.hash(program.programId, shown.control) in alreadyRead ||
+                            onlyBindings != null && keys.hash(program.programId, shown.control) !in onlyBindings)) next()
+                    else shown?.let { onCardReading(program.programId, it.name) }
                 }
                 is BridgeMessage.ChaseBenefits -> {
-                    val known = cards?.any { it.control == message.control } == true
+                    val known = cards?.any { it.control == message.control } == true &&
+                        (onlyBindings == null || keys.hash(program.programId, message.control) in onlyBindings)
                     val expected = target == null || message.control == target
                     if (known && expected) benefits[keys.hash(program.programId, message.control)] = message.drafts
                     else target?.let(failed::add)
@@ -181,7 +197,10 @@ class ChaseBenefitsSource(
                         }.orEmpty())
                     if (cards == null) {
                         // The path to Benefits sometimes stalls on a slow page: start it over once from the dashboard.
-                        if (!retried && message.why in RETRYABLE_PATH && deadline - SystemClock.elapsedRealtime() >= MIN_CONNECTION_MS) {
+                        // A card-only read returns incomplete if the issuer exposes no control.
+                        // Reopening that same dashboard can delay Offers without yielding a new route.
+                        val retryable = message.why in RETRYABLE_PATH && !(inventoryOnly && message.why == "noControl")
+                        if (!retried && retryable && deadline - SystemClock.elapsedRealtime() >= MIN_CONNECTION_MS) {
                             retried = true
                             DiagnosticLog.i(TAG, "${program.programId} benefits path started over")
                             webView.loadUrl(spec.entryUrl)
@@ -202,11 +221,12 @@ class ChaseBenefitsSource(
         private fun next() {
             val waiting = cards.orEmpty().filter { option ->
                 val hash = keys.hash(program.programId, option.control)
-                hash !in benefits && hash !in alreadyRead && option.control !in failed
+                hash !in benefits && hash !in alreadyRead && option.control !in failed && (onlyBindings == null || hash in onlyBindings)
             }
             if (waiting.isEmpty()) return finish(null)
             if (deadline - SystemClock.elapsedRealtime() < MIN_CARD_MS) return finish(BenefitsStop.BUDGET)
             target = waiting.first().control
+            onCardReading(program.programId, waiting.first().name)
             sendConfig()
         }
 

@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "scope": "Focused manual review of the Capture-only frame transport and its shared wiring; not a whole-application audit.",
+  "deterministic_scanner_completeness_claimed": false,
+  "coverage": {
+    "M": 7,
+    "N": 7,
+    "O": 0,
+    "U": 0
+  },
+  "components": [
+    {
+      "id": "C-1",
+      "path": "app/src/main/java/com/bendourthe/milestone/ui/auth/ChaseFrameCapture.kt",
+      "sha256": "a71ee538575809901e8d466fb1e5f84a0ea144a460b89865af9d2e3b29a0159f",
+      "status": "COVERED",
+      "review_action_ids": [
+        "RA-1"
+      ]
+    },
+    {
+      "id": "C-2",
+      "path": "app/src/main/java/com/bendourthe/milestone/ui/auth/AuthWebViewModal.kt",
+      "sha256": "cb8525f97ce0cff37ac516685f42f9bc3d25797fc218dfab31f7ad0f5b9f52be",
+      "status": "COVERED",
+      "review_action_ids": [
+        "RA-2"
+      ]
+    },
+    {
+      "id": "C-3",
+      "path": "app/src/main/java/com/bendourthe/milestone/sync/webview/LoginBridge.kt",
+      "sha256": "504a339629721eca45cb7b2fd744d5b75ed07f91666d7fb1dedf21a03d7b1f6a",
+      "status": "COVERED",
+      "review_action_ids": [
+        "RA-3"
+      ]
+    },
+    {
+      "id": "C-4",
+      "path": "app/src/main/assets/capture-snapshot.js",
+      "sha256": "537af32c9004edb9d451f5486dd3eaa7221c1ae62b7587b433f8922804c63558",
+      "status": "COVERED",
+      "review_action_ids": [
+        "RA-4"
+      ]
+    },
+    {
+      "id": "C-5",
+      "path": "app/src/test/java/com/bendourthe/milestone/ui/auth/ChaseFrameEnvelopeTest.kt",
+      "sha256": "ef8fe0e22d09d6afbf8ea281a1b857792ffa22544feec3c4b0e95ccd7ebb0d58",
+      "status": "COVERED",
+      "review_action_ids": [
+        "RA-5"
+      ]
+    },
+    {
+      "id": "C-6",
+      "path": "app/src/androidTest/java/com/bendourthe/milestone/ui/auth/ChaseFrameCaptureTest.kt",
+      "sha256": "5d94053585513300b644e6e7cedb83b622b61df10d1330cd4432c4cac986e525",
+      "status": "COVERED",
+      "review_action_ids": [
+        "RA-6"
+      ]
+    },
+    {
+      "id": "C-7",
+      "path": "app/src/androidTest/java/com/bendourthe/milestone/ui/auth/CaptureSnapshotFixtureTest.kt",
+      "sha256": "54985ef3a271dfbe126e1e266820551b9f16cfbbc6ca81f1c2978c54b9c81b01",
+      "status": "COVERED",
+      "review_action_ids": [
+        "RA-7"
+      ]
+    }
+  ],
+  "review_actions": [
+    {
+      "id": "RA-1",
+      "component_id": "C-1",
+      "action": "Traced exact first-party frame origin, native proxy identity, fresh request nonce, parent generation/URL, bounded liveness/retry, and cleanup. No global window capture commands remain.",
+      "result": "No unresolved issue within the named manual-review scope.",
+      "evidence": "app/src/main/java/com/bendourthe/milestone/ui/auth/ChaseFrameCapture.kt; reports/chase-frame-capture-final/verification.json"
+    },
+    {
+      "id": "RA-2",
+      "component_id": "C-2",
+      "action": "Traced Capture-build-only creation, installation after profile configuration, native frame-context save, no overwrite of existing captures, and disposal before WebView destruction.",
+      "result": "No unresolved issue within the named manual-review scope.",
+      "evidence": "app/src/main/java/com/bendourthe/milestone/ui/auth/AuthWebViewModal.kt; reports/chase-frame-capture-final/verification.json"
+    },
+    {
+      "id": "RA-3",
+      "component_id": "C-3",
+      "action": "Reviewed the read-only generation getter and the default-empty beforeLoad hook; profile configuration still precedes both bridge installation and first navigation.",
+      "result": "No unresolved issue within the named manual-review scope.",
+      "evidence": "app/src/main/java/com/bendourthe/milestone/sync/webview/LoginBridge.kt; reports/chase-frame-capture-final/verification.json"
+    },
+    {
+      "id": "RA-4",
+      "component_id": "C-4",
+      "action": "Reviewed fixed read-only serializer, password/form/script exclusion and bounded HTTPS JavaScript-reference host/path filtering. No issuer request is issued by the added code.",
+      "result": "No unresolved issue within the named manual-review scope.",
+      "evidence": "app/src/main/assets/capture-snapshot.js; reports/chase-frame-capture-final/verification.json"
+    },
+    {
+      "id": "RA-5",
+      "component_id": "C-5",
+      "action": "Reviewed closed-envelope regressions for nonce, duplicates/unknown fields, malformed types, size and incomplete HTML; no origin field in page data grants trust.",
+      "result": "No unresolved issue within the named manual-review scope.",
+      "evidence": "app/src/test/java/com/bendourthe/milestone/ui/auth/ChaseFrameEnvelopeTest.kt; reports/chase-frame-capture-final/verification.json"
+    },
+    {
+      "id": "RA-6",
+      "component_id": "C-6",
+      "action": "Reviewed real cross-origin fixture, no bank-window messages/clicks, secret exclusion, actual file save, wrong origin, ambiguity and stale generation cases.",
+      "result": "No unresolved issue within the named manual-review scope.",
+      "evidence": "app/src/androidTest/java/com/bendourthe/milestone/ui/auth/ChaseFrameCaptureTest.kt; reports/chase-frame-capture-final/verification.json"
+    },
+    {
+      "id": "RA-7",
+      "component_id": "C-7",
+      "action": "Reviewed retained capture-save, route, shadow/control and privacy regression coverage on the current serializer.",
+      "result": "No unresolved issue within the named manual-review scope.",
+      "evidence": "app/src/androidTest/java/com/bendourthe/milestone/ui/auth/CaptureSnapshotFixtureTest.kt; reports/chase-frame-capture-final/verification.json"
+    }
+  ],
+  "findings": [],
+  "facts": [
+    {
+      "id": "FACT-SCOPE",
+      "evidence": "Seven transport/wiring/test components listed here; unchanged server behavior, full application, dependency audit and future issuer action adapters are outside this defined review scope."
+    },
+    {
+      "id": "FACT-TESTS",
+      "evidence": "reports/chase-frame-capture-final/verification.json: 4 envelope, 4 frame/save and 9 existing capture emulator cases; zero failures/errors/skips; no owner-phone tests or agent issuer actions."
+    },
+    {
+      "id": "FACT-BOUNDARY",
+      "evidence": "ChaseFrameCapture.kt exact ORIGIN and private JavaScriptReplyProxy identity; AuthWebViewModal.kt Capture-only creation. Production allowed hosts and issuer action permissions are unchanged."
+    }
+  ],
+  "report_claims": [
+    {
+      "id": "CLAIM-SCOPED-REVIEW",
+      "claim": "7 of 7 scoped components manually reviewed; 0 omitted; 0 uncovered; no unresolved finding within this scope. No deterministic-scanner or whole-application security claim.",
+      "fact_ids": [
+        "FACT-SCOPE",
+        "FACT-TESTS",
+        "FACT-BOUNDARY"
+      ]
+    }
+  ],
+  "limitations": [
+    "The origin-scoped injected object uses the existing page-world messaging API; this version does not require the newer isolated-world API. Captured HTML is untrusted data and grants no issuer action authority.",
+    "Synthetic verification does not establish live source identity, complete coverage, eligibility or release readiness. Source admission remains false."
+  ]
+}
