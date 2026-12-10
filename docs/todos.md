@@ -1,5 +1,12 @@
 # MileStone: Progress Dashboard
 
+## v0.7.0 Benefits Category Grouping (Locally Qualified, Held Before Push)
+
+Implemented and locally qualified `v0.7.0` on branch `feat/v0.7.0-benefits-category-grouping` in `C:\Users\BEDOURTHE\.worktrees\milestone\2026-12-09-v0.7.0-benefits-category-grouping` (Phases 1-4 local work complete; `T001`-`T018` checked; `T019` held before remote push/PR/release per owner Option B instruction). Canonical qualification passed in `reports/v07-final-qualified/summary.md` (`source_sha256=c94009f9d18161caa821d3a94eb3b14d3b572c3f8df9a1ae2e6c5db6ec259ef7`, debug APK SHA-256 `2cd7a5f7b014bbd3eed51adbb7989beec51a83b8463d93e1d09c6cd6ff5ed1e8`): `full` passed all 7 groups (931 unit cases, 0 failures, 0 errors, 16 existing skips, 11998/16860 = 71.16% unit coverage, `handbook-freshness` PASS, `handbook-render` PASS, `security` PASS with 0 findings), `platform` passed both groups on `emulator-5554` (324 instrumentation cases, 0 failures, 0 errors, 0 skips, 15351/16862 = 91.04% paired combined line coverage, optimized Search `p95 = 96.6015 ms <= 200 ms` with 30 samples and 3 warmups, synthetic 25-program/100-card/2,020-benefit/34-offer projection `896.54 ms`), and `report` passed. Evidence: [v0.7.0 last-phase evidence](releases/v0/v0.7/development/v0.7.0-last-phase-evidence.md).
+
+- [x] Implement and locally qualify v0.7.0 Benefits Category Grouping (`T001`-`T018`, `full` + `platform` + `report` PASS).
+- [ ] Complete optional live phone acceptance on `66301FDDJ003SU` (`adb install -r`), push `feat/v0.7.0-benefits-category-grouping`, merge green PR into `develop`, and run `/update release` (`T019`).
+
 ## v0.6.0 Shipped and Archived
 
 MileStone v0.6.0 Merchant Offers (Chase and American Express Offers, automatic adding, shared Amex card chooser, cross-card claimed handling, refresh continuity, and redesigned per-card refresh summary) shipped via PR #34 (`35e72de`), tagged `v0.6.0`, and published at https://github.com/bendourthe/MileStone/releases/tag/v0.6.0. Closed v0.6 plans, histories, evidence, and finalized known-gaps ledger (0 open items; 37 inherited items migrated to v0.7) are archived under [v0.6 archive](archives/v0/v0.6/). Active next milestone: [v0.7.0 Benefits Category Grouping](releases/v0/v0.7/plans/v0.7.0-benefits-category-grouping.md).

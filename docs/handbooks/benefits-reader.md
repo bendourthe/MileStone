@@ -58,6 +58,8 @@ Issuer sections remain the replacement boundary; display categories do not chang
 
 The presentation transform retains the original enrollment source when it merges a listed row into a tracker. Alert identity and acknowledgement use that source row and successful section generation, so a changed tracker period cannot revive acknowledged enrollment from an unchanged list. Separate local keys retain sort, collapse, welcome setup, and acknowledgement changes under concurrent writes. The version 3 to 4 migration adds the counter without deleting existing data.
 
+On the Benefits overview, a labeled `By program` / `By category` selector switches between the existing institution view and a cross-card five-category view (`Welcome bonus`, `Credits`, `Spend trackers`, `Merchant offers`, `Other benefits`). The grouping mode persists locally under the separate global DataStore key `benefitsDisplay:overviewGrouping` (defaulting missing or invalid values to `By program` without altering per-card preferences). Category mode projects stored benefits through `BenefitsViewModel.page` and stored offers through `OffersBrowsing.isCurrent` on `Dispatchers.Default`, keeping category collapse (`Merchant offers` and `Other benefits` collapsed on a new entry), per-category card collapse, and per-mode scroll anchors inside the Benefits navigation entry with zero grouping-triggered issuer calls.
+
 ## Chase Path
 
 The Chase read starts after a saved Chase balance and visits each Chase sign-in in its own WebView profile, within the shared 120-second deadline. A sign-in starts only with 20 seconds left, and a card only with 8 seconds left. The page script is re-entrant on every page of the path:
