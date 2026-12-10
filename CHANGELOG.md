@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-10
+
+### Added
+
+- Browse Benefits by Welcome bonus, Credits, Spend trackers, Merchant offers, or Other benefits. Each category starts collapsed and opens to expanded card groups.
+- Switch between By category and By program. The app remembers your choice and uses By category when there is no valid saved selection.
+
 ## [0.6.0] - 2026-12-08
 
 ### Added
