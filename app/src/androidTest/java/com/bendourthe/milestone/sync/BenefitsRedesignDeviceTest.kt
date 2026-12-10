@@ -423,6 +423,7 @@ class BenefitsRedesignDeviceTest {
         runBlocking { RoomAccountRepository(database).addAccount(key.programId, AccountStatus.CONNECTED, readTime) }
         selectedProgram.value = null
         showScreens()
+        compose.onNodeWithTag("groupingMode_BY_PROGRAM").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("benefitsProgram_demo-benefits").fetchSemanticsNodes().isNotEmpty() }
         compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
         // Allow the ViewModel's documented WhileSubscribed(5_000) stop to finish.
@@ -443,6 +444,7 @@ class BenefitsRedesignDeviceTest {
         runBlocking { RoomAccountRepository(database).addAccount(key.programId, AccountStatus.CONNECTED, readTime) }
         selectedProgram.value = null
         showScreens()
+        compose.onNodeWithTag("groupingMode_BY_PROGRAM").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("benefitsProgram_demo-benefits").fetchSemanticsNodes().isNotEmpty() }
         capture("institutions-unread")
         compose.onNodeWithTag("benefitsProgram_demo-benefits").performClick()
