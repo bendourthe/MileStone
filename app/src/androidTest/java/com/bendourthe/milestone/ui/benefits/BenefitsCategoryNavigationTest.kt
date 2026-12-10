@@ -242,8 +242,12 @@ class BenefitsCategoryNavigationTest {
 
         val list = rule.onNodeWithTag("benefitsCategoryList")
 
-        // Collapse Amex Platinum under Credits only.
+        // Expand Credits (its cards open with it), then collapse and re-expand Amex Platinum.
+        list.performScrollToNode(hasTestTag("overviewCategory_CREDITS"))
+        rule.onNodeWithTag("overviewCategory_CREDITS").performClick()
         list.performScrollToNode(hasTestTag("categoryCardToggle_CREDITS_amex_71008"))
+        rule.onNodeWithTag("categoryCardToggle_CREDITS_amex_71008")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
         rule.onNodeWithTag("categoryCardToggle_CREDITS_amex_71008").performClick()
         rule.onNodeWithTag("categoryCardToggle_CREDITS_amex_71008")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
@@ -262,7 +266,7 @@ class BenefitsCategoryNavigationTest {
         rule.onNodeWithTag("categoryCardToggle_CREDITS_amex_71008")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
 
-        // Expand Merchant offers, open shared offer on Chase Business card -> verify OfferDetails -> press Back.
+        // Expand Merchant offers (cards open with it), open the Chase Business shared offer -> verify OfferDetails -> press Back.
         list.performScrollToNode(hasTestTag("overviewCategory_MERCHANT_OFFERS"))
         rule.onNodeWithTag("overviewCategory_MERCHANT_OFFERS").performClick()
         list.performScrollToNode(hasTestTag("categoryOffer_chase_${chaseBizKey.cardId}_shared-coffee"))
@@ -326,6 +330,8 @@ class BenefitsCategoryNavigationTest {
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("benefitsCategoryList").fetchSemanticsNodes().isNotEmpty() }
 
         val list = rule.onNodeWithTag("benefitsCategoryList")
+        list.performScrollToNode(hasTestTag("overviewCategory_CREDITS"))
+        rule.onNodeWithTag("overviewCategory_CREDITS").performClick()
         list.performScrollToNode(hasTestTag("categoryCardBody_CREDITS_chase_${chasePersKey.cardId}"))
         rule.onNodeWithTag("categoryCardBody_CREDITS_chase_${chasePersKey.cardId}").performClick()
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("cardBenefitsList").fetchSemanticsNodes().isNotEmpty() }
@@ -348,6 +354,8 @@ class BenefitsCategoryNavigationTest {
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("benefitsCategoryList").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithContentDescription("Search").assertIsDisplayed()
         val list = rule.onNodeWithTag("benefitsCategoryList")
+        list.performScrollToNode(hasTestTag("overviewCategory_CREDITS"))
+        rule.onNodeWithTag("overviewCategory_CREDITS").performClick()
         list.performScrollToNode(hasTestTag("categoryCardToggle_CREDITS_amex_71008"))
         rule.onNodeWithTag("categoryCardToggle_CREDITS_amex_71008").assertHeightIsAtLeast(48.dp)
         assertEquals(0, refreshCount.get())

@@ -181,6 +181,8 @@ class SearchNavigationTest {
         rule.onNode(result).performClick()
     }
     private fun openInstitution() {
+        rule.waitUntil(10_000) { rule.onAllNodesWithTag("groupingMode_BY_PROGRAM").fetchSemanticsNodes().size == 1 }
+        rule.onNodeWithTag("groupingMode_BY_PROGRAM").performClick()
         rule.waitUntil(10_000) { rule.onAllNodesWithTag("benefitsProgram_amex").fetchSemanticsNodes().size == 1 }
         rule.onNodeWithTag("benefitsProgram_amex").performClick()
     }

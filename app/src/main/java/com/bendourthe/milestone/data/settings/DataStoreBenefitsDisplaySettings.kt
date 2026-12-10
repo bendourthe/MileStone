@@ -46,7 +46,7 @@ class DataStoreBenefitsDisplaySettings(private val store: DataStore<Preferences>
 
     override fun observeGroupingMode() = store.data.map { prefs ->
         val raw = prefs[GROUPING_MODE_KEY]
-        BenefitsGroupingMode.entries.firstOrNull { it.name == raw } ?: BenefitsGroupingMode.BY_PROGRAM
+        BenefitsGroupingMode.entries.firstOrNull { it.name == raw } ?: BenefitsGroupingMode.DEFAULT
     }.distinctUntilChanged()
 
     override suspend fun setGroupingMode(mode: BenefitsGroupingMode) {

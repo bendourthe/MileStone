@@ -302,7 +302,7 @@ class BenefitsCategoryGroupingTest {
     @Test fun settingsReadAndWriteErrorsPreserveLastGoodGroupingModeAndRecoverOnRetry() = runTest {
         val accounts = FakeAccounts()
         val cards = FakeCards()
-        val modeFlow = MutableStateFlow(BenefitsGroupingMode.BY_PROGRAM)
+        val modeFlow = MutableStateFlow(BenefitsGroupingMode.BY_CATEGORY)
         var failReads = true
         var failWrites = true
         val flakySettings = object : BenefitsDisplaySettings {
@@ -324,19 +324,19 @@ class BenefitsCategoryGroupingTest {
         }
 
         val vm = BenefitsViewModel(cards, catalog, accounts, { now }, zone, locale, displaySettings = flakySettings)
-        assertEquals(BenefitsGroupingMode.BY_PROGRAM, vm.groupingMode.first())
+        assertEquals(BenefitsGroupingMode.BY_CATEGORY, vm.groupingMode.first())
         assertNotNull(vm.groupingSettingsError.value)
 
         // Write failure retains last good mode and updates error.
-        vm.setGroupingMode(BenefitsGroupingMode.BY_CATEGORY)
-        assertEquals(BenefitsGroupingMode.BY_PROGRAM, vm.groupingMode.value)
+        vm.setGroupingMode(BenefitsGroupingMode.BY_PROGRAM)
+        assertEquals(BenefitsGroupingMode.BY_CATEGORY, vm.groupingMode.value)
         assertEquals("Could not save grouping preference. Please try again.", vm.groupingSettingsError.value)
 
         // Once storage recovers, write succeeds and clears the error.
         failReads = false
         failWrites = false
-        vm.setGroupingMode(BenefitsGroupingMode.BY_CATEGORY)
-        assertEquals(BenefitsGroupingMode.BY_CATEGORY, vm.groupingMode.first { it == BenefitsGroupingMode.BY_CATEGORY })
+        vm.setGroupingMode(BenefitsGroupingMode.BY_PROGRAM)
+        assertEquals(BenefitsGroupingMode.BY_PROGRAM, vm.groupingMode.first { it == BenefitsGroupingMode.BY_PROGRAM })
         assertNull(vm.groupingSettingsError.value)
     }
 

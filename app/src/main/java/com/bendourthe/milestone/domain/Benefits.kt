@@ -264,7 +264,12 @@ enum class BenefitsCategory(val title: String) {
 
 /** Local overview layout choice on the Benefits tab; stored separately from per-card preferences. */
 enum class BenefitsGroupingMode(val label: String) {
-    BY_PROGRAM("By program"), BY_CATEGORY("By category")
+    BY_CATEGORY("By category"), BY_PROGRAM("By program");
+
+    companion object {
+        /** Used when nothing valid is stored. */
+        val DEFAULT = BY_CATEGORY
+    }
 }
 
 enum class BenefitsSort(val label: String) {
@@ -300,8 +305,8 @@ interface BenefitsDisplaySettings {
     fun observe(card: CardKey): Flow<BenefitsDisplayPreferences>
     /** Derived search data must distinguish unreadable preferences from absent local bonuses. */
     fun observeForSearch(card: CardKey): Flow<BenefitsDisplayPreferences> = observe(card)
-    /** Global Benefits overview grouping preference; defaults to [BenefitsGroupingMode.BY_PROGRAM]. */
-    fun observeGroupingMode(): Flow<BenefitsGroupingMode> = flowOf(BenefitsGroupingMode.BY_PROGRAM)
+    /** Global Benefits overview grouping preference; defaults to [BenefitsGroupingMode.DEFAULT]. */
+    fun observeGroupingMode(): Flow<BenefitsGroupingMode> = flowOf(BenefitsGroupingMode.DEFAULT)
     suspend fun setGroupingMode(mode: BenefitsGroupingMode) {}
     suspend fun setSort(card: CardKey, sort: BenefitsSort)
     suspend fun setCompletedLast(card: CardKey, completedLast: Boolean)

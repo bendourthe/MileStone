@@ -88,33 +88,34 @@ class DataStoreBenefitsDisplaySettingsTest {
 
         val beforeFirst = repo.observe(first).first()
         val beforeOpaque = repo.observe(opaque).first()
-        assertEquals(BenefitsGroupingMode.BY_PROGRAM, repo.observeGroupingMode().first())
+        assertEquals(BenefitsGroupingMode.DEFAULT, repo.observeGroupingMode().first())
+        assertEquals(BenefitsGroupingMode.BY_CATEGORY, BenefitsGroupingMode.DEFAULT)
 
-        repo.setGroupingMode(BenefitsGroupingMode.BY_CATEGORY)
-        assertEquals(BenefitsGroupingMode.BY_CATEGORY, repo.observeGroupingMode().first())
+        repo.setGroupingMode(BenefitsGroupingMode.BY_PROGRAM)
+        assertEquals(BenefitsGroupingMode.BY_PROGRAM, repo.observeGroupingMode().first())
         job.cancelAndJoin()
 
         val reopenedStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
         val reopened = DataStoreBenefitsDisplaySettings(reopenedStore)
-        assertEquals(BenefitsGroupingMode.BY_CATEGORY, reopened.observeGroupingMode().first())
+        assertEquals(BenefitsGroupingMode.BY_PROGRAM, reopened.observeGroupingMode().first())
         assertEquals(beforeFirst, reopened.observe(first).first())
         assertEquals(beforeOpaque, reopened.observe(opaque).first())
 
-        // Switching back to By program also leaves every per-card preference intact.
-        reopened.setGroupingMode(BenefitsGroupingMode.BY_PROGRAM)
-        assertEquals(BenefitsGroupingMode.BY_PROGRAM, reopened.observeGroupingMode().first())
+        // Switching back to By category also leaves every per-card preference intact.
+        reopened.setGroupingMode(BenefitsGroupingMode.BY_CATEGORY)
+        assertEquals(BenefitsGroupingMode.BY_CATEGORY, reopened.observeGroupingMode().first())
         assertEquals(beforeFirst, reopened.observe(first).first())
         assertEquals(beforeOpaque, reopened.observe(opaque).first())
     }
 
-    @Test fun invalidStoredGroupingResolvesToByProgramWithoutDestructiveWrite() = runTest(UnconfinedTestDispatcher()) {
+    @Test fun invalidStoredGroupingResolvesToDefaultWithoutDestructiveWrite() = runTest(UnconfinedTestDispatcher()) {
         val file = tmp.root.resolve("invalid_grouping.preferences_pb")
         val store = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
         val repo = DataStoreBenefitsDisplaySettings(store)
         repo.setSort(first, BenefitsSort.DEADLINE)
         store.edit { it[DataStoreBenefitsDisplaySettings.GROUPING_MODE_KEY] = "LEGACY_CORRUPT_VALUE" }
 
-        assertEquals(BenefitsGroupingMode.BY_PROGRAM, repo.observeGroupingMode().first())
+        assertEquals(BenefitsGroupingMode.DEFAULT, repo.observeGroupingMode().first())
         // Reading an invalid value must not perform a destructive write or alter per-card keys.
         assertEquals("LEGACY_CORRUPT_VALUE", store.data.first()[DataStoreBenefitsDisplaySettings.GROUPING_MODE_KEY])
         assertEquals(BenefitsSort.DEADLINE, repo.observe(first).first().sort)

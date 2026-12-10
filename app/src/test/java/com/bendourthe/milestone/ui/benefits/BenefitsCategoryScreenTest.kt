@@ -153,23 +153,30 @@ class BenefitsCategoryScreenTest {
             }
         }
 
-        // Starts in By program mode.
+        // Starts in By category, shown first (left); By program is second (right).
         rule.onNodeWithTag("benefitsGroupingSelector").assertIsDisplayed()
-        rule.onNodeWithTag("groupingMode_BY_PROGRAM").assertIsSelected().assertHeightIsAtLeast(48.dp)
-        rule.onNodeWithTag("groupingMode_BY_CATEGORY").assertHeightIsAtLeast(48.dp)
-        rule.onNodeWithTag("benefitsInstitutions").assertIsDisplayed()
+        rule.onNodeWithTag("groupingMode_BY_CATEGORY").assertIsSelected().assertHeightIsAtLeast(48.dp)
+        rule.onNodeWithTag("groupingMode_BY_PROGRAM").assertHeightIsAtLeast(48.dp)
+        assertTrue(
+            rule.onNodeWithTag("groupingMode_BY_CATEGORY").fetchSemanticsNode().boundsInRoot.left <
+                rule.onNodeWithTag("groupingMode_BY_PROGRAM").fetchSemanticsNode().boundsInRoot.left,
+        )
+        rule.waitUntil(3_000) { rule.onAllNodesWithTag("benefitsCategoryList").fetchSemanticsNodes().isNotEmpty() }
 
-        // Switch to By category.
+        // Round trip through By program and back to By category.
+        rule.onNodeWithTag("groupingMode_BY_PROGRAM").performClick()
+        rule.waitUntil(3_000) { rule.onAllNodesWithTag("benefitsInstitutions").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("benefitsInstitutions").assertIsDisplayed()
         rule.onNodeWithTag("groupingMode_BY_CATEGORY").performClick()
         rule.waitUntil(3_000) { rule.onAllNodesWithTag("benefitsCategoryList").fetchSemanticsNodes().isNotEmpty() }
 
-        // Welcome bonus, Credits, Spend trackers start expanded; Merchant offers and Other benefits start collapsed.
+        // Every category starts collapsed.
         val list = rule.onNodeWithTag("benefitsCategoryList")
         rule.onNodeWithTag("overviewCategory_WELCOME_BONUS")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
         list.performScrollToNode(hasTestTag("overviewCategory_CREDITS"))
         rule.onNodeWithTag("overviewCategory_CREDITS")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
         list.performScrollToNode(hasTestTag("overviewCategory_MERCHANT_OFFERS"))
         rule.onNodeWithTag("overviewCategory_MERCHANT_OFFERS")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
@@ -177,15 +184,16 @@ class BenefitsCategoryScreenTest {
         rule.onNodeWithTag("overviewCategory_OTHER_BENEFITS")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
 
-        // Expand Merchant offers -> both cards start expanded inside it, and tapping an offer opens its exact route.
+        // Expand Merchant offers; its cards are already expanded, and tapping an offer opens its exact route.
         rule.onNodeWithTag("overviewCategory_MERCHANT_OFFERS").performClick()
         list.performScrollToNode(hasTestTag("categoryOffer_chase_${chasePers.cardId}_shared-id"))
         rule.onNodeWithTag("categoryOffer_chase_${chasePers.cardId}_shared-id").performClick()
         assertEquals(listOf(chasePers), openedOffers.map { it.card })
         assertEquals("shared-id", openedOffers.single().id)
 
-        // Verify card chevron collapses ONLY that card within Credits, does NOT call onOpenCard, and keeps category count unchanged.
+        // Expand Credits (its cards open with it): the Amex chevron toggles only that card, never opens it, and counts stay unchanged.
         list.performScrollToNode(hasTestTag("overviewCategory_CREDITS"))
+        rule.onNodeWithTag("overviewCategory_CREDITS").performClick()
         rule.onNodeWithTag("overviewCategoryCount_CREDITS", useUnmergedTree = true).assertTextEquals("2 benefits")
         list.performScrollToNode(hasTestTag("categoryCardToggle_CREDITS_amex_71008"))
         rule.onNodeWithTag("categoryCardToggle_CREDITS_amex_71008")
@@ -197,7 +205,9 @@ class BenefitsCategoryScreenTest {
         assertTrue("Chevron click must not open card", openedCards.isEmpty())
         rule.onNodeWithTag("overviewCategoryCount_CREDITS", useUnmergedTree = true).assertTextEquals("2 benefits")
 
-        // Same Amex card in Welcome bonus remains expanded (independent per-category collapse).
+        // Same Amex card in Welcome bonus stays expanded (independent per-category state).
+        list.performScrollToNode(hasTestTag("overviewCategory_WELCOME_BONUS"))
+        rule.onNodeWithTag("overviewCategory_WELCOME_BONUS").performClick()
         list.performScrollToNode(hasTestTag("categoryCardToggle_WELCOME_BONUS_amex_71008"))
         rule.onNodeWithTag("categoryCardToggle_WELCOME_BONUS_amex_71008")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
@@ -303,10 +313,13 @@ class BenefitsCategoryScreenTest {
         rule.onNodeWithContentDescription("Search").assertIsDisplayed().performClick()
         assertEquals(1, searchClicked)
 
-        // Zero-count Welcome bonus remains visible with a clear empty message.
+        // Zero-count Welcome bonus remains visible; expanding it shows a clear empty message.
         val list = rule.onNodeWithTag("benefitsCategoryList")
+        rule.onNodeWithTag("overviewCategory_WELCOME_BONUS").performClick()
         list.performScrollToNode(hasTestTag("categoryEmpty_WELCOME_BONUS"))
         rule.onNodeWithTag("categoryEmpty_WELCOME_BONUS").assertIsDisplayed()
+        list.performScrollToNode(hasTestTag("overviewCategory_CREDITS"))
+        rule.onNodeWithTag("overviewCategory_CREDITS").performClick()
         list.performScrollToNode(hasTestTag("categoryCardToggle_CREDITS_amex_71008"))
         rule.onNodeWithTag("categoryCardToggle_CREDITS_amex_71008").assertHeightIsAtLeast(48.dp)
     }

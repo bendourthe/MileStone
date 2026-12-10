@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -80,9 +81,9 @@ enum class BenefitsOverviewCategory(
     val defaultCollapsed: Boolean,
     val emptyMessage: String,
 ) {
-    WELCOME_BONUS("Welcome bonus", defaultCollapsed = false, emptyMessage = "No welcome bonuses across your cards yet"),
-    CREDITS("Credits", defaultCollapsed = false, emptyMessage = "No credits across your cards yet"),
-    SPEND_TRACKERS("Spend trackers", defaultCollapsed = false, emptyMessage = "No spend trackers across your cards yet"),
+    WELCOME_BONUS("Welcome bonus", defaultCollapsed = true, emptyMessage = "No welcome bonuses across your cards yet"),
+    CREDITS("Credits", defaultCollapsed = true, emptyMessage = "No credits across your cards yet"),
+    SPEND_TRACKERS("Spend trackers", defaultCollapsed = true, emptyMessage = "No spend trackers across your cards yet"),
     MERCHANT_OFFERS("Merchant offers", defaultCollapsed = true, emptyMessage = "No merchant offers across your cards yet"),
     OTHER_BENEFITS("Other benefits", defaultCollapsed = true, emptyMessage = "No other benefits across your cards yet");
 
@@ -518,12 +519,13 @@ internal fun BenefitsCategoryBody(
                                 if (!cardCollapsed) {
                                     items(cardGroup.items, key = { it.listKey }) { entry ->
                                         when (entry) {
-                                            is CategoryOverviewItem.BenefitItem -> BenefitRow(entry.benefit)
+                                            is CategoryOverviewItem.BenefitItem -> Box(Modifier.padding(start = ITEM_INDENT)) { BenefitRow(entry.benefit) }
                                             is CategoryOverviewItem.OfferItem -> CategoryOfferTile(
                                                 offer = entry.offer,
                                                 statusLabel = entry.statusLabel,
                                                 expiryText = entry.expiryText,
                                                 onOpen = { onOpenOffer(entry.offer) },
+                                                modifier = Modifier.padding(start = ITEM_INDENT),
                                             )
                                         }
                                     }
@@ -536,6 +538,9 @@ internal fun BenefitsCategoryBody(
         }
     }
 }
+
+private val CARD_INDENT = 12.dp
+private val ITEM_INDENT = 24.dp
 
 @Composable
 private fun OverviewCategoryHeader(
@@ -551,8 +556,9 @@ private fun OverviewCategoryHeader(
     Surface(
         onClick = onToggle,
         shape = MaterialTheme.shapes.medium,
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         tonalElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
@@ -588,7 +594,6 @@ private fun OverviewCategoryHeader(
                     contentDescription = null,
                 )
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }
@@ -608,8 +613,10 @@ private fun CompactCategoryCardHeader(
     val openLabel = "Open ${group.displayName} benefits"
     val toggleLabel = "${if (collapsed) "Expand" else "Collapse"} ${group.displayName} in ${group.category.title}"
     OutlinedCard(
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         modifier = Modifier
             .fillMaxWidth()
+            .padding(start = CARD_INDENT)
             .testTag("categoryCard_${group.category.name}_${group.key.programId}_${group.key.cardId}"),
     ) {
         Row(

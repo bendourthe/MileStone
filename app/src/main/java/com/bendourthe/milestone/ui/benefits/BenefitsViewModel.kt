@@ -177,12 +177,13 @@ class BenefitsViewModel(
     // Production supplies DataStore; previews and existing test callers can keep an in-memory state.
     private val temporaryPreferences = MutableStateFlow<Map<CardKey, BenefitsDisplayPreferences>>(emptyMap())
     private val settingsErrors = MutableStateFlow<Map<CardKey, String>>(emptyMap())
+    // Only used when no settings store is supplied (tests and previews); the app always persists and defaults to BenefitsGroupingMode.DEFAULT.
     private val temporaryGrouping = MutableStateFlow(BenefitsGroupingMode.BY_PROGRAM)
     private val groupingError = MutableStateFlow<String?>(null)
     val groupingSettingsError: StateFlow<String?> = groupingError.asStateFlow()
     private val groupingWriteSeq = AtomicLong(0)
     private val groupingRetry = MutableStateFlow(0)
-    @Volatile private var lastGoodGrouping: BenefitsGroupingMode = BenefitsGroupingMode.BY_PROGRAM
+    @Volatile private var lastGoodGrouping: BenefitsGroupingMode = BenefitsGroupingMode.DEFAULT
     private val categoryRetry = MutableStateFlow(0)
     private val projectionSeq = AtomicLong(0)
     @Volatile private var lastGoodCategories: List<CategoryOverviewSection>? = null
@@ -201,7 +202,7 @@ class BenefitsViewModel(
                     groupingError.value = "Could not load grouping preference. Showing last available view."
                     emit(lastGoodGrouping)
                 }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BenefitsGroupingMode.BY_PROGRAM)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BenefitsGroupingMode.DEFAULT)
     }
 
     fun setGroupingMode(mode: BenefitsGroupingMode) {
