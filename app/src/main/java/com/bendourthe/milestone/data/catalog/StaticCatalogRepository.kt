@@ -36,8 +36,8 @@ class StaticCatalogRepository : CatalogRepository {
 
         private const val NO_ACCOUNT = "Not verified: no account was available to test sign-in."
 
-        private fun css(selector: String, loggedIn: String, login: String) = SyncCapability.Automatic(
-            ExtractionSpec.Selector(SelectorStrategy.CSS, selector, Regex(loggedIn), Regex(login)),
+        private fun css(selector: String, loggedIn: String, login: String, signedOutSelector: String? = null) = SyncCapability.Automatic(
+            ExtractionSpec.Selector(SelectorStrategy.CSS, selector, Regex(loggedIn), Regex(login), signedOutSelector = signedOutSelector),
         )
 
         /** Verified against a signed-in capture: the available points in the account overview's loyalty row. */
@@ -55,8 +55,8 @@ class StaticCatalogRepository : CatalogRepository {
         /** Verified against a signed-in capture: the points in the member info block at the top of My Account. */
         const val HILTON_CSS = "[data-testid=honorsPointsBlock] span.font-headline"
 
-        private fun xpath(expression: String, loggedIn: String, login: String) = SyncCapability.Automatic(
-            ExtractionSpec.Selector(SelectorStrategy.XPATH, expression, Regex(loggedIn), Regex(login)),
+        private fun xpath(expression: String, loggedIn: String, login: String, checkSessionAtLogin: Boolean = false) = SyncCapability.Automatic(
+            ExtractionSpec.Selector(SelectorStrategy.XPATH, expression, Regex(loggedIn), Regex(login), checkSessionAtLogin = checkSessionAtLogin),
         )
 
         /** Verified against a signed-in capture; the same overview also lists co-brand Delta and Hilton balances. */
@@ -99,7 +99,7 @@ class StaticCatalogRepository : CatalogRepository {
             capability: SyncCapability,
             popular: Boolean,
             balanceUnit: BalanceUnit = BalanceUnit.POINTS,
-            textKeywords: Set<String> = emptySet(),
+            textKeywords: Set<String> = setOf(id, name.lowercase(java.util.Locale.ROOT)),
             asksLastName: Boolean = false,
             benefits: BenefitsSpec? = null,
         ) = Program(
@@ -179,6 +179,12 @@ class StaticCatalogRepository : CatalogRepository {
                 "homeGroup" to "[data-testid=account-accordion-subdivision]",
                 "moreLabel" to "^more$",
                 "benefitsLabel" to "^(card )?benefits$",
+                // A credit's own page, opened from its row (2026-11-21 captures): the status tile, its gauge with
+                // "$X/$Y" beside it, and its status line ("Redeemed").
+                "creditGroup" to "ul[data-testid*=Credit]",
+                "creditDetail" to "[data-testid=benefit-status-tile]",
+                "creditTracker" to "[data-testid=benefit-status-tracker-container]",
+                "creditStatus" to "[data-testid=iconFooterTitle]",
             ),
             adapter = BenefitsAdapter.CHASE,
         )
@@ -235,7 +241,7 @@ class StaticCatalogRepository : CatalogRepository {
                 loginUrl = "https://www.delta.com/login/loginPage",
                 dashboardUrl = "https://www.delta.com/",
                 hosts = setOf("www.delta.com", "signin.delta.com"),
-                capability = xpath(DELTA_XPATH, "^https://www\\.delta\\.com/(\\?|#|$)", "^https://(www\\.delta\\.com/login/|signin\\.delta\\.com/)"),
+                capability = xpath(DELTA_XPATH, "^https://www\\.delta\\.com/(\\?|#|$)", "^https://(www\\.delta\\.com/login/|signin\\.delta\\.com/)", checkSessionAtLogin = true),
                 popular = true,
             ),
             program(
@@ -252,6 +258,7 @@ class StaticCatalogRepository : CatalogRepository {
                 loginUrl = "https://www.alaskaair.com/atmosrewards/account/overview/",
                 dashboardUrl = "https://www.alaskaair.com/atmosrewards/account/overview/",
                 hosts = setOf("www.alaskaair.com", "auth0.alaskaair.com"),
+                textKeywords = setOf("alaska", "atmos"),
                 capability = css(ALASKA_CSS, "^https://www\\.alaskaair\\.com/atmosrewards/account/overview", "^https://auth0\\.alaskaair\\.com/"),
                 popular = false,
             ),
@@ -264,6 +271,7 @@ class StaticCatalogRepository : CatalogRepository {
                     AEROPLAN_CSS,
                     "^https://www\\.aircanada\\.com/aeroplan/member/dashboard",
                     "^https://(login\\.aircanada\\.com|(auth\\.api|akamai)-gw\\.dbaas\\.aircanada\\.com)/",
+                    signedOutSelector = ".ac-account-menu-button-not-logged-in",
                 ),
                 popular = false,
                 textKeywords = setOf("air canada", "aeroplan"),
@@ -299,7 +307,7 @@ class StaticCatalogRepository : CatalogRepository {
             ),
             program(
                 "hyatt", "World of Hyatt", HOTEL, "WH", 0xFF00436A, "pts",
-                loginUrl = "https://www.hyatt.com/profile/en-US/account-overview",
+                loginUrl = "https://www.hyatt.com/en-US/member/sign-in/traditional?returnUrl=https%3A%2F%2Fwww.hyatt.com%2Fprofile%2Fen-US%2Faccount-overview",
                 dashboardUrl = "https://www.hyatt.com/profile/en-US/account-overview",
                 hosts = setOf("www.hyatt.com", "world.hyatt.com"),
                 capability = css(HYATT_CSS, "^https://www\\.hyatt\\.com/profile/[A-Za-z-]+/account-overview", "/(sign-?in|login)"),

@@ -314,20 +314,25 @@ class BenefitsRedesignDeviceTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("benefitsList").fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(hasContentDescription("card ending ${key.cardId}", substring = true)).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("cardBenefitsList").fetchSemanticsNodes().isNotEmpty() }
+        fun awaitPreferences(matches: (com.bendourthe.milestone.domain.BenefitsDisplayPreferences) -> Boolean) = runBlocking {
+            kotlinx.coroutines.withTimeout(5_000) {
+                viewModel.card(key).first { page -> page != null && matches(page.preferences) }!!.preferences
+            }
+        }
         com.bendourthe.milestone.domain.BenefitsSort.entries.forEach { choice ->
             compose.onNodeWithTag("benefitsSort").performClick()
             if (choice == com.bendourthe.milestone.domain.BenefitsSort.NAME_ASC) capture("owner-sort-menu", "benefitsSortMenu")
             compose.onNodeWithText(choice.label).performClick()
-            compose.waitUntil(5_000) { runBlocking { viewModel.card(key).first()!!.preferences.sort == choice } }
+            awaitPreferences { it.sort == choice }
         }
         compose.onNodeWithTag("benefitsFilters").performClick()
         capture("owner-filter-menu", "benefitsFilterMenu")
         compose.onNodeWithTag("benefitsCompletedLast").performClick()
-        compose.waitUntil(5_000) { runBlocking { viewModel.card(key).first()!!.preferences.completedLast } }
+        awaitPreferences { it.completedLast }
         val list = compose.onNodeWithTag("cardBenefitsList")
         list.performScrollToNode(hasTestTag("category_OTHER"))
         compose.onNodeWithTag("category_OTHER").performClick()
-        compose.waitUntil(5_000) { runBlocking { com.bendourthe.milestone.domain.BenefitsCategory.OTHER !in viewModel.card(key).first()!!.preferences.collapsed } }
+        awaitPreferences { com.bendourthe.milestone.domain.BenefitsCategory.OTHER !in it.collapsed }
         capture("owner-categories")
         list.performScrollToNode(hasTestTag("welcomeSetup"))
         compose.onNodeWithTag("welcomeSetup").performClick()
@@ -340,8 +345,7 @@ class BenefitsRedesignDeviceTest {
         capture("owner-calendar", "welcomeDateDialog")
         compose.onNodeWithText("Use date").performClick()
         compose.onNodeWithText("Save").performClick()
-        compose.waitUntil(5_000) { runBlocking { viewModel.card(key).first()!!.preferences.welcomeBonus != null } }
-        val setup = runBlocking { viewModel.card(key).first()!!.preferences.welcomeBonus!! }
+        val setup = awaitPreferences { it.welcomeBonus != null }.welcomeBonus!!
         org.junit.Assert.assertEquals(1_234_550L, setup.spentCents)
         org.junit.Assert.assertEquals(5_000_000L, setup.targetCents)
         org.junit.Assert.assertEquals(java.time.LocalDate.of(2027, 1, 15), setup.deadline)
@@ -401,21 +405,55 @@ class BenefitsRedesignDeviceTest {
         org.junit.Assert.assertEquals(6, runBlocking { cards.observeBenefits(key).first().size })
     }
 
+    private fun awaitInstitutionCardCount(key: CardKey) {
+        try {
+            val tile = hasTestTag("benefitsProgram_${key.programId}") and hasContentDescription(", 1 card,", substring = true)
+            compose.waitUntil(5_000) { compose.onAllNodes(tile).fetchSemanticsNodes().isNotEmpty() }
+        } catch (error: androidx.compose.ui.test.ComposeTimeoutException) {
+            val stored = runBlocking { cards.observeCards(key.programId).first().size }
+            val state = viewModel.uiState.value
+            val counts = (state as? com.bendourthe.milestone.ui.benefits.BenefitsUiState.Cards)?.programs?.map { it.cardCount }
+            throw AssertionError("Fixture card-count wait: stored=$stored state=${state.javaClass.simpleName} counts=$counts", error)
+        }
+    }
+
+    @Test
+    fun institutionCountWaitObservesChangesAfterCollectionStops() {
+        val key = CardKey("demo-benefits", "5678")
+        runBlocking { RoomAccountRepository(database).addAccount(key.programId, AccountStatus.CONNECTED, readTime) }
+        selectedProgram.value = null
+        showScreens()
+        compose.onNodeWithTag("groupingMode_BY_PROGRAM").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("benefitsProgram_demo-benefits").fetchSemanticsNodes().isNotEmpty() }
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        // Allow the ViewModel's documented WhileSubscribed(5_000) stop to finish.
+        Thread.sleep(5_500)
+        try {
+            runBlocking { cards.applyCardList(key.programId, CardList.from(listOf(CardDraft("Demo Card", key.cardId)), true), readTime) }
+        } finally {
+            compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        }
+        awaitInstitutionCardCount(key)
+        compose.onNodeWithTag("benefitsProgram_demo-benefits").performScrollTo().assertIsDisplayed()
+            .assert(hasContentDescription(", 1 card,", substring = true))
+    }
+
     @Test
     fun institutionsKeepUnreadProgramsAndSeparateTheirCardsWithBackNavigation() {
         val key = CardKey("demo-benefits", "5678")
         runBlocking { RoomAccountRepository(database).addAccount(key.programId, AccountStatus.CONNECTED, readTime) }
         selectedProgram.value = null
         showScreens()
+        compose.onNodeWithTag("groupingMode_BY_PROGRAM").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("benefitsProgram_demo-benefits").fetchSemanticsNodes().isNotEmpty() }
         capture("institutions-unread")
         compose.onNodeWithTag("benefitsProgram_demo-benefits").performClick()
         compose.onNodeWithText("Benefits appear after the next Demo Institution refresh").assertIsDisplayed()
         compose.onNodeWithContentDescription("Back to institutions").performClick()
         runBlocking { cards.applyCardList(key.programId, CardList.from(listOf(CardDraft("Demo Card", key.cardId)), true), readTime) }
-        compose.waitUntil(5_000) { runBlocking { (viewModel.uiState.first { it is com.bendourthe.milestone.ui.benefits.BenefitsUiState.Cards } as com.bendourthe.milestone.ui.benefits.BenefitsUiState.Cards).programs.first { it.programId == key.programId }.cardCount == 1 } }
+        awaitInstitutionCardCount(key)
         compose.onNodeWithTag("benefitsProgram_demo-benefits").performClick()
-        compose.onNode(hasContentDescription("Demo Card, card ending", substring = true)).assertIsDisplayed()
+        compose.onNode(hasContentDescription("Demo, card ending", substring = true)).assertIsDisplayed()
         org.junit.Assert.assertTrue(compose.onAllNodes(hasContentDescription("Platinum Card, card ending", substring = true)).fetchSemanticsNodes().isEmpty())
         capture("institution-demo-cards")
         compose.onNodeWithContentDescription("Back to institutions").performClick()

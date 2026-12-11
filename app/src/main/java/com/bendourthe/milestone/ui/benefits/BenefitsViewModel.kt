@@ -5,11 +5,26 @@ import androidx.lifecycle.viewModelScope
 import com.bendourthe.milestone.domain.AccountRepository
 import com.bendourthe.milestone.domain.Benefit
 import com.bendourthe.milestone.domain.BenefitSection
+import com.bendourthe.milestone.domain.CardNames
 import com.bendourthe.milestone.domain.BenefitsDisplaySettings
+import com.bendourthe.milestone.domain.BenefitsGroupingMode
+import com.bendourthe.milestone.domain.OfferReadStatus
+import com.bendourthe.milestone.domain.OfferSnapshot
+import com.bendourthe.milestone.domain.OffersRepository
 import com.bendourthe.milestone.domain.WelcomeBonusSetup
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicLong
 import com.bendourthe.milestone.domain.BenefitsSort
 import com.bendourthe.milestone.domain.BenefitsCategory
 import com.bendourthe.milestone.domain.BenefitsDisplayPreferences
@@ -24,6 +39,7 @@ import kotlinx.coroutines.launch
 import com.bendourthe.milestone.ui.dashboard.DashboardViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -82,9 +98,12 @@ data class CardTileUi(
     /** The compact freshness line, such as "Updated 5 min ago". */
     val updatedLabel: String = lastReadLabel,
 ) {
+    /** The card name as shown: the product name only, in capitalized words. */
+    val displayName: String get() = CardNames.display(key.programId, programName, name)
+
     /** The whole tile as TalkBack reads it, in one stop. */
     val description: String =
-        listOfNotNull("$name, card ending ${lastDigits ?: "unknown"}", "$benefitCount benefits", "$alertCount ${if (alertCount == 1) "alert" else "alerts"}", classificationNote, completedLabel, staleNote ?: lastReadLabel).joinToString(". ")
+        listOfNotNull("$displayName, card ending ${lastDigits ?: "unknown"}", "$benefitCount benefits", "$alertCount ${if (alertCount == 1) "alert" else "alerts"}", classificationNote, completedLabel, staleNote ?: lastReadLabel).joinToString(". ")
 }
 
 /** True for a program whose cards are listed in Personal and Business sections: every program with a benefits reader. */
@@ -110,7 +129,12 @@ data class CardPageUi(
     /** True on a program with Personal and Business tiles (ADR-0009), where [segment] can be changed by the user. */
     val segmented: Boolean = false,
     val segment: CardSegment? = null,
-)
+    /** The card's program, for its catalog product name. */
+    val programId: String = "",
+) {
+    /** The card name as shown: the product name only, in capitalized words. */
+    val displayName: String get() = CardNames.display(programId, "", name)
+}
 
 data class SectionUi(val category: BenefitsCategory, val title: String, val items: List<BenefitUi>)
 
@@ -138,11 +162,80 @@ class BenefitsViewModel(
     private val locale: Locale = Locale.getDefault(),
     private val reminders: ReminderSettings? = null,
     private val displaySettings: BenefitsDisplaySettings? = null,
+    private val offers: OffersRepository? = null,
+    private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val programs = catalog.programs.filter { it.benefits != null }
+    /** Confirmation needs card metadata only, not benefit rows or their complete presentation. */
+    val refreshCardCount: StateFlow<Int?> = accounts.observeAccounts()
+        .map { rows -> rows.map { it.programId }.filter { id -> programs.any { it.programId == id } }.distinct() }
+        .flatMapLatest { added ->
+            val counts: Flow<Int?> = if (added.isEmpty()) flowOf(0)
+                else combine(added.map { id -> cards.observeCards(id).map { it.size } }) { it.sum() }
+            counts.catch { error -> if (error is CancellationException) throw error; emit(null) }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     // Production supplies DataStore; previews and existing test callers can keep an in-memory state.
     private val temporaryPreferences = MutableStateFlow<Map<CardKey, BenefitsDisplayPreferences>>(emptyMap())
     private val settingsErrors = MutableStateFlow<Map<CardKey, String>>(emptyMap())
+    // Only used when no settings store is supplied (tests and previews); the app always persists and defaults to BenefitsGroupingMode.DEFAULT.
+    private val temporaryGrouping = MutableStateFlow(BenefitsGroupingMode.BY_PROGRAM)
+    private val groupingError = MutableStateFlow<String?>(null)
+    val groupingSettingsError: StateFlow<String?> = groupingError.asStateFlow()
+    private val groupingWriteSeq = AtomicLong(0)
+    private val groupingRetry = MutableStateFlow(0)
+    @Volatile private var lastGoodGrouping: BenefitsGroupingMode = BenefitsGroupingMode.DEFAULT
+    private val categoryRetry = MutableStateFlow(0)
+    private val projectionSeq = AtomicLong(0)
+    @Volatile private var lastGoodCategories: List<CategoryOverviewSection>? = null
+
+    val groupingMode: StateFlow<BenefitsGroupingMode> = if (displaySettings == null) {
+        temporaryGrouping.asStateFlow()
+    } else {
+        groupingRetry.flatMapLatest {
+            displaySettings.observeGroupingMode()
+                .onEach { mode ->
+                    lastGoodGrouping = mode
+                    groupingError.value = null
+                }
+                .catch { error ->
+                    if (error is CancellationException) throw error
+                    groupingError.value = "Could not load grouping preference. Showing last available view."
+                    emit(lastGoodGrouping)
+                }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BenefitsGroupingMode.DEFAULT)
+    }
+
+    fun setGroupingMode(mode: BenefitsGroupingMode) {
+        val settings = displaySettings
+        if (settings == null) {
+            lastGoodGrouping = mode
+            temporaryGrouping.value = mode
+            groupingError.value = null
+            return
+        }
+        val token = groupingWriteSeq.incrementAndGet()
+        viewModelScope.launch {
+            try {
+                settings.setGroupingMode(mode)
+                if (groupingWriteSeq.get() == token) {
+                    lastGoodGrouping = mode
+                    val hadError = groupingError.value != null
+                    groupingError.value = null
+                    if (hadError) groupingRetry.update { it + 1 }
+                }
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                if (groupingWriteSeq.get() == token) {
+                    groupingError.value = "Could not save grouping preference. Please try again."
+                }
+            }
+        }
+    }
+
+    fun retryCategoryOverview() {
+        categoryRetry.update { it + 1 }
+        if (groupingError.value != null) groupingRetry.update { it + 1 }
+    }
 
     private fun preferences(key: CardKey) = displaySettings?.observe(key)
         ?: temporaryPreferences.map { it[key] ?: BenefitsDisplayPreferences() }
@@ -200,7 +293,7 @@ class BenefitsViewModel(
                 val tiles = perProgram.flatMap { it }.map { (card, benefits, prefs) ->
                     val program = catalog.program(card.programId)
                     val segmented = isSegmented(program)
-                    tile(card, benefits, clock(), zone, locale).copy(
+                    tile(card, benefits, clock(), zone, locale, prefs).copy(
                         programName = program?.displayName ?: card.programId,
                         brandColorArgb = program?.brandColorArgb,
                         benefitCount = page(card, benefits, clock(), zone, locale, prefs).sections.sumOf { it.items.size },
@@ -220,6 +313,85 @@ class BenefitsViewModel(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BenefitsUiState.Loading)
+
+    /** Read-only five-category aggregate across all added programs, projected off the main thread. */
+    val categoryOverview: StateFlow<CategoryOverviewState> = categoryRetry
+        .flatMapLatest {
+            accounts.observeAccounts()
+                .map { list -> list.map { it.programId }.filter { id -> programs.any { it.programId == id } }.distinct() }
+                .flatMapLatest { added ->
+                    if (added.isEmpty()) {
+                        return@flatMapLatest flowOf<CategoryOverviewState>(
+                            CategoryOverviewState.Ready(
+                                BenefitsCategoryProjection.project(emptyList(), clock(), zone, locale, hasOfferSource = offers != null),
+                            ),
+                        )
+                    }
+                    combine(added.map { id -> cardsWithBenefits(id) }) { perProgram ->
+                        perProgram.flatMap { it }
+                    }.flatMapLatest { entries ->
+                        val cardKeys = entries.mapTo(mutableSetOf()) { it.first.key }
+                        observeOfferSnapshots(cardKeys).mapLatest { snapshots ->
+                            val seq = projectionSeq.incrementAndGet()
+                            val sources = entries.mapNotNull { (card, benefits, prefs) ->
+                                catalog.program(card.programId)?.let { program ->
+                                    CategoryCardSource(program, card, benefits, prefs, snapshots[card.key])
+                                }
+                            }
+                            val sections = withContext(worker) {
+                                val ctx = currentCoroutineContext()
+                                BenefitsCategoryProjection.project(
+                                    sources = sources,
+                                    nowMs = clock(),
+                                    zone = zone,
+                                    locale = locale,
+                                    hasOfferSource = offers != null,
+                                    checkActive = { ctx.ensureActive() },
+                                )
+                            }
+                            if (projectionSeq.get() == seq) {
+                                lastGoodCategories = sections
+                                CategoryOverviewState.Ready(sections)
+                            } else {
+                                CategoryOverviewState.Ready(lastGoodCategories ?: sections)
+                            }
+                        }
+                    }
+                }
+                .catch { error ->
+                    if (error is CancellationException) throw error
+                    val retained = lastGoodCategories
+                    emit(
+                        CategoryOverviewState.Ready(
+                            sections = retained ?: BenefitsCategoryProjection.project(emptyList(), clock(), zone, locale, hasOfferSource = false),
+                            readError = "Could not load categorized benefits. Showing last available content.",
+                        ),
+                    )
+                }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoryOverviewState.Loading)
+
+    private fun observeOfferSnapshots(cardKeys: Set<CardKey>): Flow<Map<CardKey, OfferSnapshot>> {
+        val repository = offers ?: return flowOf(emptyMap())
+        if (cardKeys.isEmpty()) return flowOf(emptyMap())
+        return repository.observeOffers(cardKeys).map { snapshots ->
+            cardKeys.associateWith { key ->
+                snapshots[key]?.takeIf { it.card == key } ?: OfferSnapshot(key, OfferReadStatus.FAILED)
+            }
+        }.catch { error ->
+            if (error is CancellationException) throw error
+            emitAll(
+                combine(cardKeys.map { key ->
+                    repository.observeOffers(key).map { snapshot ->
+                        key to (snapshot.takeIf { it.card == key } ?: OfferSnapshot(key, OfferReadStatus.FAILED))
+                    }.catch { cardError ->
+                        if (cardError is CancellationException) throw cardError
+                        emit(key to OfferSnapshot(key, OfferReadStatus.FAILED))
+                    }
+                }) { it.toMap() },
+            )
+        }
+    }
 
     /** One card's page, or null once the card is no longer stored (removed from the account or signed out). */
     fun card(key: CardKey): Flow<CardPageUi?> =
@@ -266,7 +438,8 @@ class BenefitsViewModel(
             val failedSince = card.cardListReadEpochMs?.let { it > read } == true
             if (!failedSince && nowMs - read <= STALE_AFTER_MS) return null
             val date = Instant.ofEpochMilli(read).atZone(zone).toLocalDate()
-            return "Not updated since ${date.format(DateTimeFormatter.ofPattern("MMM d", locale))}"
+            val lastUpdated = date.format(DateTimeFormatter.ofPattern("MMM d", locale))
+            return if (failedSince) "Benefits update incomplete. Last updated $lastUpdated" else "Not updated since $lastUpdated"
         }
 
         /** Credits with money left whose period has not ended by [today] (an unknown end counts as open). */
@@ -284,7 +457,15 @@ class BenefitsViewModel(
             return "${next.title}: ${money(next.remainingCents!!, locale)} left$ends"
         }
 
-        fun tile(card: Card, benefits: List<Benefit>, nowMs: Long, zone: ZoneId, locale: Locale): CardTileUi {
+        private fun trackerFreshness(card: Card, preferences: BenefitsDisplayPreferences): String? {
+            val state = preferences.readState
+            if (state.generation == 0L || state.readEpochMs != card.benefitsReadEpochMs || state.cardGeneration != card.benefitsReadGeneration) return null
+            return if (com.bendourthe.milestone.sync.BenefitsRead.TRACKER_SECTIONS.any { state.generationOf(it) != state.generation })
+                "Spending and credit trackers were not updated." else null
+        }
+
+        fun tile(card: Card, benefits: List<Benefit>, nowMs: Long, zone: ZoneId, locale: Locale,
+                 preferences: BenefitsDisplayPreferences = BenefitsDisplayPreferences()): CardTileUi {
             val completed = benefits.count { it.section != BenefitSection.LISTED && it.completed }
             return CardTileUi(
                 key = card.key,
@@ -292,9 +473,9 @@ class BenefitsViewModel(
                 lastDigits = card.lastDigits,
                 digitsLabel = digitsLabel(card.lastDigits),
                 nextCredit = nextCredit(benefits, Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate(), locale),
-                completedLabel = if (completed == 0) null else "$completed completed",
+                completedLabel = if (completed == 0) null else "$completed ${if (completed == 1) "benefit" else "benefits"} completed",
                 lastReadLabel = DashboardViewModel.lastUpdatedLabel(card.benefitsReadEpochMs, nowMs),
-                staleNote = staleNote(card, nowMs, zone, locale),
+                staleNote = trackerFreshness(card, preferences) ?: staleNote(card, nowMs, zone, locale),
                 updatedLabel = DashboardViewModel.age(card.benefitsReadEpochMs, nowMs)?.let { "Updated $it" } ?: "Not read yet",
             )
         }
@@ -309,8 +490,9 @@ class BenefitsViewModel(
             }
             return CardPageUi(
             name = card.name,
+            programId = card.key.programId,
             digitsLabel = digitsLabel(card.lastDigits),
-            staleNote = staleNote(card, nowMs, zone, locale),
+            staleNote = trackerFreshness(card, preferences) ?: staleNote(card, nowMs, zone, locale),
             sections = BenefitsPresentation.groups(benefits + listOfNotNull(welcome), preferences.completedLast, preferences.sort).map { (category, list) ->
                 SectionUi(category, category.title, list.map { item(it, locale) })
             },
@@ -322,16 +504,19 @@ class BenefitsViewModel(
 
         fun item(benefit: Benefit, locale: Locale): BenefitUi {
             val credit = BenefitsPresentation.category(benefit) == BenefitsCategory.CREDITS
-            val left = benefit.remainingCents
+            val knownLeft = benefit.remainingCents
             // Completed issuer tiles may omit the earned figure and progress element.
             // A single leading dollar credit title supplies a display-only fallback.
-            val target = benefit.targetCents?.takeIf { it > 0 } ?: if (credit && benefit.completed) {
+            val combined = if (credit && benefit.earnedCents != null && knownLeft != null && benefit.earnedCents >= 0 && knownLeft >= 0 && benefit.earnedCents <= Long.MAX_VALUE - knownLeft) benefit.earnedCents + knownLeft else null
+            val target = benefit.targetCents?.takeIf { it > 0 } ?: combined?.takeIf { it > 0 } ?: if (credit && benefit.completed) {
                 benefit.title
                     .takeIf { it.count { c -> c == '$' } == 1 }
                     ?.let { completedCreditAmount.find(it)?.groupValues?.get(1) }
                     ?.let(BenefitAmountParser::parse)?.takeIf { it > 0 }
             } else null
-            val earned = if (credit && benefit.completed) target ?: benefit.earnedCents else benefit.earnedCents
+            val inferredEarned = if (credit && target != null && knownLeft != null && knownLeft in 0..target) target - knownLeft else null
+            val earned = if (credit && benefit.completed) target ?: benefit.earnedCents else benefit.earnedCents ?: inferredEarned
+            val left = knownLeft ?: if (credit && target != null && earned != null && earned in 0..target) target - earned else null
             val amountLabel = if (benefit.stableKey == "local:welcome") "spent" else "earned"
             val amounts = if (credit && earned != null && target != null) "${money(earned, locale)}/${money(target, locale)}" else listOfNotNull(earned?.let { "${money(it, locale)} $amountLabel" }, left?.let { "${money(it, locale)} left" })
                 .joinToString(" · ").ifEmpty { null }

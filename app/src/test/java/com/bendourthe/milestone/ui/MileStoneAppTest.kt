@@ -22,6 +22,9 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bendourthe.milestone.domain.AccountStatus
 import com.bendourthe.milestone.domain.SortMode
@@ -70,13 +73,13 @@ class MileStoneAppTest {
     private fun barItem(label: String) = rule.onNode(hasText(label) and hasClickAction())
 
     @Test
-    fun theBarReadsRewardsBenefitsSettingsAndBenefitsOpens() {
+    fun theBarReadsProgramsBenefitsOffersSettingsAndBenefitsOpens() {
         launch()
-        val labels = rule.onAllNodes(hasClickAction() and (hasText("Rewards") or hasText("Benefits") or hasText("Settings")))
+        val labels = rule.onAllNodes(hasClickAction() and (hasText("Programs") or hasText("Benefits") or hasText("Offers") or hasText("Settings")))
             .fetchSemanticsNodes()
             .sortedBy { it.boundsInRoot.left }
             .map { node -> node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString { it.text }.orEmpty() }
-        check(labels == listOf("Rewards", "Benefits", "Settings")) { "bar order: $labels" }
+        check(labels == listOf("Programs", "Benefits", "Offers", "Settings")) { "bar order: $labels" }
         barItem("Benefits").performClick()
         rule.onNodeWithText("No card benefits yet").assertIsDisplayed()
         check(stack().lastOrNull() == "Benefits") { "stack: ${stack()}" }
@@ -98,13 +101,13 @@ class MileStoneAppTest {
         rule.onNodeWithText("No programs yet").assertIsDisplayed()
         rule.onNodeWithContentDescription("Add program").performClick()
         rule.onNodeWithText("Add a program").assertIsDisplayed()
-        rule.onNode(hasText("Rewards") and hasClickAction()).assertDoesNotExist()
+        rule.onNode(hasText("Programs") and hasClickAction()).assertDoesNotExist()
         pressBack()
         rule.onNodeWithText("No programs yet").assertIsDisplayed()
         barItem("Settings").performClick()
         rule.onNodeWithText("Default sort").assertIsDisplayed()
         rule.onNodeWithText("Version 0.1.0").performScrollTo().assertIsDisplayed()
-        barItem("Rewards").performClick()
+        barItem("Programs").performClick()
         rule.onNodeWithText("No programs yet").assertIsDisplayed()
         barItem("Settings").performClick()
         rule.mainClock.advanceTimeBy(2_000)
@@ -249,7 +252,7 @@ class MileStoneAppTest {
         launchBenefitsFixture()
         rule.onNodeWithText("American Express").performClick()
         rule.onNodeWithTag("benefitsList").assertIsDisplayed()
-        rule.onNodeWithText("Platinum Card", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("Platinum", useUnmergedTree = true).assertExists()
         rule.onNode(hasContentDescription("card ending 1234", substring = true)).performClick()
         rule.onNodeWithTag("cardBenefitsList").assertIsDisplayed()
         pressBack()
@@ -258,6 +261,76 @@ class MileStoneAppTest {
         rule.onNodeWithTag("benefitsInstitutions").assertIsDisplayed()
         pressBack()
         rule.onNodeWithTag("dashboardList").assertIsDisplayed()
+    }
+
+    @Test
+    fun benefitsTabAlwaysOpensTheProgramPage() {
+        launchBenefitsFixture()
+        barItem("Benefits").performClick()
+        rule.onNodeWithTag("benefitsProgram_amex").performClick()
+        rule.onNode(hasContentDescription("card ending 1234", substring = true)).performClick()
+        rule.onNodeWithTag("cardBenefitsList").assertIsDisplayed()
+
+        // Pressing the selected tab returns to its first page.
+        barItem("Benefits").performClick()
+        rule.onNodeWithTag("benefitsInstitutions").assertIsDisplayed()
+        assertEquals("Benefits", stack().last())
+
+        // So does coming back from another tab.
+        rule.onNodeWithTag("benefitsProgram_amex").performClick()
+        barItem("Programs").performClick()
+        rule.onNodeWithTag("dashboardList").assertIsDisplayed()
+        barItem("Benefits").performClick()
+        rule.onNodeWithTag("benefitsInstitutions").assertIsDisplayed()
+        assertEquals("Benefits", stack().last())
+    }
+
+    @Test
+    fun rewardsTabLeavesACardPageForTheRewardsPage() {
+        launchBenefitsFixture()
+        // Once from the dashboard, once again after the Benefits tab has been used.
+        repeat(2) {
+            barItem("Benefits").performClick()
+            rule.onNodeWithTag("benefitsProgram_amex").performClick()
+            rule.onNode(hasContentDescription("card ending 1234", substring = true)).performClick()
+            rule.onNodeWithTag("cardBenefitsList").assertIsDisplayed()
+            barItem("Programs").performClick()
+            rule.onNodeWithTag("dashboardList").assertIsDisplayed()
+            assertEquals("Dashboard", stack().last())
+        }
+        // And from a card reached through the Rewards page's own program entry.
+        repeat(2) {
+            rule.onNodeWithText("American Express").performClick()
+            rule.onNode(hasContentDescription("card ending 1234", substring = true)).performClick()
+            rule.onNodeWithTag("cardBenefitsList").assertIsDisplayed()
+            barItem("Programs").performClick()
+            rule.onNodeWithTag("dashboardList").assertIsDisplayed()
+            assertEquals("Dashboard", stack().last())
+        }
+    }
+
+    @Test
+    fun swipingRightGoesBackAndLeftReopensThePage() {
+        launchBenefitsFixture()
+        barItem("Benefits").performClick()
+        rule.onNodeWithTag("benefitsProgram_amex").performClick()
+        rule.onNodeWithTag("benefitsList").assertIsDisplayed()
+
+        rule.onRoot().performTouchInput { swipeRight() }
+        rule.onNodeWithTag("benefitsInstitutions").assertIsDisplayed()
+        assertEquals("Benefits", stack().last())
+
+        rule.onRoot().performTouchInput { swipeLeft() }
+        rule.onNodeWithTag("benefitsList").assertIsDisplayed()
+        assertTrue(stack().last().startsWith("ProgramBenefits"))
+
+        // Nothing to reopen after a new page, and a tab's first page never swipes back to another tab.
+        rule.onRoot().performTouchInput { swipeLeft() }
+        assertTrue(stack().last().startsWith("ProgramBenefits"))
+        rule.onRoot().performTouchInput { swipeRight() }
+        rule.onRoot().performTouchInput { swipeRight() }
+        assertEquals("Benefits", stack().last())
+        rule.onNodeWithTag("benefitsInstitutions").assertIsDisplayed()
     }
 
     private fun launchBenefitsFixture(): FakeCards {

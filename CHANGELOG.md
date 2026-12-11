@@ -6,6 +6,55 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-10
+
+### Added
+
+- Browse Benefits by Welcome bonus, Credits, Spend trackers, Merchant offers, or Other benefits. Each category starts collapsed and opens to expanded card groups.
+- Switch between By category and By program. The app remembers your choice and uses By category when there is no valid saved selection.
+
+## [0.6.0] - 2026-12-08
+
+### Added
+
+- A dedicated Offers tab shows confirmed Chase and American Express merchant offers across cards, with a collapsible count dashboard, All offers and By program views, offer search, program and card filters, and sorting by merchant, card, or expiration.
+- MileStone automatically adds verified eligible Chase offers to each eligible card and single-card American Express offers by default, confirming enrollment on a fresh issuer page before showing them. For shared American Express offers available on multiple cards, MileStone opens a card chooser with a reusable choice option. Settings lets you turn off automatic adding and control whether Offers refreshes when MileStone opens.
+- Programs, Benefits, and Offers have consistent toolbar controls. Refresh shows what it will update, continues across app switches with shared Stop controls in the app and notification, and reports live progress while finding cards, reading benefits, and adding offers. On Benefits, it can refresh the selected program or card.
+- A redesigned Offers refresh summary scrolls with the page and shows per-card bordered artwork, a single four-metric row (Found, Already added, Newly added, Removed), and a collapsed-by-default warning banner when any offers remain unadded.
+
+### Changed
+
+- Startup refresh selects programs that are due or need recovery and respects prior failures. Stored data stays visible during refresh.
+- Notifications use a monochrome MileStone stone-and-airplane mark.
+
+### Fixed
+
+- The Offers dashboard and offer list count the same confirmed offers for each card. Partial updates keep earlier confirmed offers, while expired and withdrawn offers leave the current list once complete coverage confirms removal.
+- American Express offers already added on another card are treated as claimed across sibling cards so they do not appear as unadded warnings or retry failed enrollments.
+- Amex Benefits follows the selected card's full benefits list and recognizes upgraded card products, including Hilton Honors Aspire. Benefits Search displays saved tracker progress.
+- Saved sign-in recovery handles more observed issuer steps, including session checks for Delta and Aeroplan.
+
+## [0.5.1] - 2026-11-21
+
+### Changed
+
+- Cards the product catalog recognizes show the catalog's product name, shortened to the product ("Platinum", "Sapphire Preferred", "Ink Business Preferred"); other cards show the issuer's name without the issuer's own words or a trailing "Card", in capitalized words.
+- A card Chase lists as "CHASE SAPPHIRE" is matched to Sapphire Preferred; the separate classic Sapphire entry is removed, leaving 69 catalog products.
+- Pages change with a sideways fade: the page being left fades out in the swipe's direction before the next fades in, so two pages never show together.
+
+### Added
+
+- Below a tab's first page, swiping right goes back one page and follows the finger; swiping left reopens the page last left.
+- During a Chase refresh, MileStone opens each credit's own page, reads how much of the credit is used, and goes back, at most 8 credits per card. The card's log line counts the credit pages planned and the used amounts read.
+
+### Fixed
+
+- A finished Amex tracker that Amex retitles "Congratulations!" (such as the Hilton Honors Surpass free night) is kept and named from the card's benefit list or its own wording, instead of being dropped as the yearly summary.
+- An Amex Rewards page that keeps growing now still opens the card's view-all list at its readiness cap when trackers are on screen, so the list refreshes and the "Listed benefits did not refresh" alert clears.
+- Chase spend trackers read their progress from the gauge's accessible text and take their title from the tile heading; a row's two-part value reads "$500 - Up to $250 per transaction", and listed credits appear under Credits.
+- The Rewards tab returns to the Rewards page from a card page, and the Benefits tab opens its program page.
+- Card artwork is clipped in proportion to its size, so no gray image corner or light edge shows on the card page.
+
 ## [0.5.0] - 2026-11-21
 
 ### Added

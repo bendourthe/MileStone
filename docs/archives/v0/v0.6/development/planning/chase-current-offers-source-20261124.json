@@ -1,0 +1,102 @@
+{
+  "scope": "Current captured Chase Offers web package source evidence; no activation admission",
+  "remote_entry_version": "1.53.26",
+  "remote_entry_asset_index": 196,
+  "observed_css_chunk": 8743,
+  "observed_css_hash": "150f9a6eedc845f9d738",
+  "source_chain": [
+    "captured stylesheet 69 with exact current grid/carousel/details classes",
+    "remoteEntry.1.53.26.js loaded in the observed page",
+    "same stylesheet hash in its CSS map",
+    "exact JS filenames from its JS map"
+  ],
+  "public_chunks": [
+    {
+      "chunk": "1135",
+      "sha256": "fe3690a35967af40025202837fbcd54690eb4a36ec44e061f0499b7c2005edb1",
+      "private_source_file": "public-current-offers-1135-488fb17c68b7deeb.js"
+    },
+    {
+      "chunk": "8743",
+      "sha256": "a70fc689baa8b36eb12ae59bcd6b3983338e1bd5212f5d81c7b7a7c3b5af69c8",
+      "private_source_file": "public-current-offers-8743-1c7d0c0e4c47f6ff.js"
+    }
+  ],
+  "verified_source_rules": [
+    "Grid tile root id is offerIdentifier; carousel source may decorate it with carousel rank",
+    "Tile plus glyph and checkmark derive from the source activation state",
+    "Tile click changes local activation state before dispatching the activation/details action; a visible checkmark alone cannot confirm server success",
+    "Ordinary grid renders position/total labels for each tile",
+    "A separate virtual-grid branch exists and cannot use ordinary DOM position coverage",
+    "Captured current page has one ordinary grid and zero virtual grids"
+  ],
+  "diagnostic_evidence": "reports/chase-source-id-diagnostic/verification.json",
+  "retained_position_evidence": "reports/chase-frame-owner-result/existing-sanitized-position-check.json",
+  "open": [
+    "Phase 2 source-contract review and current probe regression checks",
+    "Runtime traversal, fresh exact-card eligibility and server-state confirmation must be implemented and verified before actions"
+  ],
+  "source_admission": false,
+  "issuer_actions": 0,
+  "actual_originals": {
+    "receipt": "reports/chase-source-id-diagnostic/originals-verification.json",
+    "lists": 16,
+    "full_grid_ranges": 13,
+    "latest_grid_reported_and_loaded": 167,
+    "prefixed_duplicates_resolved": 4,
+    "unresolved_prefixed_tiles": 0,
+    "actual_private_cli_passed": true
+  },
+  "actual_carousels": {
+    "receipt": "reports/chase-frame-owner-result/original-carousel-position-check.json",
+    "groups_checked": 16,
+    "groups_with_full_range": 0,
+    "latest_visible_positions": 2,
+    "latest_reported_total": 20
+  },
+  "read_only_carousel_probe": {
+    "synthetic_cases": 12,
+    "receipt": "reports/chase-source-id-diagnostic/carousel-source-probe-tests-current.json",
+    "fields": [
+      "moipMerchantOffer.offerIdentifier",
+      "moipMerchantOffer.offerStatusName",
+      "accountId"
+    ],
+    "page_callbacks_invoked": false,
+    "credentials_or_session_tokens_read": false,
+    "result": "Observed full current collection; owner phone request fulfilled",
+    "exact_origin_required": true,
+    "observation_retention": "Each count-only observation uses a new file",
+    "current_code_tests": "12 current-code cases pass; source hash retained"
+  },
+  "live_collection_observation": {
+    "receipt": "reports/chase-source-id-diagnostic/live-carousel-source-counts-1795589278716.json",
+    "grid": {
+      "ordinary_grid_containers": 1,
+      "virtual_grid_containers": 0,
+      "reported_total": 168,
+      "distinct_positions": 168,
+      "duplicate_positions": 0,
+      "missing_or_invalid_positions": 0,
+      "positions_cover_reported_total": true
+    },
+    "carousel_items": 20,
+    "carousel_items_matching_route_account": 20,
+    "carousel_items_already_in_grid": 20,
+    "route_unchanged": true,
+    "ambiguous_source_sets": false,
+    "traversal_limit_seen": false,
+    "issuer_actions": 0,
+    "raw_identifiers_exported": false,
+    "unmapped_status_items": 1,
+    "unmapped_status_disposition": "Unknown; visible Add control is not server confirmation or sufficient eligibility evidence"
+  },
+  "phase2_review": {
+    "read_only_discovery_contract": "QUALIFIED",
+    "activation_adapter": "NOT_ADMITTED",
+    "gate": "Focused phase gate and local commit pending",
+    "owner_dependency": null,
+    "source_states": "ACTIVATED; known active-list request states NEW and SERVED; unmapped observations stay UNKNOWN",
+    "confirmation": "Fresh exact-card issuer read; optimistic UI and cache excluded"
+  }
+}

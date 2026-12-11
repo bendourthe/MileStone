@@ -1,6 +1,7 @@
 package com.bendourthe.milestone.ui
 
 import android.content.Intent
+import android.app.KeyguardManager
 import android.os.Bundle
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
@@ -17,7 +18,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bendourthe.milestone.BuildConfig
 import com.bendourthe.milestone.MileStoneApplication
 import com.bendourthe.milestone.sync.ForegroundSyncObserver
+import com.bendourthe.milestone.sync.RefreshPage
 import com.bendourthe.milestone.sync.RefreshReason
+import com.bendourthe.milestone.sync.background.ManualOffersRefreshService
 import com.bendourthe.milestone.sync.background.Notifications
 import com.bendourthe.milestone.sync.webview.ActivityWebViewHost
 import com.bendourthe.milestone.sync.webview.AutoSignInSupport
@@ -57,6 +60,7 @@ class MainActivity : ComponentActivity() {
                 returns = container.returns,
                 refreshAll = { fresh -> container.scope.launch { container.refreshOnOpen(summarize = fresh) } },
                 cancelHeadless = { container.syncManager.cancelHeadless() },
+                deviceUnlocked = { getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false },
             ),
         )
 
@@ -76,7 +80,31 @@ class MainActivity : ComponentActivity() {
                             container.syncManager.refreshAll(RefreshReason.MANUAL)
                         }
                     },
+                    refreshingPages = container.syncManager.refreshingPages,
+                    refreshProgress = container.syncManager.refreshProgress,
+                    offersRefreshResult = container.syncManager.offersRefreshResult,
+                    dismissOffersRefreshResult = container.syncManager::dismissOffersRefreshResult,
+                    requestStopPage = container.syncManager::cancelPage,
+                    requestScopedPageRefresh = { page, target ->
+                        if (page != RefreshPage.OFFERS || !ManualOffersRefreshService.start(this@MainActivity)) container.scope.launch {
+                            container.syncManager.refreshProgramIds(page, target).forEach { container.vault.unblock(it) }
+                            val sync = container.syncManager
+                            Notifications.trackPageRefresh(applicationContext, page, sync.refreshProgress, { sync.cancelPage(page) }) {
+                                sync.refreshPage(page, target).join()
+                            }
+                        }
+                    },
+                    requestPageRefresh = { page ->
+                        if (page != RefreshPage.OFFERS || !ManualOffersRefreshService.start(this@MainActivity)) container.scope.launch {
+                            val sync = container.syncManager
+                            sync.refreshProgramIds(page).forEach { container.vault.unblock(it) }
+                            Notifications.trackPageRefresh(applicationContext, page, sync.refreshProgress, { sync.cancelPage(page) }) {
+                                sync.refreshPage(page).join()
+                            }
+                        }
+                    },
                     openRefreshes = container.openRefreshes,
+                    recoveringOnOpen = container.syncManager.recoveringOnOpen,
                     // Tapping Refresh is the user asking to try again, so it also lifts a stopped saved sign-in.
                     requestRefresh = { programId ->
                         container.scope.launch {
@@ -97,6 +125,7 @@ class MainActivity : ComponentActivity() {
                     sharedSession = !container.profiles.supportsProfiles,
                     autoSignInStatuses = container.vault.statuses,
                     saveSignIn = { id, credentials, readTexts -> container.vault.save(id, credentials, readTexts) },
+                    updateTextReading = { id, enabled -> container.vault.setReadTexts(id, enabled) },
                     allowAutoSignIn = { container.vault.unblock(it) },
                     connectHidden = { container.syncManager.connect(it) },
                     showSite = BuildConfig.BUILD_TYPE == "capture",
@@ -131,8 +160,15 @@ class MainActivity : ComponentActivity() {
                             val connection = signInViewModel.activeConnection.value
                             LoginBridge(
                                 WebView(context), program, container.profiles,
-                                autoSignIn = if (connection == null) container.autoSignIn(program) else AutoSignInSupport.NONE,
+                                autoSignIn = if (connection == null) {
+                                    container.autoSignIn(program).let { support ->
+                                        if (BuildConfig.BUILD_TYPE == "capture") support else support.forManualSignIn()
+                                    }
+                                } else AutoSignInSupport.NONE,
                                 sessionKey = connection ?: program.programId,
+                                onChaseOffersPage = if (program.programId == "chase" && BuildConfig.BUILD_TYPE != "capture") {
+                                    { account, observation -> container.recordChaseOffersSource(connection ?: program.programId, account, observation) }
+                                } else null,
                             )
                         },
                         connections = viewModel<ConnectionsViewModel>(factory = factory),

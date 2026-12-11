@@ -15,6 +15,7 @@ import com.bendourthe.milestone.domain.BenefitsReadState
 import com.bendourthe.milestone.domain.BenefitsCategory
 import com.bendourthe.milestone.domain.BenefitsDisplayPreferences
 import com.bendourthe.milestone.domain.BenefitsDisplaySettings
+import com.bendourthe.milestone.domain.BenefitsGroupingMode
 import com.bendourthe.milestone.domain.CardKey
 import com.bendourthe.milestone.domain.WelcomeBonusSetup
 import kotlinx.coroutines.flow.catch
@@ -42,6 +43,15 @@ class DataStoreBenefitsDisplaySettings(private val store: DataStore<Preferences>
     override fun observe(card: CardKey) = read(card, fallbackOnIo = true)
 
     override fun observeForSearch(card: CardKey) = read(card, fallbackOnIo = false)
+
+    override fun observeGroupingMode() = store.data.map { prefs ->
+        val raw = prefs[GROUPING_MODE_KEY]
+        BenefitsGroupingMode.entries.firstOrNull { it.name == raw } ?: BenefitsGroupingMode.DEFAULT
+    }.distinctUntilChanged()
+
+    override suspend fun setGroupingMode(mode: BenefitsGroupingMode) {
+        store.edit { it[GROUPING_MODE_KEY] = mode.name }
+    }
 
     private fun read(card: CardKey, fallbackOnIo: Boolean) = store.data.catch { error ->
         if (error !is IOException || !fallbackOnIo) throw error
@@ -116,4 +126,7 @@ class DataStoreBenefitsDisplaySettings(private val store: DataStore<Preferences>
         }
     }
 
+    companion object {
+        internal val GROUPING_MODE_KEY = stringPreferencesKey("benefitsDisplay:overviewGrouping")
+    }
 }

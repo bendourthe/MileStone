@@ -16,7 +16,7 @@ Logs name programs and hosts only. Real captured pages go only in the gitignored
 
 ## Version
 
-v0.5.0, recorded as the `0.5.0` heading in `CHANGELOG.md`.
+v0.6.0, recorded as the `0.6.0` heading in `CHANGELOG.md`.
 
 ## Branch model
 
@@ -24,4 +24,8 @@ develop+main. `main` is the release branch. `develop` is the integration branch.
 
 ## Docs
 
-Living docs stay in `docs/handbooks/`, `docs/decisions/`, `docs/README.md`, and `docs/todos.md`. Active v0.6 work goes in `docs/releases/v0/v0.6/`; released v0.1 to v0.5 records are archived in `docs/archives/v0/`, indexed by `docs/archives/README.md`.
+Living docs stay in `docs/handbooks/`, `docs/decisions/`, `docs/README.md`, and `docs/todos.md`. Active v0.8 work goes in `docs/releases/v0/v0.8/`; released v0.1 to v0.7 records are archived in `docs/archives/v0/`, indexed by `docs/archives/README.md`.
+
+## Implementation Continuity
+
+Follow [Implementation Continuity](docs/standards/implementation-continuity.md). Continue feasible authorized work; otherwise prominently identify the required owner action, decision, verified live job or evidenced external blocker. Manual steps belong in their own numbered section, not Goals or approval tables. Never leave an unfinished goal stalled behind a bare No decisions waiting and Nothing running report, or count repeated status reports as progress.

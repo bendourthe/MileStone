@@ -22,11 +22,14 @@ sealed interface SearchUiState {
 enum class SearchValidation { CURRENT, CHANGED, UNAVAILABLE, READ_ERROR }
 
 internal data class SearchProgramSource(val program: Program, val updatedAt: Long?, val status: AccountStatus, val balance: Long? = null)
+internal data class SearchOfferSource(val status: OfferReadStatus, val rows: List<MerchantOffer>, val observedEpochMs: Long?)
+
 internal data class SearchInput(val programs: List<SearchProgramSource>, val cards: Map<Card, List<Benefit>>,
-                                val preferences: Map<CardKey, BenefitsDisplayPreferences>) {
+                                val preferences: Map<CardKey, BenefitsDisplayPreferences>, val offers: Map<CardKey, SearchOfferSource> = emptyMap()) {
     fun frozen() = copy(programs = programs.sortedBy { it.program.programId }, cards = cards.mapValues { (_, rows) ->
         rows.sortedWith(compareBy<Benefit> { it.stableKey }.thenBy { it.section.name }.thenBy { it.position })
-    }, preferences = preferences.mapValues { (_, p) -> p.copy(collapsed = p.collapsed.toSet(), acknowledged = p.acknowledged.toMap(), readState = p.readState.copy(sections = p.readState.sections.toMap())) })
+    }, preferences = preferences.mapValues { (_, p) -> p.copy(collapsed = p.collapsed.toSet(), acknowledged = p.acknowledged.toMap(), readState = p.readState.copy(sections = p.readState.sections.toMap())) },
+        offers = offers.mapValues { (_, source) -> source.copy(rows = source.rows.sortedBy { it.id }) })
 }
 
 internal class SearchSnapshot(val revision: SearchRevision, val source: SearchInput, val entries: List<SearchEntry>) {
@@ -35,6 +38,7 @@ internal class SearchSnapshot(val revision: SearchRevision, val source: SearchIn
 
 /** Uses the same page and duplicate owner as the destination; no second matching/deduplication policy. */
 internal class SearchSnapshotFactory(private val clock: () -> Long, private val zone: ZoneId, private val locale: Locale) {
+    private val offerMarks = Regex("\\p{M}+")
     private var previous: SearchInput? = null
     private var revision = SearchRevision()
 
@@ -58,17 +62,40 @@ internal class SearchSnapshotFactory(private val clock: () -> Long, private val 
                 val prefs = input.preferences[card.key] ?: BenefitsDisplayPreferences()
                 val page = BenefitsViewModel.page(card, rows, clock(), zone, locale, prefs)
                 val freshness = listOfNotNull(page.staleNote, page.listFreshnessNote).distinct().joinToString(". ").ifEmpty { null }
-                add(SearchEntry(SearchTarget.CardTarget(card.key, revision), program.displayName, page.name,
+                add(SearchEntry(SearchTarget.CardTarget(card.key, revision), program.displayName, page.displayName,
                     freshnessNote = freshness, cardDigits = card.lastDigits))
                 val aliases = BenefitsPresentation.presented(rows).groupBy { it.benefit.stableKey }
+                // Once per card: every benefit of the card shares its name as context.
+                val cardName = CardNames.display(program.programId, program.displayName, card.name)
                 var displayOrder = 0
                 page.sections.forEach { section -> section.items.forEach { item ->
                     add(SearchEntry(SearchTarget.BenefitTarget(card.key, item.key, section.category, revision),
-                        program.displayName, item.title, card.name, item.description,
+                        program.displayName, item.title, cardName, item.description,
                         aliases[item.key].orEmpty().flatMap { it.sourceTitles }.distinct(),
                         freshness,
-                        item.completed, item.period, displayOrder++, item.enrollment, cardDigits = card.lastDigits))
+                        item.completed, item.period, displayOrder++, item.enrollment, cardDigits = card.lastDigits,
+                        progress = item.progress, amounts = item.amounts, inlineProgressAmounts = item.inlineProgressAmounts))
                 } }
+                input.offers[card.key]?.let { sourceOffers ->
+                    val note = when (sourceOffers.status) {
+                        OfferReadStatus.NOT_CHECKED -> "Offers not checked"
+                        OfferReadStatus.PARTIAL -> "Offers list incomplete"
+                        OfferReadStatus.FAILED -> "Saved offers; update unavailable"
+                        OfferReadStatus.COMPLETE -> null
+                    }
+                    sourceOffers.rows.filter { it.isCurrentAdded(java.time.Instant.ofEpochMilli(clock()).atZone(zone).toLocalDate().toEpochDay()) }
+                        .sortedWith(compareBy<MerchantOffer> { it.expiryEpochDay ?: Long.MAX_VALUE }.thenBy { it.id })
+                        .forEachIndexed { index, offer ->
+                            val context = listOf(offer.merchant, offer.category ?: "Unclassified").joinToString(" ")
+                            val folded = java.text.Normalizer.normalize("${offer.title} $context", java.text.Normalizer.Form.NFD)
+                                .replace(offerMarks, "")
+                            add(SearchEntry(SearchTarget.OfferTarget(card.key, offer.id, offer.sourceVersion, revision),
+                                program.displayName, "${offer.merchant}: ${offer.title}", cardName, offer.description,
+                                aliases = listOf(context, folded), freshnessNote = note ?: "Saved information; source not current".takeIf { !offer.sourceFresh },
+                                period = offer.expiryLabel, displayOrder = index,
+                                enrollment = com.bendourthe.milestone.ui.offers.OffersBrowsing.stateLabel(offer, java.time.Instant.ofEpochMilli(clock()).atZone(zone).toLocalDate().toEpochDay()), cardDigits = card.lastDigits))
+                        }
+                }
             }
         }
     }
@@ -84,6 +111,7 @@ class SearchViewModel(
     zone: ZoneId = ZoneId.systemDefault(),
     locale: Locale = Locale.getDefault(),
     private val worker: CoroutineDispatcher = Dispatchers.Default,
+    private val offers: OffersRepository? = null,
 ) : ViewModel() {
     private val factory = SearchSnapshotFactory(clock, zone, locale)
     private val input = MutableStateFlow("")
@@ -106,36 +134,50 @@ class SearchViewModel(
         data object Error : SourceState
         class Ready(val snapshot: SearchSnapshot) : SourceState
     }
-    private data class CardSignal(val card: Card, val rows: List<Benefit>, val preferences: BenefitsDisplayPreferences)
+    private data class CardSignal(val card: Card, val rows: List<Benefit>, val preferences: BenefitsDisplayPreferences, val offers: SearchOfferSource?)
 
     private fun programs(rows: List<LoyaltyAccount>) = rows.mapNotNull { account ->
         catalog.program(account.programId)?.let { SearchProgramSource(it, account.lastUpdatedEpochMs, account.status, account.balance) }
     }.sortedBy { it.program.programId }
 
     private fun preferences(key: CardKey) = displaySettings?.observeForSearch(key) ?: flowOf(BenefitsDisplayPreferences())
+    private fun offerSources(snapshots: Map<CardKey, OfferSnapshot>, keys: Set<CardKey>) = keys.associateWith { key ->
+        val snapshot = snapshots[key]
+        if (snapshot == null || snapshot.card != key) SearchOfferSource(OfferReadStatus.FAILED, emptyList(), null)
+        else SearchOfferSource(snapshot.status, snapshot.offers, snapshot.observedEpochMs)
+    }
+
     private fun programSignal(id: String): Flow<List<CardSignal>> = cards.observeCards(id).flatMapLatest { list ->
         if (list.isEmpty()) flowOf(emptyList()) else combine(list.map { card ->
-            combine(cards.observeBenefits(card.key), preferences(card.key)) { rows, prefs -> CardSignal(card, rows, prefs) }
+            combine(cards.observeBenefits(card.key), preferences(card.key)) { rows, prefs -> CardSignal(card, rows, prefs, null) }
         }) { it.toList() }
     }
 
-    private suspend fun readInput(): SearchInput {
-        // This existing repository method reads cards and benefits together in one Room transaction.
+    private suspend fun readInput(collectedOffers: Map<CardKey, SearchOfferSource>? = null): SearchInput {
+        // Navigation validation still requires a fresh cards/benefits transaction and one fresh offer batch.
         val stored = cards.allCardsWithBenefits()
         val added = programs(accounts.observeAccounts().first())
         val ids = added.map { it.program.programId }.toSet()
         val current = stored.filterKeys { it.programId in ids }
         val prefs = current.keys.associate { it.key to preferences(it.key).first() }
-        return SearchInput(added, current, prefs).frozen()
+        val keys = current.keys.mapTo(mutableSetOf()) { it.key }
+        val sourceOffers = collectedOffers?.filterKeys { it in keys }
+            ?: offers?.let { offerSources(it.observeOffers(keys).first(), keys) }.orEmpty()
+        return SearchInput(added, current, prefs, sourceOffers).frozen()
     }
 
     private fun watchSource(): Flow<SourceState> = accounts.observeAccounts().map(::programs).distinctUntilChanged()
         .flatMapLatest { added ->
             val signal = if (added.isEmpty()) flowOf(emptyList<CardSignal>()) else
                 combine(added.map { programSignal(it.program.programId) }) { it.flatMap { rows -> rows } }
-            signal.distinctUntilChanged().transformLatest {
-                emit(SourceState.Loading)
-                emit(SourceState.Ready(factory.build(readInput())))
+            signal.distinctUntilChanged().flatMapLatest { collected ->
+                val keys = collected.mapTo(mutableSetOf()) { it.card.key }
+                val snapshots = offers?.observeOffers(keys) ?: flowOf(emptyMap())
+                snapshots.transformLatest { batch ->
+                    emit(SourceState.Loading)
+                    val sourceOffers = if (offers == null) emptyMap() else offerSources(batch, keys)
+                    emit(SourceState.Ready(factory.build(readInput(sourceOffers))))
+                }
             }
         }.onStart { emit(SourceState.Loading) }.catch { error ->
             if (error is CancellationException) throw error
@@ -215,11 +257,13 @@ class SearchViewModel(
     suspend fun validateReveal(request: SearchReveal, page: com.bendourthe.milestone.ui.benefits.CardPageSource? = null): SearchValidation {
         val result = validateAgainst(request.target, request.snapshot)
         if (result != SearchValidation.CURRENT) return result
+        if (request.target is SearchTarget.OfferTarget) return result
         if (page == null) return if (request.target is SearchTarget.ProgramTarget) result else SearchValidation.READ_ERROR
         val card = when (val target = request.target) {
             is SearchTarget.ProgramTarget -> return result
             is SearchTarget.CardTarget -> target.card
             is SearchTarget.BenefitTarget -> target.card
+            is SearchTarget.OfferTarget -> target.card
         }
         val expected = request.snapshot.source.cards.entries.singleOrNull { it.key.key == card } ?: return SearchValidation.UNAVAILABLE
         val rows = page.benefits.sortedWith(compareBy<Benefit> { it.stableKey }.thenBy { it.section.name }.thenBy { it.position })

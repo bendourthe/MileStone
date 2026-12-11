@@ -36,6 +36,9 @@ enum class SignInStop {
     /** A texted code was needed and none could be entered. */
     NO_CODE,
 
+    /** The issuer requires app approval or a verification choice that needs the user. */
+    VERIFICATION_REQUIRED,
+
     /** The form could not be filled, so no password was sent. */
     NOT_FILLED,
 
@@ -55,8 +58,14 @@ sealed interface BridgeMessage {
     /** The page asks for a one-time code and shows no password field. */
     data object CodeRequested : BridgeMessage
 
+    /** An issuer verification method cannot be completed automatically. */
+    data object VerificationRequired : BridgeMessage
+
     /** The script filled and submitted a form for a fill or code command; [submitted] is false when it found no form. */
     data class Filled(val submitted: Boolean, val fields: String? = null) : BridgeMessage
+
+    /** Fixed field roles prepared by the current command; no values and no submission acknowledgment. */
+    data class Prepared(val fields: String) : BridgeMessage
 
     /** The submitted form stayed on screen without an error, so the script pressed its button once more. */
     data object PressedAgain : BridgeMessage
@@ -92,9 +101,19 @@ sealed interface BridgeMessage {
      */
     data class ChaseKinds(val business: Map<String, Boolean>) : BridgeMessage
 
-    /** Chase benefits mode: one card's drafts; [control] is the selected card's page control id (memory only). */
-    data class ChaseBenefits(val control: String, val drafts: List<BenefitDraft>, val rows: Int, val trackers: Int) : BridgeMessage {
-        override fun toString() = "ChaseBenefits(control=<redacted>, drafts=${drafts.size}, rows=$rows, trackers=$trackers)"
+    /**
+     * Chase benefits mode: one card's drafts; [control] is the selected card's page control id (memory only).
+     * [credits] is how many credit pages the read planned to open and [used] how many gave a used amount (log only).
+     */
+    data class ChaseBenefits(
+        val control: String,
+        val drafts: List<BenefitDraft>,
+        val rows: Int,
+        val trackers: Int,
+        val credits: Int = 0,
+        val used: Int = 0,
+    ) : BridgeMessage {
+        override fun toString() = "ChaseBenefits(control=<redacted>, drafts=${drafts.size}, rows=$rows, trackers=$trackers, credits=$credits, used=$used)"
     }
 
     /** Chase benefits mode: the page could not be read; [why] and [step] are from fixed sets. */
@@ -111,7 +130,7 @@ object BridgeProtocol {
     private val FILLED_FIELDS = Regex("^(username|lastName|password)(,(username|lastName|password)){0,2}$")
 
     /**
-     * [watchCodes] asks the script to report code fields; [afterSignIn] lets it pick a texted code and confirm
+     * [watchCodes] asks the script to report code fields independently of permission to read texts; [afterSignIn] lets it pick a texted code and confirm
      * "remember this device" once MileStone has submitted the sign-in itself; [openSignIn] lets it press a "Sign in"
      * control on a page that shows no sign-in form, such as a site whose form opens from its header.
      */
@@ -124,14 +143,20 @@ object BridgeProtocol {
         afterSignIn: Boolean = false,
         openSignIn: Boolean = false,
         reveal: String? = null,
+        handleVerification: Boolean = false,
+        allowTextDelivery: Boolean = false,
+        signedOutSelector: String? = null,
     ): String =
         buildJsonObject {
             if (reveal != null) put("reveal", reveal)
+            if (signedOutSelector != null) put("signedOutSelector", signedOutSelector)
             put("strategy", strategy.name)
             put("expression", expression)
             put("timeoutMs", timeoutMs)
             put("nonce", nonce)
             put("watchCodes", watchCodes)
+            put("handleVerification", handleVerification)
+            put("allowTextDelivery", allowTextDelivery)
             put("afterSignIn", afterSignIn)
             put("openSignIn", openSignIn)
         }.toString()
@@ -193,7 +218,7 @@ object BridgeProtocol {
     private val PAGES = setOf("activity", "rewards", "viewAll")
     private val TOP_FIELDS = mapOf(
         "cards" to setOf("type", "nonce", "cards", "complete"),
-        "benefits" to setOf("type", "nonce", "lastDigits", "page", "trackers", "listed", "ready", "next"),
+        "benefits" to setOf("type", "nonce", "lastDigits", "page", "trackers", "listed", "ready", "next", "highlights"),
         "benefitsUnreadable" to setOf("type", "nonce", "why", "trackers", "switcher", "ready"),
     )
 
@@ -227,7 +252,10 @@ object BridgeProtocol {
             "refused" -> BridgeMessage.Refused
             "timeout" -> BridgeMessage.Timeout((json["awaitingInput"] as? JsonPrimitive)?.booleanOrNull == true)
             "code" -> BridgeMessage.CodeRequested
+            "verification" -> if (json.keys == setOf("type", "nonce")) BridgeMessage.VerificationRequired else null
             "pressedAgain" -> BridgeMessage.PressedAgain
+            "prepared" -> if (json.keys == setOf("type", "nonce", "fields"))
+                json.string("fields")?.takeIf { FILLED_FIELDS.matches(it) }?.let { BridgeMessage.Prepared(it) } else null
             "filled" -> BridgeMessage.Filled(
                 (json["submitted"] as? JsonPrimitive)?.booleanOrNull == true,
                 json.string("fields")?.takeIf { FILLED_FIELDS.matches(it) },
@@ -258,7 +286,10 @@ object BridgeProtocol {
             val digits = json.string("lastDigits")?.takeIf { CardKey.isValidLastDigits(it) }
             val page = json.string("page")?.takeIf { it in PAGES && it == pageKind }
             val listsOnRewards = page == "rewards" && (json["listed"] as? JsonArray)?.isNotEmpty() == true
+            // `highlights` names only: the Rewards page's own benefit titles, used to name a finished tracker.
+            val highlights = json["highlights"]?.let { field -> if (page == "rewards") BenefitsReader.highlights(field) ?: return null else return null }
             val drafts = BenefitsReader.benefits(json["trackers"], json["listed"])
+                ?.let { BenefitsReader.nameFinished(it, highlights.orEmpty()) }
             val ready = PageDiagnostics.parse(json["ready"])
             // `next` is a control field: only `viewAll`, only from a Rewards page.
             val next = json["next"]?.let { field -> (field as? JsonPrimitive)?.takeIf { it.isString && it.content == "viewAll" && page == "rewards" }?.content ?: return null }
@@ -285,6 +316,8 @@ object BridgeProtocol {
     private val CHASE_OPTIONAL_FIELDS = mapOf("chaseUnreadable" to setOf("counts"))
 
     /** Navigation counts only: up to eight comma-separated numbers below 1000, never page text. */
+    /** At most this many credit pages per card (`CHASE_MAX_VISITS` in extract.js). */
+    private const val MAX_CREDIT_VISITS = 8
     private val CHASE_COUNTS = Regex("""^\d{1,3}(,\d{1,3}){0,7}$""")
     private val CHASE_WHY = setOf("navigation", "noControl", "timeout", "switch", "noSuchCard", "structure", "overflow")
     private val CHASE_STEPS = setOf("card", "more", "benefits", "page")
@@ -312,7 +345,13 @@ object BridgeProtocol {
             val ready = json["ready"] as? JsonObject
             val rows = (ready?.get("rows") as? JsonPrimitive)?.intOrNull?.takeIf { it in 0..ChaseBenefitsReader.MAX_ROWS }
             val trackers = (ready?.get("trackers") as? JsonPrimitive)?.intOrNull?.takeIf { it in 0..ChaseBenefitsReader.MAX_TRACKERS }
-            if (control == null || drafts == null || rows == null || trackers == null) null else BridgeMessage.ChaseBenefits(control, drafts, rows, trackers)
+            // Optional visit counts for the log; a value out of range is dropped to 0 rather than failing the read.
+            fun visitCount(key: String): Int = (ready?.get(key) as? JsonPrimitive)?.intOrNull?.takeIf { it in 0..MAX_CREDIT_VISITS } ?: 0
+            if (control == null || drafts == null || rows == null || trackers == null) {
+                null
+            } else {
+                BridgeMessage.ChaseBenefits(control, drafts, rows, trackers, visitCount("credits"), visitCount("used"))
+            }
         }
         else -> {
             val why = json.string("why")?.takeIf { it in CHASE_WHY }

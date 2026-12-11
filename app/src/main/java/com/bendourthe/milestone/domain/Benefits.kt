@@ -1,6 +1,7 @@
 package com.bendourthe.milestone.domain
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import java.time.LocalDate
 
 /**
@@ -49,8 +50,9 @@ enum class CardSegment {
 }
 
 /**
- * One card on an issuer account. [name] is a mutable attribute: a renamed or upgraded card keeps its
- * [key], so its benefits and reminder records stay with it. [lastDigits] is for display; [cardId] is the key.
+ * One card on an issuer account. [name] is a mutable attribute and a renamed or upgraded card keeps its [key].
+ * Cosmetic renames retain benefits; a confirmed catalog product change retires old product benefits and reminders.
+ * [lastDigits] is for display; [cardId] is the key.
  * [segment] is the effective tile: the owner's override when set, otherwise the one derived from connections.
  *
  * Holds no full card number, account key, or membership number, by design.
@@ -260,6 +262,16 @@ enum class BenefitsCategory(val title: String) {
     WELCOME_BONUS("Welcome bonus"), CREDITS("Credits"), SPEND_TRACKERS("Spend trackers"), OTHER("Other")
 }
 
+/** Local overview layout choice on the Benefits tab; stored separately from per-card preferences. */
+enum class BenefitsGroupingMode(val label: String) {
+    BY_CATEGORY("By category"), BY_PROGRAM("By program");
+
+    companion object {
+        /** Used when nothing valid is stored. */
+        val DEFAULT = BY_CATEGORY
+    }
+}
+
 enum class BenefitsSort(val label: String) {
     NAME_ASC("Name A-Z"), NAME_DESC("Name Z-A"), DEADLINE("Deadline soonest"), REMAINING("Largest amount remaining")
 }
@@ -293,6 +305,9 @@ interface BenefitsDisplaySettings {
     fun observe(card: CardKey): Flow<BenefitsDisplayPreferences>
     /** Derived search data must distinguish unreadable preferences from absent local bonuses. */
     fun observeForSearch(card: CardKey): Flow<BenefitsDisplayPreferences> = observe(card)
+    /** Global Benefits overview grouping preference; defaults to [BenefitsGroupingMode.DEFAULT]. */
+    fun observeGroupingMode(): Flow<BenefitsGroupingMode> = flowOf(BenefitsGroupingMode.DEFAULT)
+    suspend fun setGroupingMode(mode: BenefitsGroupingMode) {}
     suspend fun setSort(card: CardKey, sort: BenefitsSort)
     suspend fun setCompletedLast(card: CardKey, completedLast: Boolean)
     suspend fun setCollapsed(card: CardKey, category: BenefitsCategory, collapsed: Boolean)

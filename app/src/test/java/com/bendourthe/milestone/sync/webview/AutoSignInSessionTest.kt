@@ -184,7 +184,7 @@ class AutoSignInSessionTest {
     }
 
     @Test
-    fun aPageAfterThePasswordThatAsksForNothingOpensTheBalancePageOnceThenGetsThreeMorePageTimes() {
+    fun aPageAfterThePasswordOpensTheBalancePageOnceWithoutRepeatedBlindWaits() {
         val session = session()
         session.ready()
         session.send("login")
@@ -193,7 +193,6 @@ class AutoSignInSessionTest {
         session.ready()
         assertEquals(BridgeAction.NavigateToDashboard, session.send("timeout"))
         session.ready()
-        repeat(3) { assertTrue(session.send("timeout") is BridgeAction.Reply) }
         assertEquals(BridgeAction.Emit(BridgeEvent.AutoSignInStopped(SignInStop.UNFINISHED)), session.send("timeout"))
     }
 
@@ -240,6 +239,22 @@ class AutoSignInSessionTest {
     }
 
     @Test
+    fun anAutomaticAttemptWithoutAUsableFormReportsAnExplicitStop() {
+        val session = session()
+        session.onNavigated("https://secure.chase.com/logon")
+        session.ready()
+        assertEquals(BridgeAction.Emit(BridgeEvent.AutoSignInStopped(SignInStop.NOT_FILLED)), session.send("timeout"))
+    }
+
+    @Test
+    fun aReadOnlySignedOutPageStillReportsLoginRequired() {
+        val session = session(plan = AutoSignInPlan.NONE)
+        session.onNavigated("https://secure.chase.com/logon")
+        session.ready()
+        assertEquals(BridgeAction.Emit(BridgeEvent.LoginRequired), session.send("timeout"))
+    }
+
+    @Test
     fun aSignInPageStartedDirectlyIsFilledAsUsual() {
         val session = BridgeSession(program, headless = true, autoSignIn = AutoSignInPlan(canFill = true, readTexts = true), startAtLogin = true) { "nonce-${++nonces}" }
         session.onNavigated("https://secure.chase.com/logon")
@@ -264,6 +279,14 @@ class AutoSignInSessionTest {
         assertNull(session.send("pressedAgain"))
         assertEquals(BridgeAction.Emit(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED)), session.send("refused"))
         assertEquals("username,password then pressed again", session.filledFields)
+    }
+
+    @Test fun preparingFieldsDoesNotClaimThatTheIssuerSubmitWasPressed() {
+        val session = session()
+        session.ready(); session.send("login")
+        assertNull(session.send("prepared", ""","fields":"username,lastName,password""""))
+        assertEquals("username,lastName,password", session.filledFields)
+        assertEquals("false", session.ready().configFlag("afterSignIn"))
     }
 
     @Test

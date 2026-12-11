@@ -86,7 +86,7 @@ class BenefitsBridgeFixtureTest {
     }
 
     private suspend fun next(): BridgeMessage {
-        val (data, url) = withTimeout(30_000) { messages.receive() }
+        val (data, url) = withTimeout(45_000) { messages.receive() }
         return BridgeProtocol.parse(data, NONCE, pageUrl = url, benefits = spec) ?: error("rejected message")
     }
 
@@ -128,8 +128,11 @@ class BenefitsBridgeFixtureTest {
         val second = next() as BridgeMessage.Benefits
         assertEquals("42005" to "rewards", second.lastDigits to second.page)
         assertEquals(
-            // A "spent" tracker that shows a period is spend progress, never a credit.
-            listOf(BenefitSection.CREDIT_EARNED to "Jan - Mar", BenefitSection.SPEND_PROGRESS to "Jan - Mar", BenefitSection.COMPLETED to "Jul - Dec"),
+            // A "spent" tracker that shows a period is spend progress, never a credit; the finished free night has no period.
+            listOf(
+                BenefitSection.CREDIT_EARNED to "Jan - Mar", BenefitSection.SPEND_PROGRESS to "Jan - Mar",
+                BenefitSection.COMPLETED to "Jul - Dec", BenefitSection.SPEND_PROGRESS to null,
+            ),
             second.drafts.map { it.section to it.periodLabel },
         )
 
@@ -201,7 +204,10 @@ class BenefitsBridgeFixtureTest {
 
         val rewards = next() as BridgeMessage.Benefits
         assertEquals(Triple("42005", "rewards", "viewAll"), Triple(rewards.lastDigits, rewards.page, rewards.next))
-        assertEquals(3, rewards.drafts.size)
+        assertEquals(4, rewards.drafts.size)
+        // The finished "Congratulations!" tracker is named from the page's own highlight, without the view-all list.
+        val night = rewards.drafts.single { it.title == "Fixture Free Night" }
+        assertEquals(BenefitSection.SPEND_PROGRESS to true, night.section to night.completed)
 
         val viewAll = next() as BridgeMessage.Benefits
         assertEquals("42005" to "viewAll", viewAll.lastDigits to viewAll.page)
@@ -211,6 +217,36 @@ class BenefitsBridgeFixtureTest {
         assertEquals("Membership # earns synthetic status.", listed[1].description)
         assertFalse("the membership decoy reached a message", raw.any { "987654321" in it })
         assertFalse("an account key reached a message", raw.any { "account_key" in it })
+    }
+
+
+    @Test
+    fun anEmptyGrowingRewardsPageStillReadsTheSwitchedCardsViewAllList() = runBlocking {
+        config = BridgeProtocol.benefitsConfig(spec, NONCE, timeoutMs = 25_000, listCards = false, targetDigits = "42005")
+        load("https://$HOST/assets/fixtures/benefits-switch-empty-growing.html")
+        val rewards = next() as BridgeMessage.Benefits
+        assertEquals(Triple("42005", "rewards", "viewAll"), Triple(rewards.lastDigits, rewards.page, rewards.next))
+        assertTrue(rewards.drafts.isEmpty())
+        assertEquals("timeout", rewards.ready?.reason)
+        assertEquals(true, rewards.ready?.switched)
+        assertEquals(false, rewards.ready?.bottom)
+        val listed = next() as BridgeMessage.Benefits
+        assertEquals("42005" to "viewAll", listed.lastDigits to listed.page)
+        val reads = com.bendourthe.milestone.sync.extract.BenefitsCardReads()
+        reads.onBenefits(rewards)
+        reads.onBenefits(listed)
+        assertEquals(setOf(BenefitSection.LISTED), reads.sectionsRead.getValue("42005"))
+        assertEquals(4, reads.benefits.getValue("42005").size)
+        assertTrue(reads.benefits.getValue("42005").all { it.section == BenefitSection.LISTED })
+    }
+
+    @Test
+    fun anEmptyRewardsFallbackCannotIgnoreTheSecondPageCutoff() = runBlocking {
+        config = BridgeProtocol.benefitsConfig(spec, NONCE, timeoutMs = 25_000, listCards = false,
+            targetDigits = "42005", secondPage = false)
+        load("https://$HOST/assets/fixtures/benefits-switch-empty-growing.html")
+        val message = next() as BridgeMessage.BenefitsUnreadable
+        assertEquals("timeout", message.why)
     }
 
     private companion object {

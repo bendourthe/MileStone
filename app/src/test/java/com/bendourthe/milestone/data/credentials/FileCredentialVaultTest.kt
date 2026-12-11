@@ -113,6 +113,32 @@ class FileCredentialVaultTest {
     }
 
     @Test
+    fun changingTextConsentPreservesSavedCredentialsAndTheStopAcrossRestart() = runTest {
+        val original = vault()
+        original.save("alaska", Credentials("synthetic-member", "synthetic-password", "Synthetic"), readTexts = false)
+        original.block("alaska")
+        assertTrue(original.setReadTexts("alaska", true))
+        val reopened = vault().apply { load() }
+        assertEquals(AutoSignInStatus(saved = true, blocked = true, readTexts = true), reopened.statuses.value["alaska"])
+        assertNull(reopened.usable("alaska"))
+        reopened.unblock("alaska")
+        val saved = reopened.usable("alaska")!!
+        assertEquals("synthetic-member", saved.username)
+        assertEquals("synthetic-password", saved.password)
+        assertEquals("Synthetic", saved.lastName)
+        assertTrue(reopened.setReadTexts("alaska", false))
+        assertFalse(vault().apply { load() }.statuses.value["alaska"]!!.readTexts)
+    }
+
+    @Test
+    fun changingTextConsentDoesNotCreateAMissingSignIn() = runTest {
+        val original = vault()
+        assertFalse(original.setReadTexts("alaska", true))
+        assertTrue(original.statuses.value.isEmpty())
+        assertEquals(0, folder.root.listFiles().orEmpty().size)
+    }
+
+    @Test
     fun credentialsNeverPrintTheirValues() {
         assertEquals("Credentials(username=<redacted>, password=<redacted>)", Credentials("owner", "pw").toString())
     }
