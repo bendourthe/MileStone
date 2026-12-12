@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-12
+
+### Added
+
+- A card library of 268 credit cards from 14 US and Canadian banks, each with its sourced earning rules, reward program and the date its source was reviewed. Products whose rules are only partly known, or whose bank page blocks reading, are labeled instead of hidden.
+- Add a card from any bank without connecting to it: pick it from the library or enter a custom card. Manual cards stay on the phone, survive restarts, and ask for confirmation before removal.
+- A Purchase comparison, opened with "Compare cards" from the Search header: enter an amount, category and channel, and MileStone estimates what each of your cards would return, using the library's rules, your own point values, and offers already added to that exact card. Each result is marked confirmed, conditional (with the conditions shown), or incomplete (with what is missing); only a confirmed result is named best.
+- Set a point value for any points card; the comparison asks for it when a card needs one.
+
+### Changed
+
+- Nothing in your connected programs, sign-ins, refreshes or Search tabs changes. The Purchase comparison and card library only read what is already stored; they never sign in, refresh, open a bank page or add an offer.
+
 ## [0.7.0] - 2026-12-10
 
 ### Added
