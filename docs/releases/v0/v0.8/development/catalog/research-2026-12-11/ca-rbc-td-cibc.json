@@ -1,0 +1,3928 @@
+{
+ "institutions": [
+  {
+   "id": "ca.rbc",
+   "name": "RBC Royal Bank",
+   "country": "CA",
+   "legal_issuer": "Royal Bank of Canada",
+   "inventory_url": "https://www.rbcroyalbank.com/credit-cards/all-credit-cards.html",
+   "inventory_fetched_on": "2026-12-11",
+   "inventory": [
+    "RBC Avion Visa Infinite",
+    "RBC Avion Visa Infinite Privilege",
+    "RBC Avion Visa Platinum",
+    "WestJet RBC World Elite Mastercard",
+    "WestJet RBC Mastercard",
+    "RBC British Airways Visa Infinite",
+    "RBC ION Visa",
+    "RBC ION+ Visa",
+    "moi RBC Visa",
+    "More Rewards RBC Visa",
+    "More Rewards RBC Visa Infinite",
+    "RBC Cash Back Mastercard",
+    "RBC Cash Back Preferred World Elite Mastercard",
+    "WestJet RBC World Elite Mastercard for Business",
+    "RBC Avion Visa Infinite Business",
+    "RBC Avion Visa Business",
+    "Business Cash Back Mastercard",
+    "CreditLine for Small Business (Visa CreditLine)",
+    "Commercial Avion Visa",
+    "Commercial Cash Back Visa",
+    "RBC Visa Classic Low Rate Option",
+    "RBC Visa Platinum",
+    "Visa Business",
+    "Commercial Visa",
+    "Commercial U.S. Dollar Visa"
+   ],
+   "skipped_non_reward": [
+    "RBC Visa Classic Low Rate Option",
+    "RBC Visa Platinum",
+    "Visa Business",
+    "Commercial Visa",
+    "Commercial U.S. Dollar Visa"
+   ],
+   "blocked": [],
+   "products": [
+    {
+     "name": "RBC Avion Visa Infinite",
+     "segment": "PERSONAL",
+     "annual_fee": "120",
+     "program": {
+      "name": "RBC Avion Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-avion-visa-infinite.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "1.25",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Travel-related purchases"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "RBC Avion Visa Infinite Privilege",
+     "segment": "PERSONAL",
+     "annual_fee": "399",
+     "program": {
+      "name": "RBC Avion Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-avion-visa-infinite-privilege.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.25",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "All qualifying purchases"
+      }
+     ],
+     "partial_reason": "Page mentions bonus points at selected retailers without rates"
+    },
+    {
+     "name": "RBC Avion Visa Platinum",
+     "segment": "PERSONAL",
+     "annual_fee": "120",
+     "program": {
+      "name": "RBC Avion Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-visa-platinum-avion.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Travel-related purchases"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Page mentions bonus points at selected retailers without rates"
+    },
+    {
+     "name": "WestJet RBC World Elite Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "139",
+     "program": {
+      "name": "WestJet Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/credit-cards/travel/westjet-rbc-world-elite-mastercard.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "WestJet flights, WestJet Vacations, Sunwing Vacations"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Costco and Walmart excluded (earn 1.5)"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "rideshare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "All other everyday purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "WestJet RBC Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "39",
+     "program": {
+      "name": "WestJet Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/credit-cards/travel/westjet-rbc-mastercard.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "WestJet flights, WestJet Vacations, Sunwing Vacations"
+      },
+      {
+       "category": "dining",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants and food delivery; footnote conditions not visible"
+      },
+      {
+       "category": "streaming",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Digital subscriptions, streaming, digital games"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Everyday purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "RBC British Airways Visa Infinite",
+     "segment": "PERSONAL",
+     "annual_fee": "165",
+     "program": {
+      "name": "Avios",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-british-airways-visa-infinite.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "British Airways purchases"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Dining and food delivery"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "RBC ION Visa",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "RBC Avion Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/credit-cards/rewards/rbc-ion-visa.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Daily transit"
+      },
+      {
+       "category": "rideshare",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "streaming",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Streaming, digital gaming, digital subscriptions, in-game purchases"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "RBC ION+ Visa",
+     "segment": "PERSONAL",
+     "annual_fee": "48",
+     "program": {
+      "name": "RBC Avion Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/credit-cards/rewards/rbc-ion-plus-visa.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Dining and food delivery"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Daily transit"
+      },
+      {
+       "category": "rideshare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "streaming",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Streaming, digital gaming, digital subscriptions, in-game purchases"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "moi RBC Visa",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Moi",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/credit-cards/rewards/moi-rbc-visa.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Participating Metro, Brunet, Premiere Moisson (Quebec); must swipe Moi card"
+      },
+      {
+       "category": "drugstores",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Participating Jean Coutu stores; must swipe Moi card"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "More Rewards RBC Visa",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "More Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/credit-cards/rewards/more-rewards-rbc-visa.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Over 700 grocery, pharmacy and partner locations, mainly Western Canada"
+      },
+      {
+       "category": "drugstores",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Partner pharmacies"
+      },
+      {
+       "category": "gas",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "More Rewards RBC Visa Infinite",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "More Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/credit-cards/rewards/more-rewards-rbc-visa-infinite.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "8",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Over 700 partner locations, mainly Western Canada"
+      },
+      {
+       "category": "gas",
+       "rate": "8",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "8",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "8",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "RBC Cash Back Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "RBC Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.rbcroyalbank.com/credit-cards/cash-back/rbc-cashback-mastercard.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "rideshare",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "RBC Cash Back Preferred World Elite Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "120",
+     "program": {
+      "name": "RBC Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.rbcroyalbank.com/credit-cards/cash-back/rbc-preferred-world-elite-mastercard.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants, takeout, food delivery"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "rideshare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "streaming",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Streaming and digital gaming"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "WestJet RBC World Elite Mastercard for Business",
+     "segment": "BUSINESS",
+     "annual_fee": "175",
+     "program": {
+      "name": "WestJet Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/westjet-rbc-world-elite-mastercard-business.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "WestJet flights; headline 6 for Silver status members but page disclaimers conflict"
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "WestJet Vacations and Sunwing Vacations"
+      },
+      {
+       "category": "phone-internet",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Telecommunications and electronics, specific MCCs only"
+      },
+      {
+       "category": "shipping",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Specific MCC 4215"
+      },
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Silver status flight rate inconsistent on page; electronics MCCs not mapped to a category id"
+    },
+    {
+     "name": "RBC Avion Visa Infinite Business",
+     "segment": "BUSINESS",
+     "annual_fee": "175",
+     "program": {
+      "name": "RBC Avion Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/avion-visa-infinite-business.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.25",
+       "channel": "ANY",
+       "cap": {
+        "amount": "75000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Annual Period = 12 statement periods from January; 1 point per $1 after $75,000"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "RBC Avion Visa Business",
+     "segment": "BUSINESS",
+     "annual_fee": "120",
+     "program": {
+      "name": "RBC Avion Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/visa-business-platinum-avion.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Business Cash Back Mastercard",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "RBC Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/business-cash-back-mastercard.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Page states $650 maximum cash back per Annual Period (limit on cash back earned, not spend); rate after not stated"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CreditLine for Small Business (Visa CreditLine)",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "RBC Avion Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/visa-creditline.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Stated as 1 Avion point per $2 in net purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Commercial Avion Visa",
+     "segment": "BUSINESS",
+     "annual_fee": "120",
+     "program": {
+      "name": "RBC Avion Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.rbcroyalbank.com/business/credit-cards/commercial-cards-program/commercial-avion-visa.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Commercial Cash Back Visa",
+     "segment": "BUSINESS",
+     "annual_fee": "60",
+     "program": {
+      "name": "RBC Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.rbcroyalbank.com/business/credit-cards/commercial-cards-program/commercial-cash-back-visa.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    }
+   ]
+  },
+  {
+   "id": "ca.td",
+   "name": "TD Canada Trust",
+   "country": "CA",
+   "legal_issuer": "The Toronto-Dominion Bank",
+   "inventory_url": "https://www.td.com/ca/en/personal-banking/products/credit-cards",
+   "inventory_fetched_on": "2026-12-11",
+   "inventory": [
+    "TD Aeroplan Visa Infinite Card",
+    "TD Aeroplan Visa Platinum Credit Card",
+    "TD Aeroplan Visa Infinite Privilege Credit Card",
+    "TD First Class Travel Visa Infinite Card",
+    "TD Platinum Travel Visa Card",
+    "TD Rewards Visa Card",
+    "TD Cash Back Visa Infinite Card",
+    "TD Cash Back Visa Card",
+    "TD Business Travel Visa Card",
+    "TD Aeroplan Visa Business Card",
+    "TD Business Cash Back Visa Card",
+    "TD Low Rate Visa Card",
+    "TD Business Select Rate Visa Card"
+   ],
+   "skipped_non_reward": [
+    "TD Low Rate Visa Card",
+    "TD Business Select Rate Visa Card"
+   ],
+   "blocked": [],
+   "products": [
+    {
+     "name": "TD Aeroplan Visa Infinite Card",
+     "segment": "PERSONAL",
+     "annual_fee": "139",
+     "program": {
+      "name": "Aeroplan",
+      "unit": "POINTS"
+     },
+     "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$80,000 annual cap shared with groceries, EV charging and direct Air Canada"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shared $80,000 annual cap"
+      },
+      {
+       "category": "groceries",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shared $80,000 annual cap"
+      },
+      {
+       "category": "airfare",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases made directly with Air Canada incl. Air Canada Vacations; shared cap"
+      },
+      {
+       "category": "hotels",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Participating Hyatt, Jul 15 2026 to Jul 15 2029; separate $80,000 cap; also 1 World of Hyatt bonus pt"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "TD Aeroplan Visa Platinum Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "89",
+     "program": {
+      "name": "Aeroplan",
+      "unit": "POINTS"
+     },
+     "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-platinum-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.667"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "1 pt per $1; $80,000 annual cap shared with other bonus categories"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.667"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shared $80,000 annual cap"
+      },
+      {
+       "category": "groceries",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.667"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shared $80,000 annual cap"
+      },
+      {
+       "category": "airfare",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.667"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Direct Air Canada incl. Air Canada Vacations; shared cap"
+      },
+      {
+       "category": "base",
+       "rate": "0.667",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Stated as 1 point per $1.50"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "TD Aeroplan Visa Infinite Privilege Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "599",
+     "program": {
+      "name": "Aeroplan",
+      "unit": "POINTS"
+     },
+     "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-privilege-card",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "100000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1.25"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Direct Air Canada incl. Air Canada Vacations; $100,000 annual cap shared with 1.5x categories"
+      },
+      {
+       "category": "gas",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "100000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1.25"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shared $100,000 annual cap"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "100000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1.25"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shared $100,000 annual cap"
+      },
+      {
+       "category": "groceries",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "100000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1.25"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shared $100,000 annual cap"
+      },
+      {
+       "category": "travel",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "100000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1.25"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Travel; shared cap"
+      },
+      {
+       "category": "transit",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "100000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1.25"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shared cap"
+      },
+      {
+       "category": "dining",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "100000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1.25"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shared cap"
+      },
+      {
+       "category": "base",
+       "rate": "1.25",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Hyatt 2 pts per $1 rate and its cap not confirmed (footnote truncated); Starbucks bonus not modeled"
+    },
+    {
+     "name": "TD First Class Travel Visa Infinite Card",
+     "segment": "PERSONAL",
+     "annual_fee": "139",
+     "program": {
+      "name": "TD Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/travel-rewards/first-class-travel-visa-infinite-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "8",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Expedia For TD"
+      },
+      {
+       "category": "groceries",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "First $25,000 annual per category"
+      },
+      {
+       "category": "dining",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "First $25,000 annual per category"
+      },
+      {
+       "category": "transit",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "First $25,000 annual per category"
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Pre-authorized recurring bills; $25,000 annual cap shared with streaming"
+      },
+      {
+       "category": "streaming",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Streaming, digital gaming, media; shared cap"
+      },
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "TD Platinum Travel Visa Card",
+     "segment": "PERSONAL",
+     "annual_fee": "89",
+     "program": {
+      "name": "TD Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/travel-rewards/platinum-travel-visa-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "6",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Expedia For TD"
+      },
+      {
+       "category": "groceries",
+       "rate": "4.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$15,000 annual per category"
+      },
+      {
+       "category": "dining",
+       "rate": "4.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$15,000 annual per category"
+      },
+      {
+       "category": "transit",
+       "rate": "4.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$15,000 annual per category"
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$15,000 annual cap shared with streaming"
+      },
+      {
+       "category": "streaming",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Streaming, digital gaming, media; shared cap"
+      },
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "TD Rewards Visa Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "TD Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/travel-rewards/rewards-visa-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "4",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Expedia For TD"
+      },
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "5000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$5,000 annual per category; page has an older footnote describing a combined cap"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "5000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$5,000 annual per category"
+      },
+      {
+       "category": "transit",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "5000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$5,000 annual per category"
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "5000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$5,000 annual cap shared with streaming"
+      },
+      {
+       "category": "streaming",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "5000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shared cap"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "TD Cash Back Visa Infinite Card",
+     "segment": "PERSONAL",
+     "annual_fee": "139",
+     "program": {
+      "name": "TD Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/cash-back/cash-back-visa-infinite-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$15,000 annual per category group"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Gas and automated fuel dispensers; $15,000 annual"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$15,000 annual"
+      },
+      {
+       "category": "transit",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$15,000 annual"
+      },
+      {
+       "category": "streaming",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Streaming, digital gaming, digital media; $15,000 annual"
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$15,000 annual"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "TD Cash Back Visa Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "TD Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/cash-back/cash-back-visa-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "5000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$5,000 annual in its own category"
+      },
+      {
+       "category": "gas",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "5000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Gas and EV charging share one $5,000 annual category"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "5000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Gas and EV charging share one $5,000 annual category"
+      },
+      {
+       "category": "transit",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "5000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$5,000 annual in its own category"
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "5000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$5,000 annual cap shared with streaming"
+      },
+      {
+       "category": "streaming",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "5000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Streaming, digital gaming, media; shared cap"
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "TD Business Travel Visa Card",
+     "segment": "BUSINESS",
+     "annual_fee": "149",
+     "program": {
+      "name": "TD Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.td.com/ca/en/business-banking/small-business/credit-cards/business-travel-visa-card",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "9",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked online through ExpediaForTD.com; phone bookings earn 6"
+      },
+      {
+       "category": "dining",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$80,000 annual per category"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$80,000 annual"
+      },
+      {
+       "category": "transit",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$80,000 annual"
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$80,000 annual"
+      },
+      {
+       "category": "streaming",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Streaming, digital gaming, media; $80,000 annual"
+      },
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Foreign currency purchases at 6 pts per $1 not mapped to a category id; terms effective Sep 1 2026"
+    },
+    {
+     "name": "TD Aeroplan Visa Business Card",
+     "segment": "BUSINESS",
+     "annual_fee": "149",
+     "program": {
+      "name": "Aeroplan",
+      "unit": "POINTS"
+     },
+     "url": "https://www.td.com/ca/en/business-banking/small-business/credit-cards/aeroplan-visa-business-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Direct Air Canada incl. Air Canada Vacations; $80,000 annual cap shared with 1.5x categories"
+      },
+      {
+       "category": "hotels",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Participating Hyatt, Jul 15 2026 to Jul 15 2029; separate $80,000 cap; plus 1 World of Hyatt bonus pt"
+      },
+      {
+       "category": "travel",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Travel and transit; shared cap"
+      },
+      {
+       "category": "transit",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shared cap"
+      },
+      {
+       "category": "dining",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shared cap"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shared cap"
+      },
+      {
+       "category": "shipping",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Select business categories such as shipping; shared cap"
+      },
+      {
+       "category": "phone-internet",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "80000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Internet, cable, phone; shared cap"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "TD Business Cash Back Visa Card",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "TD Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.td.com/ca/en/business-banking/small-business/credit-cards/business-cash-back-visa-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$15,000 annual per category"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$15,000 annual"
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$15,000 annual"
+      },
+      {
+       "category": "office-supply",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible office supply purchases; $15,000 annual"
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Insurance, subscriptions, memberships, telecom; $15,000 annual shared with streaming"
+      },
+      {
+       "category": "streaming",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Streaming, digital gaming, media; shared cap"
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    }
+   ]
+  },
+  {
+   "id": "ca.cibc",
+   "name": "CIBC",
+   "country": "CA",
+   "legal_issuer": "Canadian Imperial Bank of Commerce",
+   "inventory_url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards.html",
+   "inventory_fetched_on": "2026-12-11",
+   "inventory": [
+    "CIBC Aventura Visa Infinite Card",
+    "CIBC Aventura Visa Infinite Privilege Card",
+    "CIBC Aventura Gold Visa Card",
+    "CIBC Aventura Visa Card",
+    "CIBC Aventura Visa Card for Students",
+    "CIBC U.S. Dollar Aventura Gold Visa Card",
+    "CIBC Aeroplan Visa Infinite Card",
+    "CIBC Aeroplan Visa Infinite Privilege Card",
+    "CIBC Aeroplan Visa Card",
+    "CIBC Aeroplan Visa Card for Students",
+    "CIBC Adapta Mastercard",
+    "CIBC Adapta Mastercard for Students",
+    "CIBC Dividend Visa Infinite Card",
+    "CIBC Dividend Platinum Visa Card",
+    "CIBC Dividend Visa Card",
+    "CIBC Dividend Visa Card for Students",
+    "CIBC Costco Mastercard",
+    "CIBC Aventura Visa Card for Business",
+    "CIBC Aventura Visa Card for Business Plus",
+    "CIBC Aeroplan Visa Business Card",
+    "CIBC Aeroplan Visa Business Plus Card",
+    "CIBC Costco Business Mastercard",
+    "CIBC Select Visa Card",
+    "CIBC Classic Visa Card",
+    "CIBC Classic Visa Card for Students",
+    "CIBC bizline Visa Card",
+    "CIBC Corporate Classic Plus Visa Card"
+   ],
+   "skipped_non_reward": [
+    "CIBC Select Visa Card",
+    "CIBC Classic Visa Card",
+    "CIBC Classic Visa Card for Students",
+    "CIBC bizline Visa Card",
+    "CIBC Corporate Classic Plus Visa Card"
+   ],
+   "blocked": [],
+   "products": [
+    {
+     "name": "CIBC Aventura Visa Infinite Card",
+     "segment": "PERSONAL",
+     "annual_fee": "139",
+     "program": {
+      "name": "CIBC Aventura",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-infinite-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "2",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "CIBC Rewards Centre (CIBC by Expedia)"
+      },
+      {
+       "category": "gas",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "drugstores",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC Aventura Visa Infinite Privilege Card",
+     "segment": "PERSONAL",
+     "annual_fee": "499",
+     "program": {
+      "name": "CIBC Aventura",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-infinite-privilege-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "CIBC Rewards Centre (CIBC by Expedia)"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "entertainment",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Transportation"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1.25",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC Aventura Gold Visa Card",
+     "segment": "PERSONAL",
+     "annual_fee": "139",
+     "program": {
+      "name": "CIBC Aventura",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-gold-visa-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "2",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "CIBC Rewards Centre (CIBC by Expedia)"
+      },
+      {
+       "category": "gas",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "drugstores",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC Aventura Visa Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "CIBC Aventura",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "1",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "CIBC Rewards Centre (CIBC by Expedia)"
+      },
+      {
+       "category": "gas",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "drugstores",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Stated as 1 point per $2"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC Aventura Visa Card for Students",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "CIBC Aventura",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-for-students.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "1",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "CIBC Rewards Centre (CIBC by Expedia)"
+      },
+      {
+       "category": "gas",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "drugstores",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Stated as 1 point per $2"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC U.S. Dollar Aventura Gold Visa Card",
+     "segment": "PERSONAL",
+     "annual_fee": "35",
+     "program": {
+      "name": "CIBC Aventura",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/us-dollar-aventura-gold-visa-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "1",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "CIBC Rewards Centre (CIBC by Expedia); annual fee is US$35"
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Stated as 1 point per $2"
+      }
+     ],
+     "partial_reason": null,
+     "currency": "USD"
+    },
+    {
+     "name": "CIBC Aeroplan Visa Infinite Card",
+     "segment": "PERSONAL",
+     "annual_fee": "139",
+     "program": {
+      "name": "Aeroplan",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-infinite-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "airfare",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Direct Air Canada incl. Air Canada Vacations"
+      },
+      {
+       "category": "hotels",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Participating Hyatt; linking required"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC Aeroplan Visa Infinite Privilege Card",
+     "segment": "PERSONAL",
+     "annual_fee": "599",
+     "program": {
+      "name": "Aeroplan",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-infinite-privilege-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Direct Air Canada incl. Air Canada Vacations"
+      },
+      {
+       "category": "hotels",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Participating Hyatt; linking required"
+      },
+      {
+       "category": "gas",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "travel",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1.25",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC Aeroplan Visa Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Aeroplan",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "airfare",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Direct Air Canada incl. Air Canada Vacations"
+      },
+      {
+       "category": "base",
+       "rate": "0.667",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Stated as 1 point per $1.50"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC Aeroplan Visa Card for Students",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Aeroplan",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-for-students.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "airfare",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Direct Air Canada incl. Air Canada Vacations"
+      },
+      {
+       "category": "base",
+       "rate": "0.667",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Stated as 1 point per $1.50"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC Adapta Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "CIBC Adapta",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/adapta-mastercard.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "2",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through CIBC by Expedia; excluded from the top 3 categories"
+      },
+      {
+       "category": "groceries",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "drugstores",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "dining",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "gas",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "transit",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "entertainment",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "streaming",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "home-improvement",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "hotels",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Categories pet stores, electronics, clothing, health and beauty, parking not mapped to ids; 1.5 applies only to top 3 categories each month"
+    },
+    {
+     "name": "CIBC Adapta Mastercard for Students",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "CIBC Adapta",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/adapta-mastercard-for-students.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "2",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through CIBC by Expedia; excluded from the top 3 categories"
+      },
+      {
+       "category": "groceries",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "drugstores",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "dining",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "gas",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "transit",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "entertainment",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "streaming",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "home-improvement",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "hotels",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": true,
+       "note": "1.5 only in your top 3 spend categories each month"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Categories pet stores, electronics, clothing, health and beauty, parking not mapped to ids; 1.5 applies only to top 3 categories each month"
+    },
+    {
+     "name": "CIBC Dividend Visa Infinite Card",
+     "segment": "PERSONAL",
+     "annual_fee": "120",
+     "program": {
+      "name": "CIBC Dividend",
+      "unit": "CASH"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-infinite-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Transportation"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Recurring payments"
+      },
+      {
+       "category": "travel",
+       "rate": "2",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible travel through CIBC by Expedia"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC Dividend Platinum Visa Card",
+     "segment": "PERSONAL",
+     "annual_fee": "99",
+     "program": {
+      "name": "CIBC Dividend",
+      "unit": "CASH"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-platinum-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Transportation"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Recurring payments"
+      },
+      {
+       "category": "travel",
+       "rate": "2",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible travel through CIBC by Expedia"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC Dividend Visa Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "CIBC Dividend",
+      "unit": "CASH"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Transportation"
+      },
+      {
+       "category": "dining",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Recurring payments"
+      },
+      {
+       "category": "travel",
+       "rate": "1",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible travel through CIBC by Expedia"
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC Dividend Visa Card for Students",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "CIBC Dividend",
+      "unit": "CASH"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-for-students.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Transportation"
+      },
+      {
+       "category": "dining",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Recurring payments"
+      },
+      {
+       "category": "travel",
+       "rate": "1",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible travel through CIBC by Expedia"
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC Costco Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "CIBC Costco cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/costco-mastercard.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Costco gas; other gas stations earn 2"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "online-retail",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Costco.ca"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Includes purchases at Costco"
+      }
+     ],
+     "partial_reason": "Other gas stations at 2% shares the gas id with Costco gas at 3%; Skip-linked 3% dining is a partner offer, not recorded"
+    },
+    {
+     "name": "CIBC Aventura Visa Card for Business",
+     "segment": "BUSINESS",
+     "annual_fee": "139",
+     "program": {
+      "name": "CIBC Aventura",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/business/credit-cards/aventura-visa.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "2",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "CIBC Rewards Centre (CIBC by Expedia)"
+      },
+      {
+       "category": "gas",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "travel",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Airlines, hotels, car rentals, cruises, agencies"
+      },
+      {
+       "category": "transit",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Commuter transit, ferries, railways, limousines, cabs; also parking, tolls, truck rentals"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Page lists two annual fee options ($139 and $180); $139 recorded"
+    },
+    {
+     "name": "CIBC Aventura Visa Card for Business Plus",
+     "segment": "BUSINESS",
+     "annual_fee": "139",
+     "program": {
+      "name": "CIBC Aventura",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/business/credit-cards/aventura-plus-visa.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "2",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "CIBC Rewards Centre (CIBC by Expedia)"
+      },
+      {
+       "category": "gas",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "travel",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Airlines, hotels, car rentals, cruises, agencies"
+      },
+      {
+       "category": "transit",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Commuter transit, ferries, railways, taxis; also parking, tolls, truck rentals"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC Aeroplan Visa Business Card",
+     "segment": "BUSINESS",
+     "annual_fee": "180",
+     "program": {
+      "name": "Aeroplan",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/business/credit-cards/aeroplan-visa-business.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Direct Air Canada incl. Air Canada Vacations"
+      },
+      {
+       "category": "hotels",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Participating Hyatt hotels"
+      },
+      {
+       "category": "travel",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Airlines, hotels, car rentals, cruises, agencies"
+      },
+      {
+       "category": "transit",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Commuter transit, ferries, railways, limousines, cabs"
+      },
+      {
+       "category": "dining",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "shipping",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "phone-internet",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Internet, cable, phone"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC Aeroplan Visa Business Plus Card",
+     "segment": "BUSINESS",
+     "annual_fee": "139",
+     "program": {
+      "name": "Aeroplan",
+      "unit": "POINTS"
+     },
+     "url": "https://www.cibc.com/en/business/credit-cards/aeroplan-visa-business-plus.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Direct Air Canada incl. Air Canada Vacations"
+      },
+      {
+       "category": "hotels",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Participating Hyatt hotels"
+      },
+      {
+       "category": "travel",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Airlines, hotels, car rentals, cruises, agencies"
+      },
+      {
+       "category": "transit",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Commuter transit, ferries, railways, limousines, cabs"
+      },
+      {
+       "category": "dining",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "shipping",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "phone-internet",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Internet, cable, phone"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "CIBC Costco Business Mastercard",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "CIBC Costco cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.cibc.com/en/business/credit-cards/costco-mastercard-business.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Costco restaurants; Skip-linked dining also 3%"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Costco gas; other gas stations earn 2"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "online-retail",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Costcobusinesscentre.ca and Costco.ca"
+      },
+      {
+       "category": "shipping",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Includes purchases at Costco"
+      }
+     ],
+     "partial_reason": "Insurance services at 2% not mapped; other gas stations at 2% shares the gas id"
+    }
+   ]
+  }
+ ]
+}

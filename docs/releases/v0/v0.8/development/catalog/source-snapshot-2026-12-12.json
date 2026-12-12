@@ -1,0 +1,3476 @@
+{
+ "takenOn": "2026-12-12",
+ "entries": [
+  {
+   "institution": "ca.bmo",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/",
+   "status": "unreachable",
+   "reason": "HTTP 404",
+   "chain": [
+    "https://www.bmo.com/en-ca/main/personal/credit-cards/"
+   ]
+  },
+  {
+   "institution": "ca.bmo",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bmo.com/fr-ca/principal/particuliers/cartes-de-credit/",
+   "status": "unreachable",
+   "reason": "HTTP 404",
+   "chain": [
+    "https://www.bmo.com/fr-ca/principal/particuliers/cartes-de-credit/"
+   ]
+  },
+  {
+   "institution": "ca.bmo",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bmo.com/en-ca/main/business/credit-cards/",
+   "status": "ok",
+   "finalUrl": "https://www.bmo.com/en-ca/main/business/credit-cards/",
+   "chain": [
+    "https://www.bmo.com/en-ca/main/business/credit-cards/"
+   ],
+   "bytes": 1253181,
+   "sha256": "072ae643939e96db18cb255dae125453507a5bbc4ff72d3f50f88f2ebfbfc01a",
+   "flags": []
+  },
+  {
+   "institution": "ca.bmo",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/compare/",
+   "status": "unreachable",
+   "reason": "HTTP 404",
+   "chain": [
+    "https://www.bmo.com/en-ca/main/personal/credit-cards/compare/"
+   ]
+  },
+  {
+   "institution": "ca.bmo",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-eclipse-visa-infinite-card/",
+   "status": "unreachable",
+   "reason": "HTTP 404",
+   "chain": [
+    "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-eclipse-visa-infinite-card/"
+   ]
+  },
+  {
+   "institution": "ca.bmo",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bmo.com/pdf/nesbitt-cards-eclipse-visa-infinite-en.pdf",
+   "status": "ok",
+   "finalUrl": "https://www.bmo.com/pdf/nesbitt-cards-eclipse-visa-infinite-en.pdf",
+   "chain": [
+    "https://www.bmo.com/pdf/nesbitt-cards-eclipse-visa-infinite-en.pdf"
+   ],
+   "bytes": 395435,
+   "sha256": "70f4b3d297165c46bd635ca34eb4b613a4f85df647cf678b7561178892e5a270",
+   "flags": []
+  },
+  {
+   "institution": "ca.bmo",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bmo.com/",
+   "status": "ok",
+   "finalUrl": "https://www.bmo.com/en-us/main/personal/",
+   "chain": [
+    "https://www.bmo.com/",
+    "https://www.bmo.com/en-us/main/personal/"
+   ],
+   "bytes": 1490072,
+   "sha256": "4f828f7e0139a3d246084739452e00b8addf472b2b362ede4fdeb49d9ffbe665",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/credit-cards/all-credit-cards.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/credit-cards/all-credit-cards.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/credit-cards/all-credit-cards.html"
+   ],
+   "bytes": 144301,
+   "sha256": "ddb79a58c08c28bec6cba0899d01ae4f9728dd9b1ad062093f6f59391b3e6351",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-avion-visa-infinite.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-avion-visa-infinite.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/credit-cards/travel/rbc-avion-visa-infinite.html"
+   ],
+   "bytes": 193370,
+   "sha256": "6fafc0ce2a7a96d779a998aac7602fc3c050e3068ffd22e5f8243f8db7a3b55f",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-avion-visa-infinite-privilege.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-avion-visa-infinite-privilege.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/credit-cards/travel/rbc-avion-visa-infinite-privilege.html"
+   ],
+   "bytes": 188449,
+   "sha256": "a7913b2e3916eec2de75e7c03143067877ed3deb79b4fc0253eb59e49068a28b",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-visa-platinum-avion.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-visa-platinum-avion.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/credit-cards/travel/rbc-visa-platinum-avion.html"
+   ],
+   "bytes": 303371,
+   "sha256": "ca05b34ea935c7920b6a1b742d9831f963b8f74193385f95d0393abc86254816",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/credit-cards/travel/westjet-rbc-world-elite-mastercard.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/credit-cards/travel/westjet-rbc-world-elite-mastercard.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/credit-cards/travel/westjet-rbc-world-elite-mastercard.html"
+   ],
+   "bytes": 343125,
+   "sha256": "44469055d1c2821c2db6f28d82a4a30ccd0b355891f0e74ecc3b0145b4af3d73",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/credit-cards/travel/westjet-rbc-mastercard.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/credit-cards/travel/westjet-rbc-mastercard.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/credit-cards/travel/westjet-rbc-mastercard.html"
+   ],
+   "bytes": 269214,
+   "sha256": "ea6c0bfb7964711c7a907206e53c949d7062e6c8812eed5dae163b67f26d5412",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-british-airways-visa-infinite.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-british-airways-visa-infinite.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/credit-cards/travel/rbc-british-airways-visa-infinite.html"
+   ],
+   "bytes": 278442,
+   "sha256": "f71350384cfb8091e9ea573c6b3e2e7869140385b9b258ea358a0bb16f8e0521",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/credit-cards/rewards/rbc-ion-visa.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/credit-cards/rewards/rbc-ion-visa.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/credit-cards/rewards/rbc-ion-visa.html"
+   ],
+   "bytes": 269224,
+   "sha256": "b1eb0c9372a9a8b170fe2f6eabeae6ed4314bbcfda7276e2834bc1aec27c4f79",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/credit-cards/rewards/rbc-ion-plus-visa.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/credit-cards/rewards/rbc-ion-plus-visa.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/credit-cards/rewards/rbc-ion-plus-visa.html"
+   ],
+   "bytes": 255738,
+   "sha256": "e1d31f744e8bee2717e698bab1b52a2953a3ab01893b8cc89247c77f9c19fed9",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/credit-cards/rewards/moi-rbc-visa.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/credit-cards/rewards/moi-rbc-visa.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/credit-cards/rewards/moi-rbc-visa.html"
+   ],
+   "bytes": 250408,
+   "sha256": "a2ea36328a90008e2b582e007bdcaccc659104ff1310e4291c5d6f513935bd5b",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/credit-cards/rewards/more-rewards-rbc-visa.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/credit-cards/rewards/more-rewards-rbc-visa.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/credit-cards/rewards/more-rewards-rbc-visa.html"
+   ],
+   "bytes": 221155,
+   "sha256": "1e4fd2b23482ecc677d1a9f250274b7c63939d1b278d7d6bd62d3d459b9dd129",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/credit-cards/rewards/more-rewards-rbc-visa-infinite.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/credit-cards/rewards/more-rewards-rbc-visa-infinite.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/credit-cards/rewards/more-rewards-rbc-visa-infinite.html"
+   ],
+   "bytes": 209963,
+   "sha256": "479d7838c9f7e5f396a2e04b141302ce967db935281987b3bdb82aace981cb39",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/credit-cards/cash-back/rbc-cashback-mastercard.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/credit-cards/cash-back/rbc-cashback-mastercard.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/credit-cards/cash-back/rbc-cashback-mastercard.html"
+   ],
+   "bytes": 149267,
+   "sha256": "956eb7ab41a0d13fa75e80f912780c213340aff0ea3a7f8b76879e6457b4f5a1",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/credit-cards/cash-back/rbc-preferred-world-elite-mastercard.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/credit-cards/cash-back/rbc-preferred-world-elite-mastercard.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/credit-cards/cash-back/rbc-preferred-world-elite-mastercard.html"
+   ],
+   "bytes": 283517,
+   "sha256": "82cafe04c127c764cf812e2803f5e818752f1d5bb47a038cb2114b4b9f4d3340",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/westjet-rbc-world-elite-mastercard-business.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/westjet-rbc-world-elite-mastercard-business.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/westjet-rbc-world-elite-mastercard-business.html"
+   ],
+   "bytes": 220018,
+   "sha256": "cabb8f3ffe161e2203f3242baa2ba592ae90f53a413bc390dfcd715ae836d9fd",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/avion-visa-infinite-business.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/avion-visa-infinite-business.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/avion-visa-infinite-business.html"
+   ],
+   "bytes": 208644,
+   "sha256": "3b38021d5e1ca842d81ad89dbaeff967aeb18fbeb19ad6efaae10f222e681eab",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/visa-business-platinum-avion.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/rbc-avion-visa-business.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/visa-business-platinum-avion.html",
+    "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/rbc-avion-visa-business.html"
+   ],
+   "bytes": 156837,
+   "sha256": "7519ac7da67f39b5a47641ae853ff0b643ea75d865bf581fe629622e0fd5502e",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/business-cash-back-mastercard.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/business-cash-back-mastercard.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/business-cash-back-mastercard.html"
+   ],
+   "bytes": 145428,
+   "sha256": "ab4c2240dea1b356134279f5ef725c4aa2cc75402b170aa15131ebd09b797f87",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/visa-creditline.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/visa-creditline.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/visa-creditline.html"
+   ],
+   "bytes": 135619,
+   "sha256": "dd3099acf452ab3a3544cd82372f072a3c87bc085639a675a0c72117e46d6e99",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/business/credit-cards/commercial-cards-program/commercial-avion-visa.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/business/credit-cards/commercial-cards-program/commercial-avion-visa.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/business/credit-cards/commercial-cards-program/commercial-avion-visa.html"
+   ],
+   "bytes": 143608,
+   "sha256": "55ef3db7e2c1458724c63a1178ad022bb15e3ffb0c3ba65faca52f68c356c567",
+   "flags": []
+  },
+  {
+   "institution": "ca.rbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.rbcroyalbank.com/business/credit-cards/commercial-cards-program/commercial-cash-back-visa.html",
+   "status": "ok",
+   "finalUrl": "https://www.rbcroyalbank.com/business/credit-cards/commercial-cards-program/commercial-cash-back-visa.html",
+   "chain": [
+    "https://www.rbcroyalbank.com/business/credit-cards/commercial-cards-program/commercial-cash-back-visa.html"
+   ],
+   "bytes": 131655,
+   "sha256": "4781c34a8dc0cf18f7e798adce815f2c31ae9df44b430abf2903b3dc10c73825",
+   "flags": []
+  },
+  {
+   "institution": "ca.td",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards",
+   "status": "ok",
+   "finalUrl": "https://www.td.com/ca/en/personal-banking/products/credit-cards",
+   "chain": [
+    "https://www.td.com/ca/en/personal-banking/products/credit-cards"
+   ],
+   "bytes": 444488,
+   "sha256": "530d8a07fb8be94e6c588cb1dc401cb01b6c9223e13f3cf68b5ddedf7bfbe824",
+   "flags": []
+  },
+  {
+   "institution": "ca.td",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-card",
+   "status": "ok",
+   "finalUrl": "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-card",
+   "chain": [
+    "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-card"
+   ],
+   "bytes": 585060,
+   "sha256": "7472a20d0c05004dfd71a5e9045f4ca6131f99342b0544c8cb4f39def27c52a3",
+   "flags": []
+  },
+  {
+   "institution": "ca.td",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-platinum-card",
+   "status": "ok",
+   "finalUrl": "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-platinum-card",
+   "chain": [
+    "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-platinum-card"
+   ],
+   "bytes": 476613,
+   "sha256": "eabaa9c407e2d54d83ca936481edbc198dbabfdd9a1b79f0f5368217086f78e6",
+   "flags": []
+  },
+  {
+   "institution": "ca.td",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-privilege-card",
+   "status": "ok",
+   "finalUrl": "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-privilege-card",
+   "chain": [
+    "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-privilege-card"
+   ],
+   "bytes": 626221,
+   "sha256": "fee8aac5260152f4cd56ec5efde9f44e75aff214c40f60b83db8db6c6f00ff85",
+   "flags": []
+  },
+  {
+   "institution": "ca.td",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/travel-rewards/first-class-travel-visa-infinite-card",
+   "status": "ok",
+   "finalUrl": "https://www.td.com/ca/en/personal-banking/products/credit-cards/travel-rewards/first-class-travel-visa-infinite-card",
+   "chain": [
+    "https://www.td.com/ca/en/personal-banking/products/credit-cards/travel-rewards/first-class-travel-visa-infinite-card"
+   ],
+   "bytes": 546598,
+   "sha256": "c33850fc686117ad81e36bbed20709c6e46e9547f4d2a9b530ef9e4bf1ee9911",
+   "flags": []
+  },
+  {
+   "institution": "ca.td",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/travel-rewards/platinum-travel-visa-card",
+   "status": "ok",
+   "finalUrl": "https://www.td.com/ca/en/personal-banking/products/credit-cards/travel-rewards/platinum-travel-visa-card",
+   "chain": [
+    "https://www.td.com/ca/en/personal-banking/products/credit-cards/travel-rewards/platinum-travel-visa-card"
+   ],
+   "bytes": 495194,
+   "sha256": "fce4aa564733a950efdb4c8c499b2bf3f4a0a09e1a8623bcf9b46667b7904b1a",
+   "flags": []
+  },
+  {
+   "institution": "ca.td",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/travel-rewards/rewards-visa-card",
+   "status": "ok",
+   "finalUrl": "https://www.td.com/ca/en/personal-banking/products/credit-cards/travel-rewards/rewards-visa-card",
+   "chain": [
+    "https://www.td.com/ca/en/personal-banking/products/credit-cards/travel-rewards/rewards-visa-card"
+   ],
+   "bytes": 522054,
+   "sha256": "08ddba0b77b47e4b511d43627f5975d93b15daff5bfabad9690ebbb10ebddfdd",
+   "flags": []
+  },
+  {
+   "institution": "ca.td",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/cash-back/cash-back-visa-infinite-card",
+   "status": "ok",
+   "finalUrl": "https://www.td.com/ca/en/personal-banking/products/credit-cards/cash-back/cash-back-visa-infinite-card",
+   "chain": [
+    "https://www.td.com/ca/en/personal-banking/products/credit-cards/cash-back/cash-back-visa-infinite-card"
+   ],
+   "bytes": 504238,
+   "sha256": "4ecaf5f291ed14ee5659846ab50a3b51ad25d92638f2487caaf254145811a429",
+   "flags": []
+  },
+  {
+   "institution": "ca.td",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/cash-back/cash-back-visa-card",
+   "status": "ok",
+   "finalUrl": "https://www.td.com/ca/en/personal-banking/products/credit-cards/cash-back/cash-back-visa-card",
+   "chain": [
+    "https://www.td.com/ca/en/personal-banking/products/credit-cards/cash-back/cash-back-visa-card"
+   ],
+   "bytes": 442289,
+   "sha256": "2b59acf05d0e247169abfe1ab80791532699011aa6957589a5ed2603ed2ad6f5",
+   "flags": []
+  },
+  {
+   "institution": "ca.td",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.td.com/ca/en/business-banking/small-business/credit-cards/business-travel-visa-card",
+   "status": "ok",
+   "finalUrl": "https://www.td.com/ca/en/business-banking/small-business/credit-cards/business-travel-visa-card",
+   "chain": [
+    "https://www.td.com/ca/en/business-banking/small-business/credit-cards/business-travel-visa-card"
+   ],
+   "bytes": 473270,
+   "sha256": "7d1802c1da4f65fb29c8de6082efbf0e316c00c16266f0bf2b020596778de8c7",
+   "flags": []
+  },
+  {
+   "institution": "ca.td",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.td.com/ca/en/business-banking/small-business/credit-cards/aeroplan-visa-business-card",
+   "status": "ok",
+   "finalUrl": "https://www.td.com/ca/en/business-banking/small-business/credit-cards/aeroplan-visa-business-card",
+   "chain": [
+    "https://www.td.com/ca/en/business-banking/small-business/credit-cards/aeroplan-visa-business-card"
+   ],
+   "bytes": 513260,
+   "sha256": "3ca141d000d6c0677139d781bcacaa57b4aabefbecec6954ff604d6a48586f2b",
+   "flags": []
+  },
+  {
+   "institution": "ca.td",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.td.com/ca/en/business-banking/small-business/credit-cards/business-cash-back-visa-card",
+   "status": "ok",
+   "finalUrl": "https://www.td.com/ca/en/business-banking/small-business/credit-cards/business-cash-back-visa-card",
+   "chain": [
+    "https://www.td.com/ca/en/business-banking/small-business/credit-cards/business-cash-back-visa-card"
+   ],
+   "bytes": 392117,
+   "sha256": "b47863ff5b73d41543f4041680fb0cff9eeca0bad53aef8e97351d4160893201",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards.html"
+   ],
+   "bytes": 521018,
+   "sha256": "6d4c9f0fa36ff561b59ae11dceadff6d39812219855f3e5eb73d03825741d359",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-infinite-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-infinite-card.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-infinite-card.html"
+   ],
+   "bytes": 643630,
+   "sha256": "eb798f4ef965edfb5f39332601548231826caa4579d66feb4125c3664a084923",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-infinite-privilege-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-infinite-privilege-card.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-infinite-privilege-card.html"
+   ],
+   "bytes": 722494,
+   "sha256": "301c3b93694ea70b2a45eb0a4eb335780f21b68775be427f7dd72148e08b0377",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-gold-visa-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-gold-visa-card.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-gold-visa-card.html"
+   ],
+   "bytes": 594250,
+   "sha256": "0c48c495160af279009624858cc2070a0d332cb3dfdcb033b6ff08bd61af35d2",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-card.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-card.html"
+   ],
+   "bytes": 617225,
+   "sha256": "9c217fc65e90c4a658b4a058b7b8dbf46ab030fa7edb18b54edd858d979c16f6",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-for-students.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-for-students.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-for-students.html"
+   ],
+   "bytes": 649997,
+   "sha256": "4ffd810e1962650ccc0938a5b5d70ba8121124dd3e8e5513dd4c1304c5deaf91",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/us-dollar-aventura-gold-visa-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/us-dollar-aventura-gold-visa-card.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/us-dollar-aventura-gold-visa-card.html"
+   ],
+   "bytes": 616383,
+   "sha256": "48702818ceb5e0708ed8b955581154ebc04f656bf263c134ff0ad83540192264",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-infinite-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-infinite-card.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-infinite-card.html"
+   ],
+   "bytes": 516006,
+   "sha256": "c978a2c5273b2bda84a1ed13605952bd87a5485658f2a8dc3c0a12fd11475e17",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-infinite-privilege-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-infinite-privilege-card.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-infinite-privilege-card.html"
+   ],
+   "bytes": 533235,
+   "sha256": "e106f3ea72e8b97b4ae0c132bbba0dbdd6821c9784e7440e9ab48d13191250a3",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-card.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-card.html"
+   ],
+   "bytes": 467979,
+   "sha256": "7dca059d1c46cc2b2166aaa6b4047de37bb4826f86c24573d40a5510b5e100d3",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-for-students.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-for-students.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-for-students.html"
+   ],
+   "bytes": 491048,
+   "sha256": "1eec5db8922e65ddb92e8480c495cde8a4ce361c211c76afa4d32756fae50850",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/adapta-mastercard.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/adapta-mastercard.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/adapta-mastercard.html"
+   ],
+   "bytes": 442894,
+   "sha256": "674243ec119edf73ccce34397b129746385e632cb264eb4fe4c523eb1e77fafa",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/adapta-mastercard-for-students.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/adapta-mastercard-for-students.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/adapta-mastercard-for-students.html"
+   ],
+   "bytes": 452436,
+   "sha256": "d364f98d3c622ae3d42c960f9f728ed0da2fdcca712648005e95bf494543d1ee",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-infinite-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-infinite-card.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-infinite-card.html"
+   ],
+   "bytes": 530070,
+   "sha256": "8116d9c8eb64fe215ed23b50185381ad86fbb3f3b6d31124b2302291f6bf119a",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-platinum-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-platinum-card.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-platinum-card.html"
+   ],
+   "bytes": 478960,
+   "sha256": "1efea0d77ddcce0ffd0e3a503cf6ad19be3d4e4a6e0689545631d076b15e945b",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-card.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-card.html"
+   ],
+   "bytes": 485895,
+   "sha256": "1d117e023445700a5e147bafc23cb3c67806126cefb06f13844f970486d61c6c",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-for-students.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-for-students.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-for-students.html"
+   ],
+   "bytes": 526927,
+   "sha256": "3f980f36feeda25ba3740c6b1c2b3df1616a1ada4af407747fcf0a159dd45248",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/costco-mastercard.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/costco-mastercard.html",
+   "chain": [
+    "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/costco-mastercard.html"
+   ],
+   "bytes": 487716,
+   "sha256": "b9f21b780086a08a111432823eac3d4e85dee3436c4fd6d9f1c3b597d698f948",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/business/credit-cards/aventura-visa.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/business/credit-cards/aventura-visa.html",
+   "chain": [
+    "https://www.cibc.com/en/business/credit-cards/aventura-visa.html"
+   ],
+   "bytes": 575664,
+   "sha256": "e89830b7c42203e38427eeb9591a3b6d8f9e1b1d908b0d5a977b506444fa294f",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/business/credit-cards/aventura-plus-visa.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/business/credit-cards/aventura-plus-visa.html",
+   "chain": [
+    "https://www.cibc.com/en/business/credit-cards/aventura-plus-visa.html"
+   ],
+   "bytes": 519252,
+   "sha256": "2c643b903f3c0116147c3a501fc4cdd69a6a177cb5ed6ed2bc8b121a70eb8456",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/business/credit-cards/aeroplan-visa-business.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/business/credit-cards/aeroplan-visa-business.html",
+   "chain": [
+    "https://www.cibc.com/en/business/credit-cards/aeroplan-visa-business.html"
+   ],
+   "bytes": 460711,
+   "sha256": "bfafe58f304d62f26eb0c0ae2600739d4f5fcac32019e3b92c1ce824eefc8122",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/business/credit-cards/aeroplan-visa-business-plus.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/business/credit-cards/aeroplan-visa-business-plus.html",
+   "chain": [
+    "https://www.cibc.com/en/business/credit-cards/aeroplan-visa-business-plus.html"
+   ],
+   "bytes": 427939,
+   "sha256": "ef022d2ea5a54681b1cf25b16a91d352793dd516652db4da698a915eca1acf37",
+   "flags": []
+  },
+  {
+   "institution": "ca.cibc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.cibc.com/en/business/credit-cards/costco-mastercard-business.html",
+   "status": "ok",
+   "finalUrl": "https://www.cibc.com/en/business/credit-cards/costco-mastercard-business.html",
+   "chain": [
+    "https://www.cibc.com/en/business/credit-cards/costco-mastercard-business.html"
+   ],
+   "bytes": 431740,
+   "sha256": "384c0746973a2b9f41f08a69e0a256cc7e4d4aea7426666bf5d680dc48b6a875",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/personal/credit-cards.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/personal/credit-cards.html"
+   ],
+   "bytes": 773579,
+   "sha256": "040b800fe2ee7cfa7d63b06c72f243a06eb59bb59237094d8410f9bed382dbf8",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards.html"
+   ],
+   "bytes": 330112,
+   "sha256": "d2bc32847e31de3febc7c082950ab3939f209c83cb635d9842ba0ace47d7e317",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/passport-infinite-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/passport-infinite-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/passport-infinite-card.html"
+   ],
+   "bytes": 521934,
+   "sha256": "04c1052b0dc05c1e74c5a7d63b0a720489d42b3a491f74ece2a14c3242a59423",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-infinite-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-infinite-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-infinite-card.html"
+   ],
+   "bytes": 452434,
+   "sha256": "8a1d5fa1f011b0fdbca8fabbf7fa3d8bab148532e2ff8a8091d111e8e2784716",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/gold-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/gold-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/gold-card.html"
+   ],
+   "bytes": 509455,
+   "sha256": "ff43e269e1d41396edebac0424ce2a01ad39665d0522d6d40ace1795109b1b2c",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/scene-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/scene-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/scene-card.html"
+   ],
+   "bytes": 414675,
+   "sha256": "37f3972497a243107a2709d85db8c70c43eee947e9010d8367d7b44c4f3b0822",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-cash-back-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-cash-back-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-cash-back-card.html"
+   ],
+   "bytes": 358930,
+   "sha256": "0ef16e50dc29e858e7437d887e0112ee3b5ec94e2242972a57e4d3c79e7c8167",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-no-fee-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-no-fee-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-no-fee-card.html"
+   ],
+   "bytes": 360019,
+   "sha256": "73638f491d0b348c598ab9e5e8e04f437b76ea0d1e148e4081ad6317f7ea3f3f",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/no-fee-amex-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/no-fee-amex-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/no-fee-amex-card.html"
+   ],
+   "bytes": 390910,
+   "sha256": "1bee20d4eb93192e416c680ddbea463fecedc04f5c7f1246b698b562dc1341f8",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/platinum-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/platinum-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/platinum-card.html"
+   ],
+   "bytes": 425656,
+   "sha256": "0efa4bbe0c82e4c2ba01ae120f4329b5b3ec9cd2fd7a171c830426768ddf1b7e",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/passport-infinite-privilege-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/passport-infinite-privilege-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/passport-infinite-privilege-card.html"
+   ],
+   "bytes": 494927,
+   "sha256": "c10c9e23989d817af29dff76a11f9efe27948c983b95daa40004134088b960ca",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/mastercard/momentum-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/personal/credit-cards/mastercard/momentum-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/personal/credit-cards/mastercard/momentum-card.html"
+   ],
+   "bytes": 337573,
+   "sha256": "1ba9ab8c46679c29cc00942553f6245a2ebb46a945b7ffabb0c2f68323a87c99",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/scene-student-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/scene-student-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/scene-student-card.html"
+   ],
+   "bytes": 424260,
+   "sha256": "e7a5b800e2a3369dd7141b47f16333d8b5e40901c57b1bbed5196625e83c0962",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/student-momentum-cash-back-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/student-momentum-cash-back-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/student-momentum-cash-back-card.html"
+   ],
+   "bytes": 361132,
+   "sha256": "08b52413fd7f88d1a3fb01b964abaee8dd8a04e4710dfc4430a1ac15da0c12a6",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/student-scotia-momentum-no-fee-visa.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/student-scotia-momentum-no-fee-visa.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/student-scotia-momentum-no-fee-visa.html"
+   ],
+   "bytes": 362082,
+   "sha256": "73c0fa1b90f91fa0a5905554ded9b0a1e447ad129d452f2fc4a20d38af514c81",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/student-scotiabank-american-express-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/student-scotiabank-american-express-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/student-scotiabank-american-express-card.html"
+   ],
+   "bytes": 383483,
+   "sha256": "dc82a1c77dcfa2532d02565cfd5c3b90eeb75c565e5b1c7b062aa2828cbed9f9",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-momentum-for-business-visa-credit-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-momentum-for-business-visa-credit-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-momentum-for-business-visa-credit-card.html"
+   ],
+   "bytes": 284109,
+   "sha256": "9d3aa068fdd4d30327d97930f07d8911950240774071446400f31b119a12e7b9",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-momentum-for-business-no-fee-visa-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-momentum-for-business-no-fee-visa-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-momentum-for-business-no-fee-visa-card.html"
+   ],
+   "bytes": 273388,
+   "sha256": "cd1a7b9cf0ae3d2f9433f52836e24c4abb5968fba5e46a250ec498640a5a4b0e",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotiabank-passport-visa-infinite-business-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotiabank-passport-visa-infinite-business-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotiabank-passport-visa-infinite-business-card.html"
+   ],
+   "bytes": 338663,
+   "sha256": "7708c936bce9fc0238734a0c888044d688cdd487ecd1ad3fcef5fba12702b2aa",
+   "flags": []
+  },
+  {
+   "institution": "ca.scotiabank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-home-hardware-pro-visa-business-credit-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-home-hardware-pro-visa-business-credit-card.html",
+   "chain": [
+    "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-home-hardware-pro-visa-business-credit-card.html"
+   ],
+   "bytes": 275147,
+   "sha256": "cabbc7bf81b0b114d10347c32d804f59f4c39a039994da5731be996b9e02a5a0",
+   "flags": []
+  },
+  {
+   "institution": "ca.nbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.nbc.ca/personal/mastercard-credit-cards.html",
+   "status": "ok",
+   "finalUrl": "https://www.nbc.ca/personal/mastercard-credit-cards.html",
+   "chain": [
+    "https://www.nbc.ca/personal/mastercard-credit-cards.html"
+   ],
+   "bytes": 542521,
+   "sha256": "a6990215ed85a041f1b714f2d08b12ffe7d521ab519eb5930ff5cf5165ac9d58",
+   "flags": []
+  },
+  {
+   "institution": "ca.nbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.nbc.ca/en/business/credit-cards.html",
+   "status": "ok",
+   "finalUrl": "https://www.nbc.ca/en/business/credit-cards.html",
+   "chain": [
+    "https://www.nbc.ca/en/business/credit-cards.html"
+   ],
+   "bytes": 556248,
+   "sha256": "0679a60c066bca1b54beb1eac966c5a0b0d1a9a17b3e31ce242707ed1432536e",
+   "flags": []
+  },
+  {
+   "institution": "ca.nbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.nbc.ca/personal/mastercard-credit-cards/platinum.html",
+   "status": "ok",
+   "finalUrl": "https://www.nbc.ca/personal/mastercard-credit-cards/platinum.html",
+   "chain": [
+    "https://www.nbc.ca/personal/mastercard-credit-cards/platinum.html"
+   ],
+   "bytes": 693164,
+   "sha256": "d66074fd9bacfc68fd85516625c33b12f03da5b7d391afb377e42e75b7ac4f52",
+   "flags": []
+  },
+  {
+   "institution": "ca.nbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.nbc.ca/personal/mastercard-credit-cards/world-elite.html",
+   "status": "ok",
+   "finalUrl": "https://www.nbc.ca/personal/mastercard-credit-cards/world-elite.html",
+   "chain": [
+    "https://www.nbc.ca/personal/mastercard-credit-cards/world-elite.html"
+   ],
+   "bytes": 813453,
+   "sha256": "c82bd2addff8e87c0587c6c3418814c020d4505893af3282228e16dfe398e5bd",
+   "flags": []
+  },
+  {
+   "institution": "ca.nbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.nbc.ca/personal/mastercard-credit-cards/world.html",
+   "status": "ok",
+   "finalUrl": "https://www.nbc.ca/personal/mastercard-credit-cards/world.html",
+   "chain": [
+    "https://www.nbc.ca/personal/mastercard-credit-cards/world.html"
+   ],
+   "bytes": 632634,
+   "sha256": "1b080c39af6351ba3c718cc88a90d01c50f75b9157bf3c9fdeda184fa17601c4",
+   "flags": []
+  },
+  {
+   "institution": "ca.nbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.nbc.ca/personal/mastercard-credit-cards/my-credit.html",
+   "status": "ok",
+   "finalUrl": "https://www.nbc.ca/personal/mastercard-credit-cards/my-credit.html",
+   "chain": [
+    "https://www.nbc.ca/personal/mastercard-credit-cards/my-credit.html"
+   ],
+   "bytes": 563911,
+   "sha256": "4aa263fd97e2eb6bca3747d2e3dc78c6056468ea2194fd02a052e4bd82fe3cfe",
+   "flags": []
+  },
+  {
+   "institution": "ca.nbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.nbc.ca/personal/mastercard-credit-cards/echo.html",
+   "status": "ok",
+   "finalUrl": "https://www.nbc.ca/personal/mastercard-credit-cards/echo.html",
+   "chain": [
+    "https://www.nbc.ca/personal/mastercard-credit-cards/echo.html"
+   ],
+   "bytes": 556378,
+   "sha256": "3ef57d3b3a60ebf0b119e0d2b8a32f89e10e160fda14812568894caefaa821df",
+   "flags": []
+  },
+  {
+   "institution": "ca.nbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.nbc.ca/personal/mastercard-credit-cards/allure.html",
+   "status": "ok",
+   "finalUrl": "https://www.nbc.ca/personal/mastercard-credit-cards/allure.html",
+   "chain": [
+    "https://www.nbc.ca/personal/mastercard-credit-cards/allure.html"
+   ],
+   "bytes": 494679,
+   "sha256": "19c0780d6223b1a0ebef7acf34e603cb2ee3e2bffe03a095b5206b8160511f95",
+   "flags": []
+  },
+  {
+   "institution": "ca.nbc",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.nbc.ca/en/business/credit-cards/platinum-mastercard.html",
+   "status": "ok",
+   "finalUrl": "https://www.nbc.ca/en/business/credit-cards/platinum-mastercard.html",
+   "chain": [
+    "https://www.nbc.ca/en/business/credit-cards/platinum-mastercard.html"
+   ],
+   "bytes": 505236,
+   "sha256": "95d2c5fcd721e0daa2fb6bcdec70efa5ab944ecfabb477f8144a50b7d3466536",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/"
+   ],
+   "bytes": 3896788,
+   "sha256": "d03ab3f78ea15287bf03bee8a0eb35f880039ee36daee8cc915299cc708e27f7",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/platinum/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/card/platinum/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/platinum/"
+   ],
+   "bytes": 4361008,
+   "sha256": "dcac6941daed4d6017801d67cc578edbf97e04ce461ce99613f0be397751ab9e",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/gold-card/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/card/gold-card/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/gold-card/"
+   ],
+   "bytes": 4350311,
+   "sha256": "283c8515234ed9215f0cf8185cd62844ad31065821a980d2e074f454f3974a23",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/"
+   ],
+   "bytes": 4266374,
+   "sha256": "8ce6b0c3c5193a6156398bd117bcd8aeed994141b2db3e8cd25dc1797b88fe79",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/blue-cash-preferred/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/card/blue-cash-preferred/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/blue-cash-preferred/"
+   ],
+   "bytes": 4269245,
+   "sha256": "d479b65cc45dc41330b515b1b95b426e94fce4b713ccc7db1d240d8d04c2881d",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-blue-american-express-card/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-blue-american-express-card/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-blue-american-express-card/"
+   ],
+   "bytes": 4259096,
+   "sha256": "83371f4508ab98a53883c3f2c3d94c235ec71d50fad661713920a1d034168e90",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-gold-american-express-card/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-gold-american-express-card/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-gold-american-express-card/"
+   ],
+   "bytes": 4267001,
+   "sha256": "b20983e9877aa6c042d53678d1ad1f4cc2154644ab0c66869d33c47f448bbf06",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-platinum-american-express-card/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-platinum-american-express-card/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-platinum-american-express-card/"
+   ],
+   "bytes": 4278899,
+   "sha256": "767eaf5ffe38a9679b1c2dc962fee108fb38ac2532bb6cbacbf05168a4650cf4",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-reserve-american-express-card/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-reserve-american-express-card/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-reserve-american-express-card/"
+   ],
+   "bytes": 4284227,
+   "sha256": "c139ad42b4301597cb1016a0155a61def8af4a2103440cd341ba743073cfdcc2",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/hilton-honors/"
+   ],
+   "bytes": 4168705,
+   "sha256": "a9f04b10daa4003cb5ea3e8b4aa9466f6752708c91d8c6424bc71c7912714d1d",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-surpass/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-surpass/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-surpass/"
+   ],
+   "bytes": 4169812,
+   "sha256": "c839d2cf4d84e56bdfbc4109ca5ea54289292d8784d2078fd2ae46bcf605c4f1",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/"
+   ],
+   "bytes": 4172045,
+   "sha256": "84a0eeb8567714f026dd805d752ae395b6f54930a521f6bbc4481a0251f6b4f8",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-bevy/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-bevy/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-bevy/"
+   ],
+   "bytes": 4174335,
+   "sha256": "9c539859336e3b974457d2729cc9d29a0805e98ab7d656f749859288f1e04fb0",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-brilliant/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-brilliant/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-brilliant/"
+   ],
+   "bytes": 4180197,
+   "sha256": "cec27d4d4acecbac1139aa6474896de8d6c27f542d6b1f4e0a9a112542bf5d81",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-platinum-credit-card-amex/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-platinum-credit-card-amex/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-platinum-credit-card-amex/"
+   ],
+   "bytes": 2751940,
+   "sha256": "6909f2abbd74bedd0c3d31257e10b1d1156b59fe5960bffc803ee8e555a2c48a",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-gold-card-amex/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-gold-card-amex/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-gold-card-amex/"
+   ],
+   "bytes": 2656044,
+   "sha256": "7d29080ecb4da9f193586ccb9e3db15d85c7116f92744cba6e319abf55c18d5f",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-green-card-amex/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-green-card-amex/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-green-card-amex/"
+   ],
+   "bytes": 2604757,
+   "sha256": "4c02a4f55d8b846b9cd280d814103e89a2b225a9c48b8839ff53b4c55724feb2",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-blue-business-plus-credit-card-amex/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-blue-business-plus-credit-card-amex/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-blue-business-plus-credit-card-amex/"
+   ],
+   "bytes": 2587099,
+   "sha256": "3e4e550aeb93e03d9e2a392e28c193099259805d233ae484b497ca5b80e0919b",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/graphite-business-cash-unlimited-card/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/graphite-business-cash-unlimited-card/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/graphite-business-cash-unlimited-card/"
+   ],
+   "bytes": 2624054,
+   "sha256": "bf6ef89ec748adcac993f9a48a1ae64e1afd39ca513fa58a747fe9f408b87a8a",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/amex-marriott-bonvoy-business-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/amex-marriott-bonvoy-business-credit-card/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/amex-marriott-bonvoy-business-credit-card/"
+   ],
+   "bytes": 2609192,
+   "sha256": "859899cd73344d732aee8895e4d0156e244cdae3e86c830d025cab74bd8ec87c",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/hilton-honors-american-express-business-credit-card-amex/",
+   "status": "rejected",
+   "reason": "host go.amex is not a reviewed source host",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/hilton-honors-american-express-business-credit-card-amex/",
+    "https://go.amex/NDQ95D"
+   ]
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/green/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/green/",
+    "https://www.americanexpress.com/us/credit-cards/"
+   ],
+   "bytes": 3896788,
+   "sha256": "c526c83fe40cb196c510ee519521dc71929417d365be3541354a78923c4f52b5",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/cash-magnet/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/cash-magnet/",
+    "https://www.americanexpress.com/us/credit-cards/"
+   ],
+   "bytes": 3896788,
+   "sha256": "1bfc5faee8004bc190fb68b9844fad0d41a2fc1147e473b1a05b47f7c59bf7a2",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/amex-everyday/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/amex-everyday/",
+    "https://www.americanexpress.com/us/credit-cards/"
+   ],
+   "bytes": 3896788,
+   "sha256": "e4696cc6439a23fd99509edc4bcece836acff8121b1044ef035b4bf071a5cd1e",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/amex-everyday-preferred/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/card/amex-everyday-preferred/",
+    "https://www.americanexpress.com/us/credit-cards/"
+   ],
+   "bytes": 3896788,
+   "sha256": "ea02a24c168df759f605554c57eb48ac51ba2a1f22225d05f494d5ac8ea35dc8",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/compare-credit-cards/delta-credit-cards/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/compare-credit-cards/delta-credit-cards/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/compare-credit-cards/delta-credit-cards/"
+   ],
+   "bytes": 1955001,
+   "sha256": "69647afc2a8e5dbb38e55499cd827760916d8224fcbd02be2fbe1b50e234203c",
+   "flags": []
+  },
+  {
+   "institution": "us.amex",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/",
+   "status": "ok",
+   "finalUrl": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/",
+   "chain": [
+    "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/"
+   ],
+   "bytes": 2479917,
+   "sha256": "c75e8b062795362c2d5d2fc096b9d9e124475af7985008e4eb463e61b2f52d06",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/all-credit-cards",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/all-credit-cards",
+   "chain": [
+    "https://creditcards.chase.com/all-credit-cards"
+   ],
+   "bytes": 640892,
+   "sha256": "fd3bb6b9c9af49a83a993b6e6018066ac24e7f46325f0f277914cf1a1afd2c74",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred",
+   "chain": [
+    "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred"
+   ],
+   "bytes": 193238,
+   "sha256": "229867da1c0edce05f4d567fc601804bc294087a8cd41a9b848acd5c3df5f60c",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+   "chain": [
+    "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve"
+   ],
+   "bytes": 4484080,
+   "sha256": "f41b6ade8b7496239c8132e94bb915f41e33531ffe462efd49da699dab3dcf8f",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited",
+   "chain": [
+    "https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited"
+   ],
+   "bytes": 3902931,
+   "sha256": "754ba7983d7c397898c69727d1ed65257019b5fda62031e37ec67e5078400b1b",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/cash-back-credit-cards/freedom/flex",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/cash-back-credit-cards/freedom/flex",
+   "chain": [
+    "https://creditcards.chase.com/cash-back-credit-cards/freedom/flex"
+   ],
+   "bytes": 191122,
+   "sha256": "93b97ff29ce870a5a38603a754df1e9d64b32f9632501e10215cd2c72f0a03ab",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/cash-back-credit-cards/freedom/rise",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/cash-back-credit-cards/freedom/rise",
+   "chain": [
+    "https://creditcards.chase.com/cash-back-credit-cards/freedom/rise"
+   ],
+   "bytes": 3879347,
+   "sha256": "70eba7cd8638ced05fa6ed6122816e4717d292a371c7c9712f911d963758eec7",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/united/united-explorer",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/united/united-explorer",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/united/united-explorer"
+   ],
+   "bytes": 4468007,
+   "sha256": "7074f43e415d11fdc31c9510cb28d187a622131dc6612ac3db12708ac4a7165e",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/united/united-quest",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/united/united-quest",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/united/united-quest"
+   ],
+   "bytes": 253156,
+   "sha256": "b99782c974596ff4a06fd70a01477c3b0a79c2b3de04086b842d15f178263cc1",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/united/united-gateway",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/united/united-gateway",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/united/united-gateway"
+   ],
+   "bytes": 191842,
+   "sha256": "8fe1c1cd2499712154200ec988d84438036cf7541e02fe64bd8ab1676b5c0896",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/united/club-infinite",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/united/club-infinite",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/united/club-infinite"
+   ],
+   "bytes": 259274,
+   "sha256": "7730f8e96f6aad22c86ad45886e04775bc4d285cf89be9255b9d23547413713f",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/southwest/plus",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/southwest/plus",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/southwest/plus"
+   ],
+   "bytes": 191363,
+   "sha256": "46b67c730e2166f24293f80054e22f857388a439cb032eacc8309bbb198a4b15",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/southwest/priority",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/southwest/priority",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/southwest/priority"
+   ],
+   "bytes": 3977056,
+   "sha256": "e76567fd9d57f0fe9064ccc22fc8de231c3d7ecf333c687329e58ecc028836de",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/southwest/premier",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/southwest/premier",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/southwest/premier"
+   ],
+   "bytes": 3982941,
+   "sha256": "7147f7215d102a329f612f1108bb0db892764f301d883f5723b9db46ca49200e",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless"
+   ],
+   "bytes": 4019926,
+   "sha256": "cfd1eaed24471c3fa49f5785a987e3ecfe60c8b9e9a7e54122a91d62c53717ef",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/bountiful",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/bountiful",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/bountiful"
+   ],
+   "bytes": 189078,
+   "sha256": "af861bbea3840e13cf10a1a503e938908abebb49e22be5060fd2ee6235b690b1",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/bold",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/bold",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/bold"
+   ],
+   "bytes": 3990360,
+   "sha256": "1600ff14b2b48c620a0120b21ef04f04bdf4da617568e9775bae9b125a003003",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier-select",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier-select",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier-select"
+   ],
+   "bytes": 250567,
+   "sha256": "aa0ebbe3f15ed938dd426dfe4befccfff31374869150ff82e1f8b64ab34ee4a2",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier"
+   ],
+   "bytes": 246209,
+   "sha256": "bd9cd3539eedda487a3f773ee1cd83ef5be76bd439e4f74d96a990f48f08a9d7",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards"
+   ],
+   "bytes": 3976128,
+   "sha256": "927ec2064ee9375398f86178e3ae5e3411e7ab95d7bee4ffbf04321557005350",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card"
+   ],
+   "bytes": 186434,
+   "sha256": "d39c3dde295709ffc75c9c762540e0f02ea3d7b7d812c1dd2184acd098e2196b",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/rewards-credit-cards/disney/inspire",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/rewards-credit-cards/disney/inspire",
+   "chain": [
+    "https://creditcards.chase.com/rewards-credit-cards/disney/inspire"
+   ],
+   "bytes": 221334,
+   "sha256": "07870130ccde0fbd147cfeee7a7a49737414f74f2d24be27a47a5c2cc7a71d7a",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/rewards-credit-cards/disney/premier",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/rewards-credit-cards/disney/premier",
+   "chain": [
+    "https://creditcards.chase.com/rewards-credit-cards/disney/premier"
+   ],
+   "bytes": 211257,
+   "sha256": "41b57c160a05cbdf93f05cd0fbbc70a75d1215f5fd9569ade69f34a04d11e9bc",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/rewards-credit-cards/disney/rewards",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/rewards-credit-cards/disney/rewards",
+   "chain": [
+    "https://creditcards.chase.com/rewards-credit-cards/disney/rewards"
+   ],
+   "bytes": 200584,
+   "sha256": "c286e7f5c9f4bb2e23fe3b3f268f32e6dfea0e3d48bddbaa406bd674e702dd9d",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/cash-back-credit-cards/amazon-prime-rewards",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/cash-back-credit-cards/amazon-prime-rewards",
+   "chain": [
+    "https://creditcards.chase.com/cash-back-credit-cards/amazon-prime-rewards"
+   ],
+   "bytes": 3864777,
+   "sha256": "2669a1fbe7e01d65a879f1a4173232d0e6fc265a302882072e35c024bfa34b29",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/cash-back-credit-cards/amazon-rewards",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/cash-back-credit-cards/amazon-rewards",
+   "chain": [
+    "https://creditcards.chase.com/cash-back-credit-cards/amazon-rewards"
+   ],
+   "bytes": 3851401,
+   "sha256": "0fd4dd619dc787a4ff69d1e585a00869e38eafe606a6cd39eb4c2fa96ce1ebb9",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/aircanada/aeroplan",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/aircanada/aeroplan",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/aircanada/aeroplan"
+   ],
+   "bytes": 4076275,
+   "sha256": "473eed31c4462276bb3732eab90c5c5fed4128960fe1651bfbf035c83a417629",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/avios/british-airways",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/avios/british-airways",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/avios/british-airways"
+   ],
+   "bytes": 3918746,
+   "sha256": "e6e93292da99c794cc5ff11ffc4279f848b66ecd774206f21a9b7116b7431026",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/avios/aer-lingus",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/avios/aer-lingus",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/avios/aer-lingus"
+   ],
+   "bytes": 170605,
+   "sha256": "91d7b2659811169255eee5c596a04bea0fa508adb4e447652ea74e87d113adae",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/travel-credit-cards/avios/iberia",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/travel-credit-cards/avios/iberia",
+   "chain": [
+    "https://creditcards.chase.com/travel-credit-cards/avios/iberia"
+   ],
+   "bytes": 167075,
+   "sha256": "ad9f097512efa5d936fcc1d96e3e8cb4e17eb97a86e6f0fb01314ebf126f1b3e",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/cash-back-credit-cards/doordash",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/cash-back-credit-cards/doordash",
+   "chain": [
+    "https://creditcards.chase.com/cash-back-credit-cards/doordash"
+   ],
+   "bytes": 172963,
+   "sha256": "ef8e5f087defcd816b932c85debc34621f56161ebed3dca16904b502b275d29d",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/cash-back-credit-cards/instacart",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/cash-back-credit-cards/instacart",
+   "chain": [
+    "https://creditcards.chase.com/cash-back-credit-cards/instacart"
+   ],
+   "bytes": 153138,
+   "sha256": "1d5a26659780cf0b9ae0c0ec5a800627d62ae1fa1eee56ea527975defdfbc83a",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/business-credit-cards/ink/unlimited",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/business-credit-cards/ink/unlimited",
+   "chain": [
+    "https://creditcards.chase.com/business-credit-cards/ink/unlimited"
+   ],
+   "bytes": 3886861,
+   "sha256": "5d4e66137ce8ce0a9aa499d5943ff63ef8c8d782a130687ea6f06560e6e90c44",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/business-credit-cards/ink/cash",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/business-credit-cards/ink/cash",
+   "chain": [
+    "https://creditcards.chase.com/business-credit-cards/ink/cash"
+   ],
+   "bytes": 3884963,
+   "sha256": "0464fe3206401ca5c89583cabad34355e0115d5bab81e9ed4e067cc6c2c2f5a4",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/business-credit-cards/ink/business-preferred",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/business-credit-cards/ink/business-preferred",
+   "chain": [
+    "https://creditcards.chase.com/business-credit-cards/ink/business-preferred"
+   ],
+   "bytes": 3915852,
+   "sha256": "a6c5fa13254d94b394567eda9cd44a0e61bb27a19939efbc9b782c98668fcaa4",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/business-credit-cards/ink/premier",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/business-credit-cards/ink/premier",
+   "chain": [
+    "https://creditcards.chase.com/business-credit-cards/ink/premier"
+   ],
+   "bytes": 3836377,
+   "sha256": "1972ce93c700be743d8386a1c549bbe133d50763ea5606afe76af913d0757b90",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/business-credit-cards/sapphire/reserve",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/business-credit-cards/sapphire/reserve",
+   "chain": [
+    "https://creditcards.chase.com/business-credit-cards/sapphire/reserve"
+   ],
+   "bytes": 237455,
+   "sha256": "e592237f3ac27eac5c8bca3516d2646a2b37efcdd26b588c7d9a1935081368f6",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/business-credit-cards/united/united-business-card",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/business-credit-cards/united/united-business-card",
+   "chain": [
+    "https://creditcards.chase.com/business-credit-cards/united/united-business-card"
+   ],
+   "bytes": 4185092,
+   "sha256": "b3476394a016c0d33974f48c0151cc496cf63ec7811242bbedd0f42c09085385",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/business-credit-cards/united/united-club-business",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/business-credit-cards/united/united-club-business",
+   "chain": [
+    "https://creditcards.chase.com/business-credit-cards/united/united-club-business"
+   ],
+   "bytes": 4239274,
+   "sha256": "1ba63326c4b18267559c1a7846ea6fbb2a70aa75a0d0cd6648b8b79267325b8b",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/business-credit-cards/southwest/performance-business",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/business-credit-cards/southwest/performance-business",
+   "chain": [
+    "https://creditcards.chase.com/business-credit-cards/southwest/performance-business"
+   ],
+   "bytes": 190792,
+   "sha256": "9feaadbe4252d2222b87d58248e965155bf2c2f240d05925d9ddc443ad37424d",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/business-credit-cards/southwest/premier-business",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/business-credit-cards/southwest/premier-business",
+   "chain": [
+    "https://creditcards.chase.com/business-credit-cards/southwest/premier-business"
+   ],
+   "bytes": 3908256,
+   "sha256": "fee4f45e305236773f38506c235fe39eab7a038561288009e780e2101a3c5232",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/business-credit-cards/IHG/business",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/business-credit-cards/IHG/business",
+   "chain": [
+    "https://creditcards.chase.com/business-credit-cards/IHG/business"
+   ],
+   "bytes": 266007,
+   "sha256": "6d6290867e639f52d5f899ce6948d4e1c1f211a4b6aed9ab847e3cf1aba55245",
+   "flags": []
+  },
+  {
+   "institution": "us.chase",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.chase.com/business-credit-cards/world-of-hyatt/hyatt-business-card",
+   "status": "ok",
+   "finalUrl": "https://creditcards.chase.com/business-credit-cards/world-of-hyatt/hyatt-business-card",
+   "chain": [
+    "https://creditcards.chase.com/business-credit-cards/world-of-hyatt/hyatt-business-card"
+   ],
+   "bytes": 209239,
+   "sha256": "d9d83dac2a5ad8c4f9563aa594b1e5204e54404920a0b5a9691cc3c44622d2a9",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/"
+   ],
+   "bytes": 246610,
+   "sha256": "1a73dba58b32e3f9c26a7fc1f4cdbaa76d81c5c5b6debc0bd909139ed1e72c53",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/"
+   ],
+   "bytes": 248527,
+   "sha256": "6d1cc70aa90b0e40dead6783beedceda4b937ccea1154b169906fea86bc4faff",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-credit-card/"
+   ],
+   "bytes": 249363,
+   "sha256": "d066b43f3c0f7f2d36c754476c88ea249fe865d173c3d47de95a8e1508050ada",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/"
+   ],
+   "bytes": 246701,
+   "sha256": "40d209236a237860f0affdf33a54cd8d385b7e86d3701bf3ca47dd61b03f03df",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/"
+   ],
+   "bytes": 254521,
+   "sha256": "406b45e6fbad970278751c723b7087b802f6d17d35f2d8a8b27d4d0f5ae22847",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/"
+   ],
+   "bytes": 257240,
+   "sha256": "91f0b30a79440bee184f3945d8b125e4cf8bff8fbd04e24195e4b5c1f67f5a69",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/student-cash-back-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/student-cash-back-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/student-cash-back-credit-card/"
+   ],
+   "bytes": 247805,
+   "sha256": "db361098d39400ebe2478eb6b4a14aef936c0e72fc40564c99a4afb47f893922",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-student-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-student-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-student-credit-card/"
+   ],
+   "bytes": 248309,
+   "sha256": "dee91cceacc89357980a46167e7ac04cf3e28f855b471ef87959cd8a5d94a4c7",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/student-rewards-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/student-rewards-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/student-rewards-credit-card/"
+   ],
+   "bytes": 244925,
+   "sha256": "2a7bfea6ef973fca71c21fba2129216370215a6d5bb65d25122285cc4dfa230f",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/cash-back-secured-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/cash-back-secured-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/cash-back-secured-credit-card/"
+   ],
+   "bytes": 241052,
+   "sha256": "417a3dbcadf5c8992fdad49f497392db61f457b61263a0bad52fcde5f738a09f",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-secured-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-secured-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-secured-credit-card/"
+   ],
+   "bytes": 242260,
+   "sha256": "e686075ad8a081049c43ef950e5841653e0c38ca4253bdd49bbe301fd78d5b2f",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/travel-rewards-secured-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/travel-rewards-secured-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/travel-rewards-secured-credit-card/"
+   ],
+   "bytes": 245591,
+   "sha256": "4aa623d813be30d5e90c5f1bff477f66997eb0812ffe7252e95a03b316aeff4d",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-credit-card/"
+   ],
+   "bytes": 226266,
+   "sha256": "1faaaccf724efb49c714da355a0fc1c10650c8c77cfe86ba048f42eb9e23df22",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-infinite-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-infinite-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-infinite-credit-card/"
+   ],
+   "bytes": 238170,
+   "sha256": "380b63e0e884c6d91e1ccab1d2f2a43159e1478b91fb762864fa1436d877ce41",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/royal-one-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/royal-one-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/royal-one-credit-card/"
+   ],
+   "bytes": 226890,
+   "sha256": "40e3da33c7576dd654d4c6823f2b79aa0b907eb028c3b0a4aacbe1158c4441d3",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/royal-one-plus-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/royal-one-plus-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/royal-one-plus-credit-card/"
+   ],
+   "bytes": 227018,
+   "sha256": "4c49a993f1d86d19f8659792d570c6100047f5c5366dc8e95eb725e9deb93373",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/susan-komen-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/susan-komen-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/susan-komen-credit-card/"
+   ],
+   "bytes": 238562,
+   "sha256": "4dd36f6e72e9a1b42e2f79fa60c7a091277a239d72884a56f5302b21fc0b86e2",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/allegiant-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/allegiant-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/allegiant-credit-card/"
+   ],
+   "bytes": 227294,
+   "sha256": "4b46db4c817d5e73bc9c690d9ae98c2f76f9a909dc4daaf11fdf7022900356a5",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/air-france-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/air-france-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/air-france-credit-card/"
+   ],
+   "bytes": 225083,
+   "sha256": "e5683e29f468551522cf67ecf8abb8a9bff7f166b559654cfb979b56b712f9ff",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.bankofamerica.com/credit-cards/products/norwegian-cruise-lines-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.bankofamerica.com/credit-cards/products/norwegian-cruise-lines-credit-card/",
+   "chain": [
+    "https://www.bankofamerica.com/credit-cards/products/norwegian-cruise-lines-credit-card/"
+   ],
+   "bytes": 228400,
+   "sha256": "fd9e5c12e48c79c1edfdaa2617cf5f3b7b2dab7de5c7e906288968d718eba78e",
+   "flags": []
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards",
+   "status": "ok",
+   "finalUrl": "https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards",
+   "chain": [
+    "https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards"
+   ],
+   "bytes": 617647,
+   "sha256": "d18488ee4c1c0b42f237d2cd7802bf7d21f74d8d93a9a834ae9d6c463d0c0e53",
+   "flags": [
+    "assistant:"
+   ]
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards",
+   "status": "ok",
+   "finalUrl": "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards",
+   "chain": [
+    "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards"
+   ],
+   "bytes": 647178,
+   "sha256": "ea714015358d6469c2d68421fe8225899193845a0653541e2c4fd99fc9f7f92c",
+   "flags": [
+    "assistant:"
+   ]
+  },
+  {
+   "institution": "us.bofa",
+   "fetchedOn": "2026-12-12",
+   "url": "https://business.bankofamerica.com/en/credit-cards/business-advantage-travel-rewards",
+   "status": "ok",
+   "finalUrl": "https://business.bankofamerica.com/en/credit-cards/business-advantage-travel-rewards",
+   "chain": [
+    "https://business.bankofamerica.com/en/credit-cards/business-advantage-travel-rewards"
+   ],
+   "bytes": 619821,
+   "sha256": "008a1c7c8bf8b6fcd813664a97a45ff80ec6a9bbee8da79e8248e92eaa88f4d3",
+   "flags": [
+    "assistant:"
+   ]
+  },
+  {
+   "institution": "us.wellsfargo",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.wellsfargo.com/",
+   "status": "ok",
+   "finalUrl": "https://creditcards.wellsfargo.com/?sub_channel=WEB&vendor_code=WF",
+   "chain": [
+    "https://creditcards.wellsfargo.com/",
+    "https://creditcards.wellsfargo.com/?sub_channel=WEB&vendor_code=WF"
+   ],
+   "bytes": 1238524,
+   "sha256": "60b60189e025c4d1d62e9960bc046e4896b16774e1e5117abf97dcf221e75c86",
+   "flags": []
+  },
+  {
+   "institution": "us.wellsfargo",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.wellsfargo.com/active-cash-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://creditcards.wellsfargo.com/active-cash-credit-card/?sub_channel=WEB&vendor_code=WF",
+   "chain": [
+    "https://creditcards.wellsfargo.com/active-cash-credit-card/",
+    "https://creditcards.wellsfargo.com/active-cash-credit-card/?sub_channel=WEB&vendor_code=WF"
+   ],
+   "bytes": 591645,
+   "sha256": "b55db126ce1570db89e6d797f06e94c8391d5748c6785b7e22f1bc03877a3024",
+   "flags": []
+  },
+  {
+   "institution": "us.wellsfargo",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.wellsfargo.com/autograph-visa-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://creditcards.wellsfargo.com/autograph-visa-credit-card/?sub_channel=WEB&vendor_code=WF",
+   "chain": [
+    "https://creditcards.wellsfargo.com/autograph-visa-credit-card/",
+    "https://creditcards.wellsfargo.com/autograph-visa-credit-card/?sub_channel=WEB&vendor_code=WF"
+   ],
+   "bytes": 616554,
+   "sha256": "d9e78e39c0881ada5e40160753d6980ad3d5856feb61bf094d158ad295fcd13e",
+   "flags": []
+  },
+  {
+   "institution": "us.wellsfargo",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card/?sub_channel=WEB&vendor_code=WF",
+   "chain": [
+    "https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card/",
+    "https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card/?sub_channel=WEB&vendor_code=WF"
+   ],
+   "bytes": 599836,
+   "sha256": "f52db0c94ac61cdb28e377e91b961363d4d98b3b7902e8d37f3fd8641021f802",
+   "flags": []
+  },
+  {
+   "institution": "us.wellsfargo",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.wellsfargo.com/one-key-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://creditcards.wellsfargo.com/one-key-credit-card/?sub_channel=WEB&vendor_code=WF",
+   "chain": [
+    "https://creditcards.wellsfargo.com/one-key-credit-card/",
+    "https://creditcards.wellsfargo.com/one-key-credit-card/?sub_channel=WEB&vendor_code=WF"
+   ],
+   "bytes": 85949,
+   "sha256": "6bde0518c1189fc7683eba47cf4828224429a4e2a0078b2c5a0259223678eb76",
+   "flags": []
+  },
+  {
+   "institution": "us.wellsfargo",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.wellsfargo.com/choice-hotel-privileges-mastercard/",
+   "status": "ok",
+   "finalUrl": "https://creditcards.wellsfargo.com/choice-hotel-privileges-mastercard/?sub_channel=WEB&vendor_code=WF",
+   "chain": [
+    "https://creditcards.wellsfargo.com/choice-hotel-privileges-mastercard/",
+    "https://creditcards.wellsfargo.com/choice-hotel-privileges-mastercard/?sub_channel=WEB&vendor_code=WF"
+   ],
+   "bytes": 80471,
+   "sha256": "5a8925bdd5974364db8c111515f49cfa02960c4f5cccc38c524b9e02b58b0bba",
+   "flags": []
+  },
+  {
+   "institution": "us.wellsfargo",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.wellsfargo.com/choice-hotels-privileges-select-mastercard/",
+   "status": "ok",
+   "finalUrl": "https://creditcards.wellsfargo.com/choice-hotels-privileges-select-mastercard/?sub_channel=WEB&vendor_code=WF",
+   "chain": [
+    "https://creditcards.wellsfargo.com/choice-hotels-privileges-select-mastercard/",
+    "https://creditcards.wellsfargo.com/choice-hotels-privileges-select-mastercard/?sub_channel=WEB&vendor_code=WF"
+   ],
+   "bytes": 88011,
+   "sha256": "e4abbf5f14ac56f6bd89866a4fbfb6a205259b0c8d8b107f307547deb0327c1d",
+   "flags": []
+  },
+  {
+   "institution": "us.wellsfargo",
+   "fetchedOn": "2026-12-12",
+   "url": "https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card/?sub_channel=WEB&vendor_code=WF",
+   "chain": [
+    "https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card/",
+    "https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card/?sub_channel=WEB&vendor_code=WF"
+   ],
+   "bytes": 545423,
+   "sha256": "7586d4397867c32b14125d185656bf791a59ac323ab792a867111387b137c6c1",
+   "flags": []
+  },
+  {
+   "institution": "us.usbank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.usbank.com/credit-cards.html",
+   "status": "ok",
+   "finalUrl": "https://www.usbank.com/credit-cards.html",
+   "chain": [
+    "https://www.usbank.com/credit-cards.html"
+   ],
+   "bytes": 423208,
+   "sha256": "0c006a3af27157ebee150d9fbf90028b651539df8979f47d60b0b52c0b88def7",
+   "flags": []
+  },
+  {
+   "institution": "us.usbank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.usbank.com/credit-cards/bank-smartly-visa-signature-credit-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.usbank.com/credit-cards/bank-smartly-visa-signature-credit-card.html",
+   "chain": [
+    "https://www.usbank.com/credit-cards/bank-smartly-visa-signature-credit-card.html"
+   ],
+   "bytes": 296281,
+   "sha256": "a27b2a1575e006bc1b774a99df8967afff7b686d2fbc654b874ffa5bbfddd7fa",
+   "flags": []
+  },
+  {
+   "institution": "us.usbank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.usbank.com/credit-cards/shield-visa-credit-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.usbank.com/credit-cards/shield-visa-credit-card.html",
+   "chain": [
+    "https://www.usbank.com/credit-cards/shield-visa-credit-card.html"
+   ],
+   "bytes": 306680,
+   "sha256": "53e8dbffc5aaa523cbd59ee7962452f6da175a1247d102767ed697208b1611bb",
+   "flags": []
+  },
+  {
+   "institution": "us.usbank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.usbank.com/credit-cards/cash-plus-visa-signature-credit-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.usbank.com/credit-cards/cash-plus-visa-signature-credit-card.html",
+   "chain": [
+    "https://www.usbank.com/credit-cards/cash-plus-visa-signature-credit-card.html"
+   ],
+   "bytes": 345325,
+   "sha256": "023ab0870fb3000bd6c0eb8d4916b355a6c298bcb9174fb2b1355169dfaa6152",
+   "flags": []
+  },
+  {
+   "institution": "us.usbank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.usbank.com/credit-cards/altitude-connect-visa-signature-credit-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.usbank.com/credit-cards/altitude-connect-visa-signature-credit-card.html",
+   "chain": [
+    "https://www.usbank.com/credit-cards/altitude-connect-visa-signature-credit-card.html"
+   ],
+   "bytes": 312055,
+   "sha256": "83642362dec2d256215dec2af4b9c3b24395026356d7187d620a72903efd68ec",
+   "flags": []
+  },
+  {
+   "institution": "us.usbank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.usbank.com/credit-cards/altitude-go-visa-signature-credit-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.usbank.com/credit-cards/altitude-go-visa-signature-credit-card.html",
+   "chain": [
+    "https://www.usbank.com/credit-cards/altitude-go-visa-signature-credit-card.html"
+   ],
+   "bytes": 308655,
+   "sha256": "67de557b4904fdbb8857739275e981d86eaa22f6f93e4339af61694d5a86214d",
+   "flags": []
+  },
+  {
+   "institution": "us.usbank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.usbank.com/credit-cards/altitude-go-secured-visa-credit-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.usbank.com/credit-cards/altitude-go-secured-visa-credit-card.html",
+   "chain": [
+    "https://www.usbank.com/credit-cards/altitude-go-secured-visa-credit-card.html"
+   ],
+   "bytes": 289319,
+   "sha256": "9c1c4bb472d29a4abb5c2198450b150c9b2573618cc260ccfacea2ed92e54543",
+   "flags": []
+  },
+  {
+   "institution": "us.usbank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.usbank.com/credit-cards/cash-plus-secured-visa-credit-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.usbank.com/credit-cards/cash-plus-secured-visa-credit-card.html",
+   "chain": [
+    "https://www.usbank.com/credit-cards/cash-plus-secured-visa-credit-card.html"
+   ],
+   "bytes": 314427,
+   "sha256": "025c7655901c7f82289bcfcb22515fa391e305e1e02423429ff701d7cf144491",
+   "flags": []
+  },
+  {
+   "institution": "us.usbank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-credit-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-credit-card.html",
+   "chain": [
+    "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-credit-card.html"
+   ],
+   "bytes": 246293,
+   "sha256": "ed2a6acf7393f25106df07fe553e437f496d2fac64b5bac87d76305f33d3dfdc",
+   "flags": []
+  },
+  {
+   "institution": "us.usbank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-plus-credit-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-plus-credit-card.html",
+   "chain": [
+    "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-plus-credit-card.html"
+   ],
+   "bytes": 244774,
+   "sha256": "38df3a7a2ef49d53517817ecb9d1a2b52d8f33f773d28b846c812ed0feeac854",
+   "flags": []
+  },
+  {
+   "institution": "us.usbank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.usbank.com/business-banking/business-credit-cards/business-triple-cash-back-credit-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-triple-cash-back-credit-card.html",
+   "chain": [
+    "https://www.usbank.com/business-banking/business-credit-cards/business-triple-cash-back-credit-card.html"
+   ],
+   "bytes": 289786,
+   "sha256": "5444da39d9a1b153d9f3decf74727e0e64d83c44ac8d275852dc7c2b30ec51ca",
+   "flags": []
+  },
+  {
+   "institution": "us.usbank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.usbank.com/business-banking/business-credit-cards/business-shield-credit-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-shield-credit-card.html",
+   "chain": [
+    "https://www.usbank.com/business-banking/business-credit-cards/business-shield-credit-card.html"
+   ],
+   "bytes": 244919,
+   "sha256": "52f6a70979247c729afeca9b72d625ccd581266ea9f7d874ad11f30469b5b48e",
+   "flags": []
+  },
+  {
+   "institution": "us.usbank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.usbank.com/business-banking/business-credit-cards/business-altitude-connect-credit-card.html",
+   "status": "ok",
+   "finalUrl": "https://www.usbank.com/business-banking/business-credit-cards/business-altitude-connect-credit-card.html",
+   "chain": [
+    "https://www.usbank.com/business-banking/business-credit-cards/business-altitude-connect-credit-card.html"
+   ],
+   "bytes": 317707,
+   "sha256": "1c4ae224dc856ab1472c64f11adaa9f9611fc0eccb07cc070fa6bdebafa8c5b7",
+   "flags": []
+  },
+  {
+   "institution": "us.usbank",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.usbank.com/business-banking/business-credit-cards/amazon-business-credit-cards.html",
+   "status": "ok",
+   "finalUrl": "https://www.usbank.com/business-banking/business-credit-cards/amazon-business-credit-cards.html",
+   "chain": [
+    "https://www.usbank.com/business-banking/business-credit-cards/amazon-business-credit-cards.html"
+   ],
+   "bytes": 253151,
+   "sha256": "7575a234d579e124eda9bb2aa42654d1c12353a8b46fddd13514097c6c14da43",
+   "flags": []
+  },
+  {
+   "institution": "us.discover",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.discover.com/credit-cards/",
+   "status": "ok",
+   "finalUrl": "https://www.discover.com/credit-cards/",
+   "chain": [
+    "https://www.discover.com/credit-cards/"
+   ],
+   "bytes": 1234840,
+   "sha256": "37ed6f100085d3bee80ec4c85826bf42a3c1740e0ab3013428ec5d071a664800",
+   "flags": []
+  },
+  {
+   "institution": "us.discover",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.discover.com/credit-cards/cash-back/it-card/",
+   "status": "ok",
+   "finalUrl": "https://www.discover.com/credit-cards/cash-back/it-card/",
+   "chain": [
+    "https://www.discover.com/credit-cards/cash-back/it-card/"
+   ],
+   "bytes": 835632,
+   "sha256": "267916903ba51d8774326287e57fa7213e50a85aff159279612af485ff3bf4fb",
+   "flags": []
+  },
+  {
+   "institution": "us.discover",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.discover.com/credit-cards/student-credit-card/it-card/",
+   "status": "ok",
+   "finalUrl": "https://www.discover.com/credit-cards/student-credit-card/it-card/",
+   "chain": [
+    "https://www.discover.com/credit-cards/student-credit-card/it-card/"
+   ],
+   "bytes": 926093,
+   "sha256": "a01bd7c610e9fae8240c0a07105a9f853f97ab6f72f8cba2ba31819da628624c",
+   "flags": []
+  },
+  {
+   "institution": "us.discover",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.discover.com/credit-cards/secured-credit-card/",
+   "status": "ok",
+   "finalUrl": "https://www.discover.com/credit-cards/secured-credit-card/",
+   "chain": [
+    "https://www.discover.com/credit-cards/secured-credit-card/"
+   ],
+   "bytes": 899733,
+   "sha256": "caa861ba2a967f8888fcc7ab9230cada8f664360d4d7145d6df25ada2ba3f483",
+   "flags": []
+  },
+  {
+   "institution": "us.discover",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.discover.com/credit-cards/balance-transfer-credit-cards/cash-back-bt-card/",
+   "status": "ok",
+   "finalUrl": "https://www.discover.com/credit-cards/balance-transfer-credit-cards/cash-back-bt-card/",
+   "chain": [
+    "https://www.discover.com/credit-cards/balance-transfer-credit-cards/cash-back-bt-card/"
+   ],
+   "bytes": 789804,
+   "sha256": "4eb268017734ae9b304cba8df730e9948185e6c199861c5ff7ef1112125960f9",
+   "flags": []
+  },
+  {
+   "institution": "us.discover",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.discover.com/credit-cards/student-credit-card/chrome-card/",
+   "status": "ok",
+   "finalUrl": "https://www.discover.com/credit-cards/student-credit-card/chrome-card/",
+   "chain": [
+    "https://www.discover.com/credit-cards/student-credit-card/chrome-card/"
+   ],
+   "bytes": 849586,
+   "sha256": "ed3f4eb91741487008dad5c6ae24d05efd4c9f68855845c0ae73175a22bf2fe2",
+   "flags": []
+  },
+  {
+   "institution": "us.discover",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.discover.com/credit-cards/travel/",
+   "status": "ok",
+   "finalUrl": "https://www.discover.com/credit-cards/travel/",
+   "chain": [
+    "https://www.discover.com/credit-cards/travel/"
+   ],
+   "bytes": 808489,
+   "sha256": "91dbf4e9a2ff26adb7a227a87960d1f182cf588af6f77fe76c8490b27af5167a",
+   "flags": []
+  },
+  {
+   "institution": "us.discover",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.discover.com/credit-cards/cash-back/chrome/",
+   "status": "ok",
+   "finalUrl": "https://www.discover.com/credit-cards/cash-back/chrome/",
+   "chain": [
+    "https://www.discover.com/credit-cards/cash-back/chrome/"
+   ],
+   "bytes": 834830,
+   "sha256": "36a3b3d9661cb1052c81e8aaa538bef60afea34dbb581eb797e9933d1a30adaa",
+   "flags": []
+  },
+  {
+   "institution": "us.discover",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.discover.com/credit-cards/cash-back/nhl-card/",
+   "status": "ok",
+   "finalUrl": "https://www.discover.com/credit-cards/cash-back/nhl-card/",
+   "chain": [
+    "https://www.discover.com/credit-cards/cash-back/nhl-card/"
+   ],
+   "bytes": 812403,
+   "sha256": "f5307f0aa80f3e3f0e8d732cfa51dcbaaed7c58ce0b6c29622f4ba5e419e61af",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/compare/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/compare/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/compare/"
+   ],
+   "bytes": 1769529,
+   "sha256": "7bdd068ecaf076ec69f522a7b260b8ae1638e87e2356f3d6879d193063d7f0ee",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/venture-x/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/venture-x/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/venture-x/"
+   ],
+   "bytes": 906769,
+   "sha256": "f4e0565681200c7b15dd50d2b3d3dd46f36b7d36f5bb5ae819bd36e565f07eb8",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/venture/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/venture/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/venture/"
+   ],
+   "bytes": 728681,
+   "sha256": "abaa4ae2bdf1439de1dca189c3854fc51f5272428630ef1e6c0ee7f2c54d3bcc",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/ventureone/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/ventureone/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/ventureone/"
+   ],
+   "bytes": 808638,
+   "sha256": "fdd0153e2b6d1d4dd4691b5648bf24bb78a00c9e51233866eb076458223ce492",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/ventureone-good-credit/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/ventureone-good-credit/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/ventureone-good-credit/"
+   ],
+   "bytes": 806260,
+   "sha256": "28d0e93f2ebd4ce4ed9a7208f2485f1e15c098a70cbf7c3a1d3dc0f36b39bda1",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/quicksilver/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/quicksilver/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/quicksilver/"
+   ],
+   "bytes": 723487,
+   "sha256": "2d86fd1e72676c3d2037a517f6fa8ae71a2f1084304457f71dcc05847dd54dcd",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/quicksilverone/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/quicksilverone/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/quicksilverone/"
+   ],
+   "bytes": 792519,
+   "sha256": "82c64f93df932968452b15508eece3442e923bb7e4193e62e4498d455b666c06",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/quicksilver-good-credit/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/quicksilver-good-credit/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/quicksilver-good-credit/"
+   ],
+   "bytes": 814628,
+   "sha256": "0c85e7f0b3953ec9200e56b3a62881b8a81fa21503f367e70bba2aac33288b7f",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/quicksilver-student/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/quicksilver-student/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/quicksilver-student/"
+   ],
+   "bytes": 817407,
+   "sha256": "7055a72b2c1af78acbb2c93bae617ec9a9fcc074526634cf3a287190fa47b037",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/quicksilver-secured/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/quicksilver-secured/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/quicksilver-secured/"
+   ],
+   "bytes": 774936,
+   "sha256": "de14e371031446060c2cf8b98b7837f201f388a35b9a2a16dd62c90b559fc989",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/savor/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/savor/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/savor/"
+   ],
+   "bytes": 711617,
+   "sha256": "e609acc01d9e3f098e219a3f76db15c5f18a4e50814c8f4a79367c8196a04a0d",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/savor-good-credit/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/savor-good-credit/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/savor-good-credit/"
+   ],
+   "bytes": 797875,
+   "sha256": "1f9c40d90355b4b57f81e98d37bfab437682724bf353c7d550bf1a6c1da028b5",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/savor-student/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/savor-student/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/savor-student/"
+   ],
+   "bytes": 749627,
+   "sha256": "f4c2fbbf6d04fc594b20bebf3541e7cbbac795dcf12ea0ab5ff577cac67a0198",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/t-mobile/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/t-mobile/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/t-mobile/"
+   ],
+   "bytes": 773988,
+   "sha256": "e4604b0b7bda35aa327047db82068025d8ce70eba0c75f0aca7efd24ae5368f9",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/kohls/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/kohls/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/kohls/"
+   ],
+   "bytes": 796544,
+   "sha256": "f127cc8c94b36aa5e55f68de64d70fa3cd5badb4a2b65f8fe94f520362989972",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/rei/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/rei/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/rei/"
+   ],
+   "bytes": 836431,
+   "sha256": "5a76594ae0c5f965db578d415202ed234ac7a4c3de3424a9df0530ea86360f2a",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/potterybarn/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/potterybarn/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/potterybarn/"
+   ],
+   "bytes": 866699,
+   "sha256": "abfe595713d4cc69a0bbc4809874682fe8be3e1a8f93062c3c202fd6271e6a80",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/williams-sonoma/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/williams-sonoma/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/williams-sonoma/"
+   ],
+   "bytes": 867308,
+   "sha256": "d57258d33f8b0458df4ad5f6d13d007d71605fb47366accb305eca3a0670c87f",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/westelm/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/westelm/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/westelm/"
+   ],
+   "bytes": 866328,
+   "sha256": "72b464468c4441348616df14421a444050a3a0f8933ade470203687eddcf86cb",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/thekeyrewards/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/thekeyrewards/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/thekeyrewards/"
+   ],
+   "bytes": 865164,
+   "sha256": "8a32094db3cb4e156268a6267290c12a39e9f736fbc58a79f3e3db993dc52869",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/cabelas/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/cabelas/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/cabelas/"
+   ],
+   "bytes": 799145,
+   "sha256": "e5f88bab3f3530b2dbcd2cfa396e6cca7523b856f1bb518f476502cad1eae2e8",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/bass-pro-shops/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/bass-pro-shops/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/bass-pro-shops/"
+   ],
+   "bytes": 809030,
+   "sha256": "7407cc9c6e3290a121cacb3291ae4fa13c1cc2b06c37f971f68c4b1b7e2f16e5",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/bjs-wholesale-club/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/bjs-wholesale-club/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/bjs-wholesale-club/"
+   ],
+   "bytes": 455927,
+   "sha256": "7bcb296663ce513f6da05ef935e05936fd5ea4ad66e6b0dbbf486f5fdec3bf05",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/small-business/credit-cards/spark-cash-plus/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/small-business/credit-cards/spark-cash-plus/",
+   "chain": [
+    "https://www.capitalone.com/small-business/credit-cards/spark-cash-plus/"
+   ],
+   "bytes": 682540,
+   "sha256": "b1bc5d4c48193cbc77a94bd27563fa3468a2d316d5ba8a65f8e19c5a048ccc0c",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/small-business/credit-cards/spark-cash/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/small-business/credit-cards/spark-cash/",
+   "chain": [
+    "https://www.capitalone.com/small-business/credit-cards/spark-cash/"
+   ],
+   "bytes": 493597,
+   "sha256": "a0955ac514bead869dd904ceec6236fd9010823288b9f185361277395c0ac146",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/small-business/credit-cards/spark-cash-select/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/small-business/credit-cards/spark-cash-select/",
+   "chain": [
+    "https://www.capitalone.com/small-business/credit-cards/spark-cash-select/"
+   ],
+   "bytes": 501634,
+   "sha256": "f19babe6fef14b8f20e9eaac9c076133bf1dd058fdd8e90dcc52f577d4f82cd0",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/small-business/credit-cards/spark-classic/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/small-business/credit-cards/spark-classic/",
+   "chain": [
+    "https://www.capitalone.com/small-business/credit-cards/spark-classic/"
+   ],
+   "bytes": 545971,
+   "sha256": "1f2d0a2ca5c8ff138626771ceccd13bc4baa0e3c16f08a325a26bfe13270b1fd",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/small-business/credit-cards/venture-x-business/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/small-business/credit-cards/venture-x-business/",
+   "chain": [
+    "https://www.capitalone.com/small-business/credit-cards/venture-x-business/"
+   ],
+   "bytes": 789091,
+   "sha256": "eb6cc15d4b4afcc414776c0904f15237eacb2a8c851c401152b3c265fa37c076",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/small-business/credit-cards/venture-business/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/small-business/credit-cards/venture-business/",
+   "chain": [
+    "https://www.capitalone.com/small-business/credit-cards/venture-business/"
+   ],
+   "bytes": 614373,
+   "sha256": "c266e5bc4d038b2d8ae17afe0b0f8ef6a2f2f8f2135374e688cf175478e866aa",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/small-business/credit-cards/ventureone-business/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/small-business/credit-cards/ventureone-business/",
+   "chain": [
+    "https://www.capitalone.com/small-business/credit-cards/ventureone-business/"
+   ],
+   "bytes": 561714,
+   "sha256": "98bc55d5f615bb8adf9b66e372b8b643913d2b87088a4ed27b97bdd3b43e4a05",
+   "flags": []
+  },
+  {
+   "institution": "us.capitalone",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.capitalone.com/credit-cards/club-business/",
+   "status": "ok",
+   "finalUrl": "https://www.capitalone.com/credit-cards/club-business/",
+   "chain": [
+    "https://www.capitalone.com/credit-cards/club-business/"
+   ],
+   "bytes": 664769,
+   "sha256": "4a804b50308567601156e144e54f704c2030a51fa572a37862e2b8018caabba1",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/view-all-credit-cards",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/view-all-credit-cards",
+   "chain": [
+    "https://www.citi.com/credit-cards/view-all-credit-cards"
+   ],
+   "bytes": 764380,
+   "sha256": "b80bcd5062f4e0d5da601ddfcf4ecb7aa913afc3d2748fb54ee4b3566be6c6a1",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/citi-strata-elite-credit-card",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/citi-strata-elite-credit-card",
+   "chain": [
+    "https://www.citi.com/credit-cards/citi-strata-elite-credit-card"
+   ],
+   "bytes": 740472,
+   "sha256": "86e3b1647d6d56ab582c9d908b9c9f7f371c01c7a062263fb287db388ef10abc",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/citi-strata-credit-card",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/citi-strata-credit-card",
+   "chain": [
+    "https://www.citi.com/credit-cards/citi-strata-credit-card"
+   ],
+   "bytes": 706469,
+   "sha256": "9ddd718f002fcb36916e1de92c2de5e472a115204dcb6d4d633020e77e0be006",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/costco-anywhere-visa-card",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/costco-anywhere-visa-card",
+   "chain": [
+    "https://www.citi.com/credit-cards/costco-anywhere-visa-card"
+   ],
+   "bytes": 657954,
+   "sha256": "97d9b8dd9f181647e5ab385c172f4be48bbf3da8919f08f0ef0771d63aa69887",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/costco-anywhere-visa-business-card",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/costco-anywhere-visa-business-card",
+   "chain": [
+    "https://www.citi.com/credit-cards/costco-anywhere-visa-business-card"
+   ],
+   "bytes": 706096,
+   "sha256": "9e1147f6855d4001fad781d809827ea4bfcbbfce739a1efb777d182e0ef9600a",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/citi-aadvantage-executive-world-legend-mastercard",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/citi-aadvantage-executive-world-legend-mastercard",
+   "chain": [
+    "https://www.citi.com/credit-cards/citi-aadvantage-executive-world-legend-mastercard"
+   ],
+   "bytes": 792766,
+   "sha256": "27b5f2738a22c3301643fe782f153df2b8853b7c4e68593d7a910fa19d861982",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/citi-aadvantage-business-credit-card",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/citi-aadvantage-business-credit-card",
+   "chain": [
+    "https://www.citi.com/credit-cards/citi-aadvantage-business-credit-card"
+   ],
+   "bytes": 725422,
+   "sha256": "c3c7281a02a656da9b32137601826f65f1dbe427ae2a55d47ba7c568cb1248c4",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/citi-aadvantage-globe-mastercard",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/citi-aadvantage-globe-mastercard",
+   "chain": [
+    "https://www.citi.com/credit-cards/citi-aadvantage-globe-mastercard"
+   ],
+   "bytes": 758649,
+   "sha256": "c19c1ab196bcdd9d58b855d09698297e7274595e743a7a3ad70f8f9d803090d3",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/aadvantage-mile-up-credit-card",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/aadvantage-mile-up-credit-card",
+   "chain": [
+    "https://www.citi.com/credit-cards/aadvantage-mile-up-credit-card"
+   ],
+   "bytes": 699021,
+   "sha256": "ebe47b822330cab35a6e5600adb97195106bfb726b95aa0a0b992024e4160e0a",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/citi-att-pointsplus-credit-card",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/citi-att-pointsplus-credit-card",
+   "chain": [
+    "https://www.citi.com/credit-cards/citi-att-pointsplus-credit-card"
+   ],
+   "bytes": 634299,
+   "sha256": "64981524ed74c53248b61899c66fc794f2c937630a2fb448429a8f301a553ff2",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/citi-best-buy-credit-cards",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/citi-best-buy-credit-cards",
+   "chain": [
+    "https://www.citi.com/credit-cards/citi-best-buy-credit-cards"
+   ],
+   "bytes": 432717,
+   "sha256": "694f57c82cba418fb2cedaac6eb368f3b580a836ed7bc317cd587b0c790e9165",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/citi-macys-credit-card",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/citi-macys-credit-card",
+   "chain": [
+    "https://www.citi.com/credit-cards/citi-macys-credit-card"
+   ],
+   "bytes": 443331,
+   "sha256": "76baadae004f8123b3cd8961f5808af72b91f469e9ee1841341c1e942689d180",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/bloomingdales-credit-cards",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/bloomingdales-credit-cards",
+   "chain": [
+    "https://www.citi.com/credit-cards/bloomingdales-credit-cards"
+   ],
+   "bytes": 438494,
+   "sha256": "bdcb6e66a4b882c8f8530736a3848e7576c0924dab061092bb999bf7f10cf1db",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/citi-tractor-supply-credit-cards",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/citi-tractor-supply-credit-cards",
+   "chain": [
+    "https://www.citi.com/credit-cards/citi-tractor-supply-credit-cards"
+   ],
+   "bytes": 421885,
+   "sha256": "5b13296111022bd360c59dc6a2c2051040a0cb30c497227f9ad6f634a54281e3",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/citi-llbean-credit-card",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/citi-llbean-credit-card",
+   "chain": [
+    "https://www.citi.com/credit-cards/citi-llbean-credit-card"
+   ],
+   "bytes": 446216,
+   "sha256": "796cec4a6824174d13e8276828a6f5ecccbdc4850e90cd3eebabb49704d8dc6a",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/dillards-credit-cards",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/dillards-credit-cards",
+   "chain": [
+    "https://www.citi.com/credit-cards/dillards-credit-cards"
+   ],
+   "bytes": 442796,
+   "sha256": "7384c3b6404de17b6f2ec17e76bf3d1b3696205aba4867f7f27038a694cb6864",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/home-depot-pro-xtra-credit-card",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/home-depot-pro-xtra-credit-card",
+   "chain": [
+    "https://www.citi.com/credit-cards/home-depot-pro-xtra-credit-card"
+   ],
+   "bytes": 659768,
+   "sha256": "c2d9650a12a164a9feb9f433a82d452cd44bb614e8aeb30e0dfdaf6f26ab5b97",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/wayfair-credit-cards",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/wayfair-credit-cards",
+   "chain": [
+    "https://www.citi.com/credit-cards/wayfair-credit-cards"
+   ],
+   "bytes": 449324,
+   "sha256": "f06b40925d438b5dcbcd81ebaad0a0a8879a779667666fc8b06f881c465d948f",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/citi-strata-premier-credit-card",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/citi-strata-premier-credit-card",
+   "chain": [
+    "https://www.citi.com/credit-cards/citi-strata-premier-credit-card"
+   ],
+   "bytes": 710036,
+   "sha256": "d741f8c20424f5de33bccf0d12910361464d7780a196b9d55ea7c685752e10f6",
+   "flags": []
+  },
+  {
+   "institution": "us.citi",
+   "fetchedOn": "2026-12-12",
+   "url": "https://www.citi.com/credit-cards/citi-aadvantage-platinum-select-world-elite-mastercard",
+   "status": "ok",
+   "finalUrl": "https://www.citi.com/credit-cards/citi-aadvantage-platinum-select-world-elite-mastercard",
+   "chain": [
+    "https://www.citi.com/credit-cards/citi-aadvantage-platinum-select-world-elite-mastercard"
+   ],
+   "bytes": 748743,
+   "sha256": "1e2a073aea553b9d0cf6fdca8231725b3345e3d7f9f66392c60405e8e2f15e80",
+   "flags": []
+  }
+ ],
+ "reviewNeeded": [
+  "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/hilton-honors-american-express-business-credit-card-amex/",
+  "https://www.bmo.com/en-ca/main/personal/credit-cards/",
+  "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-eclipse-visa-infinite-card/",
+  "https://www.bmo.com/en-ca/main/personal/credit-cards/compare/",
+  "https://www.bmo.com/fr-ca/principal/particuliers/cartes-de-credit/"
+ ]
+}

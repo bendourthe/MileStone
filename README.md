@@ -8,6 +8,8 @@ v0.5.0 adds Chase card benefits. MileStone reads each Chase card's benefits, cre
 
 v0.4.0 added a top-right Search icon for added programs and stored cards and benefits. A program-only query such as Amex includes all its stored card benefits. Selecting a match opens and briefly highlights its exact destination; Back retains the search context. Search runs locally without requesting a refresh or sign-in.
 
+v0.8.0 adds a card library and a Purchase comparison. Pick a card from 268 products at 14 US and Canadian banks, or enter a custom card, without connecting to that bank. "Compare cards" in the Search header estimates what each of your cards returns for a purchase, using sourced earning rules, your point values, and offers added to that exact card, and marks each result confirmed, conditional or incomplete. It reads stored data only and never signs in or refreshes.
+
 v0.7.0 adds category grouping to Benefits. Benefits now opens in By category when no grouping is saved. Expand a category to see its cards and items, or choose By program to browse by institution. MileStone remembers the grouping you select.
 
 v0.6.0 adds a dedicated Offers tab for Chase and American Express with a collapsible count dashboard, local search, program and card filters, and offer details. MileStone automatically adds verified eligible Chase offers and single-card Amex offers by default, and prompts you to pick a card when an Amex offer is shared across multiple cards. Use Settings to turn off automatic adding or refresh on app open. Partial updates retain saved offers and addition history, and the refresh summary shows per-card artwork, counts, and collapsible alerts for any unadded offers.
@@ -116,7 +118,7 @@ Selector work for a program needs a copy of its real balance page. Captures hold
 
 ## Version
 
-The current version is v0.7.0. It is recorded as the `0.7.0` heading in `CHANGELOG.md` and as `versionName = "0.7.0"` (`versionCode = 9`) in `app/build.gradle.kts`. Releases are tagged `vX.Y.Z` on `main`.
+The current version is v0.8.0. It is recorded as the `0.8.0` heading in `CHANGELOG.md` and as `versionName = "0.8.0"` (`versionCode = 10`) in `app/build.gradle.kts`. Releases are tagged `vX.Y.Z` on `main`.
 
 ## Layout
 
@@ -134,8 +136,9 @@ The current version is v0.7.0. It is recorded as the `0.7.0` heading in `CHANGEL
 | `docs/todos.md` | Living progress tracker |
 | `docs/handbooks/` | Living technical overview |
 | `docs/decisions/` | Architecture decision records, added when a decision is made |
-| `docs/releases/v0/v0.7/` | Active v0.7 plans and known gaps |
+| `docs/releases/v0/v0.8/` | Active v0.8 known gaps |
 | `docs/archives/README.md` | Closed minor archive index |
+| `docs/archives/v0/v0.7/` | Closed v0.7 plans, evidence, and known gaps |
 | `docs/archives/v0/v0.6/` | Closed v0.6 plans, evidence, and known gaps |
 | `docs/archives/v0/v0.3/` | Closed v0.3 plans, evidence, and known gaps |
 | `docs/archives/v0/v0.2/` | Closed v0.2 plans, evidence, and known gaps |

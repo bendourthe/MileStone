@@ -1,0 +1,1195 @@
+{
+ "note": "Reviewed public issuer sources for the card library. Only these hosts may be fetched, per institution. Extend by review only.",
+ "reviewedOn": "2026-12-12",
+ "allowedHosts": {
+  "ca.bmo": [
+   "www.bmo.com"
+  ],
+  "ca.cibc": [
+   "www.cibc.com"
+  ],
+  "ca.nbc": [
+   "www.nbc.ca"
+  ],
+  "ca.rbc": [
+   "www.rbcroyalbank.com"
+  ],
+  "ca.scotiabank": [
+   "www.scotiabank.com"
+  ],
+  "ca.td": [
+   "www.td.com"
+  ],
+  "us.amex": [
+   "www.americanexpress.com"
+  ],
+  "us.bofa": [
+   "business.bankofamerica.com",
+   "www.bankofamerica.com"
+  ],
+  "us.capitalone": [
+   "www.capitalone.com"
+  ],
+  "us.chase": [
+   "creditcards.chase.com"
+  ],
+  "us.citi": [
+   "www.citi.com"
+  ],
+  "us.discover": [
+   "www.discover.com"
+  ],
+  "us.usbank": [
+   "www.usbank.com"
+  ],
+  "us.wellsfargo": [
+   "creditcards.wellsfargo.com"
+  ]
+ },
+ "sources": [
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/fr-ca/principal/particuliers/cartes-de-credit/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/business/credit-cards/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/compare/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-eclipse-visa-infinite-card/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/pdf/nesbitt-cards-eclipse-visa-infinite-en.pdf"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/credit-cards/all-credit-cards.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-avion-visa-infinite.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-avion-visa-infinite-privilege.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-visa-platinum-avion.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/credit-cards/travel/westjet-rbc-world-elite-mastercard.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/credit-cards/travel/westjet-rbc-mastercard.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/credit-cards/travel/rbc-british-airways-visa-infinite.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/credit-cards/rewards/rbc-ion-visa.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/credit-cards/rewards/rbc-ion-plus-visa.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/credit-cards/rewards/moi-rbc-visa.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/credit-cards/rewards/more-rewards-rbc-visa.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/credit-cards/rewards/more-rewards-rbc-visa-infinite.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/credit-cards/cash-back/rbc-cashback-mastercard.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/credit-cards/cash-back/rbc-preferred-world-elite-mastercard.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/westjet-rbc-world-elite-mastercard-business.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/avion-visa-infinite-business.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/visa-business-platinum-avion.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/business-cash-back-mastercard.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/business/credit-cards/small-business-credit-cards/visa-creditline.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/business/credit-cards/commercial-cards-program/commercial-avion-visa.html"
+  },
+  {
+   "institution": "ca.rbc",
+   "url": "https://www.rbcroyalbank.com/business/credit-cards/commercial-cards-program/commercial-cash-back-visa.html"
+  },
+  {
+   "institution": "ca.td",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards"
+  },
+  {
+   "institution": "ca.td",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-card"
+  },
+  {
+   "institution": "ca.td",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-platinum-card"
+  },
+  {
+   "institution": "ca.td",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/aeroplan/aeroplan-visa-infinite-privilege-card"
+  },
+  {
+   "institution": "ca.td",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/travel-rewards/first-class-travel-visa-infinite-card"
+  },
+  {
+   "institution": "ca.td",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/travel-rewards/platinum-travel-visa-card"
+  },
+  {
+   "institution": "ca.td",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/travel-rewards/rewards-visa-card"
+  },
+  {
+   "institution": "ca.td",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/cash-back/cash-back-visa-infinite-card"
+  },
+  {
+   "institution": "ca.td",
+   "url": "https://www.td.com/ca/en/personal-banking/products/credit-cards/cash-back/cash-back-visa-card"
+  },
+  {
+   "institution": "ca.td",
+   "url": "https://www.td.com/ca/en/business-banking/small-business/credit-cards/business-travel-visa-card"
+  },
+  {
+   "institution": "ca.td",
+   "url": "https://www.td.com/ca/en/business-banking/small-business/credit-cards/aeroplan-visa-business-card"
+  },
+  {
+   "institution": "ca.td",
+   "url": "https://www.td.com/ca/en/business-banking/small-business/credit-cards/business-cash-back-visa-card"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-infinite-card.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-infinite-privilege-card.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-gold-visa-card.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-card.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aventura-visa-for-students.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/us-dollar-aventura-gold-visa-card.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-infinite-card.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-infinite-privilege-card.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-card.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/aeroplan-visa-for-students.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/adapta-mastercard.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/adapta-mastercard-for-students.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-infinite-card.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-platinum-card.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-card.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/dividend-visa-for-students.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/personal-banking/credit-cards/all-credit-cards/costco-mastercard.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/business/credit-cards/aventura-visa.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/business/credit-cards/aventura-plus-visa.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/business/credit-cards/aeroplan-visa-business.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/business/credit-cards/aeroplan-visa-business-plus.html"
+  },
+  {
+   "institution": "ca.cibc",
+   "url": "https://www.cibc.com/en/business/credit-cards/costco-mastercard-business.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/passport-infinite-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-infinite-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/gold-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/scene-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-cash-back-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-no-fee-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/no-fee-amex-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/platinum-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/passport-infinite-privilege-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/mastercard/momentum-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/scene-student-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/student-momentum-cash-back-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/student-scotia-momentum-no-fee-visa.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/student-scotiabank-american-express-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-momentum-for-business-visa-credit-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-momentum-for-business-no-fee-visa-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotiabank-passport-visa-infinite-business-card.html"
+  },
+  {
+   "institution": "ca.scotiabank",
+   "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-home-hardware-pro-visa-business-credit-card.html"
+  },
+  {
+   "institution": "ca.nbc",
+   "url": "https://www.nbc.ca/personal/mastercard-credit-cards.html"
+  },
+  {
+   "institution": "ca.nbc",
+   "url": "https://www.nbc.ca/en/business/credit-cards.html"
+  },
+  {
+   "institution": "ca.nbc",
+   "url": "https://www.nbc.ca/personal/mastercard-credit-cards/platinum.html"
+  },
+  {
+   "institution": "ca.nbc",
+   "url": "https://www.nbc.ca/personal/mastercard-credit-cards/world-elite.html"
+  },
+  {
+   "institution": "ca.nbc",
+   "url": "https://www.nbc.ca/personal/mastercard-credit-cards/world.html"
+  },
+  {
+   "institution": "ca.nbc",
+   "url": "https://www.nbc.ca/personal/mastercard-credit-cards/my-credit.html"
+  },
+  {
+   "institution": "ca.nbc",
+   "url": "https://www.nbc.ca/personal/mastercard-credit-cards/echo.html"
+  },
+  {
+   "institution": "ca.nbc",
+   "url": "https://www.nbc.ca/personal/mastercard-credit-cards/allure.html"
+  },
+  {
+   "institution": "ca.nbc",
+   "url": "https://www.nbc.ca/en/business/credit-cards/platinum-mastercard.html"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/platinum/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/gold-card/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/blue-cash-preferred/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-blue-american-express-card/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-gold-american-express-card/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-platinum-american-express-card/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-reserve-american-express-card/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-surpass/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-bevy/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-brilliant/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-platinum-credit-card-amex/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-gold-card-amex/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-green-card-amex/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-blue-business-plus-credit-card-amex/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/graphite-business-cash-unlimited-card/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/amex-marriott-bonvoy-business-credit-card/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/hilton-honors-american-express-business-credit-card-amex/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/green/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/cash-magnet/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/amex-everyday/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/card/amex-everyday-preferred/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/compare-credit-cards/delta-credit-cards/"
+  },
+  {
+   "institution": "us.amex",
+   "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/all-credit-cards"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/cash-back-credit-cards/freedom/flex"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/cash-back-credit-cards/freedom/rise"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/united/united-explorer"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/united/united-quest"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/united/united-gateway"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/united/club-infinite"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/southwest/plus"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/southwest/priority"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/southwest/premier"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/bountiful"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/bold"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier-select"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/rewards-credit-cards/disney/inspire"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/rewards-credit-cards/disney/premier"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/rewards-credit-cards/disney/rewards"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/cash-back-credit-cards/amazon-prime-rewards"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/cash-back-credit-cards/amazon-rewards"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/aircanada/aeroplan"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/avios/british-airways"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/avios/aer-lingus"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/travel-credit-cards/avios/iberia"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/cash-back-credit-cards/doordash"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/cash-back-credit-cards/instacart"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/business-credit-cards/ink/unlimited"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/business-credit-cards/ink/cash"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/business-credit-cards/ink/business-preferred"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/business-credit-cards/ink/premier"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/business-credit-cards/sapphire/reserve"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/business-credit-cards/united/united-business-card"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/business-credit-cards/united/united-club-business"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/business-credit-cards/southwest/performance-business"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/business-credit-cards/southwest/premier-business"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/business-credit-cards/IHG/business"
+  },
+  {
+   "institution": "us.chase",
+   "url": "https://creditcards.chase.com/business-credit-cards/world-of-hyatt/hyatt-business-card"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/student-cash-back-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-student-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/student-rewards-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/cash-back-secured-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-secured-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/travel-rewards-secured-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-infinite-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/royal-one-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/royal-one-plus-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/susan-komen-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/allegiant-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/air-france-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://www.bankofamerica.com/credit-cards/products/norwegian-cruise-lines-credit-card/"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards"
+  },
+  {
+   "institution": "us.bofa",
+   "url": "https://business.bankofamerica.com/en/credit-cards/business-advantage-travel-rewards"
+  },
+  {
+   "institution": "us.wellsfargo",
+   "url": "https://creditcards.wellsfargo.com/"
+  },
+  {
+   "institution": "us.wellsfargo",
+   "url": "https://creditcards.wellsfargo.com/active-cash-credit-card/"
+  },
+  {
+   "institution": "us.wellsfargo",
+   "url": "https://creditcards.wellsfargo.com/autograph-visa-credit-card/"
+  },
+  {
+   "institution": "us.wellsfargo",
+   "url": "https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card/"
+  },
+  {
+   "institution": "us.wellsfargo",
+   "url": "https://creditcards.wellsfargo.com/one-key-credit-card/"
+  },
+  {
+   "institution": "us.wellsfargo",
+   "url": "https://creditcards.wellsfargo.com/choice-hotel-privileges-mastercard/"
+  },
+  {
+   "institution": "us.wellsfargo",
+   "url": "https://creditcards.wellsfargo.com/choice-hotels-privileges-select-mastercard/"
+  },
+  {
+   "institution": "us.wellsfargo",
+   "url": "https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card/"
+  },
+  {
+   "institution": "us.usbank",
+   "url": "https://www.usbank.com/credit-cards.html"
+  },
+  {
+   "institution": "us.usbank",
+   "url": "https://www.usbank.com/credit-cards/bank-smartly-visa-signature-credit-card.html"
+  },
+  {
+   "institution": "us.usbank",
+   "url": "https://www.usbank.com/credit-cards/shield-visa-credit-card.html"
+  },
+  {
+   "institution": "us.usbank",
+   "url": "https://www.usbank.com/credit-cards/cash-plus-visa-signature-credit-card.html"
+  },
+  {
+   "institution": "us.usbank",
+   "url": "https://www.usbank.com/credit-cards/altitude-connect-visa-signature-credit-card.html"
+  },
+  {
+   "institution": "us.usbank",
+   "url": "https://www.usbank.com/credit-cards/altitude-go-visa-signature-credit-card.html"
+  },
+  {
+   "institution": "us.usbank",
+   "url": "https://www.usbank.com/credit-cards/altitude-go-secured-visa-credit-card.html"
+  },
+  {
+   "institution": "us.usbank",
+   "url": "https://www.usbank.com/credit-cards/cash-plus-secured-visa-credit-card.html"
+  },
+  {
+   "institution": "us.usbank",
+   "url": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-credit-card.html"
+  },
+  {
+   "institution": "us.usbank",
+   "url": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-plus-credit-card.html"
+  },
+  {
+   "institution": "us.usbank",
+   "url": "https://www.usbank.com/business-banking/business-credit-cards/business-triple-cash-back-credit-card.html"
+  },
+  {
+   "institution": "us.usbank",
+   "url": "https://www.usbank.com/business-banking/business-credit-cards/business-shield-credit-card.html"
+  },
+  {
+   "institution": "us.usbank",
+   "url": "https://www.usbank.com/business-banking/business-credit-cards/business-altitude-connect-credit-card.html"
+  },
+  {
+   "institution": "us.usbank",
+   "url": "https://www.usbank.com/business-banking/business-credit-cards/amazon-business-credit-cards.html"
+  },
+  {
+   "institution": "us.discover",
+   "url": "https://www.discover.com/credit-cards/"
+  },
+  {
+   "institution": "us.discover",
+   "url": "https://www.discover.com/credit-cards/cash-back/it-card/"
+  },
+  {
+   "institution": "us.discover",
+   "url": "https://www.discover.com/credit-cards/student-credit-card/it-card/"
+  },
+  {
+   "institution": "us.discover",
+   "url": "https://www.discover.com/credit-cards/secured-credit-card/"
+  },
+  {
+   "institution": "us.discover",
+   "url": "https://www.discover.com/credit-cards/balance-transfer-credit-cards/cash-back-bt-card/"
+  },
+  {
+   "institution": "us.discover",
+   "url": "https://www.discover.com/credit-cards/student-credit-card/chrome-card/"
+  },
+  {
+   "institution": "us.discover",
+   "url": "https://www.discover.com/credit-cards/travel/"
+  },
+  {
+   "institution": "us.discover",
+   "url": "https://www.discover.com/credit-cards/cash-back/chrome/"
+  },
+  {
+   "institution": "us.discover",
+   "url": "https://www.discover.com/credit-cards/cash-back/nhl-card/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/compare/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/venture-x/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/venture/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/ventureone/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/ventureone-good-credit/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/quicksilver/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/quicksilverone/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/quicksilver-good-credit/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/quicksilver-student/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/quicksilver-secured/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/savor/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/savor-good-credit/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/savor-student/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/t-mobile/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/kohls/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/rei/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/potterybarn/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/williams-sonoma/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/westelm/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/thekeyrewards/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/cabelas/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/bass-pro-shops/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/bjs-wholesale-club/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/small-business/credit-cards/spark-cash-plus/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/small-business/credit-cards/spark-cash/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/small-business/credit-cards/spark-cash-select/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/small-business/credit-cards/spark-classic/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/small-business/credit-cards/venture-x-business/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/small-business/credit-cards/venture-business/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/small-business/credit-cards/ventureone-business/"
+  },
+  {
+   "institution": "us.capitalone",
+   "url": "https://www.capitalone.com/credit-cards/club-business/"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/view-all-credit-cards"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/citi-strata-elite-credit-card"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/citi-strata-credit-card"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/costco-anywhere-visa-card"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/costco-anywhere-visa-business-card"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/citi-aadvantage-executive-world-legend-mastercard"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/citi-aadvantage-business-credit-card"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/citi-aadvantage-globe-mastercard"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/aadvantage-mile-up-credit-card"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/citi-att-pointsplus-credit-card"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/citi-best-buy-credit-cards"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/citi-macys-credit-card"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/bloomingdales-credit-cards"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/citi-tractor-supply-credit-cards"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/citi-llbean-credit-card"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/dillards-credit-cards"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/home-depot-pro-xtra-credit-card"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/wayfair-credit-cards"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/citi-strata-premier-credit-card"
+  },
+  {
+   "institution": "us.citi",
+   "url": "https://www.citi.com/credit-cards/citi-aadvantage-platinum-select-world-elite-mastercard"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/main/personal/credit-cards/all-cards/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-ascend-world-elite-mastercard/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-cashback-world-elite-mastercard/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-blue-rewards-world-elite-mastercard/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-eclipse-visa-infinite-privilege/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-blue-rewards-mastercard/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/main/personal/credit-cards/bmo-cashback-mastercard/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-viporter-world-elite-mastercard/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-viporter-mastercard/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-viporter-world-mastercard/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/main/personal/credit-cards/bmo-eclipse-visa-infinite/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-eclipse-rise-visa/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/main/personal/credit-cards/student-bmo-cashback-mastercard/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/business/credit-cards/bmo-ascend-world-elite-business-mastercard/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/business/credit-cards/bmo-ascend-business-mastercard/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/business/credit-cards/bmo-cashback-world-elite-business-mastercard/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/main/business/credit-cards/bmo-cashback-no-fee-business-mastercard/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/business/credit-cards/bmo-blue-rewards-world-elite-business-mastercard/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/en-ca/main/business/credit-cards/bmo-blue-rewards-business-mastercard/"
+  },
+  {
+   "institution": "ca.bmo",
+   "url": "https://www.bmo.com/main/personal/credit-cards/affinity/cause-health/bmo-support-our-troops-mastercard/"
+  }
+ ]
+}

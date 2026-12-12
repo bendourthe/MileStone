@@ -1,0 +1,3667 @@
+{
+ "institutions": [
+  {
+   "id": "us.amex",
+   "name": "American Express",
+   "country": "US",
+   "legal_issuer": "American Express National Bank",
+   "inventory_url": "https://www.americanexpress.com/us/credit-cards/",
+   "inventory_fetched_on": "2026-12-11",
+   "inventory": [
+    "Platinum Card®",
+    "American Express® Gold Card",
+    "American Express® Green Card",
+    "Cash Magnet® Card",
+    "Blue Cash Everyday® Card",
+    "Blue Cash Preferred® Card",
+    "Amex EveryDay® Credit Card",
+    "Amex EveryDay® Preferred Credit Card",
+    "Delta SkyMiles® Blue American Express Card",
+    "Delta SkyMiles® Gold American Express Card",
+    "Delta SkyMiles® Platinum American Express Card",
+    "Delta SkyMiles® Reserve American Express Card",
+    "Hilton Honors American Express Card",
+    "Hilton Honors American Express Surpass® Card",
+    "Hilton Honors American Express Aspire Card",
+    "Marriott Bonvoy Bevy® American Express® Card",
+    "Marriott Bonvoy Brilliant® American Express® Card",
+    "Business Platinum Card®",
+    "Business Gold Card",
+    "Business Green Rewards Card",
+    "Blue Business® Plus Credit Card",
+    "Blue Business® Cash Card",
+    "Graphite™ Business Cash Unlimited Card",
+    "Marriott Bonvoy Business® American Express® Card",
+    "Hilton Honors American Express Business Card",
+    "Delta SkyMiles® Gold Business American Express Card",
+    "Delta SkyMiles® Platinum Business American Express Card",
+    "Delta SkyMiles® Reserve Business American Express Card"
+   ],
+   "skipped_non_reward": [],
+   "blocked": [
+    {
+     "name": "American Express® Green Card",
+     "url": "https://www.americanexpress.com/us/credit-cards/card/green/",
+     "reason": "Product page is rendered client-side by JavaScript; the fetched HTML contains no fee or rate text (only the all-cards list entry, which names the card and gives a marketing headline)"
+    },
+    {
+     "name": "Cash Magnet® Card",
+     "url": "https://www.americanexpress.com/us/credit-cards/card/cash-magnet/",
+     "reason": "Product page is rendered client-side by JavaScript; the fetched HTML contains no fee or rate text (only the all-cards list entry, which names the card and gives a marketing headline)"
+    },
+    {
+     "name": "Amex EveryDay® Credit Card",
+     "url": "https://www.americanexpress.com/us/credit-cards/card/amex-everyday/",
+     "reason": "Product page is rendered client-side by JavaScript; the fetched HTML contains no fee or rate text (only the all-cards list entry, which names the card and gives a marketing headline)"
+    },
+    {
+     "name": "Amex EveryDay® Preferred Credit Card",
+     "url": "https://www.americanexpress.com/us/credit-cards/card/amex-everyday-preferred/",
+     "reason": "Product page is rendered client-side by JavaScript; the fetched HTML contains no fee or rate text (only the all-cards list entry, which names the card and gives a marketing headline)"
+    },
+    {
+     "name": "Delta SkyMiles® Gold Business American Express Card",
+     "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/compare-credit-cards/delta-credit-cards/",
+     "reason": "Delta business compare page lists rates for three cards in a shared layout that could not be attributed to each card reliably, and no annual fee text was fetchable; no individual product page was found in fetched HTML"
+    },
+    {
+     "name": "Delta SkyMiles® Platinum Business American Express Card",
+     "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/compare-credit-cards/delta-credit-cards/",
+     "reason": "Delta business compare page lists rates for three cards in a shared layout that could not be attributed to each card reliably, and no annual fee text was fetchable; no individual product page was found in fetched HTML"
+    },
+    {
+     "name": "Delta SkyMiles® Reserve Business American Express Card",
+     "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/compare-credit-cards/delta-credit-cards/",
+     "reason": "Delta business compare page lists rates for three cards in a shared layout that could not be attributed to each card reliably, and no annual fee text was fetchable; no individual product page was found in fetched HTML"
+    },
+    {
+     "name": "Blue Business® Cash Card",
+     "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/",
+     "reason": "Named in the issuer business pages but no product page URL was found in fetched HTML (the Blue Business URL served Blue Business Plus content); fee and rates not verifiable"
+    }
+   ],
+   "products": [
+    {
+     "name": "Platinum Card®",
+     "segment": "PERSONAL",
+     "annual_fee": "895",
+     "program": {
+      "name": "Membership Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/card/platinum/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "500000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights booked directly with airlines or through American Express Travel"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid hotels booked through American Express Travel"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Other purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "American Express® Gold Card",
+     "segment": "PERSONAL",
+     "annual_fee": "325",
+     "program": {
+      "name": "Membership Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/card/gold-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "dining",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants worldwide"
+      },
+      {
+       "category": "groceries",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. supermarkets"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid hotels via AmexTravel.com or Amex Travel App"
+      },
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights via AmexTravel.com/Amex Travel App or directly from airlines"
+      },
+      {
+       "category": "car-rental",
+       "rate": "2",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid car rentals via AmexTravel.com; cruises booked via AmexTravel.com also 2X"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "All other eligible purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Blue Cash Everyday® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Reward Dollars",
+      "unit": "CASH"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "6000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. supermarkets; issuer states cap per year"
+      },
+      {
+       "category": "online-retail",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "6000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. online retail; issuer states cap per year"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "6000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. gas stations; issuer states cap per year"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Other eligible purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Blue Cash Preferred® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "95",
+     "program": {
+      "name": "Reward Dollars",
+      "unit": "CASH"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/card/blue-cash-preferred/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": {
+        "amount": "6000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. supermarkets; issuer states cap per year. $0 intro fee first year, then $95"
+      },
+      {
+       "category": "streaming",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Select U.S. streaming subscriptions"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. gas stations"
+      },
+      {
+       "category": "transit",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Transit purchases"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Other eligible purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Delta SkyMiles® Blue American Express Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Delta SkyMiles",
+      "unit": "MILES"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-blue-american-express-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Delta purchases"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants worldwide"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Delta SkyMiles® Gold American Express Card",
+     "segment": "PERSONAL",
+     "annual_fee": "150",
+     "program": {
+      "name": "Delta SkyMiles",
+      "unit": "MILES"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-gold-american-express-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Delta purchases; $0 intro fee first year, then $150"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. supermarkets"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Delta SkyMiles® Platinum American Express Card",
+     "segment": "PERSONAL",
+     "annual_fee": "350",
+     "program": {
+      "name": "Delta SkyMiles",
+      "unit": "MILES"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-platinum-american-express-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Delta purchases"
+      },
+      {
+       "category": "hotels",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases made directly with hotels"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants worldwide"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. supermarkets"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Delta SkyMiles® Reserve American Express Card",
+     "segment": "PERSONAL",
+     "annual_fee": "650",
+     "program": {
+      "name": "Delta SkyMiles",
+      "unit": "MILES"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-reserve-american-express-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases made directly with Delta"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Hilton Honors American Express Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Hilton Honors",
+      "unit": "POINTS"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "7",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Directly with Hilton portfolio hotels and resorts"
+      },
+      {
+       "category": "dining",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. restaurants"
+      },
+      {
+       "category": "groceries",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. supermarkets"
+      },
+      {
+       "category": "gas",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. gas stations"
+      },
+      {
+       "category": "base",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Hilton Honors American Express Surpass® Card",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "Hilton Honors",
+      "unit": "POINTS"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-surpass/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "12",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Directly with Hilton portfolio hotels and resorts"
+      },
+      {
+       "category": "dining",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. restaurants"
+      },
+      {
+       "category": "groceries",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. supermarkets"
+      },
+      {
+       "category": "gas",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. gas stations"
+      },
+      {
+       "category": "online-retail",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. online retail"
+      },
+      {
+       "category": "base",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Hilton Honors American Express Aspire Card",
+     "segment": "PERSONAL",
+     "annual_fee": "550",
+     "program": {
+      "name": "Hilton Honors",
+      "unit": "POINTS"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-aspire/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "14",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Directly with Hilton portfolio hotels and resorts"
+      },
+      {
+       "category": "airfare",
+       "rate": "7",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights booked directly with airlines or through American Express Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "7",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Directly from select car rental companies"
+      },
+      {
+       "category": "dining",
+       "rate": "7",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. restaurants"
+      },
+      {
+       "category": "base",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Marriott Bonvoy Bevy® American Express® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "250",
+     "program": {
+      "name": "Marriott Bonvoy",
+      "unit": "POINTS"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-bevy/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels participating in Marriott Bonvoy"
+      },
+      {
+       "category": "dining",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants worldwide; $15,000 cap combined with U.S. supermarkets"
+      },
+      {
+       "category": "groceries",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. supermarkets; $15,000 cap combined with restaurants"
+      },
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Marriott Bonvoy Brilliant® American Express® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "650",
+     "program": {
+      "name": "Marriott Bonvoy",
+      "unit": "POINTS"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/card/marriott-bonvoy-brilliant/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels participating in Marriott Bonvoy"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants worldwide"
+      },
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights booked directly with airlines"
+      },
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Business Platinum Card®",
+     "segment": "BUSINESS",
+     "annual_fee": "895",
+     "program": {
+      "name": "Membership Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-platinum-credit-card-amex/",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights booked through American Express Travel"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid hotels booked through American Express Travel"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Other eligible purchases"
+      }
+     ],
+     "partial_reason": "Page also states 2X on eligible purchases in key business categories or single purchases of $5,000+ (up to $2M per year); categories not listed on the page, so omitted"
+    },
+    {
+     "name": "Business Gold Card",
+     "segment": "BUSINESS",
+     "annual_fee": "375",
+     "program": {
+      "name": "Membership Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-gold-card-amex/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "advertising",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Top 2 of 6 categories each billing cycle; shared $150,000 cap per calendar year. U.S. media advertising"
+      },
+      {
+       "category": "online-retail",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Top 2 of 6 categories each billing cycle; shared $150,000 cap per calendar year. U.S. electronic goods retailers and software/cloud providers"
+      },
+      {
+       "category": "dining",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Top 2 of 6 categories each billing cycle; shared $150,000 cap per calendar year. U.S. restaurants"
+      },
+      {
+       "category": "gas",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Top 2 of 6 categories each billing cycle; shared $150,000 cap per calendar year. U.S. gas stations"
+      },
+      {
+       "category": "transit",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Top 2 of 6 categories each billing cycle; shared $150,000 cap per calendar year. Trains, taxis, rideshare, tolls, parking"
+      },
+      {
+       "category": "phone-internet",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Top 2 of 6 categories each billing cycle; shared $150,000 cap per calendar year. U.S. wireless phone service"
+      },
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights booked on AmexTravel.com"
+      },
+      {
+       "category": "hotels",
+       "rate": "3",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid hotels booked on AmexTravel.com"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Business Green Rewards Card",
+     "segment": "BUSINESS",
+     "annual_fee": null,
+     "program": {
+      "name": "Membership Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-green-card-amex/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "2",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid hotels via AmexTravel.com or Amex Travel App"
+      },
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights via AmexTravel.com or Amex Travel App"
+      },
+      {
+       "category": "car-rental",
+       "rate": "2",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid car rentals via AmexTravel.com"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Blue Business® Plus Credit Card",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Membership Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-blue-business-plus-credit-card-amex/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "2X on first $50,000 of eligible purchases per year, no category restrictions"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Graphite™ Business Cash Unlimited Card",
+     "segment": "BUSINESS",
+     "annual_fee": "295",
+     "program": {
+      "name": "Reward Dollars",
+      "unit": "CASH"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/graphite-business-cash-unlimited-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Unlimited 2% on all eligible purchases"
+      },
+      {
+       "category": "airfare",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights booked through American Express Travel"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid hotels booked through American Express Travel"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Marriott Bonvoy Business® American Express® Card",
+     "segment": "BUSINESS",
+     "annual_fee": null,
+     "program": {
+      "name": "Marriott Bonvoy",
+      "unit": "POINTS"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/amex-marriott-bonvoy-business-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels participating in Marriott Bonvoy"
+      },
+      {
+       "category": "dining",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants worldwide"
+      },
+      {
+       "category": "gas",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. gas stations"
+      },
+      {
+       "category": "shipping",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "U.S. purchases for shipping"
+      },
+      {
+       "category": "phone-internet",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Wireless telephone services purchased directly from U.S. service providers"
+      },
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Hilton Honors American Express Business Card",
+     "segment": "BUSINESS",
+     "annual_fee": null,
+     "program": {
+      "name": "Hilton Honors",
+      "unit": "POINTS"
+     },
+     "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/hilton-honors-american-express-business-credit-card-amex/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "12",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Directly with Hilton portfolio hotels and resorts"
+      },
+      {
+       "category": "base",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "100000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "3"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "5X on other eligible purchases up to $100,000 per calendar year"
+      }
+     ],
+     "partial_reason": null
+    }
+   ]
+  },
+  {
+   "id": "us.chase",
+   "name": "Chase",
+   "country": "US",
+   "legal_issuer": "JPMorgan Chase Bank, N.A.",
+   "inventory_url": "https://creditcards.chase.com/all-credit-cards",
+   "inventory_fetched_on": "2026-12-11",
+   "inventory": [
+    "Chase Sapphire Preferred®",
+    "Chase Sapphire Reserve®",
+    "Chase Freedom Unlimited®",
+    "Chase Freedom Flex®",
+    "Chase Freedom Rise®",
+    "Slate® Credit Card",
+    "United Explorer Card",
+    "United Quest Card",
+    "United Gateway Card",
+    "United Club Card",
+    "Southwest Rapid Rewards® Plus",
+    "Southwest Rapid Rewards® Priority",
+    "Southwest Rapid Rewards® Premier",
+    "Marriott Bonvoy Boundless®",
+    "Marriott Bonvoy Bountiful®",
+    "Marriott Bonvoy Bold®",
+    "IHG One Rewards Premier Select",
+    "IHG One Rewards Premier",
+    "IHG One Rewards",
+    "World of Hyatt Credit Card",
+    "Disney® Inspire Visa® Card",
+    "Disney® Premier Visa® Card",
+    "Disney® Visa® Card",
+    "Prime Visa",
+    "Amazon Visa",
+    "Air Canada Aeroplan® Card",
+    "British Airways Visa Signature® Card",
+    "Aer Lingus Visa Signature® Card",
+    "Iberia Visa Signature® Card",
+    "DoorDash Rewards Mastercard®",
+    "Instacart Mastercard®",
+    "Ink Business Unlimited®",
+    "Ink Business Cash®",
+    "Ink Business Preferred®",
+    "Ink Business Premier®",
+    "Sapphire Reserve for Business℠",
+    "United Business Card",
+    "United Club Business Card",
+    "Southwest Rapid Rewards® Performance Business Credit Card",
+    "Southwest Rapid Rewards® Premier Business Credit Card",
+    "IHG One Rewards Business Credit Card",
+    "World of Hyatt Business Credit Card"
+   ],
+   "skipped_non_reward": [
+    "Slate® Credit Card"
+   ],
+   "blocked": [],
+   "products": [
+    {
+     "name": "Chase Sapphire Preferred®",
+     "segment": "PERSONAL",
+     "annual_fee": "95",
+     "program": {
+      "name": "Chase Ultimate Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases through Chase Travel"
+      },
+      {
+       "category": "hotels",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Vacation homes at top brands"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants incl. takeout and eligible delivery"
+      },
+      {
+       "category": "streaming",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Top streaming services"
+      },
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ONLINE",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Online grocery, excluding Target, Walmart and wholesale clubs"
+      },
+      {
+       "category": "travel",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Travel category excluding Chase Travel purchases"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Chase Sapphire Reserve®",
+     "segment": "PERSONAL",
+     "annual_fee": "795",
+     "program": {
+      "name": "Chase Ultimate Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "8",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases through Chase Travel"
+      },
+      {
+       "category": "airfare",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights booked direct with the airline"
+      },
+      {
+       "category": "hotels",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels booked direct"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants incl. takeout and eligible delivery"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Chase Freedom Unlimited®",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Chase Ultimate Rewards cash back",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants incl. takeout and eligible delivery"
+      },
+      {
+       "category": "drugstores",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "travel",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases through Chase Travel"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Chase Freedom Flex®",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Chase Ultimate Rewards cash back",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.chase.com/cash-back-credit-cards/freedom/flex",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants incl. takeout and eligible delivery"
+      },
+      {
+       "category": "drugstores",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "travel",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases through Chase Travel"
+      },
+      {
+       "category": "base",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "1500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "5% in rotating quarterly bonus categories, activation required each quarter; categories not recorded"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Chase Freedom Rise®",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Chase Ultimate Rewards cash back",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.chase.com/cash-back-credit-cards/freedom/rise",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "United Explorer Card",
+     "segment": "PERSONAL",
+     "annual_fee": "150",
+     "program": {
+      "name": "United MileagePlus",
+      "unit": "MILES"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/united/united-explorer",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Airline tickets and select purchases bought from United"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants incl. takeout and eligible delivery"
+      },
+      {
+       "category": "hotels",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotel accommodations purchased directly with the hotel"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "United Quest Card",
+     "segment": "PERSONAL",
+     "annual_fee": "350",
+     "program": {
+      "name": "United MileagePlus",
+      "unit": "MILES"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/united/united-quest",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Airline tickets and select purchases bought from United"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Renowned Hotels and Resorts for United Cardmembers booked through Chase Travel"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "streaming",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Select streaming services"
+      },
+      {
+       "category": "travel",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Travel excluding United purchases"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "United Gateway Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "United MileagePlus",
+      "unit": "MILES"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/united/united-gateway",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Airline tickets and select purchases bought from United"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Local transit and commuting"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "United Club Card",
+     "segment": "PERSONAL",
+     "annual_fee": "695",
+     "program": {
+      "name": "United MileagePlus",
+      "unit": "MILES"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/united/club-infinite",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Airline tickets and select purchases bought from United"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Renowned Hotels and Resorts for United Cardmembers through Chase Travel"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "travel",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Travel excluding United purchases"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null,
+     "legacy_name": "United Club Infinite Card"
+    },
+    {
+     "name": "Southwest Rapid Rewards® Plus",
+     "segment": "PERSONAL",
+     "annual_fee": "99",
+     "program": {
+      "name": "Southwest Rapid Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/southwest/plus",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases made directly with Southwest Airlines"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "5000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$5,000 cap combined with grocery stores, per account anniversary year"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "5000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Grocery stores; $5,000 cap combined with gas stations"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Southwest Rapid Rewards® Priority",
+     "segment": "PERSONAL",
+     "annual_fee": "229",
+     "program": {
+      "name": "Southwest Rapid Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/southwest/priority",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases made directly with Southwest Airlines"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Southwest Rapid Rewards® Premier",
+     "segment": "PERSONAL",
+     "annual_fee": "149",
+     "program": {
+      "name": "Southwest Rapid Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/southwest/premier",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases made directly with Southwest Airlines"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "8000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Grocery stores; $8,000 cap combined with dining, per account anniversary year"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "8000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$8,000 cap combined with grocery stores"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Marriott Bonvoy Boundless®",
+     "segment": "PERSONAL",
+     "annual_fee": "95",
+     "program": {
+      "name": "Marriott Bonvoy",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/boundless",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels participating in Marriott Bonvoy"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "6000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$6,000 annual cap combined with grocery and dining"
+      },
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "6000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$6,000 annual cap combined with gas and dining"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "6000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$6,000 annual cap combined with gas and grocery"
+      },
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Marriott Bonvoy Bountiful®",
+     "segment": "PERSONAL",
+     "annual_fee": "250",
+     "program": {
+      "name": "Marriott Bonvoy",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/bountiful",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels participating in Marriott Bonvoy"
+      },
+      {
+       "category": "groceries",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$15,000 annual cap combined with dining"
+      },
+      {
+       "category": "dining",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$15,000 annual cap combined with grocery stores"
+      },
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Marriott Bonvoy Bold®",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Marriott Bonvoy",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/marriott-bonvoy/bold",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels participating in Marriott Bonvoy"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "phone-internet",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Internet, cable and phone services"
+      },
+      {
+       "category": "streaming",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Select streaming services"
+      },
+      {
+       "category": "rideshare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Taxicabs and limousines"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Select food delivery services only (DoorDash, Caviar, Uber Eats, Postmates, Grubhub, Seamless, Delivery.com)"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "IHG One Rewards Premier Select",
+     "segment": "PERSONAL",
+     "annual_fee": "350",
+     "program": {
+      "name": "IHG One Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier-select",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "12",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels participating in IHG One Rewards"
+      },
+      {
+       "category": "travel",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Travel excluding IHG hotels"
+      },
+      {
+       "category": "dining",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "IHG One Rewards Premier",
+     "segment": "PERSONAL",
+     "annual_fee": "150",
+     "program": {
+      "name": "IHG One Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "10",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels participating in IHG One Rewards"
+      },
+      {
+       "category": "groceries",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "travel",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Through 12/31/2026 all travel; afterward 5X only on airline tickets bought direct and car rentals, other travel 3X"
+      },
+      {
+       "category": "base",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "IHG One Rewards",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "IHG One Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/one-rewards",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels participating in IHG One Rewards"
+      },
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "utilities",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "3X on purchases posting through 12/31/2026, then 2X"
+      },
+      {
+       "category": "phone-internet",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Internet, cable and phone; 3X through 12/31/2026, then 2X"
+      },
+      {
+       "category": "streaming",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Select streaming; 3X through 12/31/2026, then 2X"
+      },
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "World of Hyatt Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "95",
+     "program": {
+      "name": "World of Hyatt",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hyatt hotels and resorts and World of Hyatt Experiences"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants"
+      },
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Airline tickets bought directly with the airline"
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Local transit and commuting"
+      },
+      {
+       "category": "fitness",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Fitness club and gym memberships"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Disney® Inspire Visa® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "149",
+     "program": {
+      "name": "Disney Rewards Dollars",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.chase.com/rewards-credit-cards/disney/inspire",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "streaming",
+       "rate": "10",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases made directly at DisneyPlus.com, Hulu.com or Stream.ESPN.com"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Gas stations"
+      },
+      {
+       "category": "entertainment",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Most other U.S. Disney locations"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Disney® Premier Visa® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "49",
+     "program": {
+      "name": "Disney Rewards Dollars",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.chase.com/rewards-credit-cards/disney/premier",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "streaming",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases made directly at DisneyPlus.com, Hulu.com or Stream.ESPN.com"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Page says 2% on 'select card purchases' without naming the categories; that 2% rule omitted"
+    },
+    {
+     "name": "Disney® Visa® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Disney Rewards Dollars",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.chase.com/rewards-credit-cards/disney/rewards",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Prime Visa",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Amazon Rewards points",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.chase.com/cash-back-credit-cards/amazon-prime-rewards",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "online-retail",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Amazon.com, Whole Foods Market and participating Amazon stores; 5% with eligible Prime membership, 3% without"
+      },
+      {
+       "category": "travel",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Through Chase Travel; 5% with Prime, 3% without"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Local transit and commuting"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Amazon Visa",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Amazon Rewards points",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.chase.com/cash-back-credit-cards/amazon-rewards",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "online-retail",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Amazon.com, Whole Foods Market and participating Amazon stores; page states 5% with eligible Prime membership, 3% without"
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Through Chase Travel; 5% with Prime, 3% without"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Local transit and commuting"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null,
+     "legacy_name": "Amazon Rewards Visa Signature"
+    },
+    {
+     "name": "Air Canada Aeroplan® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "195",
+     "program": {
+      "name": "Aeroplan",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/aircanada/aeroplan",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases made directly with Air Canada"
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Travel excluding Air Canada direct purchases"
+      },
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "3X for purchases posting by 12/31/2026, then 2X"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "3X for purchases posting by 12/31/2026, then 2X"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null,
+     "legacy_name": "Aeroplan Credit Card"
+    },
+    {
+     "name": "British Airways Visa Signature® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "95",
+     "program": {
+      "name": "Avios",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/avios/british-airways",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights bought directly with British Airways, Aer Lingus, Iberia and LEVEL"
+      },
+      {
+       "category": "hotels",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotel accommodations purchased directly with the hotel"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Aer Lingus Visa Signature® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "95",
+     "program": {
+      "name": "Avios",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/avios/aer-lingus",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights bought directly with British Airways, Aer Lingus, Iberia and LEVEL"
+      },
+      {
+       "category": "hotels",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotel accommodations purchased directly with the hotel"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Iberia Visa Signature® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "95",
+     "program": {
+      "name": "Avios",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/travel-credit-cards/avios/iberia",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights bought directly with British Airways, Aer Lingus, Iberia and LEVEL"
+      },
+      {
+       "category": "hotels",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotel accommodations purchased directly with the hotel"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "DoorDash Rewards Mastercard®",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Chase Ultimate Rewards cash back",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.chase.com/cash-back-credit-cards/doordash",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "dining",
+       "rate": "4",
+       "channel": "ONLINE",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "DoorDash and Caviar orders, no cap"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Dining purchased directly from a restaurant"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Grocery stores online or in-store"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Instacart Mastercard®",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Chase Ultimate Rewards cash back",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.chase.com/cash-back-credit-cards/instacart",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "5",
+       "channel": "ONLINE",
+       "cap": {
+        "amount": "6000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Directly through Instacart.com or app; annual cap on first $6,000"
+      },
+      {
+       "category": "travel",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Through Chase Travel"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "streaming",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Select streaming services"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Ink Business Unlimited®",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Chase Ultimate Rewards cash back",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.chase.com/business-credit-cards/ink/unlimited",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Ink Business Cash®",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Chase Ultimate Rewards cash back",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.chase.com/business-credit-cards/ink/cash",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "office-supply",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$25,000 cap combined with internet, cable and phone per account anniversary year"
+      },
+      {
+       "category": "phone-internet",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Internet, cable and phone services; shared $25,000 cap"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$25,000 cap combined with restaurants"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants; shared $25,000 cap"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Ink Business Preferred®",
+     "segment": "BUSINESS",
+     "annual_fee": "95",
+     "program": {
+      "name": "Chase Ultimate Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/business-credit-cards/ink/business-preferred",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "shipping",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shared $150,000 cap across the four categories per account anniversary year"
+      },
+      {
+       "category": "advertising",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Social media and search engine advertising; shared cap"
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shared cap"
+      },
+      {
+       "category": "phone-internet",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Internet, cable and phone services; shared cap"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Ink Business Premier®",
+     "segment": "BUSINESS",
+     "annual_fee": "195",
+     "program": {
+      "name": "Chase Ultimate Rewards cash back",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.chase.com/business-credit-cards/ink/premier",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "2.5% on each single purchase of $5,000 or more"
+      },
+      {
+       "category": "travel",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases through Chase Travel"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Sapphire Reserve for Business℠",
+     "segment": "BUSINESS",
+     "annual_fee": "795",
+     "program": {
+      "name": "Chase Ultimate Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/business-credit-cards/sapphire/reserve",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "8",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases through Chase Travel"
+      },
+      {
+       "category": "airfare",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights booked direct"
+      },
+      {
+       "category": "hotels",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels booked direct"
+      },
+      {
+       "category": "advertising",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "1000000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Social media and search engine advertising"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "United Business Card",
+     "segment": "BUSINESS",
+     "annual_fee": "150",
+     "program": {
+      "name": "United MileagePlus",
+      "unit": "MILES"
+     },
+     "url": "https://creditcards.chase.com/business-credit-cards/united/united-business-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Airline tickets and select purchases bought from United"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "office-supply",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Office supply stores"
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Local transit and commuting"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "United Club Business Card",
+     "segment": "BUSINESS",
+     "annual_fee": "695",
+     "program": {
+      "name": "United MileagePlus",
+      "unit": "MILES"
+     },
+     "url": "https://creditcards.chase.com/business-credit-cards/united/united-club-business",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Airline tickets and select purchases bought from United"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Renowned Hotels and Resorts for United Cardmembers through Chase Travel"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Southwest Rapid Rewards® Performance Business Credit Card",
+     "segment": "BUSINESS",
+     "annual_fee": "299",
+     "program": {
+      "name": "Southwest Rapid Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/business-credit-cards/southwest/performance-business",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases made directly with Southwest Airlines"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Directly with the hotel"
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Local transit and commuting"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Southwest Rapid Rewards® Premier Business Credit Card",
+     "segment": "BUSINESS",
+     "annual_fee": "149",
+     "program": {
+      "name": "Southwest Rapid Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/business-credit-cards/southwest/premier-business",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases made directly with Southwest Airlines"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "8000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$8,000 cap combined with dining"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "8000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "$8,000 cap combined with gas stations"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "IHG One Rewards Business Credit Card",
+     "segment": "BUSINESS",
+     "annual_fee": "200",
+     "program": {
+      "name": "IHG One Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/business-credit-cards/IHG/business",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "10",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels participating in IHG One Rewards"
+      },
+      {
+       "category": "gas",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "advertising",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Social media and search engine advertising"
+      },
+      {
+       "category": "travel",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Through 12/31/2026 all travel; afterward only airline tickets bought direct and car rentals, other travel 3X"
+      },
+      {
+       "category": "office-supply",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "5X through 12/31/2026, then 3X"
+      },
+      {
+       "category": "base",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "World of Hyatt Business Credit Card",
+     "segment": "BUSINESS",
+     "annual_fee": "199",
+     "program": {
+      "name": "World of Hyatt",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.chase.com/business-credit-cards/world-of-hyatt/hyatt-business-card",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hyatt hotels and resorts and World of Hyatt Experiences"
+      },
+      {
+       "category": "fitness",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Fitness club and gym memberships"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "2X on the top three spend categories each quarter, chosen from a select list; list not captured, so that rule omitted"
+    }
+   ]
+  }
+ ]
+}

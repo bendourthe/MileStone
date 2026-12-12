@@ -423,6 +423,8 @@ class BenefitsRedesignDeviceTest {
         runBlocking { RoomAccountRepository(database).addAccount(key.programId, AccountStatus.CONNECTED, readTime) }
         selectedProgram.value = null
         showScreens()
+        // The selector is drawn only after the card state loads; clicking earlier finds no node.
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("groupingMode_BY_PROGRAM").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("groupingMode_BY_PROGRAM").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("benefitsProgram_demo-benefits").fetchSemanticsNodes().isNotEmpty() }
         compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
@@ -444,6 +446,8 @@ class BenefitsRedesignDeviceTest {
         runBlocking { RoomAccountRepository(database).addAccount(key.programId, AccountStatus.CONNECTED, readTime) }
         selectedProgram.value = null
         showScreens()
+        // The selector is drawn only after the card state loads; clicking earlier finds no node.
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("groupingMode_BY_PROGRAM").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("groupingMode_BY_PROGRAM").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("benefitsProgram_demo-benefits").fetchSemanticsNodes().isNotEmpty() }
         capture("institutions-unread")

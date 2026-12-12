@@ -1,0 +1,52 @@
+{
+ "institutions": [
+  {
+   "id": "ca.bmo",
+   "name": "BMO Bank of Montreal",
+   "country": "CA",
+   "legal_issuer": "Bank of Montreal",
+   "inventory_url": "https://www.bmo.com/en-ca/main/personal/credit-cards/",
+   "inventory_fetched_on": "2026-12-11",
+   "inventory": [],
+   "skipped_non_reward": [],
+   "blocked": [
+    {
+     "name": "BMO credit card inventory (personal and small business)",
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/",
+     "reason": "WebFetch timed out twice with 'No data for 30s. The site or this network isn't answering.' No rates recorded."
+    },
+    {
+     "name": "French personal credit cards page",
+     "url": "https://www.bmo.com/fr-ca/principal/particuliers/cartes-de-credit/",
+     "reason": "Timed out twice (30s, no data)."
+    },
+    {
+     "name": "Small-business credit cards page",
+     "url": "https://www.bmo.com/en-ca/main/business/credit-cards/",
+     "reason": "Timed out once (30s, no data); same host unresponsive for every other URL, so not retried."
+    },
+    {
+     "name": "Personal credit card compare page",
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/compare/",
+     "reason": "Timed out once (30s, no data); not retried."
+    },
+    {
+     "name": "BMO eclipse Visa Infinite product page",
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-eclipse-visa-infinite-card/",
+     "reason": "Timed out once (30s, no data); not retried."
+    },
+    {
+     "name": "BMO eclipse Visa Infinite feature sheet PDF",
+     "url": "https://www.bmo.com/pdf/nesbitt-cards-eclipse-visa-infinite-en.pdf",
+     "reason": "Found via WebSearch on bmo.com; timed out once (30s, no data). Search results flagged similar PDFs as old (about 1,384 days), so not used anyway."
+    },
+    {
+     "name": "WebSearch restricted to bmo.com",
+     "url": "https://www.bmo.com/",
+     "reason": "Search returned only URLs plus a summary of press releases and old PDFs. Search-snippet rates were deliberately not recorded per brief rule 1."
+    }
+   ],
+   "products": []
+  }
+ ]
+}

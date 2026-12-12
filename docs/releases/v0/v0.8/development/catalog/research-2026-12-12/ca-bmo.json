@@ -1,0 +1,1194 @@
+{
+ "institutions": [
+  {
+   "id": "ca.bmo",
+   "name": "BMO Bank of Montreal",
+   "country": "CA",
+   "legal_issuer": "Bank of Montreal",
+   "inventory_url": "https://www.bmo.com/main/personal/credit-cards/all-cards/",
+   "inventory_fetched_on": "2026-12-12",
+   "inventory": [
+    "BMO Ascend World Elite Mastercard",
+    "BMO CashBack World Elite Mastercard",
+    "BMO Blue Rewards World Elite Mastercard",
+    "BMO eclipse Visa Infinite Privilege Card",
+    "BMO Blue Rewards Mastercard",
+    "BMO CashBack Mastercard",
+    "BMO VIPorter World Elite Mastercard",
+    "BMO VIPorter Mastercard",
+    "BMO VIPorter World Mastercard",
+    "BMO eclipse Visa Infinite Card",
+    "BMO eclipse rise Visa Card",
+    "Student BMO CashBack Mastercard",
+    "BMO Ascend World Elite Business Mastercard",
+    "BMO Ascend Business Mastercard",
+    "BMO CashBack World Elite Business Mastercard",
+    "BMO CashBack Business Mastercard",
+    "BMO Blue Rewards World Elite Business Mastercard",
+    "BMO Blue Rewards Business Mastercard",
+    "BMO Preferred Rate Mastercard",
+    "BMO U.S. Dollar Mastercard",
+    "BMO Prepaid Cards",
+    "BMO Support Our Troops Mastercard"
+   ],
+   "skipped_non_reward": [
+    "BMO Preferred Rate Mastercard",
+    "BMO U.S. Dollar Mastercard",
+    "BMO Prepaid Cards"
+   ],
+   "blocked": [
+    {
+     "name": "BMO Support Our Troops Mastercard",
+     "url": "https://www.bmo.com/main/personal/credit-cards/affinity/cause-health/bmo-support-our-troops-mastercard/",
+     "reason": "Affinity card linked from the BMO menu (not on the all-cards list); its page states no earning rates or annual fee, so no rules could be recorded."
+    }
+   ],
+   "products": [
+    {
+     "name": "BMO Ascend World Elite Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "150",
+     "program": {
+      "name": "BMO Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-ascend-world-elite-mastercard/",
+     "fetched_on": "2026-12-12",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible travel purchases"
+      },
+      {
+       "category": "entertainment",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible entertainment purchases"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible dining purchases"
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Recurring bill payments"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Everywhere else"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "BMO CashBack World Elite Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "139",
+     "program": {
+      "name": "BMO CashBack",
+      "unit": "CASH"
+     },
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-cashback-world-elite-mastercard/",
+     "fetched_on": "2026-12-12",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Including ride sharing, taxis and public transportation"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Gas and electric vehicle charging"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Stated together with gas"
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Phone bill, gym membership, streaming services"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "All other purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "BMO Blue Rewards World Elite Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "150",
+     "program": {
+      "name": "Blue Rewards (Blue Points)",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-blue-rewards-world-elite-mastercard/",
+     "fetched_on": "2026-12-12",
+     "complete": false,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "10",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Blue Rewards Travel, powered by Expedia"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Groceries; alcohol purchases also earn 2"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "wholesale-clubs",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Wholesale purchases"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Base earn rate"
+      }
+     ],
+     "partial_reason": "10x at participating Blue Rewards Partners (merchant list, e.g. Fairmont, Dollarama, Instacart, Pharmasave) is merchant-specific and has no matching category id; only the Blue Rewards Travel portion is recorded."
+    },
+    {
+     "name": "BMO eclipse Visa Infinite Privilege Card",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "BMO Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-eclipse-visa-infinite-privilege/",
+     "fetched_on": "2026-12-12",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Gas and groceries everyday essentials"
+      },
+      {
+       "category": "groceries",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "fitness",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Gym and golf club memberships, spa services and more"
+      },
+      {
+       "category": "dining",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Dinner, drinks and takeout"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Everywhere else"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "BMO Blue Rewards Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Blue Rewards (Blue Points)",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-blue-rewards-mastercard/",
+     "fetched_on": "2026-12-12",
+     "complete": false,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Blue Rewards Travel, powered by Expedia"
+      },
+      {
+       "category": "groceries",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Groceries; alcohol purchases also earn 1"
+      },
+      {
+       "category": "gas",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "wholesale-clubs",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Wholesale purchases"
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Base earn rate"
+      }
+     ],
+     "partial_reason": "5 points per $1 at participating Blue Rewards Partners (merchant list) has no matching category id; only the Blue Rewards Travel portion is recorded."
+    },
+    {
+     "name": "BMO CashBack Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "BMO CashBack",
+      "unit": "CASH"
+     },
+     "url": "https://www.bmo.com/main/personal/credit-cards/bmo-cashback-mastercard/",
+     "fetched_on": "2026-12-12",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Streaming services, subscriptions, monthly utilities"
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "All other purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "BMO VIPorter World Elite Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "VIPorter",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-viporter-world-elite-mastercard/",
+     "fetched_on": "2026-12-12",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Porter purchases"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Everyday travel like gas and transportation"
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Everyday travel like gas and transportation"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Groceries and dining"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotel accommodations"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Everywhere else"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "BMO VIPorter Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "VIPorter",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-viporter-mastercard/",
+     "fetched_on": "2026-12-12",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Porter purchases"
+      },
+      {
+       "category": "gas",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Everyday travel like gas and transportation"
+      },
+      {
+       "category": "transit",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Everyday travel like gas and transportation"
+      },
+      {
+       "category": "groceries",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Groceries and dining"
+      },
+      {
+       "category": "dining",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotel accommodations"
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Everywhere else"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "BMO VIPorter World Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "VIPorter",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-viporter-world-mastercard/",
+     "fetched_on": "2026-12-12",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Porter purchases"
+      },
+      {
+       "category": "gas",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Everyday travel like gas and transportation"
+      },
+      {
+       "category": "transit",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Everyday travel like gas and transportation"
+      },
+      {
+       "category": "groceries",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Groceries and dining"
+      },
+      {
+       "category": "dining",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotel accommodations"
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Everywhere else"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "BMO eclipse Visa Infinite Card",
+     "segment": "PERSONAL",
+     "annual_fee": "120",
+     "program": {
+      "name": "BMO Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bmo.com/main/personal/credit-cards/bmo-eclipse-visa-infinite/",
+     "fetched_on": "2026-12-12",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "At grocery stores"
+      },
+      {
+       "category": "gas",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Public transit"
+      },
+      {
+       "category": "rideshare",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rideshare apps like Uber and Lyft"
+      },
+      {
+       "category": "dining",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Dining out, pubs, cafes"
+      },
+      {
+       "category": "dining",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Takeout or delivery from restaurants and apps like UberEats and DoorDash"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Everything else"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "BMO eclipse rise Visa Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "BMO Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-eclipse-rise-visa/",
+     "fetched_on": "2026-12-12",
+     "complete": true,
+     "rules": [
+      {
+       "category": "recurring-bills",
+       "rate": "2.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Stated as 5 points per $2 spent"
+      },
+      {
+       "category": "groceries",
+       "rate": "2.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Stated as 5 points per $2 spent"
+      },
+      {
+       "category": "dining",
+       "rate": "2.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Dining out; stated as 5 points per $2"
+      },
+      {
+       "category": "dining",
+       "rate": "2.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Takeout and delivery; stated as 5 points per $2"
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Stated as 1 point per $2 spent"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Student BMO CashBack Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "BMO CashBack",
+      "unit": "CASH"
+     },
+     "url": "https://www.bmo.com/main/personal/credit-cards/student-bmo-cashback-mastercard/",
+     "fetched_on": "2026-12-12",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Mobile phones, streaming services, subscriptions"
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "All other purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "BMO Ascend World Elite Business Mastercard",
+     "segment": "BUSINESS",
+     "annual_fee": "175",
+     "program": {
+      "name": "BMO Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bmo.com/en-ca/main/business/credit-cards/bmo-ascend-world-elite-business-mastercard/",
+     "fetched_on": "2026-12-12",
+     "complete": true,
+     "rules": [
+      {
+       "category": "office-supply",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "phone-internet",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Cellphone and internet bill payments"
+      },
+      {
+       "category": "gas",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "All other card purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "BMO Ascend Business Mastercard",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "BMO Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bmo.com/en-ca/main/business/credit-cards/bmo-ascend-business-mastercard/",
+     "fetched_on": "2026-12-12",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "office-supply",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "phone-internet",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Cellphone and internet bill payments"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "All other card purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "BMO CashBack World Elite Business Mastercard",
+     "segment": "BUSINESS",
+     "annual_fee": "175",
+     "program": {
+      "name": "BMO CashBack",
+      "unit": "CASH"
+     },
+     "url": "https://www.bmo.com/en-ca/main/business/credit-cards/bmo-cashback-world-elite-business-mastercard/",
+     "fetched_on": "2026-12-12",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Gas and EV charging"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Stated together with gas"
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Recurring expenses: regular bills, software subscriptions, monthly services"
+      },
+      {
+       "category": "shipping",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Business expenses"
+      },
+      {
+       "category": "office-supply",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Business expenses"
+      },
+      {
+       "category": "phone-internet",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Telecommunications such as business phone and internet"
+      },
+      {
+       "category": "base",
+       "rate": "1.25",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Everything else"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "BMO CashBack Business Mastercard",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "BMO CashBack",
+      "unit": "CASH"
+     },
+     "url": "https://www.bmo.com/main/business/credit-cards/bmo-cashback-no-fee-business-mastercard/",
+     "fetched_on": "2026-12-12",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "office-supply",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "phone-internet",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Cellphone and internet bill payments"
+      },
+      {
+       "category": "base",
+       "rate": "0.75",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "All other purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "BMO Blue Rewards World Elite Business Mastercard",
+     "segment": "BUSINESS",
+     "annual_fee": "175",
+     "program": {
+      "name": "Blue Rewards (Blue Points)",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bmo.com/en-ca/main/business/credit-cards/bmo-blue-rewards-world-elite-business-mastercard/",
+     "fetched_on": "2026-12-12",
+     "complete": false,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "12.5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Blue Rewards Travel, powered by Expedia"
+      },
+      {
+       "category": "gas",
+       "rate": "2.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Gas and EV charging"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Stated together with gas"
+      },
+      {
+       "category": "base",
+       "rate": "1.25",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Base earn rate"
+      }
+     ],
+     "partial_reason": "12.5 points per $1 at participating Blue Rewards Partners is merchant-specific with no matching category id; only the travel portal, gas and base rules are recorded."
+    },
+    {
+     "name": "BMO Blue Rewards Business Mastercard",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Blue Rewards (Blue Points)",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bmo.com/en-ca/main/business/credit-cards/bmo-blue-rewards-business-mastercard/",
+     "fetched_on": "2026-12-12",
+     "complete": false,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "10",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Blue Rewards Travel, powered by Expedia"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Gas and EV charging"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Stated together with gas"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Base earn rate"
+      }
+     ],
+     "partial_reason": "10 points per $1 at participating Blue Rewards Partners is merchant-specific with no matching category id; only the travel portal, gas and base rules are recorded."
+    }
+   ],
+   "notes": "Personal inventory from the all-cards page (product cards are embedded JSON); business inventory from https://www.bmo.com/en-ca/main/business/credit-cards/. Annual fee left null where the page shows no number (page fee fields render as 'ERROR API VALUE NOT FOUND'). Fee waived in first year on many cards; ongoing fee recorded. Names with a registered mark star are written without it. Business and personal page tags: BMO Preferred Rate, U.S. Dollar and Prepaid pages show no rewards."
+  }
+ ]
+}
