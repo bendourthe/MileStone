@@ -7,5 +7,6 @@
   <receiver android:name="com.bendourthe.milestone.sync.background.KeepAliveReceiver" android:enabled="false"/>
   <receiver android:name="com.bendourthe.milestone.sync.mfa.SmsCodeReceiver" android:enabled="false"/>
   <activity android:name="com.bendourthe.milestone.ui.search.SearchBenchmarkActivity" android:exported="true" android:permission="com.bendourthe.milestone.benchmark.PROBE" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
+  <activity android:name="com.bendourthe.milestone.ui.purchase.PurchaseBenchmarkActivity" android:exported="true" android:permission="com.bendourthe.milestone.benchmark.PROBE" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.Light.NoActionBar"/>
  </application>
 </manifest>

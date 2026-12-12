@@ -306,6 +306,9 @@ def write_json(path: Path, value: object) -> None:
 CANDIDATE_KEYS = {"note", "institutions", "programs", "categories", "products", "corrections"}
 CORRECTION_KEYS = {"productId", "set", "reason", "source"}
 CORRECTABLE = {"name", "aliases", "status", "rewardProgramId", "annualFee", "coverage", "rules", "sources", "review", "segment"}
+# A correction names exactly one target: a product (the usual case), a program or an institution.
+CORRECTION_TARGETS = {"productId": ("products", CORRECTABLE), "programId": ("programs", {"name"}),
+                      "institutionId": ("institutions", {"name", "legalIssuer", "aliases"})}
 
 
 def merge(catalog: dict, candidate: dict, published_on: str) -> tuple[dict, list[str]]:
@@ -323,18 +326,21 @@ def merge(catalog: dict, candidate: dict, published_on: str) -> tuple[dict, list
                 continue
             result[section].append(record)
             existing.add(rid)
-    products = {p["id"]: p for p in result["products"]}
+    by_section = {section: {r["id"]: r for r in result[section]} for section in ("products", "programs", "institutions")}
     for i, correction in enumerate(candidate.get("corrections", [])):
         where = f"correction #{i}"
-        if not isinstance(correction, dict) or set(correction) != CORRECTION_KEYS:
-            issues.append(f"{where}: needs exactly productId, set, reason and source")
+        keys = set(correction) if isinstance(correction, dict) else set()
+        named = [k for k in CORRECTION_TARGETS if k in keys]
+        if len(named) != 1 or keys != {named[0], "set", "reason", "source"}:
+            issues.append(f"{where}: needs exactly one of productId, programId or institutionId, plus set, reason and source")
             continue
-        target = products.get(correction["productId"])
+        section, allowed = CORRECTION_TARGETS[named[0]]
+        target = by_section[section].get(correction[named[0]])
         if target is None:
-            issues.append(f"{where}: product {correction['productId']} does not exist")
+            issues.append(f"{where}: {section[:-1]} {correction[named[0]]} does not exist")
             continue
-        if not isinstance(correction["set"], dict) or not correction["set"] or correction["set"].keys() - CORRECTABLE:
-            issues.append(f"{where}: may set only {', '.join(sorted(CORRECTABLE))}")
+        if not isinstance(correction["set"], dict) or not correction["set"] or correction["set"].keys() - allowed:
+            issues.append(f"{where}: may set only {', '.join(sorted(allowed))}")
             continue
         _label(correction["reason"], f"{where} reason", issues)
         if not isinstance(correction["source"], dict) or not _https(correction["source"].get("url")):
@@ -519,10 +525,24 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text).strip("-")[:80].strip("-")
 
 
+MOJIBAKE = re.compile("[ÂÃâ][\u0080-¿‘-›€ŒœŠšŸŽžƒˆ˜]")
+
+
+def repair_text(text: object) -> object:
+    """Undo UTF-8 text that was decoded as Windows-1252 ("Â®" back to "®"); text that does not decode is unchanged."""
+    if not isinstance(text, str) or not MOJIBAKE.search(text):
+        return text
+    try:
+        return text.encode("cp1252").decode("utf-8")
+    except UnicodeError:
+        return text
+
+
 def clean_name(text: object) -> object:
-    """A display name without trademark marks, replacement characters or repeated spaces; other values unchanged."""
+    """A display name without mis-decoding, trademark marks, replacement characters or repeated spaces."""
     if not isinstance(text, str):
         return text
+    text = repair_text(text).replace(" ", " ")
     return re.sub(r"\s{2,}", " ", re.sub("[®™℠�]", "", text)).strip()
 
 
@@ -573,9 +593,9 @@ def from_research(research: dict, catalog: dict, currency: dict[str, str]) -> tu
             issues.append(f"{iid}: no currency for country {country}")
             continue
         if iid not in institutions:
-            record = {"id": iid, "name": inst["name"], "country": country}
+            record = {"id": iid, "name": clean_name(inst["name"]), "country": country}
             if inst.get("legal_issuer"):
-                record["legalIssuer"] = inst["legal_issuer"]
+                record["legalIssuer"] = clean_name(inst["legal_issuer"])
             candidate["institutions"].append(record)
             institutions[iid] = record
         items = []
@@ -712,7 +732,7 @@ def _research_rule(rule: dict, unit: str) -> dict | None:
         out["cap"] = {"amount": cap["amount"], "period": cap["period"], "rateAfter": _plain(after_value)}
     if isinstance(rule.get("activation_required"), bool):
         out["activationRequired"] = rule["activation_required"]
-    notes = [n for n in (rule.get("note"),) if isinstance(n, str) and n.strip()]
+    notes = [repair_text(n).replace(" ", " ") for n in (rule.get("note"),) if isinstance(n, str) and n.strip()]
     if rule.get("rotating"):
         notes.append("rotating or chosen category")
     if notes:

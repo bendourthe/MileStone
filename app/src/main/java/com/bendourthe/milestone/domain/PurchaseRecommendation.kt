@@ -98,6 +98,8 @@ data class ValueComponent(
     val units: BigDecimal?,
     val value: BigDecimal?,
     val confirmed: Boolean,
+    /** The offer this component comes from, for opening its exact stored details; null for earning and fees. */
+    val offerId: String? = null,
 )
 
 data class CardEstimate(
@@ -162,6 +164,8 @@ object PurchaseRecommendation {
         val unit = card.program?.unit ?: card.custom?.unit
         if (currency == null || unit == null) return e.incomplete(MissingInput.CARD_RULES, "the card's reward currency is unknown")
         if (currency != query.currency) return e.incomplete(MissingInput.CURRENCY_MATCH, "the card earns in $currency, not ${query.currency}")
+        e.unit = unit
+        e.currency = currency
         val unitValue = when (unit) {
             RewardUnit.CASH -> BigDecimal.ONE
             else -> card.assumptions.unitValue
@@ -181,7 +185,7 @@ object PurchaseRecommendation {
         val category = query.category
         val override = card.assumptions.overrides.firstOrNull { it.category == (category ?: SpendCategory.BASE) }
         if (override != null) {
-            e.earn(query.amount.multiply(override.rate), "Your rate of ${plain(override.rate)} for ${category ?: "everything else"}", true)
+            e.earn(query.amount.multiply(override.rate), "Your rate: ${e.rate(override.rate)} on ${category ?: "everything else"}", true)
             e.assumptions += "Uses the rate you entered for this card"
             return
         }
@@ -200,7 +204,7 @@ object PurchaseRecommendation {
         val chosen = candidates.firstOrNull { usable(card, it, query, e, record = true) }
         when {
             chosen != null -> applyRule(query, card, chosen, e)
-            baseOverride != null -> e.earn(query.amount.multiply(baseOverride.rate), "Your base rate of ${plain(baseOverride.rate)}", true)
+            baseOverride != null -> e.earn(query.amount.multiply(baseOverride.rate), "Your rate: ${e.rate(baseOverride.rate)} on everything else", true)
             base != null -> applyRule(query, card, base, e)
             else -> e.missing += MissingInput.BASE_RATE
         }
@@ -236,7 +240,7 @@ object PurchaseRecommendation {
         val name = if (rule.category == SpendCategory.BASE) "everything else" else rule.category
         val cap = rule.cap
         if (cap == null) {
-            e.earn(query.amount.multiply(rule.rate), "${plain(rule.rate)} per unit on $name", true)
+            e.earn(query.amount.multiply(rule.rate), "${e.rate(rule.rate)} on $name", true)
             return
         }
         val usage = card.assumptions.capUsage.firstOrNull { it.category == rule.category }?.spent
@@ -248,8 +252,8 @@ object PurchaseRecommendation {
         val room = (cap.amount - used).max(BigDecimal.ZERO)
         val inside = query.amount.min(room)
         val outside = query.amount - inside
-        if (inside.signum() > 0) e.earn(inside.multiply(rule.rate), "${plain(rule.rate)} per unit on $name up to the cap", true)
-        if (outside.signum() > 0) e.earn(outside.multiply(cap.rateAfter), "${plain(cap.rateAfter)} per unit beyond the cap", true)
+        if (inside.signum() > 0) e.earn(inside.multiply(rule.rate), "${e.rate(rule.rate)} on $name up to the cap", true)
+        if (outside.signum() > 0) e.earn(outside.multiply(cap.rateAfter), "${e.rate(cap.rateAfter)} beyond the cap", true)
     }
 
     // -------------------------------------------------------------------------------------------------- offers
@@ -305,13 +309,13 @@ object PurchaseRecommendation {
             }
         }
         if (!qualifies) {
-            e.components += ValueComponent(ComponentKind.OFFER, "$name: below the ${plain(minimum!!)} minimum", BigDecimal.ZERO, BigDecimal.ZERO, true)
+            e.components += ValueComponent(ComponentKind.OFFER, "$name: below the ${plain(minimum!!)} minimum", BigDecimal.ZERO, BigDecimal.ZERO, true, offer.offerId)
             return
         }
         val confirmed = reasons.isEmpty()
         val description = if (confirmed) "$name: qualifies" else "$name: may apply (${reasons.joinToString("; ")})"
         if (!confirmed) e.hasConditional = true
-        e.components += ValueComponent(ComponentKind.OFFER, description, units, valueBasis, confirmed)
+        e.components += ValueComponent(ComponentKind.OFFER, description, units, valueBasis, confirmed, offer.offerId)
     }
 
     /** The offer's reward as (units, money); money null when points have no unit value; null when unreadable. */
@@ -339,6 +343,16 @@ object PurchaseRecommendation {
     private fun plain(value: BigDecimal): String = value.stripTrailingZeros().toPlainString()
 
     private class Builder(val card: CardCandidate) {
+        var unit: RewardUnit? = null
+        var currency: String = ""
+
+        /** A rate in the card's own terms: "3 points per 1 USD", "2 miles per 1 CAD" or "1.5% back". */
+        fun rate(value: BigDecimal): String = when (unit) {
+            RewardUnit.CASH -> "${plain(value.multiply(HUNDRED))}% back"
+            RewardUnit.MILES -> "${plain(value)} miles per 1 $currency"
+            else -> "${plain(value)} points per 1 $currency"
+        }
+
         val components = mutableListOf<ValueComponent>()
         val assumptions = mutableListOf<String>()
         val missing = mutableSetOf<MissingInput>()

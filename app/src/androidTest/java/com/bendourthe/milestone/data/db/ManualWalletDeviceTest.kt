@@ -7,9 +7,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.bendourthe.milestone.data.RoomAccountRepository
 import com.bendourthe.milestone.domain.AccountStatus
 import com.bendourthe.milestone.domain.CardAssumptions
-import com.bendourthe.milestone.domain.CardKey
-import com.bendourthe.milestone.domain.Connection
 import com.bendourthe.milestone.domain.CardSegment
+import com.bendourthe.milestone.domain.Connection
+import com.bendourthe.milestone.domain.ManualCardId
 import com.bendourthe.milestone.domain.OwnedCardRef
 import com.bendourthe.milestone.domain.UserRule
 import com.bendourthe.milestone.domain.WalletWrite
@@ -20,16 +20,17 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Phase 3 real-boundary check (plan v0.8.0), run as two instrumentation calls with `am force-stop` between them:
- * [seedBeforeRestart] stores two instances of one product with different assumptions in an isolated database file;
- * [verifyAfterRestartAndIssuerRemoval] runs in a new process, finds both unchanged, removes a connected card's only
- * connection completely and observes that only that card goes. Everything is synthetic; the app's own database is unused.
+ * Phase 3 real-boundary check (plan v0.8.0). Two instances of one product with different assumptions survive a restart
+ * and a complete connected-card removal that deletes only the connected card. Everything is synthetic and uses its own
+ * database file.
+ *
+ * With no argument (every connected run) one method seeds, closes and reopens the database, then verifies, so the case
+ * always runs and never shows as skipped. With `-e manualWalletRestart seed`, then `am force-stop`, then
+ * `-e manualWalletRestart verify`, the same steps run across a real process restart, which verify asserts.
  */
 @RunWith(AndroidJUnit4::class)
 class ManualWalletDeviceTest {
@@ -39,17 +40,19 @@ class ManualWalletDeviceTest {
 
     private fun open() = Room.databaseBuilder(context, MileStoneDatabase::class.java, DB).build()
 
-    /**
-     * Both steps need a process restart between them, which a single connected-test run cannot provide, so they run
-     * only when asked: `am instrument -e manualWalletRestart true ...` (see phase-3-evidence.md). Elsewhere they skip.
-     */
-    @Before
-    fun onlyWhenRequested() {
-        assumeTrue(InstrumentationRegistry.getArguments().getString("manualWalletRestart") == "true")
+    @Test
+    fun manualCardsSurviveRestartAndConnectedRemoval(): Unit = runBlocking {
+        when (InstrumentationRegistry.getArguments().getString("manualWalletRestart")) {
+            "seed" -> seed()
+            "verify" -> {
+                assertNotEquals("the process must have restarted", pidFile.readText().trim(), Process.myPid().toString())
+                verify()
+            }
+            else -> { seed(); verify() }
+        }
     }
 
-    @Test
-    fun seedBeforeRestart(): Unit = runBlocking {
+    private suspend fun seed() {
         context.deleteDatabase(DB)
         val db = open()
         val wallet = RoomManualWalletRepository(db)
@@ -57,7 +60,6 @@ class ManualWalletDeviceTest {
         val (second, _) = wallet.create("Gold for travel", "us.amex.gold-card", null, 2)
         assertEquals(WalletWrite.Saved(1), wallet.saveAssumptions(OwnedCardRef.Manual(first!!), assumptions("0.015", "4"), 0, 3))
         assertEquals(WalletWrite.Saved(1), wallet.saveAssumptions(OwnedCardRef.Manual(second!!), assumptions("0.020", "3"), 0, 3))
-
         RoomAccountRepository(db).addAccount("amex", AccountStatus.CONNECTED, 1)
         val cards = RoomCardRepository(db)
         assertTrue(cards.addConnection(Connection(CONNECTION, "amex", CardSegment.PERSONAL, 0, 1, null, false)))
@@ -68,14 +70,12 @@ class ManualWalletDeviceTest {
         pidFile.writeText(Process.myPid().toString())
     }
 
-    @Test
-    fun verifyAfterRestartAndIssuerRemoval(): Unit = runBlocking {
-        assertNotEquals("the process must have restarted", pidFile.readText().trim(), Process.myPid().toString())
-        val (first, second) = idsFile.readLines().map { com.bendourthe.milestone.domain.ManualCardId(it) }
+    private suspend fun verify() {
+        val (first, second) = idsFile.readLines().map { ManualCardId(it) }
         val db = open()
         val wallet = RoomManualWalletRepository(db)
         val cards = RoomCardRepository(db)
-        fun check() = runBlocking {
+        suspend fun check() {
             val stored = wallet.observeCards().first()
             assertEquals(listOf(first, second), stored.map { it.id })
             assertEquals(listOf("Gold for groceries", "Gold for travel"), stored.map { it.label })
@@ -84,9 +84,7 @@ class ManualWalletDeviceTest {
         }
         check()
         assertEquals(listOf("1001"), cards.observeCards("amex").first().map { it.cardId })
-
         cards.removeConnection(CONNECTION)
-
         assertEquals(emptyList<String>(), cards.observeCards("amex").first().map { it.cardId })
         check()
         db.close()

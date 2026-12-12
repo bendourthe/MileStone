@@ -1,0 +1,1816 @@
+{
+ "note": "2026-12-12: BMO from direct issuer pages, and text repair corrections for revision 2",
+ "institutions": [],
+ "programs": [
+  {
+   "id": "bmo.bmo-rewards",
+   "name": "BMO Rewards",
+   "unit": "POINTS",
+   "institutionId": "ca.bmo"
+  },
+  {
+   "id": "bmo.bmo-cashback",
+   "name": "BMO CashBack",
+   "unit": "CASH",
+   "institutionId": "ca.bmo",
+   "currency": "CAD"
+  },
+  {
+   "id": "bmo.blue-rewards-blue-points",
+   "name": "Blue Rewards (Blue Points)",
+   "unit": "POINTS",
+   "institutionId": "ca.bmo"
+  },
+  {
+   "id": "bmo.viporter",
+   "name": "VIPorter",
+   "unit": "POINTS",
+   "institutionId": "ca.bmo"
+  }
+ ],
+ "products": [
+  {
+   "id": "ca.bmo.bmo-ascend-world-elite-mastercard",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO Ascend World Elite Mastercard",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.bmo-rewards",
+   "coverage": "REVIEWED",
+   "rules": [
+    {
+     "category": "travel",
+     "rate": "5",
+     "exclusions": [
+      "Eligible travel purchases"
+     ]
+    },
+    {
+     "category": "entertainment",
+     "rate": "3",
+     "exclusions": [
+      "Eligible entertainment purchases"
+     ]
+    },
+    {
+     "category": "dining",
+     "rate": "3",
+     "exclusions": [
+      "Eligible dining purchases"
+     ]
+    },
+    {
+     "category": "recurring-bills",
+     "rate": "3",
+     "exclusions": [
+      "Recurring bill payments"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "1",
+     "exclusions": [
+      "Everywhere else"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-ascend-world-elite-mastercard/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   },
+   "annualFee": "150"
+  },
+  {
+   "id": "ca.bmo.bmo-cashback-world-elite-mastercard",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO CashBack World Elite Mastercard",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.bmo-cashback",
+   "coverage": "REVIEWED",
+   "rules": [
+    {
+     "category": "groceries",
+     "rate": "0.05"
+    },
+    {
+     "category": "transit",
+     "rate": "0.04",
+     "exclusions": [
+      "Including ride sharing, taxis and public transportation"
+     ]
+    },
+    {
+     "category": "gas",
+     "rate": "0.03",
+     "exclusions": [
+      "Gas and electric vehicle charging"
+     ]
+    },
+    {
+     "category": "ev-charging",
+     "rate": "0.03",
+     "exclusions": [
+      "Stated together with gas"
+     ]
+    },
+    {
+     "category": "recurring-bills",
+     "rate": "0.02",
+     "exclusions": [
+      "Phone bill, gym membership, streaming services"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "0.01",
+     "exclusions": [
+      "All other purchases"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-cashback-world-elite-mastercard/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   },
+   "annualFee": "139"
+  },
+  {
+   "id": "ca.bmo.bmo-blue-rewards-world-elite-mastercard",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO Blue Rewards World Elite Mastercard",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.blue-rewards-blue-points",
+   "coverage": "PARTIAL",
+   "rules": [
+    {
+     "category": "travel",
+     "rate": "10",
+     "channel": "ISSUER_TRAVEL_PORTAL",
+     "exclusions": [
+      "Booked through Blue Rewards Travel, powered by Expedia"
+     ]
+    },
+    {
+     "category": "groceries",
+     "rate": "2",
+     "exclusions": [
+      "Groceries; alcohol purchases also earn 2"
+     ]
+    },
+    {
+     "category": "gas",
+     "rate": "2"
+    },
+    {
+     "category": "ev-charging",
+     "rate": "2"
+    },
+    {
+     "category": "wholesale-clubs",
+     "rate": "2",
+     "exclusions": [
+      "Wholesale purchases"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "1",
+     "exclusions": [
+      "Base earn rate"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-blue-rewards-world-elite-mastercard/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   },
+   "annualFee": "150"
+  },
+  {
+   "id": "ca.bmo.bmo-eclipse-visa-infinite-privilege-card",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO eclipse Visa Infinite Privilege Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.bmo-rewards",
+   "coverage": "REVIEWED",
+   "rules": [
+    {
+     "category": "airfare",
+     "rate": "5",
+     "exclusions": [
+      "Flights"
+     ]
+    },
+    {
+     "category": "hotels",
+     "rate": "5"
+    },
+    {
+     "category": "car-rental",
+     "rate": "5"
+    },
+    {
+     "category": "gas",
+     "rate": "5",
+     "exclusions": [
+      "Gas and groceries everyday essentials"
+     ]
+    },
+    {
+     "category": "groceries",
+     "rate": "5"
+    },
+    {
+     "category": "fitness",
+     "rate": "5",
+     "exclusions": [
+      "Gym and golf club memberships, spa services and more"
+     ]
+    },
+    {
+     "category": "dining",
+     "rate": "5",
+     "exclusions": [
+      "Dinner, drinks and takeout"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "1",
+     "exclusions": [
+      "Everywhere else"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-eclipse-visa-infinite-privilege/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   }
+  },
+  {
+   "id": "ca.bmo.bmo-blue-rewards-mastercard",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO Blue Rewards Mastercard",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.blue-rewards-blue-points",
+   "coverage": "PARTIAL",
+   "rules": [
+    {
+     "category": "travel",
+     "rate": "5",
+     "channel": "ISSUER_TRAVEL_PORTAL",
+     "exclusions": [
+      "Booked through Blue Rewards Travel, powered by Expedia"
+     ]
+    },
+    {
+     "category": "groceries",
+     "rate": "1",
+     "exclusions": [
+      "Groceries; alcohol purchases also earn 1"
+     ]
+    },
+    {
+     "category": "gas",
+     "rate": "1"
+    },
+    {
+     "category": "ev-charging",
+     "rate": "1"
+    },
+    {
+     "category": "wholesale-clubs",
+     "rate": "1",
+     "exclusions": [
+      "Wholesale purchases"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "0.5",
+     "exclusions": [
+      "Base earn rate"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-blue-rewards-mastercard/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   },
+   "annualFee": "0"
+  },
+  {
+   "id": "ca.bmo.bmo-cashback-mastercard",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO CashBack Mastercard",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.bmo-cashback",
+   "coverage": "REVIEWED",
+   "rules": [
+    {
+     "category": "groceries",
+     "rate": "0.03"
+    },
+    {
+     "category": "recurring-bills",
+     "rate": "0.01",
+     "exclusions": [
+      "Streaming services, subscriptions, monthly utilities"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "0.005",
+     "exclusions": [
+      "All other purchases"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/main/personal/credit-cards/bmo-cashback-mastercard/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   },
+   "annualFee": "0"
+  },
+  {
+   "id": "ca.bmo.bmo-viporter-world-elite-mastercard",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO VIPorter World Elite Mastercard",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.viporter",
+   "coverage": "REVIEWED",
+   "rules": [
+    {
+     "category": "airfare",
+     "rate": "3",
+     "exclusions": [
+      "Porter purchases"
+     ]
+    },
+    {
+     "category": "gas",
+     "rate": "2",
+     "exclusions": [
+      "Everyday travel like gas and transportation"
+     ]
+    },
+    {
+     "category": "transit",
+     "rate": "2",
+     "exclusions": [
+      "Everyday travel like gas and transportation"
+     ]
+    },
+    {
+     "category": "groceries",
+     "rate": "2",
+     "exclusions": [
+      "Groceries and dining"
+     ]
+    },
+    {
+     "category": "dining",
+     "rate": "2"
+    },
+    {
+     "category": "hotels",
+     "rate": "2",
+     "exclusions": [
+      "Hotel accommodations"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "1",
+     "exclusions": [
+      "Everywhere else"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-viporter-world-elite-mastercard/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   }
+  },
+  {
+   "id": "ca.bmo.bmo-viporter-mastercard",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO VIPorter Mastercard",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.viporter",
+   "coverage": "REVIEWED",
+   "rules": [
+    {
+     "category": "airfare",
+     "rate": "2",
+     "exclusions": [
+      "Porter purchases"
+     ]
+    },
+    {
+     "category": "gas",
+     "rate": "1",
+     "exclusions": [
+      "Everyday travel like gas and transportation"
+     ]
+    },
+    {
+     "category": "transit",
+     "rate": "1",
+     "exclusions": [
+      "Everyday travel like gas and transportation"
+     ]
+    },
+    {
+     "category": "groceries",
+     "rate": "1",
+     "exclusions": [
+      "Groceries and dining"
+     ]
+    },
+    {
+     "category": "dining",
+     "rate": "1"
+    },
+    {
+     "category": "hotels",
+     "rate": "1",
+     "exclusions": [
+      "Hotel accommodations"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "0.5",
+     "exclusions": [
+      "Everywhere else"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-viporter-mastercard/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   }
+  },
+  {
+   "id": "ca.bmo.bmo-viporter-world-mastercard",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO VIPorter World Mastercard",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.viporter",
+   "coverage": "REVIEWED",
+   "rules": [
+    {
+     "category": "airfare",
+     "rate": "2",
+     "exclusions": [
+      "Porter purchases"
+     ]
+    },
+    {
+     "category": "gas",
+     "rate": "1",
+     "exclusions": [
+      "Everyday travel like gas and transportation"
+     ]
+    },
+    {
+     "category": "transit",
+     "rate": "1",
+     "exclusions": [
+      "Everyday travel like gas and transportation"
+     ]
+    },
+    {
+     "category": "groceries",
+     "rate": "1",
+     "exclusions": [
+      "Groceries and dining"
+     ]
+    },
+    {
+     "category": "dining",
+     "rate": "1"
+    },
+    {
+     "category": "hotels",
+     "rate": "1",
+     "exclusions": [
+      "Hotel accommodations"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "0.5",
+     "exclusions": [
+      "Everywhere else"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-viporter-world-mastercard/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   }
+  },
+  {
+   "id": "ca.bmo.bmo-eclipse-visa-infinite-card",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO eclipse Visa Infinite Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.bmo-rewards",
+   "coverage": "PARTIAL",
+   "rules": [
+    {
+     "category": "groceries",
+     "rate": "5",
+     "exclusions": [
+      "At grocery stores"
+     ]
+    },
+    {
+     "category": "gas",
+     "rate": "5"
+    },
+    {
+     "category": "transit",
+     "rate": "5",
+     "exclusions": [
+      "Public transit"
+     ]
+    },
+    {
+     "category": "rideshare",
+     "rate": "5",
+     "exclusions": [
+      "Rideshare apps like Uber and Lyft"
+     ]
+    },
+    {
+     "category": "dining",
+     "rate": "5",
+     "exclusions": [
+      "Dining out, pubs, cafes"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "1",
+     "exclusions": [
+      "Everything else"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/main/personal/credit-cards/bmo-eclipse-visa-infinite/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   },
+   "annualFee": "120"
+  },
+  {
+   "id": "ca.bmo.bmo-eclipse-rise-visa-card",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO eclipse rise Visa Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.bmo-rewards",
+   "coverage": "PARTIAL",
+   "rules": [
+    {
+     "category": "recurring-bills",
+     "rate": "2.5",
+     "exclusions": [
+      "Stated as 5 points per $2 spent"
+     ]
+    },
+    {
+     "category": "groceries",
+     "rate": "2.5",
+     "exclusions": [
+      "Stated as 5 points per $2 spent"
+     ]
+    },
+    {
+     "category": "dining",
+     "rate": "2.5",
+     "exclusions": [
+      "Dining out; stated as 5 points per $2"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "0.5",
+     "exclusions": [
+      "Stated as 1 point per $2 spent"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/bmo-eclipse-rise-visa/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   },
+   "annualFee": "0"
+  },
+  {
+   "id": "ca.bmo.student-bmo-cashback-mastercard",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "Student BMO CashBack Mastercard",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.bmo-cashback",
+   "coverage": "REVIEWED",
+   "rules": [
+    {
+     "category": "groceries",
+     "rate": "0.03"
+    },
+    {
+     "category": "recurring-bills",
+     "rate": "0.01",
+     "exclusions": [
+      "Mobile phones, streaming services, subscriptions"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "0.005",
+     "exclusions": [
+      "All other purchases"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/main/personal/credit-cards/student-bmo-cashback-mastercard/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   },
+   "annualFee": "0"
+  },
+  {
+   "id": "ca.bmo.bmo-ascend-world-elite-business-mastercard",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO Ascend World Elite Business Mastercard",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.bmo-rewards",
+   "coverage": "REVIEWED",
+   "rules": [
+    {
+     "category": "office-supply",
+     "rate": "4"
+    },
+    {
+     "category": "phone-internet",
+     "rate": "4",
+     "exclusions": [
+      "Cellphone and internet bill payments"
+     ]
+    },
+    {
+     "category": "gas",
+     "rate": "4"
+    },
+    {
+     "category": "base",
+     "rate": "1.5",
+     "exclusions": [
+      "All other card purchases"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/en-ca/main/business/credit-cards/bmo-ascend-world-elite-business-mastercard/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   },
+   "annualFee": "175"
+  },
+  {
+   "id": "ca.bmo.bmo-ascend-business-mastercard",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO Ascend Business Mastercard",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.bmo-rewards",
+   "coverage": "REVIEWED",
+   "rules": [
+    {
+     "category": "gas",
+     "rate": "2"
+    },
+    {
+     "category": "office-supply",
+     "rate": "2"
+    },
+    {
+     "category": "phone-internet",
+     "rate": "2",
+     "exclusions": [
+      "Cellphone and internet bill payments"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "1",
+     "exclusions": [
+      "All other card purchases"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/en-ca/main/business/credit-cards/bmo-ascend-business-mastercard/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   },
+   "annualFee": "0"
+  },
+  {
+   "id": "ca.bmo.bmo-cashback-world-elite-business-mastercard",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO CashBack World Elite Business Mastercard",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.bmo-cashback",
+   "coverage": "REVIEWED",
+   "rules": [
+    {
+     "category": "gas",
+     "rate": "0.05",
+     "exclusions": [
+      "Gas and EV charging"
+     ]
+    },
+    {
+     "category": "ev-charging",
+     "rate": "0.05",
+     "exclusions": [
+      "Stated together with gas"
+     ]
+    },
+    {
+     "category": "recurring-bills",
+     "rate": "0.04",
+     "exclusions": [
+      "Recurring expenses: regular bills, software subscriptions, monthly services"
+     ]
+    },
+    {
+     "category": "shipping",
+     "rate": "0.03",
+     "exclusions": [
+      "Business expenses"
+     ]
+    },
+    {
+     "category": "office-supply",
+     "rate": "0.03",
+     "exclusions": [
+      "Business expenses"
+     ]
+    },
+    {
+     "category": "phone-internet",
+     "rate": "0.03",
+     "exclusions": [
+      "Telecommunications such as business phone and internet"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "0.0125",
+     "exclusions": [
+      "Everything else"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/en-ca/main/business/credit-cards/bmo-cashback-world-elite-business-mastercard/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   },
+   "annualFee": "175"
+  },
+  {
+   "id": "ca.bmo.bmo-cashback-business-mastercard",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO CashBack Business Mastercard",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.bmo-cashback",
+   "coverage": "REVIEWED",
+   "rules": [
+    {
+     "category": "gas",
+     "rate": "0.015"
+    },
+    {
+     "category": "office-supply",
+     "rate": "0.015"
+    },
+    {
+     "category": "phone-internet",
+     "rate": "0.015",
+     "exclusions": [
+      "Cellphone and internet bill payments"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "0.0075",
+     "exclusions": [
+      "All other purchases"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/main/business/credit-cards/bmo-cashback-no-fee-business-mastercard/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   },
+   "annualFee": "0"
+  },
+  {
+   "id": "ca.bmo.bmo-blue-rewards-world-elite-business-mastercard",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO Blue Rewards World Elite Business Mastercard",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.blue-rewards-blue-points",
+   "coverage": "PARTIAL",
+   "rules": [
+    {
+     "category": "travel",
+     "rate": "12.5",
+     "channel": "ISSUER_TRAVEL_PORTAL",
+     "exclusions": [
+      "Blue Rewards Travel, powered by Expedia"
+     ]
+    },
+    {
+     "category": "gas",
+     "rate": "2.5",
+     "exclusions": [
+      "Gas and EV charging"
+     ]
+    },
+    {
+     "category": "ev-charging",
+     "rate": "2.5",
+     "exclusions": [
+      "Stated together with gas"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "1.25",
+     "exclusions": [
+      "Base earn rate"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/en-ca/main/business/credit-cards/bmo-blue-rewards-world-elite-business-mastercard/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   },
+   "annualFee": "175"
+  },
+  {
+   "id": "ca.bmo.bmo-blue-rewards-business-mastercard",
+   "institutionId": "ca.bmo",
+   "country": "CA",
+   "name": "BMO Blue Rewards Business Mastercard",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "CAD",
+   "rewardProgramId": "bmo.blue-rewards-blue-points",
+   "coverage": "PARTIAL",
+   "rules": [
+    {
+     "category": "travel",
+     "rate": "10",
+     "channel": "ISSUER_TRAVEL_PORTAL",
+     "exclusions": [
+      "Blue Rewards Travel, powered by Expedia"
+     ]
+    },
+    {
+     "category": "gas",
+     "rate": "2",
+     "exclusions": [
+      "Gas and EV charging"
+     ]
+    },
+    {
+     "category": "ev-charging",
+     "rate": "2",
+     "exclusions": [
+      "Stated together with gas"
+     ]
+    },
+    {
+     "category": "base",
+     "rate": "1",
+     "exclusions": [
+      "Base earn rate"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://www.bmo.com/en-ca/main/business/credit-cards/bmo-blue-rewards-business-mastercard/",
+     "retrievedOn": "2026-12-12"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-12",
+    "reviewer": "publisher research"
+   },
+   "annualFee": "0"
+  }
+ ],
+ "corrections": [
+  {
+   "productId": "us.bofa.bank-of-america-customized-cash-rewards-credit-card",
+   "set": {
+    "name": "Bank of America Customized Cash Rewards credit card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.bank-of-america-unlimited-cash-rewards-credit-card",
+   "set": {
+    "name": "Bank of America Unlimited Cash Rewards credit card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.bank-of-america-travel-rewards-credit-card",
+   "set": {
+    "name": "Bank of America Travel Rewards credit card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.bank-of-america-premium-rewards-credit-card",
+   "set": {
+    "name": "Bank of America Premium Rewards credit card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.bank-of-america-premium-rewards-elite-credit-card",
+   "set": {
+    "name": "Bank of America Premium Rewards Elite credit card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.bank-of-america-customized-cash-rewards-credit-card-for-students",
+   "set": {
+    "name": "Bank of America Customized Cash Rewards credit card for Students"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/student-cash-back-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.bank-of-america-unlimited-cash-rewards-credit-card-for-students",
+   "set": {
+    "name": "Bank of America Unlimited Cash Rewards credit card for Students"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-student-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.bank-of-america-travel-rewards-credit-card-for-students",
+   "set": {
+    "name": "Bank of America Travel Rewards Credit Card for Students"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/student-rewards-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.bank-of-america-customized-cash-rewards-secured-credit-card",
+   "set": {
+    "name": "Bank of America Customized Cash Rewards secured credit card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/cash-back-secured-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.bank-of-america-unlimited-cash-rewards-secured-credit-card",
+   "set": {
+    "name": "Bank of America Unlimited Cash Rewards secured credit card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-secured-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.bank-of-america-travel-rewards-visa-secured-credit-card",
+   "set": {
+    "name": "Bank of America Travel Rewards Visa secured credit card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/travel-rewards-secured-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.atmos-rewards-ascent-visa-signature-credit-card",
+   "set": {
+    "name": "Atmos Rewards Ascent Visa Signature Credit Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.atmos-rewards-summit-visa-infinite-credit-card",
+   "set": {
+    "name": "Atmos Rewards Summit Visa Infinite Credit Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-infinite-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.royal-one-visa-signature-credit-card",
+   "set": {
+    "name": "Royal ONE Visa Signature Credit Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/royal-one-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.royal-one-plus-visa-signature-credit-card",
+   "set": {
+    "name": "Royal ONE Plus Visa Signature Credit Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/royal-one-plus-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.susan-g-komen-customized-cash-rewards-credit-card",
+   "set": {
+    "name": "Susan G. Komen Customized Cash Rewards credit card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/susan-komen-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.allways-rewards-visa-card",
+   "set": {
+    "name": "Allways Rewards Visa card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/allegiant-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.air-france-klm-visa-signature-credit-card",
+   "set": {
+    "name": "Air France KLM Visa Signature Credit Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/air-france-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.norwegian-cruise-line-world-mastercard",
+   "set": {
+    "name": "Norwegian Cruise Line World Mastercard"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.bankofamerica.com/credit-cards/products/norwegian-cruise-lines-credit-card/"
+   }
+  },
+  {
+   "productId": "us.bofa.business-advantage-unlimited-cash-rewards-mastercard",
+   "set": {
+    "name": "Business Advantage Unlimited Cash Rewards Mastercard"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards"
+   }
+  },
+  {
+   "productId": "us.bofa.business-advantage-customized-cash-rewards-mastercard",
+   "set": {
+    "name": "Business Advantage Customized Cash Rewards Mastercard"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards"
+   }
+  },
+  {
+   "productId": "us.bofa.business-advantage-travel-rewards-world-mastercard",
+   "set": {
+    "name": "Business Advantage Travel Rewards World Mastercard"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://business.bankofamerica.com/en/credit-cards/business-advantage-travel-rewards"
+   }
+  },
+  {
+   "productId": "us.wellsfargo.active-cash-card",
+   "set": {
+    "name": "Active Cash Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://creditcards.wellsfargo.com/active-cash-credit-card/"
+   }
+  },
+  {
+   "productId": "us.wellsfargo.autograph-card",
+   "set": {
+    "name": "Autograph Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://creditcards.wellsfargo.com/autograph-visa-credit-card/"
+   }
+  },
+  {
+   "productId": "us.wellsfargo.autograph-journey-card",
+   "set": {
+    "name": "Autograph Journey Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card/"
+   }
+  },
+  {
+   "productId": "us.wellsfargo.one-key-card",
+   "set": {
+    "name": "One Key Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://creditcards.wellsfargo.com/one-key-credit-card/"
+   }
+  },
+  {
+   "productId": "us.wellsfargo.choice-privileges-mastercard",
+   "set": {
+    "name": "Choice Privileges Mastercard"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://creditcards.wellsfargo.com/choice-hotel-privileges-mastercard/"
+   }
+  },
+  {
+   "productId": "us.wellsfargo.choice-privileges-select-mastercard",
+   "set": {
+    "name": "Choice Privileges Select Mastercard"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://creditcards.wellsfargo.com/choice-hotels-privileges-select-mastercard/"
+   }
+  },
+  {
+   "productId": "us.wellsfargo.signify-business-cash-card",
+   "set": {
+    "name": "Signify Business Cash Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card/"
+   }
+  },
+  {
+   "productId": "us.usbank.u-s-bank-smartly-visa-signature-card",
+   "set": {
+    "name": "U.S. Bank Smartly Visa Signature Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.usbank.com/credit-cards/bank-smartly-visa-signature-credit-card.html"
+   }
+  },
+  {
+   "productId": "us.usbank.u-s-bank-shield-visa-card",
+   "set": {
+    "name": "U.S. Bank Shield Visa Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.usbank.com/credit-cards/shield-visa-credit-card.html"
+   }
+  },
+  {
+   "productId": "us.usbank.u-s-bank-cash-plus-visa-signature-card",
+   "set": {
+    "name": "U.S. Bank Cash+ Visa Signature Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.usbank.com/credit-cards/cash-plus-visa-signature-credit-card.html"
+   }
+  },
+  {
+   "productId": "us.usbank.u-s-bank-altitude-connect-visa-signature-card",
+   "set": {
+    "name": "U.S. Bank Altitude Connect Visa Signature Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.usbank.com/credit-cards/altitude-connect-visa-signature-credit-card.html"
+   }
+  },
+  {
+   "productId": "us.usbank.u-s-bank-altitude-go-visa-signature-card",
+   "set": {
+    "name": "U.S. Bank Altitude Go Visa Signature Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.usbank.com/credit-cards/altitude-go-visa-signature-credit-card.html"
+   }
+  },
+  {
+   "productId": "us.usbank.u-s-bank-altitude-go-secured-visa-card",
+   "set": {
+    "name": "U.S. Bank Altitude Go Secured Visa Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.usbank.com/credit-cards/altitude-go-secured-visa-credit-card.html"
+   }
+  },
+  {
+   "productId": "us.usbank.u-s-bank-cash-plus-secured-visa-card",
+   "set": {
+    "name": "U.S. Bank Cash+ Secured Visa Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.usbank.com/credit-cards/cash-plus-secured-visa-credit-card.html"
+   }
+  },
+  {
+   "productId": "us.usbank.u-s-bank-business-essentials-visa-card",
+   "set": {
+    "name": "U.S. Bank Business Essentials Visa Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-credit-card.html"
+   }
+  },
+  {
+   "productId": "us.usbank.u-s-bank-business-essentials-plus-visa-signature-card",
+   "set": {
+    "name": "U.S. Bank Business Essentials Plus Visa Signature Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-plus-credit-card.html"
+   }
+  },
+  {
+   "productId": "us.usbank.u-s-bank-triple-cash-rewards-visa-business-card",
+   "set": {
+    "name": "U.S. Bank Triple Cash Rewards Visa Business Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.usbank.com/business-banking/business-credit-cards/business-triple-cash-back-credit-card.html"
+   }
+  },
+  {
+   "productId": "us.usbank.u-s-bank-business-shield-visa-card",
+   "set": {
+    "name": "U.S. Bank Business Shield Visa Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.usbank.com/business-banking/business-credit-cards/business-shield-credit-card.html"
+   }
+  },
+  {
+   "productId": "us.usbank.u-s-bank-business-altitude-connect-visa-signature-card",
+   "set": {
+    "name": "U.S. Bank Business Altitude Connect Visa Signature Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.usbank.com/business-banking/business-credit-cards/business-altitude-connect-credit-card.html"
+   }
+  },
+  {
+   "productId": "us.discover.nhl-discover-it-credit-card",
+   "set": {
+    "name": "NHL Discover it Credit Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.discover.com/credit-cards/cash-back/nhl-card/"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotiabank-passport-visa-infinite-plus-card",
+   "set": {
+    "name": "Scotiabank Passport Visa Infinite + Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/passport-infinite-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotia-momentum-visa-infinite-plus-card",
+   "set": {
+    "name": "Scotia Momentum Visa Infinite + Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-infinite-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotiabank-gold-american-express-card",
+   "set": {
+    "name": "Scotiabank Gold American Express Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/gold-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotiabank-scene-plus-visa-card",
+   "set": {
+    "name": "Scotiabank Scene+ Visa Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/scene-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotia-momentum-visa-card",
+   "set": {
+    "name": "Scotia Momentum Visa Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-cash-back-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotia-momentum-no-fee-visa-card",
+   "set": {
+    "name": "Scotia Momentum No-Fee Visa Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-no-fee-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotiabank-american-express-card",
+   "set": {
+    "name": "Scotiabank American Express Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/no-fee-amex-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotiabank-platinum-american-express-card",
+   "set": {
+    "name": "Scotiabank Platinum American Express Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/platinum-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotiabank-passport-visa-infinite-privilege-card",
+   "set": {
+    "name": "Scotiabank Passport Visa Infinite Privilege Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/passport-infinite-privilege-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotia-momentum-mastercard-credit-card",
+   "set": {
+    "name": "Scotia Momentum Mastercard credit card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/mastercard/momentum-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotiabank-scene-plus-visa-card-for-students",
+   "set": {
+    "name": "Scotiabank Scene+ Visa Card (for students)"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/scene-student-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotia-momentum-visa-card-for-students",
+   "set": {
+    "name": "Scotia Momentum Visa Card (for students)"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/student-momentum-cash-back-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotia-momentum-no-fee-visa-card-for-students",
+   "set": {
+    "name": "Scotia Momentum No-Fee Visa Card (for students)"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/student-scotia-momentum-no-fee-visa.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotiabank-american-express-card-for-students",
+   "set": {
+    "name": "Scotiabank American Express Card (for students)"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/student-scotiabank-american-express-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotia-momentum-for-business-visa-card",
+   "set": {
+    "name": "Scotia Momentum for business Visa* Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-momentum-for-business-visa-credit-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotia-momentum-for-business-no-fee-visa-card",
+   "set": {
+    "name": "Scotia Momentum for business No Fee Visa* Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-momentum-for-business-no-fee-visa-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotiabank-passport-visa-infinite-business-card",
+   "set": {
+    "name": "Scotiabank Passport Visa Infinite Business* Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotiabank-passport-visa-infinite-business-card.html"
+   }
+  },
+  {
+   "productId": "ca.scotiabank.scotia-home-hardware-pro-visa-business-card",
+   "set": {
+    "name": "Scotia Home Hardware PRO Visa* Business Card"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-home-hardware-pro-visa-business-credit-card.html"
+   }
+  },
+  {
+   "productId": "ca.nbc.platinum-mastercard",
+   "set": {
+    "rules": [
+     {
+      "category": "groceries",
+      "rate": "2",
+      "cap": {
+       "amount": "1000",
+       "period": "MONTH",
+       "rateAfter": "1.5"
+      },
+      "exclusions": [
+       "Cap is $1,000 gross monthly purchases across all categories"
+      ]
+     },
+     {
+      "category": "dining",
+      "rate": "2",
+      "cap": {
+       "amount": "1000",
+       "period": "MONTH",
+       "rateAfter": "1.5"
+      },
+      "exclusions": [
+       "Restaurants; same monthly cap"
+      ]
+     },
+     {
+      "category": "gas",
+      "rate": "1.5"
+     },
+     {
+      "category": "ev-charging",
+      "rate": "1.5"
+     },
+     {
+      "category": "recurring-bills",
+      "rate": "1.5"
+     },
+     {
+      "category": "travel",
+      "rate": "1.5",
+      "channel": "ISSUER_TRAVEL_PORTAL",
+      "exclusions": [
+       "Booked via À la carte Travel"
+      ]
+     },
+     {
+      "category": "base",
+      "rate": "0.667",
+      "exclusions": [
+       "1 point per $1.50 spent"
+      ]
+     }
+    ]
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.nbc.ca/personal/mastercard-credit-cards/platinum.html"
+   }
+  },
+  {
+   "productId": "ca.nbc.world-elite-mastercard",
+   "set": {
+    "rules": [
+     {
+      "category": "groceries",
+      "rate": "5",
+      "cap": {
+       "amount": "2500",
+       "period": "MONTH",
+       "rateAfter": "2"
+      },
+      "exclusions": [
+       "Cap is $2,500 gross monthly purchases"
+      ]
+     },
+     {
+      "category": "dining",
+      "rate": "5",
+      "cap": {
+       "amount": "2500",
+       "period": "MONTH",
+       "rateAfter": "2"
+      },
+      "exclusions": [
+       "Restaurants; same monthly cap"
+      ]
+     },
+     {
+      "category": "gas",
+      "rate": "2",
+      "exclusions": [
+       "Service stations or certain big-box stores"
+      ]
+     },
+     {
+      "category": "ev-charging",
+      "rate": "2"
+     },
+     {
+      "category": "recurring-bills",
+      "rate": "2"
+     },
+     {
+      "category": "travel",
+      "rate": "2",
+      "channel": "ISSUER_TRAVEL_PORTAL",
+      "exclusions": [
+       "Booked via À la carte Travel"
+      ]
+     },
+     {
+      "category": "base",
+      "rate": "1"
+     }
+    ]
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.nbc.ca/personal/mastercard-credit-cards/world-elite.html"
+   }
+  },
+  {
+   "programId": "nbc.la-carte-rewards-plan",
+   "set": {
+    "name": "À la carte Rewards Plan"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.nbc.ca/"
+   }
+  },
+  {
+   "institutionId": "us.discover",
+   "set": {
+    "legalIssuer": "Capital One (Discover pages state only '© 2026 Capital One' and 'Member FDIC'; no legal entity name given)"
+   },
+   "reason": "Repair text mis-decoded as Windows-1252 in the 2026-12-11 research import (stray A-circumflex and broken marks)",
+   "source": {
+    "url": "https://www.discover.com/"
+   }
+  }
+ ]
+}

@@ -74,6 +74,18 @@ class AppContainer(context: Context) {
 
     val database: MileStoneDatabase by lazy { MileStoneDatabase.create(appContext) }
     val catalog: CatalogRepository by lazy { StaticCatalogRepository() }
+
+    /** The bundled card library (ADR-0011): public products and earning rules, read once from the app's assets. */
+    val cardLibrary: com.bendourthe.milestone.data.catalog.CardLibraryStore by lazy {
+        com.bendourthe.milestone.data.catalog.CardLibraryStore.bundled {
+            appContext.assets.open(com.bendourthe.milestone.data.catalog.CardLibraryLoader.ASSET).bufferedReader().use { it.readText() }
+        }
+    }
+
+    /** Manually tracked cards and per-card assumptions (ADR-0011); never a connection or a balance. */
+    val manualWallet: com.bendourthe.milestone.domain.ManualWalletRepository by lazy {
+        com.bendourthe.milestone.data.db.RoomManualWalletRepository(database)
+    }
     val accounts: AccountRepository by lazy { RoomAccountRepository(database) }
     private val cardStore by lazy { RoomCardRepository(database) }
     val cards: CardRepository get() = cardStore

@@ -252,6 +252,28 @@ class ResearchTest(unittest.TestCase):
         self.assertEqual("northwind.north-rewards-points", by_name["North Points"])
         self.assertEqual([], cc.merge(catalog, candidate, "2026-12-12")[1])
 
+    def test_mis_decoded_text_is_repaired_and_clean_text_is_untouched(self):
+        self.assertEqual("Bank of America Customized Cash", cc.clean_name("Bank of AmericaÂ® Customized Cash"))
+        self.assertEqual("Atmos Rewards", cc.clean_name("Atmosâ„¢ Rewards"))
+        self.assertEqual("À la carte", cc.clean_name("Ã€ la carte"))
+        self.assertEqual("Gold American Express Card", cc.clean_name("Gold American ExpressÂ Card"))
+        self.assertEqual("À la carte", cc.clean_name("À la carte"))
+        self.assertEqual("Café Â", cc.repair_text("Café Â"))
+
+    def test_corrections_can_rename_a_program_or_an_institution_but_nothing_else(self):
+        catalog = cc.read_json(SYNTHETIC)
+        source = {"url": "https://cards.example.com/fix"}
+        fixed, issues = cc.merge(catalog, {"corrections": [
+            {"programId": "maple.cash", "set": {"name": "Maple Cash Rewards"}, "reason": "renamed", "source": source},
+            {"institutionId": "gb.harbour", "set": {"legalIssuer": "Harbour BS"}, "reason": "legal name", "source": source}]}, "2026-12-12")
+        self.assertEqual([], issues)
+        self.assertEqual("Maple Cash Rewards", next(p for p in fixed["programs"] if p["id"] == "maple.cash")["name"])
+        self.assertEqual("Harbour BS", next(i for i in fixed["institutions"] if i["id"] == "gb.harbour")["legalIssuer"])
+        _, issues = cc.merge(catalog, {"corrections": [{"programId": "maple.cash", "set": {"unit": "POINTS"}, "reason": "r", "source": source}]}, "2026-12-12")
+        self.assertEqual(["correction #0: may set only name"], issues)
+        _, issues = cc.merge(catalog, {"corrections": [{"programId": "maple.cash", "productId": "x", "set": {"name": "n"}, "reason": "r", "source": source}]}, "2026-12-12")
+        self.assertTrue(issues[0].startswith("correction #0: needs exactly one of"))
+
     def test_names_lose_marks_and_replacement_characters(self):
         self.assertEqual("Air Canada Aeroplan Card", cc.clean_name("Air Canada Aeroplan� Card"))
         self.assertEqual("Venture X Rewards", cc.clean_name("Venture X® Rewards™"))

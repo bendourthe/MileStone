@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-12
-**Open items**: 38
+**Open items**: 39
 
 ## v0.8.0
 
@@ -11,7 +11,7 @@
 
 | Category | Open | Resolved |
 |---|---|---|
-| Not implemented (NI) | 0 | 0 |
+| Not implemented (NI) | 1 | 0 |
 | Deferred (DF) | 38 | 1 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
@@ -788,6 +788,13 @@
 - **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
 - **Reason**: The bundled JPEG artwork is the issuers' trademarked card art, kept for this personal app. The v0.8 catalog workflow keeps the product list current but cannot settle whether that artwork may ship in a public build. New library products have no artwork and show the drawn card face.
 - **Suggested next step**: Owner decision before any public distribution: keep the artwork private-build only, replace it with drawn faces, or obtain permission.
+
+#### NI-1 - No explicit library binding for an unrecognized connected card
+
+- **Source phase**: v0.8.0 Phase 6 (T017)
+- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 6.2
+- **Reason**: A connected card reaches its library template only through the frozen `CardProducts.match()`. The plan allows an explicit user binding where `match()` returns null, reusing the OfferCardMatchDialog pattern. It was not built, because it needs its own stored binding and conflict rules. Such a card shows "Card rules not in the library" and gets an incomplete estimate.
+- **Suggested next step**: Add a per-card binding row (connected CardKey to a library product id), offered only when `match()` is null, with a test proving it never overrides a non-null match.
 
 ### Resolved
 

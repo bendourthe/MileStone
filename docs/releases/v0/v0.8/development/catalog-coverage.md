@@ -26,17 +26,17 @@ Other countries and providers are representable at once through data records or 
 
 ## Coverage Report
 
-Revision 2, published 2026-12-11, from the frozen inventories in [catalog/inventory-2026-12-11.json](catalog/inventory-2026-12-11.json). Command:
+Revision 3, published 2026-12-12, from the frozen inventories in [catalog/inventory-2026-12-12.json](catalog/inventory-2026-12-12.json). That file is the 2026-12-11 inventory with BMO replaced by its 2026-12-12 direct-fetch research. Command:
 
 ```
-python scripts/card_catalog.py coverage app/src/main/assets/card-products.json docs/releases/v0/v0.8/development/catalog/inventory-2026-12-11.json
+python scripts/card_catalog.py coverage app/src/main/assets/card-products.json docs/releases/v0/v0.8/development/catalog/inventory-2026-12-12.json
 ```
 
 It ran with no reconciliation problem.
 
 | Region | Institution | Inventory | Reviewed | Partial | Unknown | Not reward | Blocked |
 |---|---|---|---|---|---|---|---|
-| CA | ca.bmo | 7 | 0 | 0 | 0 | 0 | 7 |
+| CA | ca.bmo | 22 | 12 | 6 | 0 | 3 | 1 |
 | CA | ca.cibc | 27 | 18 | 4 | 0 | 5 | 0 |
 | CA | ca.nbc | 11 | 3 | 3 | 1 | 4 | 0 |
 | CA | ca.rbc | 25 | 17 | 3 | 0 | 5 | 0 |
@@ -53,9 +53,17 @@ It ran with no reconciliation problem.
 
 **Totals.**
 
-- The bundle holds 250 products: 238 in the inventories above (173 reviewed, 64 partial, 1 unknown), plus 12 legacy records no current inventory lists. Those legacy records are artwork and recognition only: Slate, IHG Traveler, IHG Premier Business, Amex Green, Blue Business Cash, three Delta business cards, Chase Freedom, Ink Plus, Ink Bold and Marriott Rewards Premier Plus.
-- The inventories list 33 non-reward cards and 23 blocked entries.
+- The bundle holds 268 products: 256 in the inventories above (185 reviewed, 70 partial, 1 unknown), plus 12 legacy records no current inventory lists. Those legacy records are artwork and recognition only: Slate, IHG Traveler, IHG Premier Business, Amex Green, Blue Business Cash, three Delta business cards, Chase Freedom, Ink Plus, Ink Bold and Marriott Rewards Premier Plus.
+- The inventories list 36 non-reward cards and 17 blocked entries.
 - Partial products give the reason in their rule notes: rotating or chosen categories, unnamed category lists, a cap with no stated amount, or a missing rate after a cap.
+
+**Revision history.**
+
+| Revision | Date | Change |
+|---|---|---|
+| 1 | 2026-12-11 | The 69 legacy products, with rules unknown |
+| 2 | 2026-12-11 | Thirteen floor institutions from issuer-page research |
+| 3 | 2026-12-12 | BMO from its own pages, fetched directly with curl. 64 text corrections: 62 products, 1 program and 1 institution whose names or notes had been mis-decoded as Windows-1252 in the revision 2 import, for example "Bank of America" with a stray A-circumflex. Source: [catalog/candidate-2026-12-12.json](catalog/candidate-2026-12-12.json) |
 
 ## Unresolved Source Conditions
 
@@ -77,12 +85,11 @@ Each blocked entry below has a named condition; none is hidden as covered.
 | US | us.citi | Citi / AAdvantage Platinum Select | Same empty-shell condition |
 | US | us.usbank | Skypass Visa Business | Partner domain (skypassvisa.com), outside the issuer-owned source policy |
 | US | us.discover | Three "for Good Credit" variants | No product page; only a pre-approval form |
-| CA | ca.bmo | Whole institution (personal, business, compare, product, PDF and French pages) | The research fetch tool timed out on every bmo.com URL on 2026-12-11, in two separate attempts; no rate was taken from search snippets. The 2026-12-12 source snapshot reached bmo.com directly: 2 pages answered and 4 guessed URLs returned 404. A direct-fetch research pass is in progress; until it is reviewed and merged as a new revision, BMO has no products |
+| CA | ca.bmo | BMO Support Our Troops Mastercard | Linked from the menu but not on the all-cards list; its page states no earning rate or fee |
 
 Next step for each condition:
 
 - **JavaScript-only and empty-shell pages:** need a reviewed source that renders the terms, such as the issuer's terms PDF.
-- **BMO:** needs the inventory rerun from a network where bmo.com answers.
 
 ## Capability Table
 
@@ -95,7 +102,7 @@ Catalog coverage comes from the library. Balance, benefits and offers come only 
 | Capital One, Citi (US) | Library | Not available (catalog program exists without card connector) | Not available | Not available |
 | Bank of America, Wells Fargo, U.S. Bank, Discover (US) | Library | Not available | Not available | Not available |
 | RBC, TD, CIBC, Scotiabank, National Bank (CA) | Library | Not available | Not available | Not available |
-| BMO (CA) | None yet (blocked) | Not available | Not available | Not available |
+| BMO (CA) | Library | Not available | Not available | Not available |
 
 The existing dashboard catalog lists Capital One and Citi programs. They are not wired as library connectors, because no card-level adapter exists for them.
 

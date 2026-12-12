@@ -9,6 +9,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ExpandLess
@@ -55,7 +56,9 @@ fun SearchAction(enabled: Boolean, onClick: () -> Unit) {
 
 /** Query and position live only in the navigation entry's view model. */
 @Composable
-fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onSelect: (SearchTarget) -> Unit, selecting: Boolean = false, onlyTab: SearchTab? = null) {
+fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onSelect: (SearchTarget) -> Unit, selecting: Boolean = false, onlyTab: SearchTab? = null,
+    /** Opens the separate Purchase comparison (ADR-0011); null hides the action. Search tabs and results are unchanged. */
+    onPurchase: (() -> Unit)? = null) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val publishedVersion by viewModel.publishedQueryVersion.collectAsStateWithLifecycle()
@@ -83,6 +86,7 @@ fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onSelect: (Sear
         onClear = { viewModel.clear(); focus.requestFocus() }, onRetry = viewModel::retry,
         onBack = { keyboard?.hide(); onBack() }, onSelect = { keyboard?.hide(); onSelect(it) }, selecting = selecting, notice = notice,
         selectedTab = activeTab, onTab = viewModel::selectTab, collapsed = collapsed, onToggleGroup = viewModel::toggleGroup, onlyTab = onlyTab,
+        onPurchase = onPurchase?.let { open -> { keyboard?.hide(); open() } },
         updating = publishedVersion != viewModel.queryVersion ||
             ((state as? SearchUiState.Results)?.requestVersion?.let { it != viewModel.queryVersion } == true))
 }
@@ -110,11 +114,16 @@ internal fun SearchContent(query: String, state: SearchUiState, listState: LazyL
     focus: FocusRequester, onQuery: (String) -> Unit, onClear: () -> Unit, onRetry: () -> Unit,
     onBack: () -> Unit, onSelect: (SearchTarget) -> Unit, selecting: Boolean = false, notice: String? = null,
     selectedTab: SearchTab? = null, onTab: (SearchTab) -> Unit = {},
-    collapsed: Set<String> = emptySet(), onToggleGroup: (String) -> Unit = {}, updating: Boolean = false, onlyTab: SearchTab? = null) {
+    collapsed: Set<String> = emptySet(), onToggleGroup: (String) -> Unit = {}, updating: Boolean = false, onlyTab: SearchTab? = null,
+    onPurchase: (() -> Unit)? = null) {
     val keyboard = LocalSoftwareKeyboardController.current
     Scaffold(topBar = {
         TopAppBar(title = { Text(onlyTab?.let { "Search ${it.label.lowercase(java.util.Locale.ROOT)}" } ?: "Search") }, navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+        }, actions = {
+            if (onPurchase != null) IconButton(onClick = onPurchase, modifier = Modifier.testTag("searchPurchaseAction")) {
+                Icon(Icons.Filled.Calculate, contentDescription = "Compare cards for a purchase")
+            }
         }, colors = TopAppBarDefaults.topAppBarColors(containerColor = HeaderTeal))
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {

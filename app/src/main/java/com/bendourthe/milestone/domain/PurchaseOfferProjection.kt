@@ -28,7 +28,9 @@ object PurchaseOfferProjection {
      */
     fun project(snapshot: OfferSnapshot, merchant: String?, amount: BigDecimal, today: Long): List<OfferInput> {
         if (merchant.isNullOrBlank()) return emptyList()
-        return snapshot.offers.filter { sameMerchant(it.merchant, merchant) }.map { offer ->
+        // Normalize the typed merchant once, not once per stored offer.
+        val wanted = CardLibrary.searchWords(merchant).takeIf { it.isNotEmpty() } ?: return emptyList()
+        return snapshot.offers.filter { CardLibrary.searchWords(it.merchant) == wanted }.map { offer ->
             val terms = OfferTermsReader.read(offer.title, offer.description, offer.terms)
             val confirmedAt = snapshot.observedEpochMs.takeIf { snapshot.status == OfferReadStatus.COMPLETE && offer.sourceFresh }
             val state = state(offer, today)
