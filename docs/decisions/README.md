@@ -12,3 +12,4 @@ Architecture decision records for MileStone are stored in this folder. Each reco
 | [ADR-0006](0006-catalog-lists-programs-not-syncing-yet.md) | Catalog Lists Programs Not Syncing Yet | Superseded by ADR-0007 |
 | [ADR-0007](0007-catalog-filter-and-added-outline.md) | Catalog Filter, Added Outline, and One Card Style | Accepted |
 | [ADR-0008](0008-amex-benefits-card-navigation.md) | Amex Benefits Read, Card Navigation, and Benefit Pages | Accepted |
+| [ADR-0011](0011-card-library-and-purchase-recommendations.md) | Card Library and Purchase Recommendations | Accepted |

@@ -1,0 +1,233 @@
+{
+ "schema": 1,
+ "revision": 9,
+ "publishedOn": "2026-12-01",
+ "institutions": [
+  {
+   "id": "us.northwind",
+   "name": "Northwind Bank",
+   "country": "US",
+   "aliases": [
+    "Northwind"
+   ]
+  },
+  {
+   "id": "ca.maple",
+   "name": "Maple Trust",
+   "country": "CA",
+   "legalIssuer": "Maple Trust Company"
+  },
+  {
+   "id": "gb.harbour",
+   "name": "Harbour Building Society",
+   "country": "GB"
+  },
+  {
+   "id": "us.northwind-air",
+   "name": "Northwind Air Card Services",
+   "country": "US",
+   "brandOf": "us.northwind"
+  },
+  {
+   "id": "au.wattle",
+   "name": "Wattle Mutual",
+   "country": "AU"
+  }
+ ],
+ "programs": [
+  {
+   "id": "northwind.stars",
+   "name": "Northwind Stars",
+   "unit": "POINTS",
+   "institutionId": "us.northwind"
+  },
+  {
+   "id": "maple.cash",
+   "name": "Maple Cash Back",
+   "unit": "CASH",
+   "currency": "CAD",
+   "institutionId": "ca.maple"
+  },
+  {
+   "id": "skyline.miles",
+   "name": "Skyline Miles",
+   "unit": "MILES"
+  },
+  {
+   "id": "wattle.points",
+   "name": "Wattle Points",
+   "unit": "POINTS",
+   "institutionId": "au.wattle"
+  }
+ ],
+ "categories": [
+  {
+   "id": "base",
+   "name": "Everything else"
+  },
+  {
+   "id": "dining",
+   "name": "Restaurants and dining"
+  },
+  {
+   "id": "groceries",
+   "name": "Grocery stores"
+  },
+  {
+   "id": "travel",
+   "name": "Travel"
+  }
+ ],
+ "products": [
+  {
+   "id": "us.northwind.stars-plus",
+   "institutionId": "us.northwind",
+   "country": "US",
+   "name": "Northwind Stars Plus",
+   "aliases": [
+    "Stars Plus"
+   ],
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "rewardProgramId": "northwind.stars",
+   "currency": "USD",
+   "annualFee": "95.00",
+   "coverage": "REVIEWED",
+   "rules": [
+    {
+     "category": "base",
+     "rate": "1"
+    },
+    {
+     "category": "dining",
+     "rate": "3",
+     "cap": {
+      "amount": "1500.00",
+      "period": "QUARTER",
+      "rateAfter": "1"
+     },
+     "activationRequired": false
+    },
+    {
+     "category": "travel",
+     "rate": "5",
+     "channel": "ISSUER_TRAVEL_PORTAL",
+     "exclusions": [
+      "Synthetic exclusion text"
+     ]
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://cards.example.com/stars-plus",
+     "retrievedOn": "2026-11-30"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-11-30",
+    "reviewer": "publisher"
+   }
+  },
+  {
+   "id": "ca.maple.cash-everyday",
+   "institutionId": "ca.maple",
+   "country": "CA",
+   "name": "Maple Cash Everyday",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "rewardProgramId": "maple.cash",
+   "currency": "CAD",
+   "coverage": "PARTIAL",
+   "rules": [
+    {
+     "category": "groceries",
+     "rate": "0.03",
+     "effectiveFrom": "2026-01-01",
+     "effectiveTo": "2026-12-31"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://maple.example.ca/cash",
+     "retrievedOn": "2026-11-28"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-11-28",
+    "reviewer": "publisher"
+   }
+  },
+  {
+   "id": "gb.harbour.everyday",
+   "institutionId": "gb.harbour",
+   "country": "GB",
+   "name": "Harbour Everyday",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "GBP",
+   "coverage": "UNKNOWN"
+  },
+  {
+   "id": "us.northwind-air.skyline",
+   "institutionId": "us.northwind-air",
+   "country": "US",
+   "name": "Skyline Miles Business",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "rewardProgramId": "skyline.miles",
+   "currency": "USD",
+   "coverage": "REVIEWED",
+   "rules": [
+    {
+     "category": "base",
+     "rate": "1.5"
+    },
+    {
+     "category": "travel",
+     "rate": "2"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://skyline.example.com/business",
+     "retrievedOn": "2026-11-29"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-11-29",
+    "reviewer": "publisher"
+   }
+  },
+  {
+   "id": "au.wattle.everyday",
+   "institutionId": "au.wattle",
+   "country": "AU",
+   "name": "Wattle Everyday Rewards",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "rewardProgramId": "wattle.points",
+   "currency": "AUD",
+   "coverage": "REVIEWED",
+   "rules": [
+    {
+     "category": "base",
+     "rate": "1"
+    },
+    {
+     "category": "groceries",
+     "rate": "2e3"
+    }
+   ],
+   "sources": [
+    {
+     "url": "https://wattle.example.au/everyday",
+     "retrievedOn": "2026-12-02"
+    }
+   ],
+   "review": {
+    "verifiedOn": "2026-12-02",
+    "reviewer": "publisher"
+   }
+  }
+ ]
+}

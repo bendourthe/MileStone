@@ -1,0 +1,1113 @@
+{
+ "schema": 1,
+ "revision": 1,
+ "publishedOn": "2026-12-11",
+ "institutions": [
+  {
+   "id": "us.amex",
+   "name": "American Express",
+   "country": "US",
+   "legalIssuer": "American Express National Bank",
+   "aliases": [
+    "Amex"
+   ],
+   "connectorProgramId": "amex"
+  },
+  {
+   "id": "us.chase",
+   "name": "Chase",
+   "country": "US",
+   "legalIssuer": "JPMorgan Chase Bank, N.A.",
+   "aliases": [
+    "JPMorgan Chase"
+   ],
+   "connectorProgramId": "chase"
+  }
+ ],
+ "programs": [
+  {
+   "id": "amex.membership-rewards",
+   "name": "Membership Rewards",
+   "unit": "POINTS",
+   "institutionId": "us.amex",
+   "connectorProgramId": "amex"
+  },
+  {
+   "id": "chase.ultimate-rewards",
+   "name": "Ultimate Rewards",
+   "unit": "POINTS",
+   "institutionId": "us.chase",
+   "connectorProgramId": "chase"
+  }
+ ],
+ "categories": [
+  {
+   "id": "base",
+   "name": "Everything else"
+  },
+  {
+   "id": "dining",
+   "name": "Restaurants and dining"
+  },
+  {
+   "id": "groceries",
+   "name": "Grocery stores"
+  },
+  {
+   "id": "gas",
+   "name": "Gas stations"
+  },
+  {
+   "id": "ev-charging",
+   "name": "EV charging"
+  },
+  {
+   "id": "travel",
+   "name": "Travel"
+  },
+  {
+   "id": "airfare",
+   "name": "Airfare"
+  },
+  {
+   "id": "hotels",
+   "name": "Hotels"
+  },
+  {
+   "id": "car-rental",
+   "name": "Car rental"
+  },
+  {
+   "id": "transit",
+   "name": "Transit and commuting"
+  },
+  {
+   "id": "rideshare",
+   "name": "Rideshare"
+  },
+  {
+   "id": "streaming",
+   "name": "Streaming services"
+  },
+  {
+   "id": "drugstores",
+   "name": "Drugstores and pharmacies"
+  },
+  {
+   "id": "online-retail",
+   "name": "Online retail"
+  },
+  {
+   "id": "entertainment",
+   "name": "Entertainment"
+  },
+  {
+   "id": "home-improvement",
+   "name": "Home improvement"
+  },
+  {
+   "id": "office-supply",
+   "name": "Office supply stores"
+  },
+  {
+   "id": "phone-internet",
+   "name": "Phone, internet and cable"
+  },
+  {
+   "id": "utilities",
+   "name": "Utilities"
+  },
+  {
+   "id": "shipping",
+   "name": "Shipping"
+  },
+  {
+   "id": "advertising",
+   "name": "Online advertising"
+  },
+  {
+   "id": "wholesale-clubs",
+   "name": "Wholesale clubs"
+  },
+  {
+   "id": "department-stores",
+   "name": "Department stores"
+  },
+  {
+   "id": "recurring-bills",
+   "name": "Recurring bills"
+  },
+  {
+   "id": "fitness",
+   "name": "Fitness and gyms"
+  }
+ ],
+ "products": [
+  {
+   "id": "us.chase.sapphire-reserve",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Chase Sapphire Reserve",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Chase Sapphire Reserve"
+   }
+  },
+  {
+   "id": "us.chase.sapphire-preferred",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Chase Sapphire Preferred",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Chase Sapphire Preferred"
+   }
+  },
+  {
+   "id": "us.chase.freedom-unlimited",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Chase Freedom Unlimited",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Chase Freedom Unlimited"
+   }
+  },
+  {
+   "id": "us.chase.freedom-flex",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Chase Freedom Flex",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Chase Freedom Flex"
+   }
+  },
+  {
+   "id": "us.chase.freedom-rise",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Chase Freedom Rise",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Chase Freedom Rise"
+   }
+  },
+  {
+   "id": "us.chase.slate",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Slate",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Slate"
+   }
+  },
+  {
+   "id": "us.chase.united-gateway",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "United Gateway Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "United Gateway Card"
+   }
+  },
+  {
+   "id": "us.chase.united-explorer",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "United Explorer Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "United Explorer Card"
+   }
+  },
+  {
+   "id": "us.chase.united-quest",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "United Quest Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "United Quest Card"
+   }
+  },
+  {
+   "id": "us.chase.united-club-infinite",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "United Club Infinite Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "United Club Infinite Card"
+   }
+  },
+  {
+   "id": "us.chase.southwest-plus",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Southwest Rapid Rewards Plus Credit Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Southwest Rapid Rewards Plus Credit Card"
+   }
+  },
+  {
+   "id": "us.chase.southwest-priority",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Southwest Rapid Rewards Priority Credit Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Southwest Rapid Rewards Priority Credit Card"
+   }
+  },
+  {
+   "id": "us.chase.southwest-premier",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Southwest Rapid Rewards Premier Credit Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Southwest Rapid Rewards Premier Credit Card"
+   }
+  },
+  {
+   "id": "us.chase.marriott-bonvoy-boundless",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Marriott Bonvoy Boundless Credit Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Marriott Bonvoy Boundless Credit Card"
+   }
+  },
+  {
+   "id": "us.chase.marriott-bonvoy-bountiful",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Marriott Bonvoy Bountiful Credit Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Marriott Bonvoy Bountiful Credit Card"
+   }
+  },
+  {
+   "id": "us.chase.marriott-bonvoy-bold",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Marriott Bonvoy Bold Credit Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Marriott Bonvoy Bold Credit Card"
+   }
+  },
+  {
+   "id": "us.chase.ihg-one-rewards-premier",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "IHG One Rewards Premier Credit Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "IHG One Rewards Premier Credit Card"
+   }
+  },
+  {
+   "id": "us.chase.ihg-one-rewards-traveler",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "IHG One Rewards Traveler Credit Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "IHG One Rewards Traveler Credit Card"
+   }
+  },
+  {
+   "id": "us.chase.world-of-hyatt",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "World of Hyatt Credit Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "World of Hyatt Credit Card"
+   }
+  },
+  {
+   "id": "us.chase.aeroplan",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Aeroplan Credit Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Aeroplan Credit Card"
+   }
+  },
+  {
+   "id": "us.chase.british-airways",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "British Airways Visa Signature Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "British Airways Visa Signature Card"
+   }
+  },
+  {
+   "id": "us.chase.aer-lingus",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Aer Lingus Visa Signature Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Aer Lingus Visa Signature Card"
+   }
+  },
+  {
+   "id": "us.chase.iberia",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Iberia Visa Signature Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Iberia Visa Signature Card"
+   }
+  },
+  {
+   "id": "us.chase.disney-inspire",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Disney Inspire Visa Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Disney Inspire Visa Card"
+   }
+  },
+  {
+   "id": "us.chase.disney-premier",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Disney Premier Visa Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Disney Premier Visa Card"
+   }
+  },
+  {
+   "id": "us.chase.disney-visa",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Disney Visa Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Disney Visa Card"
+   }
+  },
+  {
+   "id": "us.chase.amazon-prime-visa",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Prime Visa",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Prime Visa"
+   }
+  },
+  {
+   "id": "us.chase.instacart",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Instacart Mastercard",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Instacart Mastercard"
+   }
+  },
+  {
+   "id": "us.chase.doordash-rewards",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "DoorDash Rewards Mastercard",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "DoorDash Rewards Mastercard"
+   }
+  },
+  {
+   "id": "us.chase.ink-business-preferred",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Ink Business Preferred",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Ink Business Preferred"
+   }
+  },
+  {
+   "id": "us.chase.ink-business-cash",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Ink Business Cash",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Ink Business Cash"
+   }
+  },
+  {
+   "id": "us.chase.ink-business-unlimited",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Ink Business Unlimited",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Ink Business Unlimited"
+   }
+  },
+  {
+   "id": "us.chase.ink-business-premier",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Ink Business Premier",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Ink Business Premier"
+   }
+  },
+  {
+   "id": "us.chase.sapphire-reserve-for-business",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Sapphire Reserve for Business Credit Card",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Sapphire Reserve for Business Credit Card"
+   }
+  },
+  {
+   "id": "us.chase.united-business",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "United Business Card",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "United Business Card"
+   }
+  },
+  {
+   "id": "us.chase.united-club-business",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "United Club Business Card",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "United Club Business Card"
+   }
+  },
+  {
+   "id": "us.chase.southwest-premier-business",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Southwest Rapid Rewards Premier Business Credit Card",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Southwest Rapid Rewards Premier Business Credit Card"
+   }
+  },
+  {
+   "id": "us.chase.southwest-performance-business",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Southwest Rapid Rewards Performance Business Credit Card",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Southwest Rapid Rewards Performance Business Credit Card"
+   }
+  },
+  {
+   "id": "us.chase.ihg-one-rewards-premier-business",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "IHG One Rewards Premier Business Credit Card",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "IHG One Rewards Premier Business Credit Card"
+   }
+  },
+  {
+   "id": "us.chase.world-of-hyatt-business",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "World of Hyatt Business Credit Card",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "World of Hyatt Business Credit Card"
+   }
+  },
+  {
+   "id": "us.amex.platinum-card",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "The Platinum Card from American Express",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "The Platinum Card from American Express"
+   }
+  },
+  {
+   "id": "us.amex.gold-card",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "American Express Gold Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "American Express Gold Card"
+   }
+  },
+  {
+   "id": "us.amex.green-card",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "American Express Green Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "American Express Green Card"
+   }
+  },
+  {
+   "id": "us.amex.blue-cash-everyday",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Blue Cash Everyday Card from American Express",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Blue Cash Everyday Card from American Express"
+   }
+  },
+  {
+   "id": "us.amex.blue-cash-preferred",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Blue Cash Preferred Card from American Express",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Blue Cash Preferred Card from American Express"
+   }
+  },
+  {
+   "id": "us.amex.delta-skymiles-blue",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Delta SkyMiles Blue American Express Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Delta SkyMiles Blue American Express Card"
+   }
+  },
+  {
+   "id": "us.amex.delta-skymiles-gold",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Delta SkyMiles Gold American Express Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Delta SkyMiles Gold American Express Card"
+   }
+  },
+  {
+   "id": "us.amex.delta-skymiles-platinum",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Delta SkyMiles Platinum American Express Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Delta SkyMiles Platinum American Express Card"
+   }
+  },
+  {
+   "id": "us.amex.delta-skymiles-reserve",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Delta SkyMiles Reserve American Express Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Delta SkyMiles Reserve American Express Card"
+   }
+  },
+  {
+   "id": "us.amex.hilton-honors",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Hilton Honors American Express Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Hilton Honors American Express Card"
+   }
+  },
+  {
+   "id": "us.amex.hilton-honors-surpass",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Hilton Honors American Express Surpass Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Hilton Honors American Express Surpass Card"
+   }
+  },
+  {
+   "id": "us.amex.hilton-honors-aspire",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Hilton Honors American Express Aspire Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Hilton Honors American Express Aspire Card"
+   }
+  },
+  {
+   "id": "us.amex.marriott-bonvoy-brilliant",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Marriott Bonvoy Brilliant American Express Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Marriott Bonvoy Brilliant American Express Card"
+   }
+  },
+  {
+   "id": "us.amex.marriott-bonvoy-bevy",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Marriott Bonvoy Bevy American Express Card",
+   "segment": "PERSONAL",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Marriott Bonvoy Bevy American Express Card"
+   }
+  },
+  {
+   "id": "us.amex.business-platinum",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "The Business Platinum Card from American Express",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "The Business Platinum Card from American Express"
+   }
+  },
+  {
+   "id": "us.amex.business-gold",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "American Express Business Gold Card",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "American Express Business Gold Card"
+   }
+  },
+  {
+   "id": "us.amex.blue-business-plus",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "The Blue Business Plus Credit Card from American Express",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "The Blue Business Plus Credit Card from American Express"
+   }
+  },
+  {
+   "id": "us.amex.blue-business-cash",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Blue Business Cash Card from American Express",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Blue Business Cash Card from American Express"
+   }
+  },
+  {
+   "id": "us.amex.business-green-rewards",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "American Express Business Green Rewards Card",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "American Express Business Green Rewards Card"
+   }
+  },
+  {
+   "id": "us.amex.delta-skymiles-gold-business",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Delta SkyMiles Gold Business American Express Card",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Delta SkyMiles Gold Business American Express Card"
+   }
+  },
+  {
+   "id": "us.amex.delta-skymiles-platinum-business",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Delta SkyMiles Platinum Business American Express Card",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Delta SkyMiles Platinum Business American Express Card"
+   }
+  },
+  {
+   "id": "us.amex.delta-skymiles-reserve-business",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Delta SkyMiles Reserve Business American Express Card",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Delta SkyMiles Reserve Business American Express Card"
+   }
+  },
+  {
+   "id": "us.amex.hilton-honors-business",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Hilton Honors American Express Business Card",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Hilton Honors American Express Business Card"
+   }
+  },
+  {
+   "id": "us.amex.marriott-bonvoy-business",
+   "institutionId": "us.amex",
+   "country": "US",
+   "name": "Marriott Bonvoy Business American Express Card",
+   "segment": "BUSINESS",
+   "status": "CURRENT",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "amex",
+    "name": "Marriott Bonvoy Business American Express Card"
+   }
+  },
+  {
+   "id": "us.chase.freedom",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Chase Freedom",
+   "segment": "PERSONAL",
+   "status": "LEGACY",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Chase Freedom"
+   }
+  },
+  {
+   "id": "us.chase.ink-business-plus",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Ink Business Plus",
+   "segment": "BUSINESS",
+   "status": "LEGACY",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Ink Business Plus"
+   }
+  },
+  {
+   "id": "us.chase.ink-business-bold",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Ink Business Bold",
+   "segment": "BUSINESS",
+   "status": "LEGACY",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Ink Business Bold"
+   }
+  },
+  {
+   "id": "us.chase.amazon-rewards-visa-signature",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Amazon Rewards Visa Signature",
+   "segment": "PERSONAL",
+   "status": "LEGACY",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Amazon Rewards Visa Signature"
+   }
+  },
+  {
+   "id": "us.chase.marriott-rewards-premier-plus",
+   "institutionId": "us.chase",
+   "country": "US",
+   "name": "Marriott Rewards Premier Plus",
+   "segment": "PERSONAL",
+   "status": "LEGACY",
+   "currency": "USD",
+   "coverage": "UNKNOWN",
+   "legacy": {
+    "programId": "chase",
+    "name": "Marriott Rewards Premier Plus"
+   }
+  }
+ ]
+}

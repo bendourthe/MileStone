@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-11
-**Open items**: 37
+**Open items**: 38
 
 ## v0.8.0
 
@@ -12,7 +12,7 @@
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 0 | 0 |
-| Deferred (DF) | 37 | 0 |
+| Deferred (DF) | 38 | 0 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 0 | 0 |
@@ -783,6 +783,13 @@
 
 - **Migrated from**: v0.7.0#DF-37 on 2026-12-11 (reason: user-deferred)
 - **Migration evidence**: left open by v0.7.0, the last plan of v0.7
+
+#### DF-38 - Decisions index lists ADR-0011 but not ADR-0009 or ADR-0010
+
+- **Source phase**: v0.8.0 Phase 1 (T001)
+- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 1.1
+- **Reason**: docs/decisions/README.md stopped at ADR-0008 before this plan. Phase 1 added only the ADR-0011 row it owns; the two earlier rows are outside this plan's scope.
+- **Suggested next step**: Add ADR-0009 (Chase Benefits Identity and Coverage) and ADR-0010 (Merchant Offers) rows to the index during the Phase 7 living-docs check or the next docs pass.
 
 ### Resolved
 
