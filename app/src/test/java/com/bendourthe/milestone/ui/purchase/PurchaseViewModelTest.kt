@@ -21,6 +21,7 @@ import com.bendourthe.milestone.domain.PurchaseChannel
 import java.io.File
 import java.math.BigDecimal
 import java.time.ZoneOffset
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -98,10 +99,12 @@ class PurchaseViewModelTest {
         assertEquals(EstimateStatus.INCOMPLETE, gold.status)
         assertTrue(MissingInput.UNIT_VALUE in gold.missing)
 
-        var message: String? = "pending"
-        model.setUnitValue(gold.ref, "0.015") { message = it }
+        // The saved value reaches the state through Room's invalidation, which can run before the saving coroutine
+        // resumes to report its result, so the result is awaited on its own instead of read when the state changes.
+        val message = CompletableDeferred<String?>()
+        model.setUnitValue(gold.ref, "0.015") { message.complete(it) }
+        assertNull(withTimeout(5_000) { message.await() })
         val valued = awaitState { s -> s.comparison?.estimates?.single { it.label == "Gold" }?.status != EstimateStatus.INCOMPLETE }
-        assertNull(message)
         // Gold: dining 4 points x $100 x 0.015 = $6.00 from the reviewed library rule. Its $50,000 yearly cap has no
         // entered usage, so the $6.00 is possible but not confirmed, and the screen asks for cap usage.
         val valuedGold = valued.comparison!!.estimates.single { it.label == "Gold" }
