@@ -6,9 +6,12 @@ Coverage of the bundled card library (`app/src/main/assets/card-products.json`),
 
 - **Unit of coverage**: one advertised card product of one institution in one country, frozen from that institution's own public pages on a recorded date.
 - **Complete for an institution and region**: every product in the frozen source inventory has a library record with reviewed earning rules, or is listed below as blocked with its named source condition.
-- **Verification states**: `REVIEWED` (all advertised categories sourced and reviewed), `PARTIAL` (some categories reviewed; the rest unknown, not zero), `UNKNOWN` (record exists for recognition or artwork only; never produces a value).
+- **Verification states**:
+  - `REVIEWED`: all advertised categories are sourced and reviewed.
+  - `PARTIAL`: some categories are reviewed; the rest are unknown, not zero.
+  - `UNKNOWN`: the record exists for recognition or artwork only and never produces a value.
 - **Freshness**: a review older than 30 days, or a rule outside its effective dates, is reported stale and never treated as current.
-- **Legacy records**: the 69 products recognized before v0.8 are mapped one to one through `legacy` links. Their artwork is not earning coverage, so they start as `UNKNOWN` until reviewed.
+- **Legacy records**: the 69 products recognized before v0.8 are mapped one to one through `legacy` links. Their artwork is not earning coverage.
 
 ## Initial Coverage Floor
 
@@ -21,6 +24,66 @@ The floor is a starting inventory, not an issuer allowlist or a market ceiling.
 
 Other countries and providers are representable at once through data records or custom manual entries in their own currency.
 
+## Coverage Report
+
+Revision 2, published 2026-12-11, from the frozen inventories in [catalog/inventory-2026-12-11.json](catalog/inventory-2026-12-11.json). Command:
+
+```
+python scripts/card_catalog.py coverage app/src/main/assets/card-products.json docs/releases/v0/v0.8/development/catalog/inventory-2026-12-11.json
+```
+
+It ran with no reconciliation problem.
+
+| Region | Institution | Inventory | Reviewed | Partial | Unknown | Not reward | Blocked |
+|---|---|---|---|---|---|---|---|
+| CA | ca.bmo | 7 | 0 | 0 | 0 | 0 | 7 |
+| CA | ca.cibc | 27 | 18 | 4 | 0 | 5 | 0 |
+| CA | ca.nbc | 11 | 3 | 3 | 1 | 4 | 0 |
+| CA | ca.rbc | 25 | 17 | 3 | 0 | 5 | 0 |
+| CA | ca.scotiabank | 23 | 7 | 11 | 0 | 5 | 0 |
+| CA | ca.td | 13 | 9 | 2 | 0 | 2 | 0 |
+| US | us.amex | 28 | 19 | 1 | 0 | 0 | 8 |
+| US | us.bofa | 25 | 17 | 5 | 0 | 3 | 0 |
+| US | us.capitalone | 35 | 24 | 7 | 0 | 2 | 2 |
+| US | us.chase | 42 | 38 | 3 | 0 | 1 | 0 |
+| US | us.citi | 23 | 9 | 8 | 0 | 4 | 2 |
+| US | us.discover | 11 | 3 | 5 | 0 | 0 | 3 |
+| US | us.usbank | 16 | 2 | 12 | 0 | 1 | 1 |
+| US | us.wellsfargo | 8 | 7 | 0 | 0 | 1 | 0 |
+
+**Totals.**
+
+- The bundle holds 250 products: 238 in the inventories above (173 reviewed, 64 partial, 1 unknown), plus 12 legacy records no current inventory lists. Those legacy records are artwork and recognition only: Slate, IHG Traveler, IHG Premier Business, Amex Green, Blue Business Cash, three Delta business cards, Chase Freedom, Ink Plus, Ink Bold and Marriott Rewards Premier Plus.
+- The inventories list 33 non-reward cards and 23 blocked entries.
+- Partial products give the reason in their rule notes: rotating or chosen categories, unnamed category lists, a cap with no stated amount, or a missing rate after a cap.
+
+## Unresolved Source Conditions
+
+Each blocked entry below has a named condition; none is hidden as covered.
+
+| Region | Institution | Product or source | Condition |
+|---|---|---|---|
+| US | us.amex | American Express Green Card | Product page renders its fee and rates in JavaScript only; the fetched page has no rate text |
+| US | us.amex | Cash Magnet Card | Same JavaScript-only condition |
+| US | us.amex | Amex EveryDay Credit Card | Same JavaScript-only condition |
+| US | us.amex | Amex EveryDay Preferred Credit Card | Same JavaScript-only condition |
+| US | us.amex | Delta SkyMiles Gold Business | Shared compare layout cannot be attributed card by card; no fee text |
+| US | us.amex | Delta SkyMiles Platinum Business | Same shared-layout condition |
+| US | us.amex | Delta SkyMiles Reserve Business | Same shared-layout condition |
+| US | us.amex | Blue Business Cash Card | No product URL found; the Blue Business URL serves Blue Business Plus |
+| US | us.capitalone | Discover it Cash Back | Listed on Capital One's compare page; product page is on discover.com (covered under us.discover) |
+| US | us.capitalone | SavorOne Rewards | No dedicated product page found |
+| US | us.citi | Citi Strata Premier Card | Page fetched as an empty shell (title only), twice |
+| US | us.citi | Citi / AAdvantage Platinum Select | Same empty-shell condition |
+| US | us.usbank | Skypass Visa Business | Partner domain (skypassvisa.com), outside the issuer-owned source policy |
+| US | us.discover | Three "for Good Credit" variants | No product page; only a pre-approval form |
+| CA | ca.bmo | Whole institution (personal, business, compare, product, PDF and French pages) | The research fetch tool timed out on every bmo.com URL on 2026-12-11, in two separate attempts; no rate was taken from search snippets. The 2026-12-12 source snapshot reached bmo.com directly: 2 pages answered and 4 guessed URLs returned 404. A direct-fetch research pass is in progress; until it is reviewed and merged as a new revision, BMO has no products |
+
+Next step for each condition:
+
+- **JavaScript-only and empty-shell pages:** need a reviewed source that renders the terms, such as the issuer's terms PDF.
+- **BMO:** needs the inventory rerun from a network where bmo.com answers.
+
 ## Capability Table
 
 Catalog coverage comes from the library. Balance, benefits and offers come only from an existing connector's adapters (`RewardRules.capabilities`), so a library record never makes a bank look connected.
@@ -29,19 +92,44 @@ Catalog coverage comes from the library. Balance, benefits and offers come only 
 |---|---|---|---|---|
 | American Express (US) | Library | Connector `amex` | Connector `amex` | Connector `amex` |
 | Chase (US) | Library | Connector `chase` | Connector `chase` | Connector `chase` |
-| Every other institution | Library (from Phase 2) | Not available | Not available | Not available |
+| Capital One, Citi (US) | Library | Not available (catalog program exists without card connector) | Not available | Not available |
+| Bank of America, Wells Fargo, U.S. Bank, Discover (US) | Library | Not available | Not available | Not available |
+| RBC, TD, CIBC, Scotiabank, National Bank (CA) | Library | Not available | Not available | Not available |
+| BMO (CA) | None yet (blocked) | Not available | Not available | Not available |
 
-## Coverage Report
+The existing dashboard catalog lists Capital One and Citi programs. They are not wired as library connectors, because no card-level adapter exists for them.
 
-Phase 1 state (revision 1, published 2026-12-11):
+## Provider Onboarding Queue
 
-| Region | Institution | Products | Reviewed | Partial | Unknown | Blocked |
-|---|---|---|---|---|---|---|
-| US | American Express | 24 | 0 | 0 | 24 | 0 |
-| US | Chase | 45 | 0 | 0 | 45 | 0 |
+Enabling an automatic capability for a new provider is separate, authorized work with its own verified source contract. No adapter is enabled in v0.8. The queue records what each would need.
 
-Phase 2 replaces this table with the frozen source inventory for every institution in the floor.
+| Provider | Capability | Evidence required before enabling | Consent and scope |
+|---|---|---|---|
+| Capital One | Card inventory, balance | Signed-in capture of card list and rewards balance; stable selectors; host list from the v0.1 feasibility process | Owner sign-in on the phone only; read-only |
+| Citi | Card inventory, balance | Same as Capital One | Same |
+| Any library provider | Benefits | A benefits page contract like ADR-0008 or ADR-0009, verified per section | Read-only; section-scoped replacement |
+| Any library provider | Offers | An offers source contract like ADR-0010, including exact-card identity and enrollment policy | Enrollment needs its own owner decision |
 
-## Unresolved Source Conditions
+## Maintenance Workflow
 
-None recorded yet; Phase 2 records each blocked product here with its institution, region, source URL, date and condition.
+The workflow uses `scripts/card_catalog.py`, standard library only, on reviewed public sources:
+
+1. **Research** each institution from its own pages into a dated research file (`catalog/research-<date>/`). Rates come only from fetched issuer pages, never from search snippets or memory.
+2. **Turn research into a candidate and an inventory** with `from-research`. A renamed product names its earlier name in `legacy_name`, and shared hotel and airline programs map through `SHARED_PROGRAMS`.
+3. **Apply the candidate** with `merge --date`. It writes the next revision only when the result is valid; otherwise it writes a `.rejected.json` quarantine file and leaves the catalog unchanged.
+4. **Check the result** with `validate` and `coverage`, and update this file.
+5. **Look for source changes** with `fetch catalog/sources.json --snapshot <new> --previous <last>`. A changed or failed source is listed in `reviewNeeded` for a person to review; nothing is edited automatically.
+
+Corrections and missing cards from users go through the same `merge` path as `corrections` entries, each with a reason and an https source. A person who needs a card now adds it as a custom manual card (Phase 3). That entry stays on the phone and is labeled user supplied.
+
+## Research Normalizations
+
+Edits made to the research files before import, each traceable in the stored files:
+
+- **Discover:** one product URL was `http://www.discover.com/...`, and it now uses `https://` on the same host. The import refuses non-https sources.
+- **CIBC:** the U.S. Dollar Aventura Gold card is marked `"currency": "USD"`. Its fee and spending are in U.S. dollars.
+- **Chase renames** carry `legacy_name`:
+  - Air Canada Aeroplan Card was the Aeroplan Credit Card.
+  - Amazon Visa was the Amazon Rewards Visa Signature.
+  - United Club Card was the United Club Infinite Card.
+- **Names:** the import removes trademark marks and replacement characters.

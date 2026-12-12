@@ -1,0 +1,3436 @@
+{
+ "institutions": [
+  {
+   "id": "us.bofa",
+   "name": "Bank of America",
+   "country": "US",
+   "legal_issuer": "Bank of America, N.A.",
+   "inventory_url": "https://www.bankofamerica.com/credit-cards/",
+   "inventory_fetched_on": "2026-12-11",
+   "inventory": [
+    "Bank of AmericaÂ® Customized Cash Rewards credit card",
+    "Bank of AmericaÂ® Unlimited Cash Rewards credit card",
+    "Bank of AmericaÂ® Travel Rewards credit card",
+    "Bank of AmericaÂ® Premium RewardsÂ® credit card",
+    "Bank of AmericaÂ® Premium RewardsÂ® Elite credit card",
+    "Bank of AmericaÂ® Customized Cash Rewards credit card for Students",
+    "Bank of AmericaÂ® Unlimited Cash Rewards credit card for Students",
+    "Bank of AmericaÂ® Travel Rewards Credit Card for Students",
+    "Bank of AmericaÂ® Customized Cash Rewards secured credit card",
+    "Bank of AmericaÂ® Unlimited Cash Rewards secured credit card",
+    "Bank of AmericaÂ® Travel Rewards VisaÂ® secured credit card",
+    "Atmosâ„¢ Rewards Ascent Visa SignatureÂ® Credit Card",
+    "Atmosâ„¢ Rewards Summit Visa InfiniteÂ® Credit Card",
+    "Royal ONEâ„¢ Visa SignatureÂ® Credit Card",
+    "Royal ONE Plusâ„¢ Visa SignatureÂ® Credit Card",
+    "Susan G. KomenÂ® Customized Cash Rewards credit card",
+    "Allways Rewards VisaÂ® card",
+    "Air France KLM Visa SignatureÂ® Credit Card",
+    "Norwegian Cruise LineÂ® World MastercardÂ®",
+    "Business Advantage Unlimited Cash Rewards MastercardÂ®",
+    "Business Advantage Customized Cash Rewards MastercardÂ®",
+    "Business Advantage Travel Rewards World MastercardÂ®",
+    "BankAmericardÂ® credit card",
+    "BankAmericardÂ® Credit Card for Students",
+    "BankAmericardÂ® secured credit card"
+   ],
+   "skipped_non_reward": [
+    "BankAmericardÂ® credit card",
+    "BankAmericardÂ® Credit Card for Students",
+    "BankAmericardÂ® secured credit card"
+   ],
+   "blocked": [],
+   "products": [
+    {
+     "name": "Bank of AmericaÂ® Customized Cash Rewards credit card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Bank of America Customized Cash Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Gas stations (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). EV charging stations (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "online-retail",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Online shopping incl. cable, internet, phone plans, streaming (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Dining (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Travel (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "drugstores",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Drug stores and pharmacies (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "home-improvement",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Home improvement and furnishings (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": false,
+       "rotating": false,
+       "note": "Grocery stores; shares $2,500/quarter cap"
+      },
+      {
+       "category": "wholesale-clubs",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": false,
+       "rotating": false,
+       "note": "Wholesale clubs; shares $2,500/quarter cap"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": false,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Bank of AmericaÂ® Unlimited Cash Rewards credit card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Bank of America Unlimited Cash Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Bank of AmericaÂ® Travel Rewards credit card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Bank of America Travel Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/travel-rewards-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Bank of AmericaÂ® Premium RewardsÂ® credit card",
+     "segment": "PERSONAL",
+     "annual_fee": "95",
+     "program": {
+      "name": "Bank of America Premium Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Bank of AmericaÂ® Premium RewardsÂ® Elite credit card",
+     "segment": "PERSONAL",
+     "annual_fee": "550",
+     "program": {
+      "name": "Bank of America Premium Rewards Elite",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Bank of AmericaÂ® Customized Cash Rewards credit card for Students",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Bank of America Customized Cash Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/student-cash-back-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Gas stations (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). EV charging stations (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "online-retail",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Online shopping incl. cable, internet, phone plans, streaming (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Dining (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Travel (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "drugstores",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Drug stores and pharmacies (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "home-improvement",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Home improvement and furnishings (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": false,
+       "rotating": false,
+       "note": "Grocery stores; shares $2,500/quarter cap"
+      },
+      {
+       "category": "wholesale-clubs",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": false,
+       "rotating": false,
+       "note": "Wholesale clubs; shares $2,500/quarter cap"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": false,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Bank of AmericaÂ® Unlimited Cash Rewards credit card for Students",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Bank of America Unlimited Cash Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-student-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Bank of AmericaÂ® Travel Rewards Credit Card for Students",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Bank of America Travel Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/student-rewards-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Bank of AmericaÂ® Customized Cash Rewards secured credit card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Bank of America Customized Cash Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/cash-back-secured-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. Gas stations (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. EV charging stations (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "online-retail",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. Online shopping incl. cable, internet, phone plans, streaming (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. Dining (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. Travel (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "drugstores",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. Drug stores and pharmacies (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "home-improvement",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. Home improvement and furnishings (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": false,
+       "rotating": false,
+       "note": "Grocery stores; shares $2,500/quarter cap"
+      },
+      {
+       "category": "wholesale-clubs",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": false,
+       "rotating": false,
+       "note": "Wholesale clubs; shares $2,500/quarter cap"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": false,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Bank of AmericaÂ® Unlimited Cash Rewards secured credit card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Bank of America Unlimited Cash Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-secured-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Bank of AmericaÂ® Travel Rewards VisaÂ® secured credit card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Bank of America Travel Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/travel-rewards-secured-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Atmosâ„¢ Rewards Ascent Visa SignatureÂ® Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "95",
+     "program": {
+      "name": "Atmos Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible Alaska Airlines and Hawaiian Airlines purchases"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "streaming",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Page lists cable and streaming services"
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Local transit, including rideshare"
+      },
+      {
+       "category": "rideshare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Atmosâ„¢ Rewards Summit Visa InfiniteÂ® Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "395",
+     "program": {
+      "name": "Atmos Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-infinite-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible dining purchases"
+      },
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Alaska Airlines and Hawaiian Airlines purchases"
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Foreign transaction purchases earn 3 points per $1"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Royal ONEâ„¢ Visa SignatureÂ® Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Royal ONE Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/royal-one-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible Royal Caribbean, Celebrity Cruises and Silversea purchases"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Royal ONE Plusâ„¢ Visa SignatureÂ® Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "99",
+     "program": {
+      "name": "Royal ONE Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/royal-one-plus-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible Royal Caribbean, Celebrity Cruises and Silversea purchases"
+      },
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Susan G. KomenÂ® Customized Cash Rewards credit card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Bank of America Customized Cash Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/susan-komen-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Gas stations (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). EV charging stations (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "online-retail",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Online shopping incl. cable, internet, phone plans, streaming (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Dining (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Travel (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "drugstores",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Drug stores and pharmacies (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "home-improvement",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; change once per calendar month. 3% after first year (6% in year one). Home improvement and furnishings (shared $2,500/quarter cap)"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": false,
+       "rotating": false,
+       "note": "Grocery stores; shares $2,500/quarter cap"
+      },
+      {
+       "category": "wholesale-clubs",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": false,
+       "rotating": false,
+       "note": "Wholesale clubs; shares $2,500/quarter cap"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": false,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Allways Rewards VisaÂ® card",
+     "segment": "PERSONAL",
+     "annual_fee": "59",
+     "program": {
+      "name": "Allways Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/allegiant-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Allegiant purchases: air, hotel, car rental, attractions"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Qualifying dining purchases"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Air France KLM Visa SignatureÂ® Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "89",
+     "program": {
+      "name": "Miles and Experience Points (XP)",
+      "unit": "MILES"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/air-france-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible Air France, KLM and SkyTeam member airline purchases"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible dining purchases"
+      },
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Norwegian Cruise LineÂ® World MastercardÂ®",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "WorldPoints",
+      "unit": "POINTS"
+     },
+     "url": "https://www.bankofamerica.com/credit-cards/products/norwegian-cruise-lines-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Norwegian purchases"
+      },
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible air purchases"
+      },
+      {
+       "category": "hotels",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible hotel purchases"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Business Advantage Unlimited Cash Rewards MastercardÂ®",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Business Advantage Unlimited Cash Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://business.bankofamerica.com/en/credit-cards/business-advantage-unlimited-cash-rewards",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Preferred Rewards for Business tiers raise this to 1.87/2.25/2.62; not included"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Business Advantage Customized Cash Rewards MastercardÂ®",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Business Advantage Customized Cash Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://business.bankofamerica.com/en/credit-cards/business-advantage-customized-cash-rewards",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; shares $50,000/year cap with dining. Gas stations"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; shares $50,000/year cap with dining. EV charging stations"
+      },
+      {
+       "category": "office-supply",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; shares $50,000/year cap with dining. Office supply stores"
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; shares $50,000/year cap with dining. Travel"
+      },
+      {
+       "category": "phone-internet",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Choose one category; shares $50,000/year cap with dining. TV/telecom and wireless"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": false,
+       "rotating": false,
+       "note": "Shares $50,000/year cap with choice category"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Choice options computer services and business consulting services have no matching category id and were omitted. Preferred Rewards bonus tiers not included."
+    },
+    {
+     "name": "Business Advantage Travel Rewards World MastercardÂ®",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Business Advantage Travel Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://business.bankofamerica.com/en/credit-cards/business-advantage-travel-rewards",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Travel purchases made at BofA Travel"
+      },
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Preferred Rewards tiers raise rates; not included"
+      }
+     ],
+     "partial_reason": null
+    }
+   ]
+  },
+  {
+   "id": "us.wellsfargo",
+   "name": "Wells Fargo",
+   "country": "US",
+   "legal_issuer": "Wells Fargo Bank, N.A.",
+   "inventory_url": "https://creditcards.wellsfargo.com/",
+   "inventory_fetched_on": "2026-12-11",
+   "inventory": [
+    "Active CashÂ® Card",
+    "AutographÂ® Card",
+    "Autograph JourneyÂ® Card",
+    "One KeyÂ® Card",
+    "Choice PrivilegesÂ® MastercardÂ®",
+    "Choice PrivilegesÂ® Select MastercardÂ®",
+    "Signify Business CashÂ® Card",
+    "ReflectÂ® Card"
+   ],
+   "skipped_non_reward": [
+    "ReflectÂ® Card"
+   ],
+   "blocked": [],
+   "products": [
+    {
+     "name": "Active CashÂ® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Wells Fargo Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.wellsfargo.com/active-cash-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": false,
+       "rotating": false,
+       "note": "Unlimited 2% on net purchases, no categories"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "AutographÂ® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Wells Fargo Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.wellsfargo.com/autograph-visa-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Airlines, hotels, timeshares, car rental, cruise lines, travel agencies, campgrounds"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Taxis, limos, ferries, tolls, parking"
+      },
+      {
+       "category": "streaming",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Popular streaming services"
+      },
+      {
+       "category": "phone-internet",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Phone plans"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Autograph JourneyÂ® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "95",
+     "program": {
+      "name": "Wells Fargo Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "airfare",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "car-rental",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Timeshares, cruise lines, travel agencies, discount travel sites, campgrounds"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "One KeyÂ® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "OneKeyCash",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.wellsfargo.com/one-key-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked via U.S. Expedia, Hotels.com or Vrbo; 1.5% base plus 1.5% bonus; OneKeyCash only usable there"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Grocery stores, supermarkets, delis, bakeries"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Choice PrivilegesÂ® MastercardÂ®",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Choice Privileges",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.wellsfargo.com/choice-hotel-privileges-mastercard/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Qualifying stays at eligible Choice hotels; also 5X on Choice Privileges points purchases"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "phone-internet",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Landline and cell phone providers"
+      },
+      {
+       "category": "home-improvement",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Choice PrivilegesÂ® Select MastercardÂ®",
+     "segment": "PERSONAL",
+     "annual_fee": "95",
+     "program": {
+      "name": "Choice Privileges",
+      "unit": "POINTS"
+     },
+     "url": "https://creditcards.wellsfargo.com/choice-hotels-privileges-select-mastercard/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "10",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Qualifying stays at eligible Choice hotels; also 10X on Choice Privileges points purchases"
+      },
+      {
+       "category": "gas",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "phone-internet",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Landline and cell phone providers"
+      },
+      {
+       "category": "home-improvement",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Signify Business CashÂ® Card",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Cash rewards",
+      "unit": "CASH"
+     },
+     "url": "https://creditcards.wellsfargo.com/business-credit-cards/signify-business-cash-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Unlimited 2%, no caps or categories"
+      }
+     ],
+     "partial_reason": null
+    }
+   ]
+  },
+  {
+   "id": "us.usbank",
+   "name": "U.S. Bank",
+   "country": "US",
+   "legal_issuer": "U.S. Bank National Association",
+   "inventory_url": "https://www.usbank.com/credit-cards.html",
+   "inventory_fetched_on": "2026-12-11",
+   "inventory": [
+    "U.S. Bank Smartlyâ„¢ Visa SignatureÂ® Card",
+    "U.S. Bank ShieldÂ® VisaÂ® Card",
+    "U.S. Bank Cash+Â® Visa SignatureÂ® Card",
+    "U.S. Bank AltitudeÂ® Connect Visa SignatureÂ® Card",
+    "U.S. Bank AltitudeÂ® Go Visa SignatureÂ® Card",
+    "U.S. Bank AltitudeÂ® Go Secured VisaÂ® Card",
+    "U.S. Bank Cash+Â® Secured VisaÂ® Card",
+    "U.S. Bank Business Essentialsâ„¢ VisaÂ® Card",
+    "U.S. Bank Business Essentialsâ„¢ Plus Visa SignatureÂ® Card",
+    "U.S. Bank Triple Cash Rewards VisaÂ® Business Card",
+    "U.S. Bank Business ShieldÂ® VisaÂ® Card",
+    "U.S. Bank Business AltitudeÂ® Connect Visa SignatureÂ® Card",
+    "Prime Business Card",
+    "Amazon Business Card",
+    "U.S. Bank Secured VisaÂ® Card",
+    "Skypass Visa Business card"
+   ],
+   "skipped_non_reward": [
+    "U.S. Bank Secured VisaÂ® Card"
+   ],
+   "blocked": [
+    {
+     "name": "Skypass Visa Business card",
+     "url": "https://www.skypassvisa.com/credit/visaBusinessCard.do",
+     "reason": "Partner site (skypassvisa.com), not the issuer domain; name inferred from URL; not fetched"
+    }
+   ],
+   "products": [
+    {
+     "name": "U.S. Bank Smartlyâ„¢ Visa SignatureÂ® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "U.S. Bank Smartly cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.usbank.com/credit-cards/bank-smartly-visa-signature-credit-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": false,
+       "rotating": false,
+       "note": "Unlimited 2%, no caps; relationship bonus up to 4% total needs qualifying Smartly deposit balances"
+      }
+     ],
+     "partial_reason": "Relationship bonus tiers (2.5, 3, 4 percent, first $10,000 per cycle) depend on deposit balances; recorded in note only."
+    },
+    {
+     "name": "U.S. Bank ShieldÂ® VisaÂ® Card",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "U.S. Bank cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.usbank.com/credit-cards/shield-visa-credit-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "4",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid air, hotel and car booked in the Travel Center"
+      }
+     ],
+     "partial_reason": "Annual fee amount blank on page (text says no annual fee); no base rate stated."
+    },
+    {
+     "name": "U.S. Bank Cash+Â® Visa SignatureÂ® Card",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "Cash+ cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.usbank.com/credit-cards/cash-plus-visa-signature-credit-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "dining",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; fast food"
+      },
+      {
+       "category": "utilities",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; home utilities"
+      },
+      {
+       "category": "streaming",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; TV/internet/streaming"
+      },
+      {
+       "category": "department-stores",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; department stores"
+      },
+      {
+       "category": "phone-internet",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; cell phone providers"
+      },
+      {
+       "category": "entertainment",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; movie theaters"
+      },
+      {
+       "category": "transit",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; ground transportation"
+      },
+      {
+       "category": "fitness",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; gyms/fitness centers"
+      },
+      {
+       "category": "airfare",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid air booked in the Travel Center; 1% base plus 4%"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid hotel booked in the Travel Center"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid car booked in the Travel Center"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose one everyday category each quarter; grocery stores and delivery; excludes discount stores and wholesale clubs"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose one everyday category each quarter; restaurants"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose one everyday category each quarter; gas stations"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose one everyday category each quarter; EV charging stations"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Annual fee amount blank on page (text says no annual fee). 5% category options electronics stores, sporting goods, furniture stores and select clothing stores have no matching category id and were omitted."
+    },
+    {
+     "name": "U.S. Bank AltitudeÂ® Connect Visa SignatureÂ® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Altitude Connect points",
+      "unit": "POINTS"
+     },
+     "url": "https://www.usbank.com/credit-cards/altitude-connect-visa-signature-credit-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid hotels in the Travel Center"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid car rentals in the Travel Center"
+      },
+      {
+       "category": "travel",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Direct with airlines, hotels, car rentals, taxis, limos, trains, cruise lines"
+      },
+      {
+       "category": "airfare",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "1000",
+        "period": "QUARTER",
+        "rate_after": null
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "First $1,000 per quarter; rate after cap not stated on page"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "1000",
+        "period": "QUARTER",
+        "rate_after": null
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "First $1,000 per quarter; rate after cap not stated on page"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "streaming",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Grocery stores and supermarkets; wholesale clubs and discount stores earn 1"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "After-cap rate for gas/EV not stated on page."
+    },
+    {
+     "name": "U.S. Bank AltitudeÂ® Go Visa SignatureÂ® Card",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "Altitude Go points",
+      "unit": "POINTS"
+     },
+     "url": "https://www.usbank.com/credit-cards/altitude-go-visa-signature-credit-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "dining",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": null
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Includes takeout and delivery; first $2,000 per quarter; after-cap rate not stated"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "streaming",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Annual fee amount blank on page; dining after-cap rate not stated."
+    },
+    {
+     "name": "U.S. Bank AltitudeÂ® Go Secured VisaÂ® Card",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "Altitude Go points",
+      "unit": "POINTS"
+     },
+     "url": "https://www.usbank.com/credit-cards/altitude-go-secured-visa-credit-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "dining",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": null
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Includes takeout and delivery; first $2,000 per quarter; after-cap rate not stated"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "streaming",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Annual fee amount blank on page; dining after-cap rate not stated."
+    },
+    {
+     "name": "U.S. Bank Cash+Â® Secured VisaÂ® Card",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "Cash+ cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.usbank.com/credit-cards/cash-plus-secured-visa-credit-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "dining",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; fast food"
+      },
+      {
+       "category": "utilities",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; home utilities"
+      },
+      {
+       "category": "streaming",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; TV/internet/streaming"
+      },
+      {
+       "category": "department-stores",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; department stores"
+      },
+      {
+       "category": "phone-internet",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; cell phone providers"
+      },
+      {
+       "category": "entertainment",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; movie theaters"
+      },
+      {
+       "category": "transit",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; ground transportation"
+      },
+      {
+       "category": "fitness",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose two categories each quarter; gyms/fitness centers"
+      },
+      {
+       "category": "airfare",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid air booked in the Travel Center; 1% base plus 4%"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid hotel booked in the Travel Center"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid car booked in the Travel Center"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose one everyday category each quarter; grocery stores and delivery; excludes discount stores and wholesale clubs"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose one everyday category each quarter; restaurants"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose one everyday category each quarter; gas stations"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": true,
+       "rotating": true,
+       "note": "Choose one everyday category each quarter; EV charging stations"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Annual fee amount blank on page. 5% category options electronics stores, sporting goods, furniture stores and select clothing stores have no matching category id and were omitted."
+    },
+    {
+     "name": "U.S. Bank Business Essentialsâ„¢ VisaÂ® Card",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "U.S. Bank business cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-credit-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": false,
+       "rotating": false,
+       "note": "Unlimited 2%; extra 0.5% on first $10,000 per cycle with qualifying business checking balance"
+      },
+      {
+       "category": "hotels",
+       "rate": "6",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid hotels via Travel Center"
+      },
+      {
+       "category": "car-rental",
+       "rate": "6",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid car rentals via Travel Center"
+      }
+     ],
+     "partial_reason": "Balance-dependent 0.5% bonus recorded in note only."
+    },
+    {
+     "name": "U.S. Bank Business Essentialsâ„¢ Plus Visa SignatureÂ® Card",
+     "segment": "BUSINESS",
+     "annual_fee": "295",
+     "program": {
+      "name": "U.S. Bank business cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.usbank.com/business-banking/business-credit-cards/business-essentials-plus-credit-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": false,
+       "rotating": false,
+       "note": "Unlimited 2%; balance-based bonus tiers to 3.5% total on first $200,000/year"
+      },
+      {
+       "category": "hotels",
+       "rate": "10",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid hotels via Travel Center"
+      },
+      {
+       "category": "car-rental",
+       "rate": "10",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid car rentals via Travel Center"
+      },
+      {
+       "category": "airfare",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "200000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": null
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Top eligible category each month (automatic); airlines; after-cap rate not stated"
+      },
+      {
+       "category": "phone-internet",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "200000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": null
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Top eligible category each month (automatic); cell phone service; after-cap rate not stated"
+      },
+      {
+       "category": "dining",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "200000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": null
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Top eligible category each month (automatic); dining; after-cap rate not stated"
+      },
+      {
+       "category": "entertainment",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "200000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": null
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Top eligible category each month (automatic); entertainment; after-cap rate not stated"
+      },
+      {
+       "category": "office-supply",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "200000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": null
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Top eligible category each month (automatic); office supply stores; after-cap rate not stated"
+      },
+      {
+       "category": "shipping",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "200000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": null
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Top eligible category each month (automatic); postal and shipping; after-cap rate not stated"
+      },
+      {
+       "category": "utilities",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "200000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": null
+       },
+       "activation_required": null,
+       "rotating": true,
+       "note": "Top eligible category each month (automatic); utilities; after-cap rate not stated"
+      }
+     ],
+     "partial_reason": "Accounting and tax services category has no matching id. Balance-based bonus tiers not captured as rules."
+    },
+    {
+     "name": "U.S. Bank Triple Cash Rewards VisaÂ® Business Card",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "U.S. Bank business cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.usbank.com/business-banking/business-credit-cards/business-triple-cash-back-credit-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Transactions of $200 or less earn 3%; over $200 earns 1%; excludes discount stores and wholesale clubs"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Transactions of $200 or less"
+      },
+      {
+       "category": "office-supply",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "phone-internet",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Cell phone service providers"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Includes restaurant delivery"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid hotels via Travel Center; 1% base plus 4%"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid car rentals via Travel Center"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "U.S. Bank Business ShieldÂ® VisaÂ® Card",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "U.S. Bank business cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.usbank.com/business-banking/business-credit-cards/business-shield-credit-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid airfare via Travel Center"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid hotel via Travel Center"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid car rental via Travel Center"
+      }
+     ],
+     "partial_reason": "No base rate stated on page."
+    },
+    {
+     "name": "U.S. Bank Business AltitudeÂ® Connect Visa SignatureÂ® Card",
+     "segment": "BUSINESS",
+     "annual_fee": null,
+     "program": {
+      "name": "U.S. Bank Altitude points",
+      "unit": "POINTS"
+     },
+     "url": "https://www.usbank.com/business-banking/business-credit-cards/business-altitude-connect-credit-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid hotels via Travel Center"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid car rentals via Travel Center"
+      },
+      {
+       "category": "travel",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Direct with merchant: airlines, hotels, car rentals, taxis, trains, cruises; cap shared with gas/EV"
+      },
+      {
+       "category": "airfare",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shares combined cap with travel"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Includes takeout and delivery"
+      },
+      {
+       "category": "phone-internet",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Cell phone services"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Prime Business Card",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Amazon Business rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.usbank.com/business-banking/business-credit-cards/amazon-business-credit-cards.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "online-retail",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Amazon.com, Amazon Business, AWS and Whole Foods Market; 5% back"
+      },
+      {
+       "category": "travel",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid travel in U.S. Bank Travel Center"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "2% on top 3 spending categories outside Amazon (first $150,000/year) not captured; categories not named."
+    },
+    {
+     "name": "Amazon Business Card",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Amazon Business rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.usbank.com/business-banking/business-credit-cards/amazon-business-credit-cards.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "online-retail",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "150000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Amazon.com, Amazon Business, AWS and Whole Foods Market; 3% back"
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Prepaid travel in U.S. Bank Travel Center"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "2% on top 3 spending categories outside Amazon (first $150,000/year) not captured; categories not named."
+    }
+   ]
+  },
+  {
+   "id": "us.discover",
+   "name": "Discover",
+   "country": "US",
+   "legal_issuer": "Capital One (Discover pages state only 'Â© 2026 Capital One' and 'Member FDIC'; no legal entity name given)",
+   "inventory_url": "https://www.discover.com/credit-cards/",
+   "inventory_fetched_on": "2026-12-11",
+   "inventory": [
+    "Discover it Cash Back Credit Card",
+    "Discover it Student Cash Back Credit Card",
+    "Discover it Secured Cash Back Credit Card",
+    "Discover it Balance Transfer Credit Card",
+    "Discover it Student Chrome Credit Card",
+    "Discover it Miles Credit Card",
+    "Discover it Chrome Gas & Restaurants Credit Card",
+    "NHLÂ® Discover it Credit Card",
+    "Discover it Cash Back for Good Credit",
+    "Discover it Miles for Good Credit",
+    "Discover it Chrome for Good Credit"
+   ],
+   "skipped_non_reward": [],
+   "blocked": [
+    {
+     "name": "Discover it Cash Back for Good Credit",
+     "url": "https://www.discover.com/credit-cards/",
+     "reason": "Listed on inventory page with no product page; only links to a pre-approval form"
+    },
+    {
+     "name": "Discover it Miles for Good Credit",
+     "url": "https://www.discover.com/credit-cards/",
+     "reason": "Listed on inventory page with no product page; only links to a pre-approval form"
+    },
+    {
+     "name": "Discover it Chrome for Good Credit",
+     "url": "https://www.discover.com/credit-cards/",
+     "reason": "Listed on inventory page with no product page; only links to a pre-approval form"
+    }
+   ],
+   "products": [
+    {
+     "name": "Discover it Cash Back Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Discover Cashback Bonus",
+      "unit": "CASH"
+     },
+     "url": "https://www.discover.com/credit-cards/cash-back/it-card/",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": true,
+       "rotating": true,
+       "note": "Rotating quarterly categories (not named on page); 5% up to quarterly maximum when activated"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": false,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Quarterly maximum dollar amount for 5% not stated on page; 5% categories not named."
+    },
+    {
+     "name": "Discover it Student Cash Back Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Discover Cashback Bonus",
+      "unit": "CASH"
+     },
+     "url": "https://www.discover.com/credit-cards/student-credit-card/it-card/",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": true,
+       "rotating": true,
+       "note": "Rotating quarterly categories (not named on page); 5% up to quarterly maximum when activated"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": false,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Quarterly maximum dollar amount for 5% not stated on page; 5% categories not named."
+    },
+    {
+     "name": "Discover it Secured Cash Back Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Discover Cashback Bonus",
+      "unit": "CASH"
+     },
+     "url": "https://www.discover.com/credit-cards/secured-credit-card/",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": true,
+       "rotating": true,
+       "note": "Rotating quarterly categories (not named on page); 5% up to quarterly maximum when activated"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": false,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Quarterly maximum dollar amount for 5% not stated on page; 5% categories not named."
+    },
+    {
+     "name": "Discover it Balance Transfer Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Discover Cashback Bonus",
+      "unit": "CASH"
+     },
+     "url": "https://www.discover.com/credit-cards/balance-transfer-credit-cards/cash-back-bt-card/",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": true,
+       "rotating": true,
+       "note": "Rotating quarterly categories (not named on page); 5% up to quarterly maximum when activated"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": false,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Quarterly maximum dollar amount for 5% not stated on page; 5% categories not named."
+    },
+    {
+     "name": "Discover it Student Chrome Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Discover Cashback Bonus",
+      "unit": "CASH"
+     },
+     "url": "https://www.discover.com/credit-cards/student-credit-card/chrome-card/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "1000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": false,
+       "rotating": false,
+       "note": "Combined with restaurants; first $1,000 per calendar quarter"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "1000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": false,
+       "rotating": false,
+       "note": "Combined with gas; first $1,000 per calendar quarter"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Discover it Miles Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Discover it Miles",
+      "unit": "MILES"
+     },
+     "url": "https://www.discover.com/credit-cards/travel/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Discover it Chrome Gas & Restaurants Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Discover Cashback Bonus",
+      "unit": "CASH"
+     },
+     "url": "https://www.discover.com/credit-cards/cash-back/chrome/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "1000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": false,
+       "rotating": false,
+       "note": "Combined with restaurants; first $1,000 per calendar quarter"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "1000",
+        "period": "QUARTER",
+        "rate_after": "1"
+       },
+       "activation_required": false,
+       "rotating": false,
+       "note": "Combined with gas; first $1,000 per calendar quarter"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "NHLÂ® Discover it Credit Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Discover Cashback Bonus",
+      "unit": "CASH"
+     },
+     "url": "https://www.discover.com/credit-cards/cash-back/nhl-card/",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": true,
+       "rotating": true,
+       "note": "Rotating quarterly categories (not named on page); 5% up to quarterly maximum when activated"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": false,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Quarterly maximum dollar amount for 5% not stated on page; 5% categories not named."
+    }
+   ]
+  }
+ ]
+}

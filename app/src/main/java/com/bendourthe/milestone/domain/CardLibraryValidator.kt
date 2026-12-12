@@ -94,7 +94,6 @@ object CardLibraryValidator {
             if (cap.amount.signum() <= 0 || cap.amount > MAX_AMOUNT) issues += "$r: cap amount out of range"
             if (!rate(cap.rateAfter)) issues += "$r: rate after cap must be from 0 to 1000"
             if (cap.rateAfter > rule.rate) issues += "$r: rate after cap exceeds the capped rate"
-            if (rule.category == SpendCategory.BASE) issues += "$r: the base rate cannot be capped"
         }
         if (rule.effectiveFrom != null && rule.effectiveTo != null && rule.effectiveTo.isBefore(rule.effectiveFrom)) {
             issues += "$r: ends before it starts"

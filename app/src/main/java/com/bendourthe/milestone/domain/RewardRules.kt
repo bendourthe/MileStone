@@ -30,12 +30,43 @@ data class CardLibrary(
     fun category(id: String): SpendCategory? = categoriesById[id]
     fun product(id: String): CardProductRecord? = productsById[id]
 
+    /**
+     * Products whose name, aliases, institution or reward program contain every word of [query], optionally limited to
+     * one [country]; current products first, then by institution and name. Matching ignores case, accents and marks.
+     */
+    fun search(query: String, country: String? = null): List<CardProductRecord> {
+        val words = searchWords(query)
+        return products.asSequence()
+            .filter { country == null || it.country == country }
+            .filter { product ->
+                val institution = institution(product.institutionId)
+                val haystack = searchWords(buildList {
+                    add(product.name); addAll(product.aliases); add(product.country)
+                    institution?.let { add(it.name); addAll(it.aliases); it.legalIssuer?.let(::add) }
+                    product.rewardProgramId?.let(::program)?.let { add(it.name) }
+                }.joinToString(" ")).toSet()
+                words.all { word -> haystack.any { it.startsWith(word) } }
+            }
+            .sortedWith(compareBy<CardProductRecord> { it.status != ProductStatus.CURRENT }
+                .thenBy { institution(it.institutionId)?.name ?: it.institutionId }.thenBy { it.name.lowercase() })
+            .toList()
+    }
+
     /** The library product mapped to a legacy [CardProducts.Product], or null when none is mapped. */
     fun productForLegacy(legacy: CardProducts.Product): CardProductRecord? =
         products.firstOrNull { it.legacy?.programId == legacy.programId && it.legacy.name == legacy.name }
 
     companion object {
         val EMPTY = CardLibrary(0, LocalDate.of(1970, 1, 1), emptyList(), emptyList(), emptyList(), emptyList())
+
+        private val MARKS = Regex("\\p{Mn}+")
+        private val WORD = Regex("[a-z0-9]+")
+
+        /** Lowercase words without accents ("Visa Infinite+" becomes visa, infinite). */
+        internal fun searchWords(text: String): List<String> {
+            val plain = java.text.Normalizer.normalize(text.lowercase(), java.text.Normalizer.Form.NFD).replace(MARKS, "")
+            return WORD.findAll(plain).map { it.value }.toList()
+        }
     }
 }
 
