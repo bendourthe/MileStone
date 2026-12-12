@@ -1,0 +1,2601 @@
+{
+ "institutions": [
+  {
+   "id": "us.capitalone",
+   "name": "Capital One",
+   "country": "US",
+   "legal_issuer": "Capital One, N.A.",
+   "inventory_url": "https://www.capitalone.com/credit-cards/compare/",
+   "inventory_fetched_on": "2026-12-11",
+   "inventory": [
+    "Platinum",
+    "Venture X Rewards",
+    "Venture Rewards",
+    "VentureOne Rewards",
+    "Quicksilver Rewards",
+    "Savor Rewards",
+    "Discover it Cash Back",
+    "VentureOne Rewards for Good Credit",
+    "Quicksilver Rewards for Good Credit",
+    "Savor Rewards for Good Credit",
+    "SavorOne Rewards",
+    "QuicksilverOne Rewards",
+    "Savor Rewards for Students",
+    "Quicksilver Rewards for Students",
+    "Quicksilver Secured Rewards",
+    "Platinum Secured",
+    "T-Mobile Visa",
+    "Kohl's Rewards Visa",
+    "REI Co-op Mastercard",
+    "Pottery Barn Key Rewards Visa",
+    "Williams Sonoma Key Rewards Visa",
+    "West Elm Key Rewards Visa",
+    "Key Rewards Visa",
+    "Cabela's CLUB Card",
+    "Bass Pro Shops CLUB Card",
+    "BJ's One Mastercard",
+    "BJ's One+ Mastercard",
+    "Spark 2% Cash Plus",
+    "Spark 2% Cash",
+    "Spark 1.5% Cash Select",
+    "Spark 1% Classic",
+    "Venture X Business",
+    "Venture Business",
+    "VentureOne Business",
+    "Bass Pro Shops and Cabela's CLUB Business card"
+   ],
+   "skipped_non_reward": [
+    "Platinum",
+    "Platinum Secured"
+   ],
+   "blocked": [
+    {
+     "name": "Discover it Cash Back",
+     "url": "https://www.capitalone.com/credit-cards/compare/",
+     "reason": "Discover-network card listed on Capital One compare page; its product page is on discover.com, outside this assignment; not fetched"
+    },
+    {
+     "name": "SavorOne Rewards",
+     "url": "https://www.capitalone.com/credit-cards/compare/",
+     "reason": "No dedicated issuer product page located (guessed URL returned 404 or the Savor page); rates for the $39-fee card not verified"
+    }
+   ],
+   "products": [
+    {
+     "name": "Venture X Rewards",
+     "segment": "PERSONAL",
+     "annual_fee": "395",
+     "program": {
+      "name": "Capital One Miles",
+      "unit": "MILES"
+     },
+     "url": "https://www.capitalone.com/credit-cards/venture-x/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "10",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels booked through Capital One Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "10",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rental cars booked through Capital One Travel"
+      },
+      {
+       "category": "airfare",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights booked through Capital One Travel"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Vacation rentals booked through Capital One Travel"
+      },
+      {
+       "category": "entertainment",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Capital One Entertainment platform; pre-sales and Hall/Arena tickets excluded"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Venture Rewards",
+     "segment": "PERSONAL",
+     "annual_fee": "95",
+     "program": {
+      "name": "Capital One Miles",
+      "unit": "MILES"
+     },
+     "url": "https://www.capitalone.com/credit-cards/venture/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels and vacation rentals booked through Capital One Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rental cars booked through Capital One Travel"
+      },
+      {
+       "category": "entertainment",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Capital One Entertainment platform purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "VentureOne Rewards",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Capital One Miles",
+      "unit": "MILES"
+     },
+     "url": "https://www.capitalone.com/credit-cards/ventureone/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.25",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels and vacation rentals booked through Capital One Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rental cars booked through Capital One Travel"
+      },
+      {
+       "category": "entertainment",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Capital One Entertainment platform purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "VentureOne Rewards for Good Credit",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Capital One Miles",
+      "unit": "MILES"
+     },
+     "url": "https://www.capitalone.com/credit-cards/ventureone-good-credit/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.25",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels and vacation rentals booked through Capital One Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rental cars booked through Capital One Travel"
+      },
+      {
+       "category": "entertainment",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Capital One Entertainment platform purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Quicksilver Rewards",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Capital One Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/quicksilver/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels and vacation rentals booked through Capital One Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rental cars booked through Capital One Travel"
+      },
+      {
+       "category": "entertainment",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Capital One Entertainment platform purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "QuicksilverOne Rewards",
+     "segment": "PERSONAL",
+     "annual_fee": "39",
+     "program": {
+      "name": "Capital One Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/quicksilverone/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels and vacation rentals booked through Capital One Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rental cars booked through Capital One Travel"
+      },
+      {
+       "category": "entertainment",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Capital One Entertainment platform purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Quicksilver Rewards for Good Credit",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Capital One Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/quicksilver-good-credit/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels and vacation rentals booked through Capital One Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rental cars booked through Capital One Travel"
+      },
+      {
+       "category": "entertainment",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Capital One Entertainment platform purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Quicksilver Rewards for Students",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Capital One Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/quicksilver-student/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels and vacation rentals booked through Capital One Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rental cars booked through Capital One Travel"
+      },
+      {
+       "category": "entertainment",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Capital One Entertainment platform purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Quicksilver Secured Rewards",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Capital One Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/quicksilver-secured/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels and vacation rentals booked through Capital One Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rental cars booked through Capital One Travel"
+      },
+      {
+       "category": "entertainment",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Capital One Entertainment platform purchases"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Savor Rewards",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Capital One Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/savor/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Grocery stores; superstores such as Walmart and Target excluded"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "entertainment",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Entertainment per issuer; golf and collegiate sports excluded per FAQ"
+      },
+      {
+       "category": "streaming",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Popular streaming services"
+      },
+      {
+       "category": "entertainment",
+       "rate": "8",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases on the Capital One Entertainment platform"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels and vacation rentals booked through Capital One Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rental cars booked through Capital One Travel"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Savor Rewards for Good Credit",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Capital One Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/savor-good-credit/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Grocery stores; superstores such as Walmart and Target excluded"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "entertainment",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Entertainment per issuer; golf and collegiate sports excluded per FAQ"
+      },
+      {
+       "category": "streaming",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Popular streaming services"
+      },
+      {
+       "category": "entertainment",
+       "rate": "8",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases on the Capital One Entertainment platform"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels and vacation rentals booked through Capital One Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rental cars booked through Capital One Travel"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Savor Rewards for Students",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Capital One Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/savor-student/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Grocery stores; superstores such as Walmart and Target excluded"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "entertainment",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Entertainment per issuer; golf and collegiate sports excluded per FAQ"
+      },
+      {
+       "category": "streaming",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Popular streaming services"
+      },
+      {
+       "category": "entertainment",
+       "rate": "8",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases on the Capital One Entertainment platform"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels and vacation rentals booked through Capital One Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rental cars booked through Capital One Travel"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "T-Mobile Visa",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "T-Mobile Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/t-mobile/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "phone-internet",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "T-Mobile phones, devices and accessories only; excludes service and installment payments; not earned via third-party wallets"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Kohl's Rewards Visa",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Kohl's Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/kohls/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "department-stores",
+       "rate": "7.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "At Kohl's stores and Kohls.com"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "REI Co-op Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "REI Co-op card rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/rei/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "department-stores",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "REI Co-op purchases (REI stores, REI.com); no matching category id"
+      },
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "All purchases outside REI"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Pottery Barn Key Rewards Visa",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Key Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/potterybarn/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "department-stores",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Williams Sonoma, Pottery Barn, West Elm, Rejuvenation, Mark & Graham brands; after first 30 days"
+      },
+      {
+       "category": "groceries",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Grocery stores; 1% at superstores, warehouse clubs, convenience and gas stations"
+      },
+      {
+       "category": "dining",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Dining, fast food and food delivery"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Williams Sonoma Key Rewards Visa",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Key Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/williams-sonoma/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "department-stores",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Williams Sonoma, Pottery Barn, West Elm, Rejuvenation, Mark & Graham brands; after first 30 days"
+      },
+      {
+       "category": "groceries",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Grocery stores; 1% at superstores, warehouse clubs, convenience and gas stations"
+      },
+      {
+       "category": "dining",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Dining, fast food and food delivery"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "West Elm Key Rewards Visa",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Key Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/westelm/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "department-stores",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Williams Sonoma, Pottery Barn, West Elm, Rejuvenation, Mark & Graham brands; after first 30 days"
+      },
+      {
+       "category": "groceries",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Grocery stores; 1% at superstores, warehouse clubs, convenience and gas stations"
+      },
+      {
+       "category": "dining",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Dining, fast food and food delivery"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Key Rewards Visa",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Key Rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/thekeyrewards/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "department-stores",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Williams Sonoma, Pottery Barn, West Elm, Rejuvenation, Mark & Graham brands; after first 30 days"
+      },
+      {
+       "category": "groceries",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Grocery stores; 1% at superstores, warehouse clubs, convenience and gas stations"
+      },
+      {
+       "category": "dining",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Dining, fast food and food delivery"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Cabela's CLUB Card",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "CLUB Points",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/cabelas/",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "department-stores",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Classic tier ($0 annual spend); page does not say where the 2% applies. Silver 3% and Black 5% apply at Bass Pro Shops and Cabela's"
+      }
+     ],
+     "partial_reason": "Annual fee not stated; tier rates and merchant scope ambiguous"
+    },
+    {
+     "name": "Bass Pro Shops CLUB Card",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "CLUB Points",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/bass-pro-shops/",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "department-stores",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Classic tier ($0 annual spend); page does not say where the 2% applies. Silver 3% and Black 5% apply at Bass Pro Shops and Cabela's"
+      }
+     ],
+     "partial_reason": "Annual fee not stated; tier rates and merchant scope ambiguous"
+    },
+    {
+     "name": "BJ's One Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "BJ's One rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/bjs-wholesale-club/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "wholesale-clubs",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "In-club, BJs.com and BJ's app; excludes shipping, tax, alcohol, tobacco, gift cards"
+      },
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases outside BJ's"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "BJ's One+ Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "BJ's One rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/bjs-wholesale-club/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "wholesale-clubs",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "In-club, BJs.com and BJ's app; excludes shipping, tax, alcohol, tobacco, gift cards"
+      },
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Purchases outside BJ's"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Spark 2% Cash Plus",
+     "segment": "BUSINESS",
+     "annual_fee": "150",
+     "program": {
+      "name": "Capital One Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/small-business/credit-cards/spark-cash-plus/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Capital One Business Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Capital One Business Travel"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Spark 2% Cash",
+     "segment": "BUSINESS",
+     "annual_fee": "95",
+     "program": {
+      "name": "Capital One Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/small-business/credit-cards/spark-cash/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Capital One Business Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Capital One Business Travel"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Spark 1.5% Cash Select",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Capital One Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/small-business/credit-cards/spark-cash-select/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Capital One Business Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Capital One Business Travel"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Spark 1% Classic",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Capital One Cash Back",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/small-business/credit-cards/spark-classic/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Venture X Business",
+     "segment": "BUSINESS",
+     "annual_fee": "395",
+     "program": {
+      "name": "Capital One Miles",
+      "unit": "MILES"
+     },
+     "url": "https://www.capitalone.com/small-business/credit-cards/venture-x-business/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "10",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Capital One Business Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "10",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Capital One Business Travel"
+      },
+      {
+       "category": "airfare",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Flights booked through Capital One Business Travel"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Vacation rentals booked through Capital One Business Travel"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Venture Business",
+     "segment": "BUSINESS",
+     "annual_fee": "95",
+     "program": {
+      "name": "Capital One Miles",
+      "unit": "MILES"
+     },
+     "url": "https://www.capitalone.com/small-business/credit-cards/venture-business/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Capital One Business Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Capital One Business Travel"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "VentureOne Business",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Capital One Miles",
+      "unit": "MILES"
+     },
+     "url": "https://www.capitalone.com/small-business/credit-cards/ventureone-business/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Capital One Business Travel"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked through Capital One Business Travel"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Bass Pro Shops and Cabela's CLUB Business card",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "CLUB Points",
+      "unit": "CASH"
+     },
+     "url": "https://www.capitalone.com/credit-cards/club-business/",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "department-stores",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "All Bass Pro Shops and Cabela's purchases"
+      },
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Everywhere Mastercard is accepted"
+      }
+     ],
+     "partial_reason": null
+    }
+   ]
+  },
+  {
+   "id": "us.citi",
+   "name": "Citi",
+   "country": "US",
+   "legal_issuer": "Citibank, N.A.",
+   "inventory_url": "https://www.citi.com/credit-cards/view-all-credit-cards",
+   "inventory_fetched_on": "2026-12-11",
+   "inventory": [
+    "Citi / AAdvantage Executive card",
+    "Citi / AAdvantage Platinum Select card",
+    "Citi / AAdvantage Business card",
+    "Citi / AAdvantage Globe card",
+    "Citi Strata Elite Card",
+    "Citi Diamond Preferred Credit Card",
+    "Citi Strata Card",
+    "Citi Simplicity Credit Card",
+    "Citi Strata Premier Card",
+    "Costco Anywhere Visa Card by Citi",
+    "AAdvantage MileUp card",
+    "AT&T Points Plus Card from Citi",
+    "Costco Anywhere Visa Business Card by Citi",
+    "Citi Secured Mastercard",
+    "My Best Buy Credit Cards",
+    "Macy's Credit Cards",
+    "Bloomingdale's Credit Cards",
+    "The Home Depot Consumer Credit Card",
+    "TSC Credit Cards",
+    "L.L.Bean Mastercard",
+    "Dillard's Credit Cards",
+    "Pro Xtra Credit Card",
+    "Wayfair Credit Cards"
+   ],
+   "skipped_non_reward": [
+    "Citi Diamond Preferred Credit Card",
+    "Citi Simplicity Credit Card",
+    "Citi Secured Mastercard",
+    "The Home Depot Consumer Credit Card"
+   ],
+   "blocked": [
+    {
+     "name": "Citi Strata Premier Card",
+     "url": "https://www.citi.com/credit-cards/citi-strata-premier-credit-card",
+     "reason": "Page fetched as an empty shell (title only); no rates available"
+    },
+    {
+     "name": "Citi / AAdvantage Platinum Select card",
+     "url": "https://www.citi.com/credit-cards/citi-aadvantage-platinum-select-world-elite-mastercard",
+     "reason": "Page fetched as an empty shell (title only); no rates available"
+    }
+   ],
+   "products": [
+    {
+     "name": "Citi Strata Elite Card",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "Citi ThankYou Points",
+      "unit": "POINTS"
+     },
+     "url": "https://www.citi.com/credit-cards/citi-strata-elite-credit-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "12",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels and attractions booked on cititravel.com"
+      },
+      {
+       "category": "car-rental",
+       "rate": "12",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Car rentals booked on cititravel.com"
+      },
+      {
+       "category": "airfare",
+       "rate": "6",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Air travel booked on cititravel.com"
+      },
+      {
+       "category": "dining",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Citi Nights: Friday and Saturday 6 PM to 6 AM ET"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants any other time"
+      },
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Citi Strata Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Citi ThankYou Points",
+      "unit": "POINTS"
+     },
+     "url": "https://www.citi.com/credit-cards/citi-strata-credit-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Hotels and attractions booked on cititravel.com"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Car rentals booked on cititravel.com"
+      },
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Supermarkets"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Select transit"
+      },
+      {
+       "category": "streaming",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Self-Select category, default Select Streaming Services; changeable once per calendar quarter (also fitness, live entertainment, beauty, pet supply)"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Costco Anywhere Visa Card by Citi",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Costco cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.citi.com/credit-cards/costco-anywhere-visa-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "5",
+       "channel": "IN_PERSON",
+       "cap": {
+        "amount": "7000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Gas at Costco; 5% and 4% share a combined $7,000 per year limit"
+      },
+      {
+       "category": "gas",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "7000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Other eligible gas; shares the combined $7,000 per year limit"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "7000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible EV charging; shares the combined $7,000 per year limit"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants; 1% at some bakeries and department store restaurants"
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible travel including Costco Travel; 1% on train and commuter travel"
+      },
+      {
+       "category": "wholesale-clubs",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "All other Costco and Costco.com purchases"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Costco Anywhere Visa Business Card by Citi",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Costco cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.citi.com/credit-cards/costco-anywhere-visa-business-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "5",
+       "channel": "IN_PERSON",
+       "cap": {
+        "amount": "7000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Gas at Costco; 5% and 4% share a combined $7,000 per year limit"
+      },
+      {
+       "category": "gas",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "7000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Other eligible gas; shares the combined $7,000 per year limit"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": {
+        "amount": "7000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible EV charging; shares the combined $7,000 per year limit"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants; 1% at some bakeries and department store restaurants"
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible travel including Costco Travel; 1% on train and commuter travel"
+      },
+      {
+       "category": "wholesale-clubs",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "All other Costco and Costco.com purchases"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Citi / AAdvantage Executive card",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "American Airlines AAdvantage",
+      "unit": "MILES"
+     },
+     "url": "https://www.citi.com/credit-cards/citi-aadvantage-executive-world-legend-mastercard",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible American Airlines purchases; 5 miles per $1 after $150,000 spend in a calendar year"
+      },
+      {
+       "category": "hotels",
+       "rate": "12",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "AAdvantage Hotels bookings via aadvantagehotels.com"
+      },
+      {
+       "category": "car-rental",
+       "rate": "12",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "AAdvantage Cars bookings via aadvantagecars.com"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Citi / AAdvantage Business card",
+     "segment": "BUSINESS",
+     "annual_fee": null,
+     "program": {
+      "name": "American Airlines AAdvantage",
+      "unit": "MILES"
+     },
+     "url": "https://www.citi.com/credit-cards/citi-aadvantage-business-credit-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible American Airlines purchases"
+      },
+      {
+       "category": "car-rental",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "phone-internet",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Telecommunications merchants and cable and satellite providers"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Citi / AAdvantage Globe card",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "American Airlines AAdvantage",
+      "unit": "MILES"
+     },
+     "url": "https://www.citi.com/credit-cards/citi-aadvantage-globe-mastercard",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible American Airlines purchases"
+      },
+      {
+       "category": "hotels",
+       "rate": "6",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible AAdvantage Hotels bookings"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Including takeout and delivery"
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rides and Rails: taxis, rideshares, public transit"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "AAdvantage MileUp card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "American Airlines AAdvantage",
+      "unit": "MILES"
+     },
+     "url": "https://www.citi.com/credit-cards/aadvantage-mile-up-credit-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "airfare",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible American Airlines purchases"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Grocery stores including grocery delivery"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "AT&T Points Plus Card from Citi",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Citi ThankYou Points",
+      "unit": "POINTS"
+     },
+     "url": "https://www.citi.com/credit-cards/citi-att-pointsplus-credit-card",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "phone-internet",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "AT&T products and services"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "My Best Buy Credit Cards",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "My Best Buy Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.citi.com/credit-cards/citi-best-buy-credit-cards",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "department-stores",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Best Buy purchases (My Best Buy Credit Card); no matching category id"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "My Best Buy Visa only"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "My Best Buy Visa only; grocery, dining and takeout"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "My Best Buy Visa only"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "My Best Buy Visa only; excludes Best Buy purchases"
+      }
+     ],
+     "partial_reason": "Annual fee amount missing on page; two cards (store and Visa) combined; Best Buy rate on Visa not verified"
+    },
+    {
+     "name": "Macy's Credit Cards",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Macy's Star Rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.citi.com/credit-cards/citi-macys-credit-card",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "department-stores",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "At Macy's, Silver tier; Gold 3 ($500-$1,199 annual spend), Platinum 5 ($1,200+)"
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Macy's American Express Card only; includes delivery"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Macy's American Express Card only"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Macy's American Express Card only; supermarkets"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Macy's American Express Card only"
+      }
+     ],
+     "partial_reason": "Tiered Macy's rates; two cards combined"
+    },
+    {
+     "name": "Bloomingdale's Credit Cards",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Bloomingdale's Loyallist points",
+      "unit": "POINTS"
+     },
+     "url": "https://www.citi.com/credit-cards/bloomingdales-credit-cards",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "department-stores",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "At Bloomingdale's, Loyallist tier; Top of the List 4, Top of the List Unlocked 10 (store card) or 4 (Amex)"
+      }
+     ],
+     "partial_reason": "Tier thresholds not stated; Amex card rate outside Bloomingdale's not stated"
+    },
+    {
+     "name": "TSC Credit Cards",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "TSC rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.citi.com/credit-cards/citi-tractor-supply-credit-cards",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "department-stores",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible Tractor Supply purchases (store card and Visa); no matching category id"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "TSC Visa only"
+      },
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "TSC Visa only"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "TSC Visa only"
+      }
+     ],
+     "partial_reason": "Veterinary 3% category has no matching id; two cards combined"
+    },
+    {
+     "name": "L.L.Bean Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Bean Bucks",
+      "unit": "CASH"
+     },
+     "url": "https://www.citi.com/credit-cards/citi-llbean-credit-card",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "department-stores",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "At L.L.Bean; no matching category id"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Page says rewards in Bean Bucks (1 Bean Buck = $1); percent basis assumed"
+    },
+    {
+     "name": "Dillard's Credit Cards",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Dillard's rewards",
+      "unit": "POINTS"
+     },
+     "url": "https://www.citi.com/credit-cards/dillards-credit-cards",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "department-stores",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "At Dillard's"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Dillard's Mastercard only; U.S. gas stations"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Dillard's Mastercard only; supermarkets"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Dillard's Mastercard only"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Pro Xtra Credit Card",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Pro Xtra Perks",
+      "unit": "POINTS"
+     },
+     "url": "https://www.citi.com/credit-cards/home-depot-pro-xtra-credit-card",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "home-improvement",
+       "rate": "4",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Qualifying Purchases count 4x toward Perks; threshold-based, not a per-dollar rate"
+      }
+     ],
+     "partial_reason": "Threshold-based Perks, not a standard earning rate"
+    },
+    {
+     "name": "Wayfair Credit Cards",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Wayfair rewards",
+      "unit": "CASH"
+     },
+     "url": "https://www.citi.com/credit-cards/wayfair-credit-cards",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "online-retail",
+       "rate": "7",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Wayfair Family of Brands; 5% on promotional financing purchases"
+      },
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Wayfair Mastercard only; excludes convenience, gas, warehouse clubs, supercenters, discount stores"
+      },
+      {
+       "category": "online-retail",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Wayfair Mastercard only; qualifying online purchases, some categories excluded"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Wayfair Mastercard only"
+      }
+     ],
+     "partial_reason": "Two cards combined; two online-retail rates"
+    }
+   ]
+  }
+ ]
+}

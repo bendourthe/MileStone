@@ -1,0 +1,1975 @@
+{
+ "institutions": [
+  {
+   "id": "ca.scotiabank",
+   "name": "Scotiabank",
+   "country": "CA",
+   "legal_issuer": "The Bank of Nova Scotia",
+   "inventory_url": "https://www.scotiabank.com/ca/en/personal/credit-cards.html (personal); https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards.html (business)",
+   "inventory_fetched_on": "2026-12-11",
+   "inventory": [
+    "Scotiabank PassportÂ® Visa Infinite + Card",
+    "Scotia MomentumÂ® Visa Infinite + Card",
+    "Scotiabank Gold American ExpressÂ® Card",
+    "ScotiabankÂ® Scene+â„¢ Visa Card",
+    "Scotia MomentumÂ® Visa Card",
+    "Scotia MomentumÂ® No-Fee Visa Card",
+    "Scotiabank American ExpressÂ® Card",
+    "Scotiabank Platinum American ExpressÂ® Card",
+    "Scotiabank PassportÂ® Visa Infinite Privilege Card",
+    "Scotia MomentumÂ® Mastercard credit card",
+    "ScotiabankÂ® Scene+â„¢ Visa Card (for students)",
+    "Scotia MomentumÂ® Visa Card (for students)",
+    "Scotia MomentumÂ® No-Fee Visa Card (for students)",
+    "Scotiabank American ExpressÂ® Card (for students)",
+    "Scotia MomentumÂ® for business Visa* Card",
+    "Scotia MomentumÂ® for business No Fee Visa* Card",
+    "Scotiabank Passportâ„¢ Visa Infinite Business* Card",
+    "ScotiaÂ® Home Hardware PRO Visa* Business Card",
+    "Scotiabank ValueÂ® Visa Card",
+    "ScotiabankÂ® U.S. Dollar Visa Card",
+    "Scotiabank ValueÂ® Visa Card (for students)",
+    "ScotiaLineÂ® for business Visa Credit Card",
+    "ScotiaGold PassportÂ® for business Visa Card (no longer sold)"
+   ],
+   "skipped_non_reward": [
+    "Scotiabank ValueÂ® Visa Card",
+    "ScotiabankÂ® U.S. Dollar Visa Card",
+    "Scotiabank ValueÂ® Visa Card (for students)",
+    "ScotiaLineÂ® for business Visa Credit Card",
+    "ScotiaGold PassportÂ® for business Visa Card (no longer sold)"
+   ],
+   "blocked": [],
+   "products": [
+    {
+     "name": "Scotiabank PassportÂ® Visa Infinite + Card",
+     "segment": "PERSONAL",
+     "annual_fee": "150",
+     "program": {
+      "name": "Scene+",
+      "unit": "POINTS"
+     },
+     "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/passport-infinite-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Sobeys, Safeway, Foodland, participating IGA and co-ops"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Other eligible grocery stores"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "entertainment",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Movies, theatre, ticket agencies"
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rideshare, buses, taxis, subways"
+      },
+      {
+       "category": "travel",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Shell Go+ fuel perks and Scene+ Travel hotel/car bonus (extra 3 points) not totaled on page; omitted."
+    },
+    {
+     "name": "Scotia MomentumÂ® Visa Infinite + Card",
+     "segment": "PERSONAL",
+     "annual_fee": "120",
+     "program": {
+      "name": "Scotia Momentum Visa Infinite + cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-infinite-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Buses, taxis, rideshare"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Food delivery only"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "4% groceries and recurring bills rules left out: page says an annual limit applies but gives no amount."
+    },
+    {
+     "name": "Scotiabank Gold American ExpressÂ® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "120",
+     "program": {
+      "name": "Scene+",
+      "unit": "POINTS"
+     },
+     "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/gold-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "6",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Sobeys, Safeway, FreshCo, Foodland and other listed grocers"
+      },
+      {
+       "category": "groceries",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Other eligible grocery stores"
+      },
+      {
+       "category": "dining",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Includes food delivery and food subscriptions"
+      },
+      {
+       "category": "entertainment",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Movies, theatre, ticket agencies"
+      },
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rideshare, buses, taxis, subways"
+      },
+      {
+       "category": "streaming",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "travel",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Shell Go+ fuel perks and Scene+ Travel hotel/car bonus (extra 3 points) not totaled on page; omitted. CAD purchases only for bonus rates."
+    },
+    {
+     "name": "ScotiabankÂ® Scene+â„¢ Visa Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Scene+",
+      "unit": "POINTS"
+     },
+     "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/scene-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Sobeys, Safeway, IGA, Foodland, FreshCo, Thrifty and other listed grocers"
+      },
+      {
+       "category": "home-improvement",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Home Hardware and Home Building Centre locations"
+      },
+      {
+       "category": "entertainment",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Cineplex"
+      },
+      {
+       "category": "travel",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Shell fuel and Scene+ Travel hotel/car bonus omitted."
+    },
+    {
+     "name": "Scotia MomentumÂ® Visa Card",
+     "segment": "PERSONAL",
+     "annual_fee": "49",
+     "program": {
+      "name": "Scotia Momentum Visa cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-cash-back-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Food delivery and food subscription services"
+      },
+      {
+       "category": "drugstores",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Buses, taxis, rideshare"
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Set up directly with merchant; rent and tax excluded"
+      },
+      {
+       "category": "streaming",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Recurring subscriptions such as music and video"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Scotia MomentumÂ® No-Fee Visa Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Scotia Momentum No-Fee Visa cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/momentum-no-fee-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Cap is combined across the 1% categories"
+      },
+      {
+       "category": "dining",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Food delivery and food subscription services"
+      },
+      {
+       "category": "drugstores",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Buses, taxis, rideshare"
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rent and tax excluded"
+      },
+      {
+       "category": "streaming",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Recurring subscriptions"
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Scotiabank American ExpressÂ® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Scene+",
+      "unit": "POINTS"
+     },
+     "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/no-fee-amex-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Sobeys, Safeway, FreshCo, Foodland and other listed grocers"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Includes food delivery and food subscriptions"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Other eligible grocery stores"
+      },
+      {
+       "category": "entertainment",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "streaming",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "travel",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Shell Go+ fuel perks and Scene+ Travel hotel/car bonus (extra 3 points) not totaled on page; omitted."
+    },
+    {
+     "name": "Scotiabank Platinum American ExpressÂ® Card",
+     "segment": "PERSONAL",
+     "annual_fee": "399",
+     "program": {
+      "name": "Scene+",
+      "unit": "POINTS"
+     },
+     "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/platinum-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Eligible travel"
+      },
+      {
+       "category": "hotels",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked via Scene+ Travel; 2 plus extra 3 as stated (up to 5 total)"
+      },
+      {
+       "category": "car-rental",
+       "rate": "5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked via Scene+ Travel; up to 5 total"
+      },
+      {
+       "category": "base",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Scotiabank PassportÂ® Visa Infinite Privilege Card",
+     "segment": "PERSONAL",
+     "annual_fee": "599",
+     "program": {
+      "name": "Scene+",
+      "unit": "POINTS"
+     },
+     "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/passport-infinite-privilege-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Airlines, car rentals, hotels and similar travel merchants"
+      },
+      {
+       "category": "hotels",
+       "rate": "6",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked via Scene+ Travel; 6X total as stated"
+      },
+      {
+       "category": "car-rental",
+       "rate": "6",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked via Scene+ Travel; 6X total as stated"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "entertainment",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Last 6,205 characters of page unread; Things to Do 3 points not mapped."
+    },
+    {
+     "name": "Scotia MomentumÂ® Mastercard credit card",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Scotia Momentum Mastercard cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/mastercard/momentum-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "groceries",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "drugstores",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Utilities, gym memberships"
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "ScotiabankÂ® Scene+â„¢ Visa Card (for students)",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Scene+",
+      "unit": "POINTS"
+     },
+     "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/scene-student-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Sobeys, Safeway, IGA, Foodland, FreshCo, Thrifty and other listed grocers"
+      },
+      {
+       "category": "home-improvement",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Home Hardware and Home Building Centre locations"
+      },
+      {
+       "category": "entertainment",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Cineplex"
+      },
+      {
+       "category": "travel",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Shell fuel and Scene+ Travel hotel/car bonus omitted."
+    },
+    {
+     "name": "Scotia MomentumÂ® Visa Card (for students)",
+     "segment": "PERSONAL",
+     "annual_fee": "49",
+     "program": {
+      "name": "Scotia Momentum Visa cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/student-momentum-cash-back-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Food delivery and food subscription services"
+      },
+      {
+       "category": "drugstores",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Buses, taxis, rideshare"
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Set up directly with merchant; rent and tax excluded"
+      },
+      {
+       "category": "streaming",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Recurring subscriptions such as music and video"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Scotia MomentumÂ® No-Fee Visa Card (for students)",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Scotia Momentum No-Fee Visa cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/visa/student-scotia-momentum-no-fee-visa.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Cap is combined across the 1% categories"
+      },
+      {
+       "category": "dining",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Food delivery and food subscription services"
+      },
+      {
+       "category": "drugstores",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "gas",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Buses, taxis, rideshare"
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rent and tax excluded"
+      },
+      {
+       "category": "streaming",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": {
+        "amount": "15000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "0.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Recurring subscriptions"
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Scotiabank American ExpressÂ® Card (for students)",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Scene+",
+      "unit": "POINTS"
+     },
+     "url": "https://www.scotiabank.com/ca/en/personal/credit-cards/american-express/student-scotiabank-american-express-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Sobeys, Safeway, FreshCo, Foodland and other listed grocers"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Includes food delivery and food subscriptions"
+      },
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Other eligible grocery stores"
+      },
+      {
+       "category": "entertainment",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Movies, theatre, ticket agencies"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "transit",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Rideshare, buses, taxis, subway"
+      },
+      {
+       "category": "streaming",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "50000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "travel",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Shell fuel and Scene+ Travel hotel/car bonus omitted."
+    },
+    {
+     "name": "Scotia MomentumÂ® for business Visa* Card",
+     "segment": "BUSINESS",
+     "annual_fee": "79",
+     "program": {
+      "name": "Scotia Momentum for business cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-momentum-for-business-visa-credit-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "40000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "40000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "dining",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "40000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants"
+      },
+      {
+       "category": "office-supply",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "40000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "3",
+       "channel": "ANY",
+       "cap": {
+        "amount": "40000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Phone, internet, utilities, insurance; rent and tax excluded"
+      },
+      {
+       "category": "shipping",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "40000",
+        "period": "CARDMEMBER_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Shipping and accounting/bookkeeping services; cap shared with 3% categories"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "Scotia MomentumÂ® for business No Fee Visa* Card",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Scotia Momentum for business No Fee cash back",
+      "unit": "CASH"
+     },
+     "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-momentum-for-business-no-fee-visa-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "No annual limit on earning"
+      }
+     ],
+     "partial_reason": "Shell fuel discounts omitted."
+    },
+    {
+     "name": "Scotiabank Passportâ„¢ Visa Infinite Business* Card",
+     "segment": "BUSINESS",
+     "annual_fee": "199",
+     "program": {
+      "name": "Scene+",
+      "unit": "POINTS"
+     },
+     "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotiabank-passport-visa-infinite-business-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Shell fuel perks omitted."
+    },
+    {
+     "name": "ScotiaÂ® Home Hardware PRO Visa* Business Card",
+     "segment": "BUSINESS",
+     "annual_fee": "0",
+     "program": {
+      "name": "Scene+",
+      "unit": "POINTS"
+     },
+     "url": "https://www.scotiabank.com/ca/en/business-banking/banking-solutions/credit-cards/scotia-home-hardware-pro-visa-business-credit-card.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "home-improvement",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Home Hardware locations and homehardware.ca"
+      }
+     ],
+     "partial_reason": "Page lists no earn rate for other purchases; Shell fuel omitted."
+    }
+   ]
+  },
+  {
+   "id": "ca.bmo",
+   "name": "BMO Bank of Montreal",
+   "country": "CA",
+   "legal_issuer": "Bank of Montreal",
+   "inventory_url": "https://www.bmo.com/en-ca/main/personal/credit-cards/",
+   "inventory_fetched_on": "2026-12-11",
+   "inventory": [],
+   "skipped_non_reward": [],
+   "blocked": [
+    {
+     "name": "All BMO Canada personal and business credit cards (inventory unobtainable)",
+     "url": "https://www.bmo.com/en-ca/main/personal/credit-cards/",
+     "reason": "bmo.com/en-ca pages (personal list, business list, compare page, eclipse rise page, fees page) all timed out with no data after 30s; no rates taken from search snippets"
+    }
+   ],
+   "products": []
+  },
+  {
+   "id": "ca.nbc",
+   "name": "National Bank of Canada",
+   "country": "CA",
+   "legal_issuer": "National Bank of Canada",
+   "inventory_url": "https://www.nbc.ca/personal/mastercard-credit-cards.html (personal); https://www.nbc.ca/en/business/credit-cards.html (business)",
+   "inventory_fetched_on": "2026-12-11",
+   "inventory": [
+    "Platinum Mastercard",
+    "World Elite Mastercard",
+    "World Mastercard",
+    "mycredit Mastercard",
+    "ECHO Cashback Mastercard",
+    "Allure Mastercard",
+    "Platinum Business Mastercard",
+    "Syncro Mastercard",
+    "Business Mastercard",
+    "Business Line Mastercard",
+    "Corporate Mastercard"
+   ],
+   "skipped_non_reward": [
+    "Syncro Mastercard",
+    "Business Mastercard",
+    "Business Line Mastercard",
+    "Corporate Mastercard"
+   ],
+   "blocked": [],
+   "products": [
+    {
+     "name": "Platinum Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "70",
+     "program": {
+      "name": "Ã€ la carte Rewards Plan",
+      "unit": "POINTS"
+     },
+     "url": "https://www.nbc.ca/personal/mastercard-credit-cards/platinum.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "1000",
+        "period": "MONTH",
+        "rate_after": "1.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Cap is $1,000 gross monthly purchases across all categories"
+      },
+      {
+       "category": "dining",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": {
+        "amount": "1000",
+        "period": "MONTH",
+        "rate_after": "1.5"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants; same monthly cap"
+      },
+      {
+       "category": "gas",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "ev-charging",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "travel",
+       "rate": "1.5",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked via Ã€ la carte Travel"
+      },
+      {
+       "category": "base",
+       "rate": "0.667",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "1 point per $1.50 spent"
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "World Elite Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "150",
+     "program": {
+      "name": "Ã€ la carte Rewards Plan",
+      "unit": "POINTS"
+     },
+     "url": "https://www.nbc.ca/personal/mastercard-credit-cards/world-elite.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "groceries",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "MONTH",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Cap is $2,500 gross monthly purchases"
+      },
+      {
+       "category": "dining",
+       "rate": "5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "2500",
+        "period": "MONTH",
+        "rate_after": "2"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurants; same monthly cap"
+      },
+      {
+       "category": "gas",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Service stations or certain big-box stores"
+      },
+      {
+       "category": "ev-charging",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "2",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "travel",
+       "rate": "2",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Booked via Ã€ la carte Travel"
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": null
+    },
+    {
+     "name": "World Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "Ã€ la carte Rewards Plan",
+      "unit": "POINTS"
+     },
+     "url": "https://www.nbc.ca/personal/mastercard-credit-cards/world.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [],
+     "partial_reason": "Earn rate depends on 12-month net spend tiers (1.25 / 2 / 1.25 points per $1) which do not map to a category rule; fee not rendered on page."
+    },
+    {
+     "name": "mycredit Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "mycredit cashback",
+      "unit": "CASH"
+     },
+     "url": "https://www.nbc.ca/personal/mastercard-credit-cards/my-credit.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "dining",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restaurant purchases"
+      },
+      {
+       "category": "recurring-bills",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Recurring pre-authorized payments set up from a mycredit account"
+      },
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Annual fee not rendered on page (template placeholder)."
+    },
+    {
+     "name": "ECHO Cashback Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": null,
+     "program": {
+      "name": "ECHO Cashback",
+      "unit": "CASH"
+     },
+     "url": "https://www.nbc.ca/personal/mastercard-credit-cards/echo.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "gas",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": "Cap is combined gas, grocery and online purchases per year"
+      },
+      {
+       "category": "groceries",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "online-retail",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": {
+        "amount": "25000",
+        "period": "CALENDAR_YEAR",
+        "rate_after": "1"
+       },
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      },
+      {
+       "category": "base",
+       "rate": "1",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": ""
+      }
+     ],
+     "partial_reason": "Annual fee not stated on page; a $30 figure appeared in an unlabeled block."
+    },
+    {
+     "name": "Allure Mastercard",
+     "segment": "PERSONAL",
+     "annual_fee": "0",
+     "program": {
+      "name": "Allure points",
+      "unit": "POINTS"
+     },
+     "url": "https://www.nbc.ca/personal/mastercard-credit-cards/allure.html",
+     "fetched_on": "2026-12-11",
+     "complete": false,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "0.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "$2 spent = 1 point; $10 credit per 1,000 points"
+      }
+     ],
+     "partial_reason": "Fee shown only as headline No annual fee."
+    },
+    {
+     "name": "Platinum Business Mastercard",
+     "segment": "BUSINESS",
+     "annual_fee": "125",
+     "program": {
+      "name": "Ã€ la carte Rewards Plan",
+      "unit": "POINTS"
+     },
+     "url": "https://www.nbc.ca/en/business/credit-cards/platinum-mastercard.html",
+     "fetched_on": "2026-12-11",
+     "complete": true,
+     "rules": [
+      {
+       "category": "base",
+       "rate": "1.5",
+       "channel": "ANY",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "Restrictions apply"
+      },
+      {
+       "category": "travel",
+       "rate": "3",
+       "channel": "ISSUER_TRAVEL_PORTAL",
+       "cap": null,
+       "activation_required": null,
+       "rotating": false,
+       "note": "1.5 plus additional 1.5 per $1 via A la carte Travel agency; total is sum of stated parts"
+      }
+     ],
+     "partial_reason": null
+    }
+   ]
+  }
+ ]
+}

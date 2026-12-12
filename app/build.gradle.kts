@@ -129,6 +129,8 @@ android {
         getByName("debug").assets.srcDir("$projectDir/schemas")
         getByName("androidTest").kotlin.srcDir("src/searchScenario/kotlin")
         getByName("benchmark").kotlin.srcDir("src/searchScenario/kotlin")
+        // Purchase recommendation timing (plan v0.8.0 T018): only the optimized benchmark build carries this scenario.
+        getByName("benchmark").kotlin.srcDir("src/purchaseScenario/kotlin")
     }
 }
 

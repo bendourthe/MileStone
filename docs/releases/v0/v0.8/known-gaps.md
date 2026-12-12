@@ -2,8 +2,8 @@
 
 **Project**: MileStone
 **Status**: in-progress
-**Last updated**: 2026-12-11
-**Open items**: 37
+**Last updated**: 2026-12-12
+**Open items**: 40
 
 ## v0.8.0
 
@@ -11,8 +11,8 @@
 
 | Category | Open | Resolved |
 |---|---|---|
-| Not implemented (NI) | 0 | 0 |
-| Deferred (DF) | 37 | 0 |
+| Not implemented (NI) | 2 | 0 |
+| Deferred (DF) | 38 | 2 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 0 | 0 |
@@ -752,15 +752,6 @@
 - **Migrated from**: v0.7.0#DF-35 on 2026-12-11 (reason: user-deferred)
 - **Migration evidence**: left open by v0.7.0, the last plan of v0.7
 
-#### DF-36 - Bundled card artwork and product list need upkeep
-
-- **Source phase**: v0.5.0 Phase 5 owner live acceptance (2026-11-21)
-- **Plan reference**: ADR-0009 amendment 2026-11-21
-- **Reason**: `CardProducts` (70 products) and its JPEG artwork were researched on 2026-11-20: current products from the issuers' pages, five older Chase cards from card review sites, and some names written from the researcher's knowledge. No real image of the classic Chase Sapphire was found, so it shows the Sapphire Preferred image. The images are the issuers' trademarked artwork, bundled for this personal app. New or renamed products show the drawn card face until the list is refreshed.
-- **Suggested next step**: Refresh the list when the owner adds a card that shows the drawn face; decide before any public distribution whether the issuers' artwork may ship.
-
-- **Migrated from**: v0.5.0#DF-38 on 2026-11-21 (reason: user-deferred)
-- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
 
 - **Migrated from**: v0.6.0#DF-37 on 2026-12-01 (reason: user-deferred)
 - **Migration evidence**: left open by v0.6.0, the last plan of v0.6
@@ -784,7 +775,37 @@
 - **Migrated from**: v0.7.0#DF-37 on 2026-12-11 (reason: user-deferred)
 - **Migration evidence**: left open by v0.7.0, the last plan of v0.7
 
+#### DF-39 - Decide whether issuer card artwork may ship publicly
+
+- **Source phase**: v0.8.0 Phase 2 (T005), split from DF-36
+- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
+- **Reason**: The bundled JPEG artwork is the issuers' trademarked card art, kept for this personal app. The v0.8 catalog workflow keeps the product list current but cannot settle whether that artwork may ship in a public build. New library products have no artwork and show the drawn card face.
+- **Suggested next step**: Owner decision before any public distribution: keep the artwork private-build only, replace it with drawn faces, or obtain permission.
+
+#### NI-1 - No explicit library binding for an unrecognized connected card
+
+- **Source phase**: v0.8.0 Phase 6 (T017)
+- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 6.2
+- **Reason**: A connected card reaches its library template only through the frozen `CardProducts.match()`. The plan allows an explicit user binding where `match()` returns null, reusing the OfferCardMatchDialog pattern. It was not built, because it needs its own stored binding and conflict rules. Such a card shows "Card rules not in the library" and gets an incomplete estimate.
+- **Suggested next step**: Add a per-card binding row (connected CardKey to a library product id), offered only when `match()` is null, with a test proving it never overrides a non-null match.
+
+#### NI-2 - No editors for cap usage or per-card rate overrides
+
+- **Source phase**: v0.8.0 Phase 7 Tier 3 deep pass (implementation-convergence review, 2026-12-12)
+- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-tasks 3.2 and 6.2
+- **Reason**: The repository stores cap usage and rate overrides per card, and the calculator uses them, but the screens only edit a card's point value. When cap usage is unknown, the Purchase screen says the cap assumes nothing spent yet and keeps that part conditional, so no value is overstated.
+- **Suggested next step**: Add a per-card assumptions editor (cap usage per capped category, rate override per category) on the library's manual-card rows and in the Purchase estimate.
+
+#### DF-40 - Catalog fetch checks DNS separately from the connection
+
+- **Source phase**: v0.8.0 Phase 7 Tier 3 deep pass (adversarial review, 2026-12-12)
+- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
+- **Reason**: `scripts/card_catalog.py fetch` checks that a reviewed host resolves only to public addresses, then lets urllib resolve it again for the connection. A hostile DNS answer between the two could reach a private address. The tool runs only on an author's machine, against issuer hosts from the reviewed list, and never in the app.
+- **Suggested next step**: Connect to the checked address directly (pin the resolved IP with SNI set to the host), or run the fetch only behind an egress-restricted proxy.
+
 ### Resolved
 
 | ID | Title | Resolved in | Notes |
 |---|---|---|---|
+| DF-38 | Decisions index lists ADR-0011 but not ADR-0009 or ADR-0010 | v0.8.0 Phase 7 | The ADR-0009 and ADR-0010 rows were added to docs/decisions/README.md during the living-docs check (T022). |
+| DF-36 | Bundled card artwork and product list need upkeep | v0.8.0 Phase 2 | The product list now has a maintained catalog and workflow: `scripts/card_catalog.py` (validate, coverage, merge with quarantine, source snapshot and review list, research import), the source registry `development/catalog/sources.json`, and revision 2 with 14 institutions and 250 products. Evidence: development/phase-2-evidence.md and development/catalog-coverage.md. The artwork-rights decision in DF-36's next step continues as DF-39. |

@@ -1,0 +1,720 @@
+amex|Chase Sapphire Reserve|-|-|-
+chase|Chase Sapphire Reserve|Chase Sapphire Reserve|PERSONAL|card_chase_sapphire_reserve
+citi|Chase Sapphire Reserve|-|-|-
+amex|sapphire reserve|-|-|-
+chase|sapphire reserve|Chase Sapphire Reserve|PERSONAL|card_chase_sapphire_reserve
+citi|sapphire reserve|-|-|-
+amex|sapphire reserve business|-|-|-
+chase|sapphire reserve business|Sapphire Reserve for Business Credit Card|BUSINESS|card_chase_sapphire_reserve_for_business
+citi|sapphire reserve business|-|-|-
+amex|Chase Sapphire Preferred|-|-|-
+chase|Chase Sapphire Preferred|Chase Sapphire Preferred|PERSONAL|card_chase_sapphire_preferred
+citi|Chase Sapphire Preferred|-|-|-
+amex|sapphire preferred|-|-|-
+chase|sapphire preferred|Chase Sapphire Preferred|PERSONAL|card_chase_sapphire_preferred
+citi|sapphire preferred|-|-|-
+amex|sapphire|-|-|-
+chase|sapphire|Chase Sapphire Preferred|PERSONAL|card_chase_sapphire_preferred
+citi|sapphire|-|-|-
+amex|sapphire preferred business|-|-|-
+chase|sapphire preferred business|-|-|-
+citi|sapphire preferred business|-|-|-
+amex|sapphire business|-|-|-
+chase|sapphire business|-|-|-
+citi|sapphire business|-|-|-
+amex|Chase Freedom Unlimited|-|-|-
+chase|Chase Freedom Unlimited|Chase Freedom Unlimited|PERSONAL|card_chase_freedom_unlimited
+citi|Chase Freedom Unlimited|-|-|-
+amex|freedom unlimited|-|-|-
+chase|freedom unlimited|Chase Freedom Unlimited|PERSONAL|card_chase_freedom_unlimited
+citi|freedom unlimited|-|-|-
+amex|freedom unlimited business|-|-|-
+chase|freedom unlimited business|-|-|-
+citi|freedom unlimited business|-|-|-
+amex|Chase Freedom Flex|-|-|-
+chase|Chase Freedom Flex|Chase Freedom Flex|PERSONAL|card_chase_freedom_flex
+citi|Chase Freedom Flex|-|-|-
+amex|freedom flex|-|-|-
+chase|freedom flex|Chase Freedom Flex|PERSONAL|card_chase_freedom_flex
+citi|freedom flex|-|-|-
+amex|freedom flex business|-|-|-
+chase|freedom flex business|-|-|-
+citi|freedom flex business|-|-|-
+amex|Chase Freedom Rise|-|-|-
+chase|Chase Freedom Rise|Chase Freedom Rise|PERSONAL|card_chase_freedom_rise
+citi|Chase Freedom Rise|-|-|-
+amex|freedom rise|-|-|-
+chase|freedom rise|Chase Freedom Rise|PERSONAL|card_chase_freedom_rise
+citi|freedom rise|-|-|-
+amex|freedom rise business|-|-|-
+chase|freedom rise business|-|-|-
+citi|freedom rise business|-|-|-
+amex|Slate|-|-|-
+chase|Slate|Slate|PERSONAL|card_chase_slate
+citi|Slate|-|-|-
+amex|slate|-|-|-
+chase|slate|Slate|PERSONAL|card_chase_slate
+citi|slate|-|-|-
+amex|slate business|-|-|-
+chase|slate business|-|-|-
+citi|slate business|-|-|-
+amex|United Gateway Card|-|-|-
+chase|United Gateway Card|United Gateway Card|PERSONAL|card_chase_united_gateway
+citi|United Gateway Card|-|-|-
+amex|united gateway|-|-|-
+chase|united gateway|United Gateway Card|PERSONAL|card_chase_united_gateway
+citi|united gateway|-|-|-
+amex|united gateway business|-|-|-
+chase|united gateway business|United Business Card|BUSINESS|card_chase_united_business
+citi|united gateway business|-|-|-
+amex|United Explorer Card|-|-|-
+chase|United Explorer Card|United Explorer Card|PERSONAL|card_chase_united_explorer
+citi|United Explorer Card|-|-|-
+amex|united explorer|-|-|-
+chase|united explorer|United Explorer Card|PERSONAL|card_chase_united_explorer
+citi|united explorer|-|-|-
+amex|united explorer business|-|-|-
+chase|united explorer business|United Business Card|BUSINESS|card_chase_united_business
+citi|united explorer business|-|-|-
+amex|United Quest Card|-|-|-
+chase|United Quest Card|United Quest Card|PERSONAL|card_chase_united_quest
+citi|United Quest Card|-|-|-
+amex|united quest|-|-|-
+chase|united quest|United Quest Card|PERSONAL|card_chase_united_quest
+citi|united quest|-|-|-
+amex|united quest business|-|-|-
+chase|united quest business|United Business Card|BUSINESS|card_chase_united_business
+citi|united quest business|-|-|-
+amex|United Club Infinite Card|-|-|-
+chase|United Club Infinite Card|United Club Infinite Card|PERSONAL|card_chase_united_club_infinite
+citi|United Club Infinite Card|-|-|-
+amex|united club infinite|-|-|-
+chase|united club infinite|United Club Infinite Card|PERSONAL|card_chase_united_club_infinite
+citi|united club infinite|-|-|-
+amex|united club|-|-|-
+chase|united club|United Club Infinite Card|PERSONAL|card_chase_united_club_infinite
+citi|united club|-|-|-
+amex|united club infinite business|-|-|-
+chase|united club infinite business|United Club Business Card|BUSINESS|card_chase_united_club_business
+citi|united club infinite business|-|-|-
+amex|united club business|-|-|-
+chase|united club business|United Club Business Card|BUSINESS|card_chase_united_club_business
+citi|united club business|-|-|-
+amex|Southwest Rapid Rewards Plus Credit Card|-|-|-
+chase|Southwest Rapid Rewards Plus Credit Card|Southwest Rapid Rewards Plus Credit Card|PERSONAL|card_chase_southwest_plus
+citi|Southwest Rapid Rewards Plus Credit Card|-|-|-
+amex|southwest plus|-|-|-
+chase|southwest plus|Southwest Rapid Rewards Plus Credit Card|PERSONAL|card_chase_southwest_plus
+citi|southwest plus|-|-|-
+amex|southwest plus business|-|-|-
+chase|southwest plus business|-|-|-
+citi|southwest plus business|-|-|-
+amex|Southwest Rapid Rewards Priority Credit Card|-|-|-
+chase|Southwest Rapid Rewards Priority Credit Card|Southwest Rapid Rewards Priority Credit Card|PERSONAL|card_chase_southwest_priority
+citi|Southwest Rapid Rewards Priority Credit Card|-|-|-
+amex|southwest priority|-|-|-
+chase|southwest priority|Southwest Rapid Rewards Priority Credit Card|PERSONAL|card_chase_southwest_priority
+citi|southwest priority|-|-|-
+amex|southwest priority business|-|-|-
+chase|southwest priority business|-|-|-
+citi|southwest priority business|-|-|-
+amex|Southwest Rapid Rewards Premier Credit Card|-|-|-
+chase|Southwest Rapid Rewards Premier Credit Card|Southwest Rapid Rewards Premier Credit Card|PERSONAL|card_chase_southwest_premier
+citi|Southwest Rapid Rewards Premier Credit Card|-|-|-
+amex|southwest premier|-|-|-
+chase|southwest premier|Southwest Rapid Rewards Premier Credit Card|PERSONAL|card_chase_southwest_premier
+citi|southwest premier|-|-|-
+amex|southwest premier business|-|-|-
+chase|southwest premier business|Southwest Rapid Rewards Premier Business Credit Card|BUSINESS|card_chase_southwest_premier_business
+citi|southwest premier business|-|-|-
+amex|Marriott Bonvoy Boundless Credit Card|-|-|-
+chase|Marriott Bonvoy Boundless Credit Card|Marriott Bonvoy Boundless Credit Card|PERSONAL|card_chase_marriott_bonvoy_boundless
+citi|Marriott Bonvoy Boundless Credit Card|-|-|-
+amex|marriott boundless|-|-|-
+chase|marriott boundless|Marriott Bonvoy Boundless Credit Card|PERSONAL|card_chase_marriott_bonvoy_boundless
+citi|marriott boundless|-|-|-
+amex|bonvoy boundless|-|-|-
+chase|bonvoy boundless|Marriott Bonvoy Boundless Credit Card|PERSONAL|card_chase_marriott_bonvoy_boundless
+citi|bonvoy boundless|-|-|-
+amex|marriott boundless business|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|marriott boundless business|-|-|-
+citi|marriott boundless business|-|-|-
+amex|bonvoy boundless business|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|bonvoy boundless business|-|-|-
+citi|bonvoy boundless business|-|-|-
+amex|Marriott Bonvoy Bountiful Credit Card|-|-|-
+chase|Marriott Bonvoy Bountiful Credit Card|Marriott Bonvoy Bountiful Credit Card|PERSONAL|card_chase_marriott_bonvoy_bountiful
+citi|Marriott Bonvoy Bountiful Credit Card|-|-|-
+amex|marriott bountiful|-|-|-
+chase|marriott bountiful|Marriott Bonvoy Bountiful Credit Card|PERSONAL|card_chase_marriott_bonvoy_bountiful
+citi|marriott bountiful|-|-|-
+amex|bonvoy bountiful|-|-|-
+chase|bonvoy bountiful|Marriott Bonvoy Bountiful Credit Card|PERSONAL|card_chase_marriott_bonvoy_bountiful
+citi|bonvoy bountiful|-|-|-
+amex|marriott bountiful business|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|marriott bountiful business|-|-|-
+citi|marriott bountiful business|-|-|-
+amex|bonvoy bountiful business|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|bonvoy bountiful business|-|-|-
+citi|bonvoy bountiful business|-|-|-
+amex|Marriott Bonvoy Bold Credit Card|-|-|-
+chase|Marriott Bonvoy Bold Credit Card|Marriott Bonvoy Bold Credit Card|PERSONAL|card_chase_marriott_bonvoy_bold
+citi|Marriott Bonvoy Bold Credit Card|-|-|-
+amex|marriott bold|-|-|-
+chase|marriott bold|Marriott Bonvoy Bold Credit Card|PERSONAL|card_chase_marriott_bonvoy_bold
+citi|marriott bold|-|-|-
+amex|bonvoy bold|-|-|-
+chase|bonvoy bold|Marriott Bonvoy Bold Credit Card|PERSONAL|card_chase_marriott_bonvoy_bold
+citi|bonvoy bold|-|-|-
+amex|marriott bold business|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|marriott bold business|-|-|-
+citi|marriott bold business|-|-|-
+amex|bonvoy bold business|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|bonvoy bold business|-|-|-
+citi|bonvoy bold business|-|-|-
+amex|IHG One Rewards Premier Credit Card|-|-|-
+chase|IHG One Rewards Premier Credit Card|IHG One Rewards Premier Credit Card|PERSONAL|card_chase_ihg_one_rewards_premier
+citi|IHG One Rewards Premier Credit Card|-|-|-
+amex|ihg premier|-|-|-
+chase|ihg premier|IHG One Rewards Premier Credit Card|PERSONAL|card_chase_ihg_one_rewards_premier
+citi|ihg premier|-|-|-
+amex|ihg premier business|-|-|-
+chase|ihg premier business|IHG One Rewards Premier Business Credit Card|BUSINESS|card_chase_ihg_one_rewards_premier_business
+citi|ihg premier business|-|-|-
+amex|IHG One Rewards Traveler Credit Card|-|-|-
+chase|IHG One Rewards Traveler Credit Card|IHG One Rewards Traveler Credit Card|PERSONAL|card_chase_ihg_one_rewards_traveler
+citi|IHG One Rewards Traveler Credit Card|-|-|-
+amex|ihg traveler|-|-|-
+chase|ihg traveler|IHG One Rewards Traveler Credit Card|PERSONAL|card_chase_ihg_one_rewards_traveler
+citi|ihg traveler|-|-|-
+amex|ihg traveler business|-|-|-
+chase|ihg traveler business|IHG One Rewards Premier Business Credit Card|BUSINESS|card_chase_ihg_one_rewards_premier_business
+citi|ihg traveler business|-|-|-
+amex|World of Hyatt Credit Card|-|-|-
+chase|World of Hyatt Credit Card|World of Hyatt Credit Card|PERSONAL|card_chase_world_of_hyatt
+citi|World of Hyatt Credit Card|-|-|-
+amex|hyatt|-|-|-
+chase|hyatt|World of Hyatt Credit Card|PERSONAL|card_chase_world_of_hyatt
+citi|hyatt|-|-|-
+amex|hyatt business|-|-|-
+chase|hyatt business|World of Hyatt Business Credit Card|BUSINESS|card_chase_world_of_hyatt_business
+citi|hyatt business|-|-|-
+amex|Aeroplan Credit Card|-|-|-
+chase|Aeroplan Credit Card|Aeroplan Credit Card|PERSONAL|card_chase_aeroplan
+citi|Aeroplan Credit Card|-|-|-
+amex|aeroplan|-|-|-
+chase|aeroplan|Aeroplan Credit Card|PERSONAL|card_chase_aeroplan
+citi|aeroplan|-|-|-
+amex|aeroplan business|-|-|-
+chase|aeroplan business|-|-|-
+citi|aeroplan business|-|-|-
+amex|British Airways Visa Signature Card|-|-|-
+chase|British Airways Visa Signature Card|British Airways Visa Signature Card|PERSONAL|card_chase_british_airways
+citi|British Airways Visa Signature Card|-|-|-
+amex|british airways|-|-|-
+chase|british airways|British Airways Visa Signature Card|PERSONAL|card_chase_british_airways
+citi|british airways|-|-|-
+amex|british airways business|-|-|-
+chase|british airways business|-|-|-
+citi|british airways business|-|-|-
+amex|Aer Lingus Visa Signature Card|-|-|-
+chase|Aer Lingus Visa Signature Card|Aer Lingus Visa Signature Card|PERSONAL|card_chase_aer_lingus
+citi|Aer Lingus Visa Signature Card|-|-|-
+amex|aer lingus|-|-|-
+chase|aer lingus|Aer Lingus Visa Signature Card|PERSONAL|card_chase_aer_lingus
+citi|aer lingus|-|-|-
+amex|aer lingus business|-|-|-
+chase|aer lingus business|-|-|-
+citi|aer lingus business|-|-|-
+amex|Iberia Visa Signature Card|-|-|-
+chase|Iberia Visa Signature Card|Iberia Visa Signature Card|PERSONAL|card_chase_iberia
+citi|Iberia Visa Signature Card|-|-|-
+amex|iberia|-|-|-
+chase|iberia|Iberia Visa Signature Card|PERSONAL|card_chase_iberia
+citi|iberia|-|-|-
+amex|iberia business|-|-|-
+chase|iberia business|-|-|-
+citi|iberia business|-|-|-
+amex|Disney Inspire Visa Card|-|-|-
+chase|Disney Inspire Visa Card|Disney Inspire Visa Card|PERSONAL|card_chase_disney_inspire
+citi|Disney Inspire Visa Card|-|-|-
+amex|disney inspire|-|-|-
+chase|disney inspire|Disney Inspire Visa Card|PERSONAL|card_chase_disney_inspire
+citi|disney inspire|-|-|-
+amex|disney inspire business|-|-|-
+chase|disney inspire business|-|-|-
+citi|disney inspire business|-|-|-
+amex|Disney Premier Visa Card|-|-|-
+chase|Disney Premier Visa Card|Disney Premier Visa Card|PERSONAL|card_chase_disney_premier
+citi|Disney Premier Visa Card|-|-|-
+amex|disney premier|-|-|-
+chase|disney premier|Disney Premier Visa Card|PERSONAL|card_chase_disney_premier
+citi|disney premier|-|-|-
+amex|disney premier business|-|-|-
+chase|disney premier business|-|-|-
+citi|disney premier business|-|-|-
+amex|Disney Visa Card|-|-|-
+chase|Disney Visa Card|Disney Visa Card|PERSONAL|card_chase_disney_visa
+citi|Disney Visa Card|-|-|-
+amex|disney|-|-|-
+chase|disney|Disney Visa Card|PERSONAL|card_chase_disney_visa
+citi|disney|-|-|-
+amex|disney business|-|-|-
+chase|disney business|-|-|-
+citi|disney business|-|-|-
+amex|Prime Visa|-|-|-
+chase|Prime Visa|Prime Visa|PERSONAL|card_chase_amazon_prime_visa
+citi|Prime Visa|-|-|-
+amex|prime visa|-|-|-
+chase|prime visa|Prime Visa|PERSONAL|card_chase_amazon_prime_visa
+citi|prime visa|-|-|-
+amex|amazon prime|-|-|-
+chase|amazon prime|Prime Visa|PERSONAL|card_chase_amazon_prime_visa
+citi|amazon prime|-|-|-
+amex|prime visa business|-|-|-
+chase|prime visa business|-|-|-
+citi|prime visa business|-|-|-
+amex|amazon prime business|-|-|-
+chase|amazon prime business|-|-|-
+citi|amazon prime business|-|-|-
+amex|Instacart Mastercard|-|-|-
+chase|Instacart Mastercard|Instacart Mastercard|PERSONAL|card_chase_instacart
+citi|Instacart Mastercard|-|-|-
+amex|instacart|-|-|-
+chase|instacart|Instacart Mastercard|PERSONAL|card_chase_instacart
+citi|instacart|-|-|-
+amex|instacart business|-|-|-
+chase|instacart business|-|-|-
+citi|instacart business|-|-|-
+amex|DoorDash Rewards Mastercard|-|-|-
+chase|DoorDash Rewards Mastercard|DoorDash Rewards Mastercard|PERSONAL|card_chase_doordash_rewards
+citi|DoorDash Rewards Mastercard|-|-|-
+amex|doordash|-|-|-
+chase|doordash|DoorDash Rewards Mastercard|PERSONAL|card_chase_doordash_rewards
+citi|doordash|-|-|-
+amex|doordash business|-|-|-
+chase|doordash business|-|-|-
+citi|doordash business|-|-|-
+amex|Ink Business Preferred|-|-|-
+chase|Ink Business Preferred|Ink Business Preferred|BUSINESS|card_chase_ink_business_preferred
+citi|Ink Business Preferred|-|-|-
+amex|ink business preferred|-|-|-
+chase|ink business preferred|Ink Business Preferred|BUSINESS|card_chase_ink_business_preferred
+citi|ink business preferred|-|-|-
+amex|ink preferred|-|-|-
+chase|ink preferred|Ink Business Preferred|BUSINESS|card_chase_ink_business_preferred
+citi|ink preferred|-|-|-
+amex|ink business preferred business|-|-|-
+chase|ink business preferred business|Ink Business Preferred|BUSINESS|card_chase_ink_business_preferred
+citi|ink business preferred business|-|-|-
+amex|ink preferred business|-|-|-
+chase|ink preferred business|Ink Business Preferred|BUSINESS|card_chase_ink_business_preferred
+citi|ink preferred business|-|-|-
+amex|Ink Business Cash|-|-|-
+chase|Ink Business Cash|Ink Business Cash|BUSINESS|card_chase_ink_business_cash
+citi|Ink Business Cash|-|-|-
+amex|ink business cash|-|-|-
+chase|ink business cash|Ink Business Cash|BUSINESS|card_chase_ink_business_cash
+citi|ink business cash|-|-|-
+amex|ink cash|-|-|-
+chase|ink cash|Ink Business Cash|BUSINESS|card_chase_ink_business_cash
+citi|ink cash|-|-|-
+amex|ink business cash business|-|-|-
+chase|ink business cash business|Ink Business Cash|BUSINESS|card_chase_ink_business_cash
+citi|ink business cash business|-|-|-
+amex|ink cash business|-|-|-
+chase|ink cash business|Ink Business Cash|BUSINESS|card_chase_ink_business_cash
+citi|ink cash business|-|-|-
+amex|Ink Business Unlimited|-|-|-
+chase|Ink Business Unlimited|Ink Business Unlimited|BUSINESS|card_chase_ink_business_unlimited
+citi|Ink Business Unlimited|-|-|-
+amex|ink business unlimited|-|-|-
+chase|ink business unlimited|Ink Business Unlimited|BUSINESS|card_chase_ink_business_unlimited
+citi|ink business unlimited|-|-|-
+amex|ink unlimited|-|-|-
+chase|ink unlimited|Ink Business Unlimited|BUSINESS|card_chase_ink_business_unlimited
+citi|ink unlimited|-|-|-
+amex|ink business unlimited business|-|-|-
+chase|ink business unlimited business|Ink Business Unlimited|BUSINESS|card_chase_ink_business_unlimited
+citi|ink business unlimited business|-|-|-
+amex|ink unlimited business|-|-|-
+chase|ink unlimited business|Ink Business Unlimited|BUSINESS|card_chase_ink_business_unlimited
+citi|ink unlimited business|-|-|-
+amex|Ink Business Premier|-|-|-
+chase|Ink Business Premier|Ink Business Premier|BUSINESS|card_chase_ink_business_premier
+citi|Ink Business Premier|-|-|-
+amex|ink business premier|-|-|-
+chase|ink business premier|Ink Business Premier|BUSINESS|card_chase_ink_business_premier
+citi|ink business premier|-|-|-
+amex|ink premier|-|-|-
+chase|ink premier|Ink Business Premier|BUSINESS|card_chase_ink_business_premier
+citi|ink premier|-|-|-
+amex|ink business premier business|-|-|-
+chase|ink business premier business|Ink Business Premier|BUSINESS|card_chase_ink_business_premier
+citi|ink business premier business|-|-|-
+amex|ink premier business|-|-|-
+chase|ink premier business|Ink Business Premier|BUSINESS|card_chase_ink_business_premier
+citi|ink premier business|-|-|-
+amex|Sapphire Reserve for Business Credit Card|-|-|-
+chase|Sapphire Reserve for Business Credit Card|Sapphire Reserve for Business Credit Card|BUSINESS|card_chase_sapphire_reserve_for_business
+citi|Sapphire Reserve for Business Credit Card|-|-|-
+amex|sapphire reserve business business|-|-|-
+chase|sapphire reserve business business|Sapphire Reserve for Business Credit Card|BUSINESS|card_chase_sapphire_reserve_for_business
+citi|sapphire reserve business business|-|-|-
+amex|United Business Card|-|-|-
+chase|United Business Card|United Business Card|BUSINESS|card_chase_united_business
+citi|United Business Card|-|-|-
+amex|united business|-|-|-
+chase|united business|United Business Card|BUSINESS|card_chase_united_business
+citi|united business|-|-|-
+amex|united business business|-|-|-
+chase|united business business|United Business Card|BUSINESS|card_chase_united_business
+citi|united business business|-|-|-
+amex|United Club Business Card|-|-|-
+chase|United Club Business Card|United Club Business Card|BUSINESS|card_chase_united_club_business
+citi|United Club Business Card|-|-|-
+amex|united club business business|-|-|-
+chase|united club business business|United Club Business Card|BUSINESS|card_chase_united_club_business
+citi|united club business business|-|-|-
+amex|Southwest Rapid Rewards Premier Business Credit Card|-|-|-
+chase|Southwest Rapid Rewards Premier Business Credit Card|Southwest Rapid Rewards Premier Business Credit Card|BUSINESS|card_chase_southwest_premier_business
+citi|Southwest Rapid Rewards Premier Business Credit Card|-|-|-
+amex|southwest premier business business|-|-|-
+chase|southwest premier business business|Southwest Rapid Rewards Premier Business Credit Card|BUSINESS|card_chase_southwest_premier_business
+citi|southwest premier business business|-|-|-
+amex|Southwest Rapid Rewards Performance Business Credit Card|-|-|-
+chase|Southwest Rapid Rewards Performance Business Credit Card|Southwest Rapid Rewards Performance Business Credit Card|BUSINESS|card_chase_southwest_performance_business
+citi|Southwest Rapid Rewards Performance Business Credit Card|-|-|-
+amex|southwest performance business|-|-|-
+chase|southwest performance business|Southwest Rapid Rewards Performance Business Credit Card|BUSINESS|card_chase_southwest_performance_business
+citi|southwest performance business|-|-|-
+amex|southwest performance business business|-|-|-
+chase|southwest performance business business|Southwest Rapid Rewards Performance Business Credit Card|BUSINESS|card_chase_southwest_performance_business
+citi|southwest performance business business|-|-|-
+amex|IHG One Rewards Premier Business Credit Card|-|-|-
+chase|IHG One Rewards Premier Business Credit Card|IHG One Rewards Premier Business Credit Card|BUSINESS|card_chase_ihg_one_rewards_premier_business
+citi|IHG One Rewards Premier Business Credit Card|-|-|-
+amex|ihg business|-|-|-
+chase|ihg business|IHG One Rewards Premier Business Credit Card|BUSINESS|card_chase_ihg_one_rewards_premier_business
+citi|ihg business|-|-|-
+amex|ihg premier business business|-|-|-
+chase|ihg premier business business|IHG One Rewards Premier Business Credit Card|BUSINESS|card_chase_ihg_one_rewards_premier_business
+citi|ihg premier business business|-|-|-
+amex|ihg business business|-|-|-
+chase|ihg business business|IHG One Rewards Premier Business Credit Card|BUSINESS|card_chase_ihg_one_rewards_premier_business
+citi|ihg business business|-|-|-
+amex|World of Hyatt Business Credit Card|-|-|-
+chase|World of Hyatt Business Credit Card|World of Hyatt Business Credit Card|BUSINESS|card_chase_world_of_hyatt_business
+citi|World of Hyatt Business Credit Card|-|-|-
+amex|hyatt business business|-|-|-
+chase|hyatt business business|World of Hyatt Business Credit Card|BUSINESS|card_chase_world_of_hyatt_business
+citi|hyatt business business|-|-|-
+amex|The Platinum Card from American Express|The Platinum Card from American Express|PERSONAL|card_amex_platinum_card
+chase|The Platinum Card from American Express|-|-|-
+citi|The Platinum Card from American Express|-|-|-
+amex|platinum|The Platinum Card from American Express|PERSONAL|card_amex_platinum_card
+chase|platinum|-|-|-
+citi|platinum|-|-|-
+amex|platinum business|The Business Platinum Card from American Express|BUSINESS|card_amex_business_platinum
+chase|platinum business|-|-|-
+citi|platinum business|-|-|-
+amex|American Express Gold Card|American Express Gold Card|PERSONAL|card_amex_gold_card
+chase|American Express Gold Card|-|-|-
+citi|American Express Gold Card|-|-|-
+amex|gold card|American Express Gold Card|PERSONAL|card_amex_gold_card
+chase|gold card|-|-|-
+citi|gold card|-|-|-
+amex|amex gold|American Express Gold Card|PERSONAL|card_amex_gold_card
+chase|amex gold|-|-|-
+citi|amex gold|-|-|-
+amex|gold card business|American Express Business Gold Card|BUSINESS|card_amex_business_gold
+chase|gold card business|-|-|-
+citi|gold card business|-|-|-
+amex|amex gold business|American Express Business Gold Card|BUSINESS|card_amex_business_gold
+chase|amex gold business|-|-|-
+citi|amex gold business|-|-|-
+amex|American Express Green Card|American Express Green Card|PERSONAL|card_amex_green_card
+chase|American Express Green Card|-|-|-
+citi|American Express Green Card|-|-|-
+amex|green card|American Express Green Card|PERSONAL|card_amex_green_card
+chase|green card|-|-|-
+citi|green card|-|-|-
+amex|amex green|American Express Green Card|PERSONAL|card_amex_green_card
+chase|amex green|-|-|-
+citi|amex green|-|-|-
+amex|green card business|American Express Business Green Rewards Card|BUSINESS|card_amex_business_green_rewards
+chase|green card business|-|-|-
+citi|green card business|-|-|-
+amex|amex green business|American Express Business Green Rewards Card|BUSINESS|card_amex_business_green_rewards
+chase|amex green business|-|-|-
+citi|amex green business|-|-|-
+amex|Blue Cash Everyday Card from American Express|Blue Cash Everyday Card from American Express|PERSONAL|card_amex_blue_cash_everyday
+chase|Blue Cash Everyday Card from American Express|-|-|-
+citi|Blue Cash Everyday Card from American Express|-|-|-
+amex|blue cash everyday|Blue Cash Everyday Card from American Express|PERSONAL|card_amex_blue_cash_everyday
+chase|blue cash everyday|-|-|-
+citi|blue cash everyday|-|-|-
+amex|blue cash everyday business|Blue Business Cash Card from American Express|BUSINESS|card_amex_blue_business_cash
+chase|blue cash everyday business|-|-|-
+citi|blue cash everyday business|-|-|-
+amex|Blue Cash Preferred Card from American Express|Blue Cash Preferred Card from American Express|PERSONAL|card_amex_blue_cash_preferred
+chase|Blue Cash Preferred Card from American Express|-|-|-
+citi|Blue Cash Preferred Card from American Express|-|-|-
+amex|blue cash preferred|Blue Cash Preferred Card from American Express|PERSONAL|card_amex_blue_cash_preferred
+chase|blue cash preferred|-|-|-
+citi|blue cash preferred|-|-|-
+amex|blue cash preferred business|Blue Business Cash Card from American Express|BUSINESS|card_amex_blue_business_cash
+chase|blue cash preferred business|-|-|-
+citi|blue cash preferred business|-|-|-
+amex|Delta SkyMiles Blue American Express Card|Delta SkyMiles Blue American Express Card|PERSONAL|card_amex_delta_skymiles_blue
+chase|Delta SkyMiles Blue American Express Card|-|-|-
+citi|Delta SkyMiles Blue American Express Card|-|-|-
+amex|delta blue|Delta SkyMiles Blue American Express Card|PERSONAL|card_amex_delta_skymiles_blue
+chase|delta blue|-|-|-
+citi|delta blue|-|-|-
+amex|delta blue business|-|-|-
+chase|delta blue business|-|-|-
+citi|delta blue business|-|-|-
+amex|Delta SkyMiles Gold American Express Card|Delta SkyMiles Gold American Express Card|PERSONAL|card_amex_delta_skymiles_gold
+chase|Delta SkyMiles Gold American Express Card|-|-|-
+citi|Delta SkyMiles Gold American Express Card|-|-|-
+amex|delta gold|Delta SkyMiles Gold American Express Card|PERSONAL|card_amex_delta_skymiles_gold
+chase|delta gold|-|-|-
+citi|delta gold|-|-|-
+amex|delta gold business|Delta SkyMiles Gold Business American Express Card|BUSINESS|card_amex_delta_skymiles_gold_business
+chase|delta gold business|-|-|-
+citi|delta gold business|-|-|-
+amex|Delta SkyMiles Platinum American Express Card|Delta SkyMiles Platinum American Express Card|PERSONAL|card_amex_delta_skymiles_platinum
+chase|Delta SkyMiles Platinum American Express Card|-|-|-
+citi|Delta SkyMiles Platinum American Express Card|-|-|-
+amex|delta platinum|Delta SkyMiles Platinum American Express Card|PERSONAL|card_amex_delta_skymiles_platinum
+chase|delta platinum|-|-|-
+citi|delta platinum|-|-|-
+amex|delta platinum business|Delta SkyMiles Platinum Business American Express Card|BUSINESS|card_amex_delta_skymiles_platinum_business
+chase|delta platinum business|-|-|-
+citi|delta platinum business|-|-|-
+amex|Delta SkyMiles Reserve American Express Card|Delta SkyMiles Reserve American Express Card|PERSONAL|card_amex_delta_skymiles_reserve
+chase|Delta SkyMiles Reserve American Express Card|-|-|-
+citi|Delta SkyMiles Reserve American Express Card|-|-|-
+amex|delta reserve|Delta SkyMiles Reserve American Express Card|PERSONAL|card_amex_delta_skymiles_reserve
+chase|delta reserve|-|-|-
+citi|delta reserve|-|-|-
+amex|delta reserve business|Delta SkyMiles Reserve Business American Express Card|BUSINESS|card_amex_delta_skymiles_reserve_business
+chase|delta reserve business|-|-|-
+citi|delta reserve business|-|-|-
+amex|Hilton Honors American Express Card|Hilton Honors American Express Card|PERSONAL|card_amex_hilton_honors
+chase|Hilton Honors American Express Card|-|-|-
+citi|Hilton Honors American Express Card|-|-|-
+amex|hilton honors|Hilton Honors American Express Card|PERSONAL|card_amex_hilton_honors
+chase|hilton honors|-|-|-
+citi|hilton honors|-|-|-
+amex|hilton honors business|Hilton Honors American Express Business Card|BUSINESS|card_amex_hilton_honors_business
+chase|hilton honors business|-|-|-
+citi|hilton honors business|-|-|-
+amex|Hilton Honors American Express Surpass Card|Hilton Honors American Express Surpass Card|PERSONAL|card_amex_hilton_honors_surpass
+chase|Hilton Honors American Express Surpass Card|-|-|-
+citi|Hilton Honors American Express Surpass Card|-|-|-
+amex|hilton surpass|Hilton Honors American Express Surpass Card|PERSONAL|card_amex_hilton_honors_surpass
+chase|hilton surpass|-|-|-
+citi|hilton surpass|-|-|-
+amex|hilton surpass business|Hilton Honors American Express Business Card|BUSINESS|card_amex_hilton_honors_business
+chase|hilton surpass business|-|-|-
+citi|hilton surpass business|-|-|-
+amex|Hilton Honors American Express Aspire Card|Hilton Honors American Express Aspire Card|PERSONAL|card_amex_hilton_honors_aspire
+chase|Hilton Honors American Express Aspire Card|-|-|-
+citi|Hilton Honors American Express Aspire Card|-|-|-
+amex|hilton honors aspire|Hilton Honors American Express Aspire Card|PERSONAL|card_amex_hilton_honors_aspire
+chase|hilton honors aspire|-|-|-
+citi|hilton honors aspire|-|-|-
+amex|hilton aspire|Hilton Honors American Express Aspire Card|PERSONAL|card_amex_hilton_honors_aspire
+chase|hilton aspire|-|-|-
+citi|hilton aspire|-|-|-
+amex|hilton honors aspire business|Hilton Honors American Express Business Card|BUSINESS|card_amex_hilton_honors_business
+chase|hilton honors aspire business|-|-|-
+citi|hilton honors aspire business|-|-|-
+amex|hilton aspire business|Hilton Honors American Express Business Card|BUSINESS|card_amex_hilton_honors_business
+chase|hilton aspire business|-|-|-
+citi|hilton aspire business|-|-|-
+amex|Marriott Bonvoy Brilliant American Express Card|Marriott Bonvoy Brilliant American Express Card|PERSONAL|card_amex_marriott_bonvoy_brilliant
+chase|Marriott Bonvoy Brilliant American Express Card|-|-|-
+citi|Marriott Bonvoy Brilliant American Express Card|-|-|-
+amex|marriott brilliant|Marriott Bonvoy Brilliant American Express Card|PERSONAL|card_amex_marriott_bonvoy_brilliant
+chase|marriott brilliant|-|-|-
+citi|marriott brilliant|-|-|-
+amex|bonvoy brilliant|Marriott Bonvoy Brilliant American Express Card|PERSONAL|card_amex_marriott_bonvoy_brilliant
+chase|bonvoy brilliant|-|-|-
+citi|bonvoy brilliant|-|-|-
+amex|marriott brilliant business|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|marriott brilliant business|-|-|-
+citi|marriott brilliant business|-|-|-
+amex|bonvoy brilliant business|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|bonvoy brilliant business|-|-|-
+citi|bonvoy brilliant business|-|-|-
+amex|Marriott Bonvoy Bevy American Express Card|Marriott Bonvoy Bevy American Express Card|PERSONAL|card_amex_marriott_bonvoy_bevy
+chase|Marriott Bonvoy Bevy American Express Card|-|-|-
+citi|Marriott Bonvoy Bevy American Express Card|-|-|-
+amex|marriott bevy|Marriott Bonvoy Bevy American Express Card|PERSONAL|card_amex_marriott_bonvoy_bevy
+chase|marriott bevy|-|-|-
+citi|marriott bevy|-|-|-
+amex|bonvoy bevy|Marriott Bonvoy Bevy American Express Card|PERSONAL|card_amex_marriott_bonvoy_bevy
+chase|bonvoy bevy|-|-|-
+citi|bonvoy bevy|-|-|-
+amex|marriott bevy business|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|marriott bevy business|-|-|-
+citi|marriott bevy business|-|-|-
+amex|bonvoy bevy business|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|bonvoy bevy business|-|-|-
+citi|bonvoy bevy business|-|-|-
+amex|The Business Platinum Card from American Express|The Business Platinum Card from American Express|BUSINESS|card_amex_business_platinum
+chase|The Business Platinum Card from American Express|-|-|-
+citi|The Business Platinum Card from American Express|-|-|-
+amex|business platinum|The Business Platinum Card from American Express|BUSINESS|card_amex_business_platinum
+chase|business platinum|-|-|-
+citi|business platinum|-|-|-
+amex|business platinum business|The Business Platinum Card from American Express|BUSINESS|card_amex_business_platinum
+chase|business platinum business|-|-|-
+citi|business platinum business|-|-|-
+amex|American Express Business Gold Card|American Express Business Gold Card|BUSINESS|card_amex_business_gold
+chase|American Express Business Gold Card|-|-|-
+citi|American Express Business Gold Card|-|-|-
+amex|business gold|American Express Business Gold Card|BUSINESS|card_amex_business_gold
+chase|business gold|-|-|-
+citi|business gold|-|-|-
+amex|business gold business|American Express Business Gold Card|BUSINESS|card_amex_business_gold
+chase|business gold business|-|-|-
+citi|business gold business|-|-|-
+amex|The Blue Business Plus Credit Card from American Express|The Blue Business Plus Credit Card from American Express|BUSINESS|card_amex_blue_business_plus
+chase|The Blue Business Plus Credit Card from American Express|-|-|-
+citi|The Blue Business Plus Credit Card from American Express|-|-|-
+amex|blue business plus|The Blue Business Plus Credit Card from American Express|BUSINESS|card_amex_blue_business_plus
+chase|blue business plus|-|-|-
+citi|blue business plus|-|-|-
+amex|blue business plus business|The Blue Business Plus Credit Card from American Express|BUSINESS|card_amex_blue_business_plus
+chase|blue business plus business|-|-|-
+citi|blue business plus business|-|-|-
+amex|Blue Business Cash Card from American Express|Blue Business Cash Card from American Express|BUSINESS|card_amex_blue_business_cash
+chase|Blue Business Cash Card from American Express|-|-|-
+citi|Blue Business Cash Card from American Express|-|-|-
+amex|blue business cash|Blue Business Cash Card from American Express|BUSINESS|card_amex_blue_business_cash
+chase|blue business cash|-|-|-
+citi|blue business cash|-|-|-
+amex|blue business cash business|Blue Business Cash Card from American Express|BUSINESS|card_amex_blue_business_cash
+chase|blue business cash business|-|-|-
+citi|blue business cash business|-|-|-
+amex|American Express Business Green Rewards Card|American Express Business Green Rewards Card|BUSINESS|card_amex_business_green_rewards
+chase|American Express Business Green Rewards Card|-|-|-
+citi|American Express Business Green Rewards Card|-|-|-
+amex|business green|American Express Business Green Rewards Card|BUSINESS|card_amex_business_green_rewards
+chase|business green|-|-|-
+citi|business green|-|-|-
+amex|business green business|American Express Business Green Rewards Card|BUSINESS|card_amex_business_green_rewards
+chase|business green business|-|-|-
+citi|business green business|-|-|-
+amex|Delta SkyMiles Gold Business American Express Card|Delta SkyMiles Gold Business American Express Card|BUSINESS|card_amex_delta_skymiles_gold_business
+chase|Delta SkyMiles Gold Business American Express Card|-|-|-
+citi|Delta SkyMiles Gold Business American Express Card|-|-|-
+amex|delta gold business business|Delta SkyMiles Gold Business American Express Card|BUSINESS|card_amex_delta_skymiles_gold_business
+chase|delta gold business business|-|-|-
+citi|delta gold business business|-|-|-
+amex|Delta SkyMiles Platinum Business American Express Card|Delta SkyMiles Platinum Business American Express Card|BUSINESS|card_amex_delta_skymiles_platinum_business
+chase|Delta SkyMiles Platinum Business American Express Card|-|-|-
+citi|Delta SkyMiles Platinum Business American Express Card|-|-|-
+amex|delta platinum business business|Delta SkyMiles Platinum Business American Express Card|BUSINESS|card_amex_delta_skymiles_platinum_business
+chase|delta platinum business business|-|-|-
+citi|delta platinum business business|-|-|-
+amex|Delta SkyMiles Reserve Business American Express Card|Delta SkyMiles Reserve Business American Express Card|BUSINESS|card_amex_delta_skymiles_reserve_business
+chase|Delta SkyMiles Reserve Business American Express Card|-|-|-
+citi|Delta SkyMiles Reserve Business American Express Card|-|-|-
+amex|delta reserve business business|Delta SkyMiles Reserve Business American Express Card|BUSINESS|card_amex_delta_skymiles_reserve_business
+chase|delta reserve business business|-|-|-
+citi|delta reserve business business|-|-|-
+amex|Hilton Honors American Express Business Card|Hilton Honors American Express Business Card|BUSINESS|card_amex_hilton_honors_business
+chase|Hilton Honors American Express Business Card|-|-|-
+citi|Hilton Honors American Express Business Card|-|-|-
+amex|hilton business|Hilton Honors American Express Business Card|BUSINESS|card_amex_hilton_honors_business
+chase|hilton business|-|-|-
+citi|hilton business|-|-|-
+amex|hilton business business|Hilton Honors American Express Business Card|BUSINESS|card_amex_hilton_honors_business
+chase|hilton business business|-|-|-
+citi|hilton business business|-|-|-
+amex|Marriott Bonvoy Business American Express Card|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|Marriott Bonvoy Business American Express Card|-|-|-
+citi|Marriott Bonvoy Business American Express Card|-|-|-
+amex|marriott business|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|marriott business|-|-|-
+citi|marriott business|-|-|-
+amex|bonvoy business|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|bonvoy business|-|-|-
+citi|bonvoy business|-|-|-
+amex|marriott business business|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|marriott business business|-|-|-
+citi|marriott business business|-|-|-
+amex|bonvoy business business|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|bonvoy business business|-|-|-
+citi|bonvoy business business|-|-|-
+amex|Chase Freedom|-|-|-
+chase|Chase Freedom|Chase Freedom|PERSONAL|card_chase_freedom
+citi|Chase Freedom|-|-|-
+amex|freedom|-|-|-
+chase|freedom|Chase Freedom|PERSONAL|card_chase_freedom
+citi|freedom|-|-|-
+amex|freedom business|-|-|-
+chase|freedom business|-|-|-
+citi|freedom business|-|-|-
+amex|Ink Business Plus|-|-|-
+chase|Ink Business Plus|Ink Business Plus|BUSINESS|card_chase_ink_business_plus
+citi|Ink Business Plus|-|-|-
+amex|ink plus|-|-|-
+chase|ink plus|Ink Business Plus|BUSINESS|card_chase_ink_business_plus
+citi|ink plus|-|-|-
+amex|ink plus business|-|-|-
+chase|ink plus business|Ink Business Plus|BUSINESS|card_chase_ink_business_plus
+citi|ink plus business|-|-|-
+amex|Ink Business Bold|-|-|-
+chase|Ink Business Bold|Ink Business Bold|BUSINESS|card_chase_ink_business_bold
+citi|Ink Business Bold|-|-|-
+amex|ink bold|-|-|-
+chase|ink bold|Ink Business Bold|BUSINESS|card_chase_ink_business_bold
+citi|ink bold|-|-|-
+amex|ink bold business|-|-|-
+chase|ink bold business|Ink Business Bold|BUSINESS|card_chase_ink_business_bold
+citi|ink bold business|-|-|-
+amex|Amazon Rewards Visa Signature|-|-|-
+chase|Amazon Rewards Visa Signature|Amazon Rewards Visa Signature|PERSONAL|card_chase_amazon_rewards_visa_signature
+citi|Amazon Rewards Visa Signature|-|-|-
+amex|amazon|-|-|-
+chase|amazon|Amazon Rewards Visa Signature|PERSONAL|card_chase_amazon_rewards_visa_signature
+citi|amazon|-|-|-
+amex|amazon business|-|-|-
+chase|amazon business|-|-|-
+citi|amazon business|-|-|-
+amex|Marriott Rewards Premier Plus|-|-|-
+chase|Marriott Rewards Premier Plus|Marriott Rewards Premier Plus|PERSONAL|card_chase_marriott_rewards_premier_plus
+citi|Marriott Rewards Premier Plus|-|-|-
+amex|marriott premier|-|-|-
+chase|marriott premier|Marriott Rewards Premier Plus|PERSONAL|card_chase_marriott_rewards_premier_plus
+citi|marriott premier|-|-|-
+amex|marriott premier business|Marriott Bonvoy Business American Express Card|BUSINESS|card_amex_marriott_bonvoy_business
+chase|marriott premier business|-|-|-
+citi|marriott premier business|-|-|-
+amex|Synthetic Unknown Card|-|-|-
+chase|Synthetic Unknown Card|-|-|-
+citi|Synthetic Unknown Card|-|-|-
+amex|Pink Rewards|-|-|-
+chase|Pink Rewards|-|-|-
+citi|Pink Rewards|-|-|-
+amex|CHASE SAPPHIRE|-|-|-
+chase|CHASE SAPPHIRE|Chase Sapphire Preferred|PERSONAL|card_chase_sapphire_preferred
+citi|CHASE SAPPHIRE|-|-|-
+amex|Ink|-|-|-
+chase|Ink|-|-|-
+citi|Ink|-|-|-
+amex|Business|-|-|-
+chase|Business|-|-|-
+citi|Business|-|-|-
+amex|Gold|-|-|-
+chase|Gold|-|-|-
+citi|Gold|-|-|-
+amex|Platinum|The Platinum Card from American Express|PERSONAL|card_amex_platinum_card
+chase|Platinum|-|-|-
+citi|Platinum|-|-|-

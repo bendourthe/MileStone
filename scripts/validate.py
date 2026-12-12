@@ -66,7 +66,8 @@ def gradle(host: str, *tasks: str, timeout: int = 2700) -> Step:
 def groups(profile: str, host: str) -> list[Group]:
     cheap = [
         Group("private-input-boundary", (Step(("@private",)),), True),
-        Group("syntax", (Step(("python", "-m", "py_compile", "scripts/validate.py", "scripts/build_handbooks.py", "scripts/check_handbook_render.py")),
+        Group("syntax", (Step(("python", "-m", "py_compile", "scripts/validate.py", "scripts/build_handbooks.py", "scripts/check_handbook_render.py",
+                                "scripts/card_catalog.py", "scripts/purchase_benchmark.py")),
                          Step(("node", "--check", "app/src/main/assets/extract.js")),
                          Step(("node", "--check", "app/src/main/assets/chase-offers-read.js")),
                          Step(("node", "--check", "app/src/main/assets/chase-offer-add.js")),
