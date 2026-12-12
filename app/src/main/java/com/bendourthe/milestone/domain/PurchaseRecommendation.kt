@@ -29,8 +29,11 @@ data class PurchaseQuery(
     val revision: Long,
 )
 
-/** Whether an offer is attached to this exact card and in what state the issuer last showed it. */
-enum class OfferState { ADDED, AVAILABLE, DISCOVERED, EXPIRED, REDEEMED, INELIGIBLE, UNKNOWN }
+/**
+ * Whether an offer is attached to this exact card and in what state the issuer last showed it. NO_LONGER_LISTED means
+ * the issuer stopped showing it (used, withdrawn or ended); like EXPIRED it never counts.
+ */
+enum class OfferState { ADDED, AVAILABLE, DISCOVERED, EXPIRED, REDEEMED, INELIGIBLE, NO_LONGER_LISTED, UNKNOWN }
 
 /** Whether an offer's minimum spend applies to one purchase or accumulates over the campaign. */
 enum class ThresholdScope { PER_TRANSACTION, CUMULATIVE }
@@ -256,7 +259,8 @@ object PurchaseRecommendation {
         val today = query.date.toEpochDay()
         if (!offer.merchantMatches) return
         when (offer.state) {
-            OfferState.EXPIRED, OfferState.REDEEMED, OfferState.INELIGIBLE -> return e.exclude("$name: ${offer.state.name.lowercase()}")
+            OfferState.EXPIRED, OfferState.REDEEMED, OfferState.INELIGIBLE, OfferState.NO_LONGER_LISTED ->
+                return e.exclude("$name: ${offer.state.name.lowercase().replace('_', ' ')}")
             else -> Unit
         }
         if (offer.endEpochDay != null && today > offer.endEpochDay) return e.exclude("$name: expired")
