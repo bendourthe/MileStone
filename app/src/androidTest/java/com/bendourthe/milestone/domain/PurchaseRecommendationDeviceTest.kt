@@ -39,7 +39,7 @@ class PurchaseRecommendationDeviceTest {
         OwnedCardRef.Connected(CardKey("amex", "1001")), "Cash card",
         product("b", rule("base", "0.02")), RewardProgram("c", "Cash", RewardUnit.CASH, "USD", null, null), null, CardAssumptions.NONE,
         offers = listOf(OfferInput("o1", true, OfferState.ADDED, BigDecimal("10"), null, null, BigDecimal("75"), ThresholdScope.PER_TRANSACTION,
-            null, null, 1, null, null, today.toEpochDay(), now - 60_000, ParseConfidence.HIGH)),
+            null, null, 1, null, null, today.toEpochDay() + 30, now - 60_000, ParseConfidence.HIGH)),
     )
 
     private fun query(amount: String) = PurchaseQuery(BigDecimal(amount), "USD", "dining", PurchaseChannel.IN_PERSON, today, now, 1)

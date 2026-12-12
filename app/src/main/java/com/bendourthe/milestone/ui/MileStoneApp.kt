@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.toRoute
 import com.bendourthe.milestone.MileStoneApplication
@@ -528,7 +529,7 @@ private fun appPurchaseViewModel(create: (() -> com.bendourthe.milestone.ui.purc
     val container = if (create == null) (LocalContext.current.applicationContext as MileStoneApplication).container else null
     return viewModel {
         create?.invoke() ?: com.bendourthe.milestone.ui.purchase.PurchaseViewModel({ container!!.cardLibrary.current }, container!!.accounts,
-            container.cards, container.manualWallet, container.offers)
+            container.cards, container.manualWallet, container.offers, saved = createSavedStateHandle())
     }
 }
 

@@ -96,7 +96,11 @@ class CardLibraryLoaderTest {
             val text = synthetic.replace("\"rate\": \"1.5\"", "\"rate\": \"$bad\"")
             assertTrue(bad, reasons(text).any { it.contains("is not an ordinary decimal") })
         }
-        assertEquals(BigDecimal("123456789012345678.123456"), CardLibraryLoader.decimal("123456789012345678.123456", "x", mutableListOf()))
+        // At most 18 significant digits (plan input bounds): 12 + 6 digits load, 18 + 6 do not.
+        assertEquals(BigDecimal("123456789012.123456"), CardLibraryLoader.decimal("123456789012.123456", "x", mutableListOf()))
+        val reasons = mutableListOf<String>()
+        assertEquals(null, CardLibraryLoader.decimal("123456789012345678.123456", "x", reasons))
+        assertEquals(listOf("x is not an ordinary decimal"), reasons)
     }
 
     @Test

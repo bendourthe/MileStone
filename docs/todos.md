@@ -597,7 +597,15 @@ The current read-only checks leave v0.1 remote-approval/archive predicates, v0.2
 
 **Current full-local qualification, 2026-11-28:** All seven groups pass at source d1824377: 808 unit cases, zero failures/errors, 14 existing skips, 74.77% unit-only line coverage, current handbook freshness/render and zero security findings. T012 is locally checked. exec:41650 is now running complete 268-case emulator runtime and paired coverage. The final platform result, live Ink/source acceptance, native reconciliation and integration/release remain open. Later plan readiness and official-source discovery are recorded without changing v0.7/v0.8 or their completion marks.
 
-## v0.8.0 Card Library and Purchase Recommendations (Planning Refresh)
+## v0.8.0 Card Library and Purchase Recommendations (In Progress)
+
+Implementation run, 2026-12-11 to 2026-12-12, on branch `feat/v0.8.0-adoption-cardpointers` in `C:\Users\BEDOURTHE\.worktrees\milestone\2026-12-11-v0.8.0-adoption-cardpointers`. Phases 1-6 are committed locally (`22ba186`, `1f08ae6`, `5da2d99`, `7dc8524`, `3b24d17`, `09e651f`; T001-T019 met). The bundled library is revision 3: 14 US and Canadian institutions, 268 products, 185 reviewed and 70 partial in the frozen inventories, named blocked conditions in [catalog-coverage.md](releases/v0/v0.8/development/catalog-coverage.md). Phase 7 passed its local gate on 2026-12-12: full (1,004 unit cases, 0 failures, 71.83% coverage), platform (335 device cases, 0 failures, 0 skips, 91.33% combined coverage; Search p95 29.8 ms, Purchase p95 37.6 ms, both under 200 ms) and report, in `reports/v080-final3`; the owner accepted it on the phone (T027). See the [last-phase evidence](releases/v0/v0.8/development/v0.8.0-last-phase-evidence.md). Integration and release are in progress.
+
+- [x] Phases 1-6: library contract, multi-provider catalog and maintenance tool, manual wallet, purchase engine, offer integration, Purchase and library screens.
+- [x] Phase 7 local gate: full, platform and report profiles; owner acceptance on the phone (T027).
+- [ ] Integration pull request to develop, merged on green "CI result" (T029); release v0.8.0.
+
+### Planning record
 
 Planning checkpoint, 2026-11-21: [CardPointers comparison](releases/v0/v0.8/comparisons/v0.8.0-comparison-cardpointers.md) seeds the owner-approved v0.8.0 plan. The owner rejected Amex/Chase-only library coverage and selected asking only for missing purchase context. Seven review lenses ran and all seven unique findings were resolved. Planning refresh, 2026-12-11: v0.6.0 and v0.7.0 shipped, so the plan was re-validated against the integrated tree; see the [refresh record](releases/v0/v0.8/development/planning/plan-refresh-20261211.md). All implementation tasks remain open; approval covers the planning documents only.
 

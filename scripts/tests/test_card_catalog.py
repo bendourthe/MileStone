@@ -180,6 +180,14 @@ class FetchTest(unittest.TestCase):
         self.assertEqual("not an https URL without credentials", cc.fetch_source("https://cards.example.com/a\r\nX: y", HOSTS, opener=opener, resolve=public)["reason"])
         self.assertEqual([], opener.calls)
 
+    def test_bad_redirect_ports_and_nat64_private_addresses_are_rejected(self):
+        for location in ("https://cards.example.com:99999/x", "https://cards.example.com:abc/x"):
+            opener = opener_for({"https://cards.example.com/a": Response(302, location=location)})
+            self.assertEqual("rejected", cc.fetch_source("https://cards.example.com/a", HOSTS, opener=opener, resolve=public)["status"])
+        for addresses in (["64:ff9b::7f00:1"], ["::ffff:10.0.0.5"], ["64:ff9b::a9fe:a9fe"]):
+            self.assertFalse(cc.public_address("x", lambda host: addresses), addresses)
+        self.assertTrue(cc.public_address("x", lambda host: ["64:ff9b::5db8:d822"]))
+
     def test_a_library_error_on_one_source_does_not_stop_the_snapshot(self):
         def opener(url):
             raise ValueError("refused by http.client")

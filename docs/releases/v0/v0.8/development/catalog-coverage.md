@@ -85,6 +85,7 @@ Each blocked entry below has a named condition; none is hidden as covered.
 | US | us.citi | Citi / AAdvantage Platinum Select | Same empty-shell condition |
 | US | us.usbank | Skypass Visa Business | Partner domain (skypassvisa.com), outside the issuer-owned source policy |
 | US | us.discover | Three "for Good Credit" variants | No product page; only a pre-approval form |
+| CA | ca.nbc | National Bank World Mastercard (rules unknown) | Its earning rate changes with 12-month spending tiers that the page states only as tiers, so no single rate can be recorded; the product is listed with rules unknown and never produces a value |
 | CA | ca.bmo | BMO Support Our Troops Mastercard | Linked from the menu but not on the all-cards list; its page states no earning rate or fee |
 
 Next step for each condition:

@@ -90,7 +90,11 @@ def _decimal(text: object, where: str, issues: list[str]) -> Decimal | None:
     if not isinstance(text, str) or len(text) > 32 or not DECIMAL.match(text):
         issues.append(f"{where} is not an ordinary decimal")
         return None
-    return Decimal(text)
+    value = Decimal(text)
+    if len(value.normalize().as_tuple().digits) > 18:
+        issues.append(f"{where} is not an ordinary decimal")
+        return None
+    return value
 
 
 def _date(text: object, where: str, issues: list[str]) -> dt.date | None:
@@ -418,6 +422,9 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+NAT64 = ipaddress.ip_network("64:ff9b::/96")
+
+
 def public_address(host: str, resolve: Callable[[str], list[str]]) -> bool:
     """True when every address the host resolves to is a public unicast address."""
     try:
@@ -430,6 +437,11 @@ def public_address(host: str, resolve: Callable[[str], list[str]]) -> bool:
         address = ipaddress.ip_address(text.split("%", 1)[0])
         if not address.is_global or address.is_multicast:
             return False
+        # An IPv6 address that carries an IPv4 one (mapped, or NAT64 64:ff9b::/96) is judged by the IPv4 inside.
+        if isinstance(address, ipaddress.IPv6Address):
+            inner = address.ipv4_mapped or (ipaddress.IPv4Address(int(address) & 0xFFFFFFFF) if address in NAT64 else None)
+            if inner is not None and (not inner.is_global or inner.is_multicast):
+                return False
     return True
 
 
@@ -443,7 +455,11 @@ def _allowed(url: str, hosts: set[str], resolve: Callable[[str], list[str]]) -> 
         return "not an https URL without credentials"
     parts = urllib.parse.urlsplit(url)
     host = (parts.hostname or "").lower()
-    if parts.port not in (None, 443):
+    try:
+        port = parts.port
+    except ValueError:
+        return "invalid port"
+    if port not in (None, 443):
         return "non-default port"
     if host not in hosts:
         return f"host {host} is not a reviewed source host"

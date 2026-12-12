@@ -684,125 +684,125 @@
    "fetchedOn": "2026-12-11",
    "items": [
     {
-     "name": "Bank of AmericaÂ Customized Cash Rewards credit card",
+     "name": "Bank of America Customized Cash Rewards credit card",
      "disposition": "product",
      "productId": "us.bofa.bank-of-america-customized-cash-rewards-credit-card"
     },
     {
-     "name": "Bank of AmericaÂ Unlimited Cash Rewards credit card",
+     "name": "Bank of America Unlimited Cash Rewards credit card",
      "disposition": "product",
      "productId": "us.bofa.bank-of-america-unlimited-cash-rewards-credit-card"
     },
     {
-     "name": "Bank of AmericaÂ Travel Rewards credit card",
+     "name": "Bank of America Travel Rewards credit card",
      "disposition": "product",
      "productId": "us.bofa.bank-of-america-travel-rewards-credit-card"
     },
     {
-     "name": "Bank of AmericaÂ Premium RewardsÂ credit card",
+     "name": "Bank of America Premium Rewards credit card",
      "disposition": "product",
      "productId": "us.bofa.bank-of-america-premium-rewards-credit-card"
     },
     {
-     "name": "Bank of AmericaÂ Premium RewardsÂ Elite credit card",
+     "name": "Bank of America Premium Rewards Elite credit card",
      "disposition": "product",
      "productId": "us.bofa.bank-of-america-premium-rewards-elite-credit-card"
     },
     {
-     "name": "Bank of AmericaÂ Customized Cash Rewards credit card for Students",
+     "name": "Bank of America Customized Cash Rewards credit card for Students",
      "disposition": "product",
      "productId": "us.bofa.bank-of-america-customized-cash-rewards-credit-card-for-students"
     },
     {
-     "name": "Bank of AmericaÂ Unlimited Cash Rewards credit card for Students",
+     "name": "Bank of America Unlimited Cash Rewards credit card for Students",
      "disposition": "product",
      "productId": "us.bofa.bank-of-america-unlimited-cash-rewards-credit-card-for-students"
     },
     {
-     "name": "Bank of AmericaÂ Travel Rewards Credit Card for Students",
+     "name": "Bank of America Travel Rewards Credit Card for Students",
      "disposition": "product",
      "productId": "us.bofa.bank-of-america-travel-rewards-credit-card-for-students"
     },
     {
-     "name": "Bank of AmericaÂ Customized Cash Rewards secured credit card",
+     "name": "Bank of America Customized Cash Rewards secured credit card",
      "disposition": "product",
      "productId": "us.bofa.bank-of-america-customized-cash-rewards-secured-credit-card"
     },
     {
-     "name": "Bank of AmericaÂ Unlimited Cash Rewards secured credit card",
+     "name": "Bank of America Unlimited Cash Rewards secured credit card",
      "disposition": "product",
      "productId": "us.bofa.bank-of-america-unlimited-cash-rewards-secured-credit-card"
     },
     {
-     "name": "Bank of AmericaÂ Travel Rewards VisaÂ secured credit card",
+     "name": "Bank of America Travel Rewards Visa secured credit card",
      "disposition": "product",
      "productId": "us.bofa.bank-of-america-travel-rewards-visa-secured-credit-card"
     },
     {
-     "name": "Atmosâ„¢ Rewards Ascent Visa SignatureÂ Credit Card",
+     "name": "Atmos Rewards Ascent Visa Signature Credit Card",
      "disposition": "product",
      "productId": "us.bofa.atmos-rewards-ascent-visa-signature-credit-card"
     },
     {
-     "name": "Atmosâ„¢ Rewards Summit Visa InfiniteÂ Credit Card",
+     "name": "Atmos Rewards Summit Visa Infinite Credit Card",
      "disposition": "product",
      "productId": "us.bofa.atmos-rewards-summit-visa-infinite-credit-card"
     },
     {
-     "name": "Royal ONEâ„¢ Visa SignatureÂ Credit Card",
+     "name": "Royal ONE Visa Signature Credit Card",
      "disposition": "product",
      "productId": "us.bofa.royal-one-visa-signature-credit-card"
     },
     {
-     "name": "Royal ONE Plusâ„¢ Visa SignatureÂ Credit Card",
+     "name": "Royal ONE Plus Visa Signature Credit Card",
      "disposition": "product",
      "productId": "us.bofa.royal-one-plus-visa-signature-credit-card"
     },
     {
-     "name": "Susan G. KomenÂ Customized Cash Rewards credit card",
+     "name": "Susan G. Komen Customized Cash Rewards credit card",
      "disposition": "product",
      "productId": "us.bofa.susan-g-komen-customized-cash-rewards-credit-card"
     },
     {
-     "name": "Allways Rewards VisaÂ card",
+     "name": "Allways Rewards Visa card",
      "disposition": "product",
      "productId": "us.bofa.allways-rewards-visa-card"
     },
     {
-     "name": "Air France KLM Visa SignatureÂ Credit Card",
+     "name": "Air France KLM Visa Signature Credit Card",
      "disposition": "product",
      "productId": "us.bofa.air-france-klm-visa-signature-credit-card"
     },
     {
-     "name": "Norwegian Cruise LineÂ World MastercardÂ",
+     "name": "Norwegian Cruise Line World Mastercard",
      "disposition": "product",
      "productId": "us.bofa.norwegian-cruise-line-world-mastercard"
     },
     {
-     "name": "Business Advantage Unlimited Cash Rewards MastercardÂ",
+     "name": "Business Advantage Unlimited Cash Rewards Mastercard",
      "disposition": "product",
      "productId": "us.bofa.business-advantage-unlimited-cash-rewards-mastercard"
     },
     {
-     "name": "Business Advantage Customized Cash Rewards MastercardÂ",
+     "name": "Business Advantage Customized Cash Rewards Mastercard",
      "disposition": "product",
      "productId": "us.bofa.business-advantage-customized-cash-rewards-mastercard"
     },
     {
-     "name": "Business Advantage Travel Rewards World MastercardÂ",
+     "name": "Business Advantage Travel Rewards World Mastercard",
      "disposition": "product",
      "productId": "us.bofa.business-advantage-travel-rewards-world-mastercard"
     },
     {
-     "name": "BankAmericardÂ credit card",
+     "name": "BankAmericard credit card",
      "disposition": "skipped_non_reward"
     },
     {
-     "name": "BankAmericardÂ Credit Card for Students",
+     "name": "BankAmericard Credit Card for Students",
      "disposition": "skipped_non_reward"
     },
     {
-     "name": "BankAmericardÂ secured credit card",
+     "name": "BankAmericard secured credit card",
      "disposition": "skipped_non_reward"
     }
    ]
@@ -814,42 +814,42 @@
    "fetchedOn": "2026-12-11",
    "items": [
     {
-     "name": "Active CashÂ Card",
+     "name": "Active Cash Card",
      "disposition": "product",
      "productId": "us.wellsfargo.active-cash-card"
     },
     {
-     "name": "AutographÂ Card",
+     "name": "Autograph Card",
      "disposition": "product",
      "productId": "us.wellsfargo.autograph-card"
     },
     {
-     "name": "Autograph JourneyÂ Card",
+     "name": "Autograph Journey Card",
      "disposition": "product",
      "productId": "us.wellsfargo.autograph-journey-card"
     },
     {
-     "name": "One KeyÂ Card",
+     "name": "One Key Card",
      "disposition": "product",
      "productId": "us.wellsfargo.one-key-card"
     },
     {
-     "name": "Choice PrivilegesÂ MastercardÂ",
+     "name": "Choice Privileges Mastercard",
      "disposition": "product",
      "productId": "us.wellsfargo.choice-privileges-mastercard"
     },
     {
-     "name": "Choice PrivilegesÂ Select MastercardÂ",
+     "name": "Choice Privileges Select Mastercard",
      "disposition": "product",
      "productId": "us.wellsfargo.choice-privileges-select-mastercard"
     },
     {
-     "name": "Signify Business CashÂ Card",
+     "name": "Signify Business Cash Card",
      "disposition": "product",
      "productId": "us.wellsfargo.signify-business-cash-card"
     },
     {
-     "name": "ReflectÂ Card",
+     "name": "Reflect Card",
      "disposition": "skipped_non_reward"
     }
    ]
@@ -861,62 +861,62 @@
    "fetchedOn": "2026-12-11",
    "items": [
     {
-     "name": "U.S. Bank Smartlyâ„¢ Visa SignatureÂ Card",
+     "name": "U.S. Bank Smartly Visa Signature Card",
      "disposition": "product",
      "productId": "us.usbank.u-s-bank-smartly-visa-signature-card"
     },
     {
-     "name": "U.S. Bank ShieldÂ VisaÂ Card",
+     "name": "U.S. Bank Shield Visa Card",
      "disposition": "product",
      "productId": "us.usbank.u-s-bank-shield-visa-card"
     },
     {
-     "name": "U.S. Bank Cash+Â Visa SignatureÂ Card",
+     "name": "U.S. Bank Cash+ Visa Signature Card",
      "disposition": "product",
      "productId": "us.usbank.u-s-bank-cash-plus-visa-signature-card"
     },
     {
-     "name": "U.S. Bank AltitudeÂ Connect Visa SignatureÂ Card",
+     "name": "U.S. Bank Altitude Connect Visa Signature Card",
      "disposition": "product",
      "productId": "us.usbank.u-s-bank-altitude-connect-visa-signature-card"
     },
     {
-     "name": "U.S. Bank AltitudeÂ Go Visa SignatureÂ Card",
+     "name": "U.S. Bank Altitude Go Visa Signature Card",
      "disposition": "product",
      "productId": "us.usbank.u-s-bank-altitude-go-visa-signature-card"
     },
     {
-     "name": "U.S. Bank AltitudeÂ Go Secured VisaÂ Card",
+     "name": "U.S. Bank Altitude Go Secured Visa Card",
      "disposition": "product",
      "productId": "us.usbank.u-s-bank-altitude-go-secured-visa-card"
     },
     {
-     "name": "U.S. Bank Cash+Â Secured VisaÂ Card",
+     "name": "U.S. Bank Cash+ Secured Visa Card",
      "disposition": "product",
      "productId": "us.usbank.u-s-bank-cash-plus-secured-visa-card"
     },
     {
-     "name": "U.S. Bank Business Essentialsâ„¢ VisaÂ Card",
+     "name": "U.S. Bank Business Essentials Visa Card",
      "disposition": "product",
      "productId": "us.usbank.u-s-bank-business-essentials-visa-card"
     },
     {
-     "name": "U.S. Bank Business Essentialsâ„¢ Plus Visa SignatureÂ Card",
+     "name": "U.S. Bank Business Essentials Plus Visa Signature Card",
      "disposition": "product",
      "productId": "us.usbank.u-s-bank-business-essentials-plus-visa-signature-card"
     },
     {
-     "name": "U.S. Bank Triple Cash Rewards VisaÂ Business Card",
+     "name": "U.S. Bank Triple Cash Rewards Visa Business Card",
      "disposition": "product",
      "productId": "us.usbank.u-s-bank-triple-cash-rewards-visa-business-card"
     },
     {
-     "name": "U.S. Bank Business ShieldÂ VisaÂ Card",
+     "name": "U.S. Bank Business Shield Visa Card",
      "disposition": "product",
      "productId": "us.usbank.u-s-bank-business-shield-visa-card"
     },
     {
-     "name": "U.S. Bank Business AltitudeÂ Connect Visa SignatureÂ Card",
+     "name": "U.S. Bank Business Altitude Connect Visa Signature Card",
      "disposition": "product",
      "productId": "us.usbank.u-s-bank-business-altitude-connect-visa-signature-card"
     },
@@ -931,7 +931,7 @@
      "productId": "us.usbank.amazon-business-card"
     },
     {
-     "name": "U.S. Bank Secured VisaÂ Card",
+     "name": "U.S. Bank Secured Visa Card",
      "disposition": "skipped_non_reward"
     },
     {
@@ -984,7 +984,7 @@
      "productId": "us.discover.discover-it-chrome-gas-and-restaurants-credit-card"
     },
     {
-     "name": "NHLÂ Discover it Credit Card",
+     "name": "NHL Discover it Credit Card",
      "disposition": "product",
      "productId": "us.discover.nhl-discover-it-credit-card"
     },
@@ -1352,172 +1352,113 @@
    "fetchedOn": "2026-12-11",
    "items": [
     {
-     "name": "Scotiabank PassportÂ Visa Infinite + Card",
+     "name": "Scotiabank Passport Visa Infinite + Card",
      "disposition": "product",
      "productId": "ca.scotiabank.scotiabank-passport-visa-infinite-plus-card"
     },
     {
-     "name": "Scotia MomentumÂ Visa Infinite + Card",
+     "name": "Scotia Momentum Visa Infinite + Card",
      "disposition": "product",
      "productId": "ca.scotiabank.scotia-momentum-visa-infinite-plus-card"
     },
     {
-     "name": "Scotiabank Gold American ExpressÂ Card",
+     "name": "Scotiabank Gold American Express Card",
      "disposition": "product",
      "productId": "ca.scotiabank.scotiabank-gold-american-express-card"
     },
     {
-     "name": "ScotiabankÂ Scene+â„¢ Visa Card",
+     "name": "Scotiabank Scene+ Visa Card",
      "disposition": "product",
      "productId": "ca.scotiabank.scotiabank-scene-plus-visa-card"
     },
     {
-     "name": "Scotia MomentumÂ Visa Card",
+     "name": "Scotia Momentum Visa Card",
      "disposition": "product",
      "productId": "ca.scotiabank.scotia-momentum-visa-card"
     },
     {
-     "name": "Scotia MomentumÂ No-Fee Visa Card",
+     "name": "Scotia Momentum No-Fee Visa Card",
      "disposition": "product",
      "productId": "ca.scotiabank.scotia-momentum-no-fee-visa-card"
     },
     {
-     "name": "Scotiabank American ExpressÂ Card",
+     "name": "Scotiabank American Express Card",
      "disposition": "product",
      "productId": "ca.scotiabank.scotiabank-american-express-card"
     },
     {
-     "name": "Scotiabank Platinum American ExpressÂ Card",
+     "name": "Scotiabank Platinum American Express Card",
      "disposition": "product",
      "productId": "ca.scotiabank.scotiabank-platinum-american-express-card"
     },
     {
-     "name": "Scotiabank PassportÂ Visa Infinite Privilege Card",
+     "name": "Scotiabank Passport Visa Infinite Privilege Card",
      "disposition": "product",
      "productId": "ca.scotiabank.scotiabank-passport-visa-infinite-privilege-card"
     },
     {
-     "name": "Scotia MomentumÂ Mastercard credit card",
+     "name": "Scotia Momentum Mastercard credit card",
      "disposition": "product",
      "productId": "ca.scotiabank.scotia-momentum-mastercard-credit-card"
     },
     {
-     "name": "ScotiabankÂ Scene+â„¢ Visa Card (for students)",
+     "name": "Scotiabank Scene+ Visa Card (for students)",
      "disposition": "product",
      "productId": "ca.scotiabank.scotiabank-scene-plus-visa-card-for-students"
     },
     {
-     "name": "Scotia MomentumÂ Visa Card (for students)",
+     "name": "Scotia Momentum Visa Card (for students)",
      "disposition": "product",
      "productId": "ca.scotiabank.scotia-momentum-visa-card-for-students"
     },
     {
-     "name": "Scotia MomentumÂ No-Fee Visa Card (for students)",
+     "name": "Scotia Momentum No-Fee Visa Card (for students)",
      "disposition": "product",
      "productId": "ca.scotiabank.scotia-momentum-no-fee-visa-card-for-students"
     },
     {
-     "name": "Scotiabank American ExpressÂ Card (for students)",
+     "name": "Scotiabank American Express Card (for students)",
      "disposition": "product",
      "productId": "ca.scotiabank.scotiabank-american-express-card-for-students"
     },
     {
-     "name": "Scotia MomentumÂ for business Visa* Card",
+     "name": "Scotia Momentum for business Visa* Card",
      "disposition": "product",
      "productId": "ca.scotiabank.scotia-momentum-for-business-visa-card"
     },
     {
-     "name": "Scotia MomentumÂ for business No Fee Visa* Card",
+     "name": "Scotia Momentum for business No Fee Visa* Card",
      "disposition": "product",
      "productId": "ca.scotiabank.scotia-momentum-for-business-no-fee-visa-card"
     },
     {
-     "name": "Scotiabank Passportâ„¢ Visa Infinite Business* Card",
+     "name": "Scotiabank Passport Visa Infinite Business* Card",
      "disposition": "product",
      "productId": "ca.scotiabank.scotiabank-passport-visa-infinite-business-card"
     },
     {
-     "name": "ScotiaÂ Home Hardware PRO Visa* Business Card",
+     "name": "Scotia Home Hardware PRO Visa* Business Card",
      "disposition": "product",
      "productId": "ca.scotiabank.scotia-home-hardware-pro-visa-business-card"
     },
     {
-     "name": "Scotiabank ValueÂ Visa Card",
+     "name": "Scotiabank Value Visa Card",
      "disposition": "skipped_non_reward"
     },
     {
-     "name": "ScotiabankÂ U.S. Dollar Visa Card",
+     "name": "Scotiabank U.S. Dollar Visa Card",
      "disposition": "skipped_non_reward"
     },
     {
-     "name": "Scotiabank ValueÂ Visa Card (for students)",
+     "name": "Scotiabank Value Visa Card (for students)",
      "disposition": "skipped_non_reward"
     },
     {
-     "name": "ScotiaLineÂ for business Visa Credit Card",
+     "name": "ScotiaLine for business Visa Credit Card",
      "disposition": "skipped_non_reward"
     },
     {
-     "name": "ScotiaGold PassportÂ for business Visa Card (no longer sold)",
-     "disposition": "skipped_non_reward"
-    }
-   ]
-  },
-  {
-   "id": "ca.nbc",
-   "country": "CA",
-   "inventoryUrl": "https://www.nbc.ca/personal/mastercard-credit-cards.html (personal); https://www.nbc.ca/en/business/credit-cards.html (business)",
-   "fetchedOn": "2026-12-11",
-   "items": [
-    {
-     "name": "Platinum Mastercard",
-     "disposition": "product",
-     "productId": "ca.nbc.platinum-mastercard"
-    },
-    {
-     "name": "World Elite Mastercard",
-     "disposition": "product",
-     "productId": "ca.nbc.world-elite-mastercard"
-    },
-    {
-     "name": "World Mastercard",
-     "disposition": "product",
-     "productId": "ca.nbc.world-mastercard"
-    },
-    {
-     "name": "mycredit Mastercard",
-     "disposition": "product",
-     "productId": "ca.nbc.mycredit-mastercard"
-    },
-    {
-     "name": "ECHO Cashback Mastercard",
-     "disposition": "product",
-     "productId": "ca.nbc.echo-cashback-mastercard"
-    },
-    {
-     "name": "Allure Mastercard",
-     "disposition": "product",
-     "productId": "ca.nbc.allure-mastercard"
-    },
-    {
-     "name": "Platinum Business Mastercard",
-     "disposition": "product",
-     "productId": "ca.nbc.platinum-business-mastercard"
-    },
-    {
-     "name": "Syncro Mastercard",
-     "disposition": "skipped_non_reward"
-    },
-    {
-     "name": "Business Mastercard",
-     "disposition": "skipped_non_reward"
-    },
-    {
-     "name": "Business Line Mastercard",
-     "disposition": "skipped_non_reward"
-    },
-    {
-     "name": "Corporate Mastercard",
+     "name": "ScotiaGold Passport for business Visa Card (no longer sold)",
      "disposition": "skipped_non_reward"
     }
    ]
@@ -1635,6 +1576,65 @@
      "disposition": "blocked",
      "reason": "Affinity card linked from the BMO menu (not on the all-cards list); its page states no earning rates or annual fee, so no rules could be recorded.",
      "url": "https://www.bmo.com/main/personal/credit-cards/affinity/cause-health/bmo-support-our-troops-mastercard/"
+    }
+   ]
+  },
+  {
+   "id": "ca.nbc",
+   "country": "CA",
+   "inventoryUrl": "https://www.nbc.ca/personal/mastercard-credit-cards.html (personal); https://www.nbc.ca/en/business/credit-cards.html (business)",
+   "fetchedOn": "2026-12-11",
+   "items": [
+    {
+     "name": "Platinum Mastercard",
+     "disposition": "product",
+     "productId": "ca.nbc.platinum-mastercard"
+    },
+    {
+     "name": "World Elite Mastercard",
+     "disposition": "product",
+     "productId": "ca.nbc.world-elite-mastercard"
+    },
+    {
+     "name": "World Mastercard",
+     "disposition": "product",
+     "productId": "ca.nbc.world-mastercard"
+    },
+    {
+     "name": "mycredit Mastercard",
+     "disposition": "product",
+     "productId": "ca.nbc.mycredit-mastercard"
+    },
+    {
+     "name": "ECHO Cashback Mastercard",
+     "disposition": "product",
+     "productId": "ca.nbc.echo-cashback-mastercard"
+    },
+    {
+     "name": "Allure Mastercard",
+     "disposition": "product",
+     "productId": "ca.nbc.allure-mastercard"
+    },
+    {
+     "name": "Platinum Business Mastercard",
+     "disposition": "product",
+     "productId": "ca.nbc.platinum-business-mastercard"
+    },
+    {
+     "name": "Syncro Mastercard",
+     "disposition": "skipped_non_reward"
+    },
+    {
+     "name": "Business Mastercard",
+     "disposition": "skipped_non_reward"
+    },
+    {
+     "name": "Business Line Mastercard",
+     "disposition": "skipped_non_reward"
+    },
+    {
+     "name": "Corporate Mastercard",
+     "disposition": "skipped_non_reward"
     }
    ]
   }

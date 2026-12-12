@@ -172,6 +172,8 @@ class PurchaseFlowTest {
     }
 
     private fun enterAmount(text: String) {
+        // The inputs are the list's first item; scroll back to them before typing.
+        rule.onNodeWithTag("purchaseList").performScrollToIndex(0)
         rule.onNodeWithTag("purchaseAmount").performTextClearance()
         rule.onNodeWithTag("purchaseAmount").performTextInput(text)
     }

@@ -51,6 +51,18 @@ class OfferTermsReaderTest {
             scope = ThresholdScope.PER_TRANSACTION, confidence = ParseConfidence.LOW),
         // Online and in-store restrictions together conflict: LOW.
         Case("10% back", null, "Valid online only. In-store only.", percent = "10", channel = null, confidence = ParseConfidence.LOW),
+        // A percentage offer keeps its stated minimum spend (adversarial finding, 2026-12-12).
+        Case("Get 10% back on a single purchase of \$100 or more, up to a total of \$30.", null, null, percent = "10", minimum = "100",
+            scope = ThresholdScope.PER_TRANSACTION, maxReward = "30"),
+        // A minimum with no stated scope stays LOW for a percentage offer too.
+        Case("Spend \$100 or more, get 10% back", null, null, percent = "10", minimum = "100", confidence = ParseConfidence.LOW),
+        // A per-dollar points offer keeps its minimum.
+        Case("Spend \$50 or more and earn +3 Membership Rewards points per eligible dollar", null, null, perDollar = "3", minimum = "50",
+            confidence = ParseConfidence.LOW),
+        // A cap on qualifying spend is converted to the reward it allows: 5% of \$500 = \$25.
+        Case("Get 5% back on up to \$500 of purchases", null, null, percent = "5", maxReward = "25"),
+        // "or more" that no pattern read may hide a threshold: never HIGH.
+        Case("10% back when you buy two or more items", null, null, percent = "10", confidence = ParseConfidence.LOW),
     )
 
     @Test

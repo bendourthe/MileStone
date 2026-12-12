@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -169,7 +170,10 @@ private fun RemoveDialog(card: ManualCard, onDismiss: () -> Unit, onConfirm: () 
 
 @Composable
 private fun CustomCardDialog(viewModel: CardLibraryViewModel, onDismiss: () -> Unit) {
-    var form by androidx.compose.runtime.remember { mutableStateOf(CustomCardForm()) }
+    var form by rememberSaveable(stateSaver = FORM_SAVER) { mutableStateOf(CustomCardForm()) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    val errorFocus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(error) { if (error != null) errorFocus.requestFocus() }
     AlertDialog(onDismissRequest = onDismiss, title = { Text("Describe your card") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Everything here is labeled as your own information. Leave unknown fields empty.", style = MaterialTheme.typography.bodySmall)
@@ -185,7 +189,10 @@ private fun CustomCardDialog(viewModel: CardLibraryViewModel, onDismiss: () -> U
             }
             Field("Currency code, e.g. USD", form.currency, "customCurrency") { form = form.copy(currency = it.take(3)) }
             val unitHint = if (form.unit == RewardUnit.CASH) "percent" else "per dollar"
-            Field("Rate on everything ($unitHint)", form.baseRate, "customBaseRate", numeric = true) { form = form.copy(baseRate = it) }
+            OutlinedTextField(form.baseRate, { form = form.copy(baseRate = it.take(256)); error = null }, label = { Text("Rate on everything ($unitHint)") },
+                singleLine = true, isError = error != null, supportingText = error?.let { { Text(it) } },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.fillMaxWidth().focusRequester(errorFocus).testTag("customBaseRate"))
             Text("Optional bonus category", style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 viewModel.categories.filter { it.id != "base" }.take(12).forEach { cat ->
@@ -197,7 +204,11 @@ private fun CustomCardDialog(viewModel: CardLibraryViewModel, onDismiss: () -> U
             Field("Name on this phone (optional)", form.label, "customLabel") { form = form.copy(label = it) }
         }
     }, confirmButton = {
-        TextButton(onClick = { viewModel.addCustom(form); onDismiss() },
+        TextButton(onClick = {
+            // Check first: an invalid form keeps the dialog and the typed values, with the error on screen.
+            error = viewModel.checkCustom(form)
+            if (error == null) { viewModel.addCustom(form); onDismiss() }
+        },
             enabled = form.institution.isNotBlank() && form.product.isNotBlank() && form.baseRate.isNotBlank(),
             modifier = Modifier.testTag("customSave")) { Text("Add card") }
     }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
@@ -209,3 +220,9 @@ private fun Field(label: String, value: String, tag: String, numeric: Boolean = 
         keyboardOptions = if (numeric) KeyboardOptions(keyboardType = KeyboardType.Decimal) else KeyboardOptions.Default,
         modifier = Modifier.fillMaxWidth().testTag(tag))
 }
+
+/** Saves the custom card form across configuration changes and process death. */
+private val FORM_SAVER = androidx.compose.runtime.saveable.listSaver<CustomCardForm, String>(
+    save = { listOf(it.label, it.institution, it.country, it.product, it.program, it.unit.name, it.currency, it.baseRate, it.category.orEmpty(), it.categoryRate) },
+    restore = { v -> CustomCardForm(v[0], v[1], v[2], v[3], v[4], RewardUnit.valueOf(v[5]), v[6], v[7], v[8].ifEmpty { null }, v[9]) },
+)

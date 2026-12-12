@@ -37,7 +37,7 @@ class PurchaseRecommendationTest {
 
     private fun offer(fixed: String? = null, percent: String? = null, minimum: String? = null, scope: ThresholdScope? = ThresholdScope.PER_TRANSACTION,
                       state: OfferState = OfferState.ADDED, prior: String? = null, confirmedAgoMs: Long? = 60_000, remaining: Int? = 1,
-                      confidence: ParseConfidence = ParseConfidence.HIGH, end: Long? = today.toEpochDay(), maxReward: String? = null) = OfferInput(
+                      confidence: ParseConfidence = ParseConfidence.HIGH, end: Long? = today.toEpochDay() + 30, maxReward: String? = null) = OfferInput(
         "o1", true, state, fixed?.let(::d), percent?.let(::d), null, minimum?.let(::d), scope, prior?.let(::d), maxReward?.let(::d), remaining,
         null, null, end, confirmedAgoMs?.let { now - it }, confidence,
     )
@@ -163,6 +163,60 @@ class PurchaseRecommendationTest {
         assertEquals(d("2.00"), offerValue(offer(fixed = "10", confidence = ParseConfidence.LOW)))
         assertEquals(d("2.00"), offerValue(offer(fixed = "10", confidence = ParseConfidence.UNPARSED)))
         assertEquals(d("2.00"), offerValue(offer(fixed = "10", remaining = null)))
+    }
+
+    @Test
+    fun aBonusRuleWithConditionTextIsOnlyPossibleWhileTheBaseStaysConfirmed() {
+        // 5% on entertainment only through the issuer's platform: the condition is text, so the bonus is possible only.
+        val conditioned = rule("entertainment", "0.05").copy(exclusions = listOf("Issuer entertainment platform purchases"))
+        val card = card(1, product("q", rule("base", "0.015").copy(exclusions = listOf("All other purchases")), conditioned), cash)
+        val bonus = PurchaseRecommendation.estimate(query("200", category = "entertainment"), card)
+        assertEquals(EstimateStatus.CONDITIONAL, bonus.status)
+        assertEquals(d("0.00"), bonus.confirmedValue)
+        assertEquals(d("10.00"), bonus.possibleValue)
+        assertTrue(bonus.assumptions.any { it.startsWith("Applies only if: Issuer entertainment platform") })
+        // The base rule's descriptive note does not block it: 200 x 1.5% = $3.00 confirmed.
+        val base = PurchaseRecommendation.estimate(query("200", category = "groceries"), card)
+        assertEquals(d("3.00"), base.confirmedValue)
+        assertEquals(EstimateStatus.CONFIRMED, base.status)
+    }
+
+    @Test
+    fun aPartlyReviewedCardFallsBackToItsBaseRateOnlyAsPossible() {
+        // A rotating 5% grocery bonus was not captured, so groceries uses the 1% base but cannot be confirmed.
+        val partial = card(1, product("f", rule("base", "0.01"), rule("dining", "0.03"), coverage = RuleCoverage.PARTIAL), cash)
+        val estimate = PurchaseRecommendation.estimate(query("100", category = "groceries"), partial)
+        assertEquals(EstimateStatus.CONDITIONAL, estimate.status)
+        assertEquals(d("1.00"), estimate.possibleValue)
+        assertEquals(d("0.00"), estimate.confirmedValue)
+        // Its reviewed dining rule stays confirmed: 100 x 3% = $3.00.
+        assertEquals(d("3.00"), PurchaseRecommendation.estimate(query("100", category = "dining"), partial).confirmedValue)
+    }
+
+    @Test
+    fun onlyAConfirmedEstimateIsTheWinnerAndTheBestPossibleIsSeparate() {
+        val stale = card(1, product("a", rule("base", "0.05"), reviewed = today.minusDays(40)), cash, label = "Stale")
+        val noValue = card(2, product("b", rule("base", "3")), points, label = "No value")
+        val result = PurchaseRecommendation.compare(query("100"), listOf(stale, noValue))
+        assertNull(result.winner)
+        assertEquals("Stale", result.bestPossible!!.label)
+        assertEquals(d("5.00"), result.bestPossible!!.possibleValue)
+    }
+
+    @Test
+    fun anOfferEndingTodayIsOnlyPossibleBecauseTheIssuerTimeZoneIsUnknown() {
+        // The stored expiry is a calendar day; on that day the issuer's own deadline may already have passed.
+        val estimate = PurchaseRecommendation.estimate(query("100"), cardB(offer(fixed = "10", end = today.toEpochDay())))
+        assertEquals(d("2.00"), estimate.confirmedValue)
+        assertEquals(d("12.00"), estimate.possibleValue)
+        assertTrue(estimate.components.single { it.kind == ComponentKind.OFFER }.description.contains("time zone"))
+    }
+
+    @Test
+    fun estimatesCarryTheTermsReviewDateAndTheOfferConfirmationTime() {
+        val estimate = PurchaseRecommendation.estimate(query("100"), cardB(offer(fixed = "10", minimum = "75")))
+        assertEquals(today, estimate.termsReviewedOn)
+        assertEquals(now - 60_000, estimate.components.single { it.kind == ComponentKind.OFFER }.confirmedEpochMs)
     }
 
     @Test

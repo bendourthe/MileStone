@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-12
-**Open items**: 39
+**Open items**: 40
 
 ## v0.8.0
 
@@ -11,8 +11,8 @@
 
 | Category | Open | Resolved |
 |---|---|---|
-| Not implemented (NI) | 1 | 0 |
-| Deferred (DF) | 38 | 1 |
+| Not implemented (NI) | 2 | 0 |
+| Deferred (DF) | 38 | 2 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 0 | 0 |
@@ -775,13 +775,6 @@
 - **Migrated from**: v0.7.0#DF-37 on 2026-12-11 (reason: user-deferred)
 - **Migration evidence**: left open by v0.7.0, the last plan of v0.7
 
-#### DF-38 - Decisions index lists ADR-0011 but not ADR-0009 or ADR-0010
-
-- **Source phase**: v0.8.0 Phase 1 (T001)
-- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 1.1
-- **Reason**: docs/decisions/README.md stopped at ADR-0008 before this plan. Phase 1 added only the ADR-0011 row it owns; the two earlier rows are outside this plan's scope.
-- **Suggested next step**: Add ADR-0009 (Chase Benefits Identity and Coverage) and ADR-0010 (Merchant Offers) rows to the index during the Phase 7 living-docs check or the next docs pass.
-
 #### DF-39 - Decide whether issuer card artwork may ship publicly
 
 - **Source phase**: v0.8.0 Phase 2 (T005), split from DF-36
@@ -796,8 +789,23 @@
 - **Reason**: A connected card reaches its library template only through the frozen `CardProducts.match()`. The plan allows an explicit user binding where `match()` returns null, reusing the OfferCardMatchDialog pattern. It was not built, because it needs its own stored binding and conflict rules. Such a card shows "Card rules not in the library" and gets an incomplete estimate.
 - **Suggested next step**: Add a per-card binding row (connected CardKey to a library product id), offered only when `match()` is null, with a test proving it never overrides a non-null match.
 
+#### NI-2 - No editors for cap usage or per-card rate overrides
+
+- **Source phase**: v0.8.0 Phase 7 Tier 3 deep pass (implementation-convergence review, 2026-12-12)
+- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-tasks 3.2 and 6.2
+- **Reason**: The repository stores cap usage and rate overrides per card, and the calculator uses them, but the screens only edit a card's point value. When cap usage is unknown, the Purchase screen says the cap assumes nothing spent yet and keeps that part conditional, so no value is overstated.
+- **Suggested next step**: Add a per-card assumptions editor (cap usage per capped category, rate override per category) on the library's manual-card rows and in the Purchase estimate.
+
+#### DF-40 - Catalog fetch checks DNS separately from the connection
+
+- **Source phase**: v0.8.0 Phase 7 Tier 3 deep pass (adversarial review, 2026-12-12)
+- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
+- **Reason**: `scripts/card_catalog.py fetch` checks that a reviewed host resolves only to public addresses, then lets urllib resolve it again for the connection. A hostile DNS answer between the two could reach a private address. The tool runs only on an author's machine, against issuer hosts from the reviewed list, and never in the app.
+- **Suggested next step**: Connect to the checked address directly (pin the resolved IP with SNI set to the host), or run the fetch only behind an egress-restricted proxy.
+
 ### Resolved
 
 | ID | Title | Resolved in | Notes |
 |---|---|---|---|
+| DF-38 | Decisions index lists ADR-0011 but not ADR-0009 or ADR-0010 | v0.8.0 Phase 7 | The ADR-0009 and ADR-0010 rows were added to docs/decisions/README.md during the living-docs check (T022). |
 | DF-36 | Bundled card artwork and product list need upkeep | v0.8.0 Phase 2 | The product list now has a maintained catalog and workflow: `scripts/card_catalog.py` (validate, coverage, merge with quarantine, source snapshot and review list, research import), the source registry `development/catalog/sources.json`, and revision 2 with 14 institutions and 250 products. Evidence: development/phase-2-evidence.md and development/catalog-coverage.md. The artwork-rights decision in DF-36's next step continues as DF-39. |

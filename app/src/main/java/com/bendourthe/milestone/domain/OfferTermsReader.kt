@@ -43,6 +43,11 @@ object OfferTermsReader {
     // The lookbehind keeps "150%" from being read as "50%".
     private val PERCENT_BACK = Regex("""(?<![\d.,])(\d{1,2}(?:\.\d{1,2})?)\s?%\s+(?:cash\s+)?back""", RegexOption.IGNORE_CASE)
     private val POINTS_PER_DOLLAR = Regex("""earn\s+\+?\s?(\d{1,2})\s+(?:[a-z+ ]+\s)?points?\s+per\s+(?:eligible\s+)?dollar""", RegexOption.IGNORE_CASE)
+    /** A minimum spend stated for any kind of reward ("on a single purchase of $100 or more", "spend $50 or more"). */
+    private val MINIMUM = Regex("""(?:spend|purchases?\s+of)\s+$MONEY\s+or\s+more""", RegexOption.IGNORE_CASE)
+    /** A cap on qualifying spending ("on up to $500 of purchases"), not on the reward. */
+    private val SPEND_CAP = Regex("""up\s+to\s+$MONEY\s+(?:of|in)\s+(?:eligible\s+|qualifying\s+)?(?:purchases|spend(?:ing)?)""", RegexOption.IGNORE_CASE)
+    private val OR_MORE = Regex("""\bor\s+more\b""", RegexOption.IGNORE_CASE)
     private val UP_TO_MONEY = Regex("""up\s+to\s+(?:a\s+total\s+of\s+)?$MONEY""", RegexOption.IGNORE_CASE)
     private val UP_TO_POINTS = Regex("""up\s+to\s+(?:a\s+total\s+of\s+)?$COUNT\s+(?:[a-z+ ]+\s)?points""", RegexOption.IGNORE_CASE)
     private val TIMES = Regex("""up\s+to\s+(\d{1,2})\s+times""", RegexOption.IGNORE_CASE)
@@ -82,9 +87,27 @@ object OfferTermsReader {
         }
         if (percent != null && percent!! > BigDecimal(100)) return OfferTerms.UNPARSED
 
-        val maxMoney = UP_TO_MONEY.findAll(text).map { money(it, 1) }.toSet()
+        // Percentage and per-dollar offers can also state a minimum spend; it must never be dropped.
+        if (minimum == null) {
+            val minima = MINIMUM.findAll(text).map { money(it, 1) }.toSet()
+            if (minima.size > 1) conflict = true
+            minimum = minima.firstOrNull()
+        }
+        // "or more" that no pattern explained may be a threshold this reader cannot read: never HIGH.
+        if (minimum == null && OR_MORE.containsMatchIn(text)) conflict = true
+
+        val spendCaps = SPEND_CAP.findAll(text).toList()
+        if (spendCaps.map { money(it, 1) }.toSet().size > 1) conflict = true
+        val capRanges = spendCaps.map { it.range }
+        val maxMoney = UP_TO_MONEY.findAll(text).filter { m -> capRanges.none { m.range.first in it } }.map { money(it, 1) }.toSet()
         val maxPoints = UP_TO_POINTS.findAll(text).map { count(it.groupValues[1]) }.toSet()
+        val spendCapReward = spendCaps.firstOrNull()?.let { cap -> percent?.let { money(cap, 1).multiply(it).divide(BigDecimal(100)) } }
         val maxReward = when {
+            // A spend cap and a stated reward cap together: the smaller one binds; several reward caps conflict.
+            percent != null && spendCapReward != null -> {
+                if (maxMoney.size > 1) conflict = true
+                (maxMoney + spendCapReward).min()
+            }
             percent != null -> maxMoney.singleOrNull().also { if (maxMoney.size > 1) conflict = true }
             rate != null -> maxPoints.singleOrNull().also { if (maxPoints.size > 1) conflict = true }
             else -> null

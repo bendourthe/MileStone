@@ -69,7 +69,12 @@ class PurchaseViewModelTest {
     @Test
     fun invalidAmountsShowAnErrorAndNoComparison(): Unit = runBlocking {
         wallet.create("Gold", "us.amex.gold-card", null, 1)
-        for (text in listOf("0", "-5", "1e3", "12.1234567", "1000000000.01", "abc")) {
+        // "12,50" must never become 1250, nor "0,015" become 15: commas only as thousands grouping.
+        for (text in listOf("12,50", "0,015", "1,5", ",100", "1,2345")) assertNull(text, PurchaseViewModel.parseDecimal(text))
+        assertEquals(BigDecimal("1250.50"), PurchaseViewModel.parseDecimal("1,250.50"))
+        assertEquals(BigDecimal("1000000"), PurchaseViewModel.parseDecimal("1,000,000"))
+        assertNull(PurchaseViewModel.parseDecimal("1".repeat(33)))
+        for (text in listOf("0", "-5", "1e3", "12.1234567", "1000000000.01", "abc", "12,50")) {
             model.setAmount(text)
             val state = awaitState { it.input.amount == text && !it.loading }
             assertTrue(text, PurchaseField.AMOUNT in state.errors)

@@ -15,6 +15,18 @@ import kotlinx.coroutines.flow.map
 object PurchaseOfferProjection {
     private val WORD = Regex("[a-z0-9]+")
 
+    /**
+     * Stored merchant names repeat on every recompute; their normalized words are kept, bounded, so a keystroke does not
+     * normalize every stored offer again.
+     */
+    private val merchantCache = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
+    private const val MERCHANT_CACHE_LIMIT = 20_000
+
+    private fun merchantWords(name: String): List<String> = merchantCache[name] ?: CardLibrary.searchWords(name).also {
+        if (merchantCache.size >= MERCHANT_CACHE_LIMIT) merchantCache.clear()
+        merchantCache[name] = it
+    }
+
     /** Merchants match when their words are equal, ignoring case, accents and punctuation ("Café Uno" = "cafe uno"). */
     fun sameMerchant(a: String, b: String): Boolean {
         val wa = CardLibrary.searchWords(a)
@@ -30,7 +42,7 @@ object PurchaseOfferProjection {
         if (merchant.isNullOrBlank()) return emptyList()
         // Normalize the typed merchant once, not once per stored offer.
         val wanted = CardLibrary.searchWords(merchant).takeIf { it.isNotEmpty() } ?: return emptyList()
-        return snapshot.offers.filter { CardLibrary.searchWords(it.merchant) == wanted }.map { offer ->
+        return snapshot.offers.filter { merchantWords(it.merchant) == wanted }.map { offer ->
             val terms = OfferTermsReader.read(offer.title, offer.description, offer.terms)
             val confirmedAt = snapshot.observedEpochMs.takeIf { snapshot.status == OfferReadStatus.COMPLETE && offer.sourceFresh }
             val state = state(offer, today)

@@ -1,5 +1,6 @@
 package com.bendourthe.milestone.ui.purchase
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bendourthe.milestone.domain.AccountRepository
@@ -22,6 +23,7 @@ import com.bendourthe.milestone.domain.PurchaseComparison
 import com.bendourthe.milestone.domain.PurchaseOfferProjection
 import com.bendourthe.milestone.domain.PurchaseQuery
 import com.bendourthe.milestone.domain.PurchaseRecommendation
+import com.bendourthe.milestone.domain.RewardUnit
 import com.bendourthe.milestone.domain.SpendCategory
 import com.bendourthe.milestone.domain.WalletWrite
 import java.math.BigDecimal
@@ -58,8 +60,18 @@ enum class PurchaseField { MERCHANT, AMOUNT }
 /** The exact route of one stored offer, for opening its canonical details page. */
 data class OfferRoute(val programId: String, val cardId: String, val offerId: String, val sourceVersion: String?)
 
-/** One owned card the person can include or exclude. */
-data class OwnedCardRow(val ref: OwnedCardRef, val label: String, val detail: String, val included: Boolean)
+/**
+ * One owned card the person can include or exclude. [earnsUnits] is true for points or miles cards, whose value per unit
+ * the person sets; [unitValue] is the saved value, null when not entered.
+ */
+data class OwnedCardRow(
+    val ref: OwnedCardRef,
+    val label: String,
+    val detail: String,
+    val included: Boolean,
+    val earnsUnits: Boolean = false,
+    val unitValue: BigDecimal? = null,
+)
 
 data class PurchaseUiState(
     val input: PurchaseInput = PurchaseInput(),
@@ -88,8 +100,18 @@ class PurchaseViewModel(
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: ZoneId = ZoneId.systemDefault(),
     worker: CoroutineDispatcher = Dispatchers.Default,
+    /** Keeps typed inputs across process death; card selection starts fresh. */
+    private val saved: SavedStateHandle? = null,
 ) : ViewModel() {
-    private val input = MutableStateFlow(PurchaseInput())
+    private val input = MutableStateFlow(
+        PurchaseInput(
+            merchant = saved?.get<String>(KEY_MERCHANT).orEmpty(),
+            category = saved?.get<String>(KEY_CATEGORY),
+            amount = saved?.get<String>(KEY_AMOUNT).orEmpty(),
+            currency = saved?.get<String>(KEY_CURRENCY) ?: "USD",
+            channel = saved?.get<String>(KEY_CHANNEL)?.let { runCatching { PurchaseChannel.valueOf(it) }.getOrNull() },
+        ),
+    )
     private var revision = 0L
 
     private val connectedCards: Flow<List<Card>> = accounts.observeAccounts().flatMapLatest { accountList ->
@@ -97,7 +119,13 @@ class PurchaseViewModel(
         if (programs.isEmpty()) flowOf(emptyList()) else combine(programs.map { cards.observeCards(it) }) { lists -> lists.flatMap { it.toList() } }
     }
 
-    private data class Owned(val ref: OwnedCardRef, val label: String, val detail: String, val build: (CardAssumptions) -> CardCandidate)
+    private data class Owned(
+        val ref: OwnedCardRef,
+        val label: String,
+        val detail: String,
+        val earnsUnits: Boolean,
+        val build: (CardAssumptions) -> CardCandidate,
+    )
 
     private val owned: Flow<List<Owned>> = combine(connectedCards, wallet.observeCards()) { connected, manual ->
         val lib = library()
@@ -120,7 +148,7 @@ class PurchaseViewModel(
     private fun compute(typed: PurchaseInput, ownedList: List<Pair<Owned, CardAssumptions>>, snaps: Map<CardKey, OfferSnapshot>): PurchaseUiState {
         val lib = library()
         val errors = validate(typed)
-        val rows = ownedList.map { (o, _) -> OwnedCardRow(o.ref, o.label, o.detail, o.ref !in typed.excluded) }
+        val rows = ownedList.map { (o, a) -> OwnedCardRow(o.ref, o.label, o.detail, o.ref !in typed.excluded, o.earnsUnits, a.unitValue) }
         val currencies = (listOf("USD", "CAD") + lib.products.map { it.currency }).distinct()
         val base = PurchaseUiState(typed, errors, lib.categories, currencies, rows, loading = false)
         val amount = parseAmount(typed.amount) ?: return base
@@ -134,10 +162,15 @@ class PurchaseViewModel(
             val key = (o.ref as? OwnedCardRef.Connected)?.key
             val snapshot = key?.let { snaps[it] }
             if (snapshot == null) candidate else {
-                snapshot.offers.forEach { offer: MerchantOffer ->
-                    routes[o.ref to offer.id] = OfferRoute(offer.card.programId, offer.card.cardId, offer.id, offer.sourceVersion)
+                val projected = PurchaseOfferProjection.project(snapshot, merchant, amount, today.toEpochDay())
+                // Routes only for the offers that matched this merchant, not for every stored offer on the card.
+                if (projected.isNotEmpty()) {
+                    val ids = projected.mapTo(HashSet()) { it.offerId }
+                    snapshot.offers.forEach { offer: MerchantOffer ->
+                        if (offer.id in ids) routes[o.ref to offer.id] = OfferRoute(offer.card.programId, offer.card.cardId, offer.id, offer.sourceVersion)
+                    }
                 }
-                candidate.copy(offers = PurchaseOfferProjection.project(snapshot, merchant, amount, today.toEpochDay()))
+                candidate.copy(offers = projected)
             }
         }
         val query = PurchaseQuery(amount, typed.currency, typed.category, typed.channel, today, now, revision)
@@ -154,7 +187,9 @@ class PurchaseViewModel(
         val label = (product?.name ?: card.name) + ending
         val detail = product?.let { lib.institution(it.institutionId)?.name } ?: "Card rules not in the library"
         val ref = OwnedCardRef.Connected(key)
-        return Owned(ref, label, detail) { a -> CardCandidate(ref, label, product, program, null, a) }
+        return Owned(ref, label, detail, program?.unit.let { it == RewardUnit.POINTS || it == RewardUnit.MILES }) { a ->
+            CardCandidate(ref, label, product, program, null, a)
+        }
     }
 
     private fun owned(lib: CardLibrary, card: ManualCard): Owned {
@@ -166,12 +201,23 @@ class PurchaseViewModel(
             else -> lib.institution(product.institutionId)?.name ?: product.institutionId
         }
         val ref = OwnedCardRef.Manual(card.id)
-        return Owned(ref, card.label, detail) { a -> CardCandidate(ref, card.label, product, program, card.custom, a) }
+        val unit = program?.unit ?: card.custom?.unit
+        return Owned(ref, card.label, detail, unit == RewardUnit.POINTS || unit == RewardUnit.MILES) { a ->
+            CardCandidate(ref, card.label, product, program, card.custom, a)
+        }
     }
 
     private fun update(change: (PurchaseInput) -> PurchaseInput) {
         revision += 1
-        input.value = change(input.value)
+        val next = change(input.value)
+        input.value = next
+        saved?.let {
+            it[KEY_MERCHANT] = next.merchant
+            it[KEY_AMOUNT] = next.amount
+            it[KEY_CATEGORY] = next.category
+            it[KEY_CURRENCY] = next.currency
+            it[KEY_CHANNEL] = next.channel?.name
+        }
     }
 
     fun setMerchant(text: String) = update { it.copy(merchant = text.take(MAX_TYPED)) }
@@ -204,14 +250,27 @@ class PurchaseViewModel(
     companion object {
         /** Longer typed text is cut before any parsing (plan input bounds). */
         const val MAX_TYPED = 256
+        private const val KEY_MERCHANT = "purchase.merchant"
+        private const val KEY_AMOUNT = "purchase.amount"
+        private const val KEY_CATEGORY = "purchase.category"
+        private const val KEY_CURRENCY = "purchase.currency"
+        private const val KEY_CHANNEL = "purchase.channel"
         private val DECIMAL = Regex("^\\d{1,18}(?:\\.\\d{1,6})?$")
         private val MAX_AMOUNT = BigDecimal("1000000000")
 
-        /** An ordinary decimal of at most 32 characters, 18 integer and 6 fractional digits; commas as thousands separators are allowed. */
+        /** Commas only as thousands grouping ("1,250.50"); "12,50" or "0,015" is refused, never read as 1250 or 15. */
+        private val GROUPED = Regex("^[1-9]\\d{0,2}(?:,\\d{3})+(?:\\.\\d{1,6})?$")
+
+        /**
+         * An ordinary decimal of at most 32 characters (checked first), at most 18 significant digits and 6 fractional
+         * digits, with no sign or exponent.
+         */
         fun parseDecimal(text: String): BigDecimal? {
-            val plain = text.trim().replace(",", "")
-            if (plain.length > 32 || !DECIMAL.matches(plain)) return null
-            return BigDecimal(plain)
+            val typed = text.trim()
+            if (typed.length > 32) return null
+            val plain = if (',' in typed) typed.takeIf(GROUPED::matches)?.replace(",", "") ?: return null else typed
+            if (!DECIMAL.matches(plain)) return null
+            return BigDecimal(plain).takeIf { it.stripTrailingZeros().precision() <= 18 }
         }
 
         fun parseAmount(text: String): BigDecimal? =

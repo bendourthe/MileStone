@@ -43,7 +43,7 @@ object CardLibraryLoader {
 
     private val json = Json { ignoreUnknownKeys = false; isLenient = false }
 
-    /** Ordinary decimal notation: up to 18 significant digits, at most 6 after the point, no sign or exponent. */
+    /** Ordinary decimal notation: at most 6 digits after the point, no sign or exponent; 18 significant digits are checked after. */
     private val DECIMAL = Regex("^(\\d{1,18})(?:\\.(\\d{1,6}))?$")
 
     fun parse(text: String): CardLibraryLoad {
@@ -116,11 +116,12 @@ object CardLibraryLoader {
     /** A bounded decimal, or null with a reason; the length check runs before the pattern and the parse. */
     internal fun decimal(text: String, what: String, reasons: MutableList<String>): BigDecimal? {
         val match = text.takeIf { it.length <= 32 }?.let(DECIMAL::matchEntire)
-        if (match == null) {
+        val value = match?.let { BigDecimal(text) }?.takeIf { it.stripTrailingZeros().precision() <= 18 }
+        if (value == null) {
             reasons += "$what is not an ordinary decimal"
             return null
         }
-        return BigDecimal(text)
+        return value
     }
 
     private fun date(text: String, what: String, reasons: MutableList<String>): LocalDate? =

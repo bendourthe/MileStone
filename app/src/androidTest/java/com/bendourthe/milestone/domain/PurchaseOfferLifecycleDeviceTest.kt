@@ -29,7 +29,7 @@ class PurchaseOfferLifecycleDeviceTest {
 
     private fun offer(card: CardKey, enrollment: OfferEnrollment, presence: OfferPresence = OfferPresence.LISTED) =
         MerchantOffer(card, "fixture-$card", "Café Uno", "Spend \$75 or more, get \$10 back", terms = "Valid on a single purchase.",
-            eligibility = OfferEligibility.ELIGIBLE, enrollment = enrollment, expiryEpochDay = today.toEpochDay(), presence = presence,
+            eligibility = OfferEligibility.ELIGIBLE, enrollment = enrollment, expiryEpochDay = today.toEpochDay() + 30, presence = presence,
             sourceFresh = true)
 
     private fun snapshot(card: CardKey, offer: MerchantOffer) = OfferSnapshot(card, OfferReadStatus.COMPLETE, listOf(offer), now - 60_000)

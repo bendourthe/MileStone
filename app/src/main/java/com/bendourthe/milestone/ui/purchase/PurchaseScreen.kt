@@ -32,6 +32,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,15 +122,18 @@ internal fun PurchaseContent(
                 item { Requests(comparison.requests) }
                 item {
                     val winner = comparison.winner
+                    val possible = comparison.bestPossible
                     Text(when {
                         winner != null -> "Best confirmed estimate: ${winner.label}"
-                        comparison.estimates.any { it.tied } -> "Two or more cards tie on confirmed value."
+                        comparison.estimates.any { it.tied && it.status == EstimateStatus.CONFIRMED } -> "Two or more cards tie on confirmed value."
+                        possible != null -> "Highest possible estimate: ${possible.label}, if the conditions shown hold"
                         else -> "No card has a complete estimate yet."
                     }, Modifier.padding(horizontal = 16.dp).testTag("purchaseSummary").semantics { liveRegion = LiveRegionMode.Polite },
                         style = MaterialTheme.typography.titleMedium)
                 }
                 items(comparison.estimates, key = { "estimate-" + it.ref.toString() }) { estimate ->
-                    EstimateCard(estimate, state.input.currency, state.offerRoutes, onOpenOffer, onUnitValue)
+                    EstimateCard(estimate, state.input.currency, state.offerRoutes, state.cards.firstOrNull { it.ref == estimate.ref },
+                        onOpenOffer, onUnitValue)
                 }
                 item {
                     Text("Estimates only: they use the card terms and offers stored on this phone and are not posted savings.",
@@ -144,11 +150,14 @@ private fun Inputs(state: PurchaseUiState, onMerchant: (String) -> Unit, onAmoun
                    onCurrency: (String) -> Unit, onChannel: (PurchaseChannel?) -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val amountError = state.errors[PurchaseField.AMOUNT]
+        val amountFocus = remember { FocusRequester() }
+        // A new error moves focus to the field it belongs to, so a screen reader announces it there.
+        LaunchedEffect(amountError != null) { if (amountError != null) amountFocus.requestFocus() }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(state.input.amount, onAmount, label = { Text("Amount") }, singleLine = true, isError = amountError != null,
                 supportingText = amountError?.let { { Text(it) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                modifier = Modifier.weight(1f).testTag("purchaseAmount"))
+                modifier = Modifier.weight(1f).focusRequester(amountFocus).testTag("purchaseAmount"))
             Choice("Currency", state.input.currency, state.currencies.map { it to it }, { onCurrency(it!!) }, Modifier.weight(1f).testTag("purchaseCurrency"))
         }
         OutlinedTextField(state.input.merchant, onMerchant, label = { Text("Merchant (optional, for offers)") }, singleLine = true,
@@ -197,7 +206,7 @@ private fun Requests(requests: Set<MissingInput>) {
 }
 
 @Composable
-private fun EstimateCard(estimate: CardEstimate, currency: String, routes: Map<Pair<OwnedCardRef, String>, OfferRoute>,
+private fun EstimateCard(estimate: CardEstimate, currency: String, routes: Map<Pair<OwnedCardRef, String>, OfferRoute>, row: OwnedCardRow?,
                          onOpenOffer: (OfferRoute) -> Unit, onUnitValue: (OwnedCardRef, String, (String?) -> Unit) -> Unit) {
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("purchaseEstimate")) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -212,9 +221,14 @@ private fun EstimateCard(estimate: CardEstimate, currency: String, routes: Map<P
             Text("$value$possible" + if (estimate.tied) " (tie)" else "", style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { contentDescription = "${estimate.label}: $status. $value$possible" })
             Text(status, style = MaterialTheme.typography.bodySmall)
+            estimate.termsReviewedOn?.let { Text("Card terms reviewed on $it", style = MaterialTheme.typography.bodySmall) }
             estimate.components.forEach { c ->
                 val money = c.value?.let { " ($currency ${it.toPlainString()})" } ?: ""
                 Text("${if (c.confirmed) "" else "May apply: "}${c.description}$money", style = MaterialTheme.typography.bodySmall)
+                c.confirmedEpochMs?.let { at ->
+                    Text("Issuer state last confirmed ${CONFIRMED_AT.format(java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()))}",
+                        style = MaterialTheme.typography.bodySmall)
+                }
                 if (c.kind == ComponentKind.OFFER && c.offerId != null) {
                     routes[estimate.ref to c.offerId]?.let { route ->
                         TextButton(onClick = { onOpenOffer(route) }) { Text("Open this offer") }
@@ -223,7 +237,7 @@ private fun EstimateCard(estimate: CardEstimate, currency: String, routes: Map<P
             }
             estimate.assumptions.forEach { Text("Note: $it", style = MaterialTheme.typography.bodySmall) }
             estimate.excludedOffers.forEach { Text("Not counted: $it", style = MaterialTheme.typography.bodySmall) }
-            if (MissingInput.UNIT_VALUE in estimate.missing) UnitValueEditor(estimate, onUnitValue)
+            if (MissingInput.UNIT_VALUE in estimate.missing || row?.earnsUnits == true) UnitValueEditor(estimate, row?.unitValue, currency, onUnitValue)
             if (MissingInput.CARD_RULES in estimate.missing) Text("The library has no reviewed rules for this card yet.", style = MaterialTheme.typography.bodySmall)
             if (MissingInput.CURRENCY_MATCH in estimate.missing) Text("This card earns in another currency; MileStone does not convert.", style = MaterialTheme.typography.bodySmall)
         }
@@ -231,13 +245,19 @@ private fun EstimateCard(estimate: CardEstimate, currency: String, routes: Map<P
 }
 
 @Composable
-private fun UnitValueEditor(estimate: CardEstimate, onUnitValue: (OwnedCardRef, String, (String?) -> Unit) -> Unit) {
-    var text by rememberSaveable(estimate.ref.toString()) { mutableStateOf("") }
+private fun UnitValueEditor(estimate: CardEstimate, saved: java.math.BigDecimal?, currency: String,
+                            onUnitValue: (OwnedCardRef, String, (String?) -> Unit) -> Unit) {
+    var text by rememberSaveable(estimate.ref.toString(), saved?.toPlainString()) { mutableStateOf(saved?.toPlainString().orEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(error) { if (error != null) focus.requestFocus() }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(text, { text = it.take(PurchaseViewModel.MAX_TYPED) }, label = { Text("Value of one point, e.g. 0.015") }, singleLine = true,
-            isError = error != null, supportingText = error?.let { { Text(it) } },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f).testTag("purchaseUnitValue"))
+        OutlinedTextField(text, { text = it.take(PurchaseViewModel.MAX_TYPED) }, label = { Text("$currency value of one point or mile, e.g. 0.015") },
+            singleLine = true, isError = error != null, supportingText = error?.let { { Text(it) } },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.weight(1f).focusRequester(focus).testTag("purchaseUnitValue"))
         TextButton(onClick = { onUnitValue(estimate.ref, text) { error = it } }) { Text("Save") }
     }
 }
+
+private val CONFIRMED_AT = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")

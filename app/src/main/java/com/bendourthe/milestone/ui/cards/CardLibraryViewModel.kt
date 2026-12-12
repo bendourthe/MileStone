@@ -95,6 +95,14 @@ class CardLibraryViewModel(
         write("Card added") { wallet.create(form.label.trim().ifEmpty { form.product.trim() }, null, custom, clock()).second }
     }
 
+    /** The first problem with a custom card form, or null when it can be saved; the dialog stays open until then. */
+    fun checkCustom(form: CustomCardForm): String? {
+        val custom = toCustom(form) ?: return "Enter each rate as a plain number, for example 2 or 1.5"
+        val draft = ManualCard(com.bendourthe.milestone.domain.ManualCardId.random(), form.label.trim().ifEmpty { form.product.trim() },
+            null, custom, 1, 0, 0)
+        return com.bendourthe.milestone.domain.ManualWalletLimits.check(draft).firstOrNull()?.replaceFirstChar { it.uppercase() }
+    }
+
     fun rename(card: ManualCard, label: String) = write("Card renamed") {
         wallet.update(card.copy(label = label.trim()), card.revision, clock())
     }

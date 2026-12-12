@@ -100,6 +100,8 @@ data class ValueComponent(
     val confirmed: Boolean,
     /** The offer this component comes from, for opening its exact stored details; null for earning and fees. */
     val offerId: String? = null,
+    /** When the issuer last confirmed this offer's state on a complete read; null when never. Shown beside the offer. */
+    val confirmedEpochMs: Long? = null,
 )
 
 data class CardEstimate(
@@ -115,6 +117,8 @@ data class CardEstimate(
     val missing: Set<MissingInput>,
     val excludedOffers: List<String>,
     val tied: Boolean = false,
+    /** When the card's library terms were last reviewed; null for custom or unreviewed cards. Shown beside the estimate. */
+    val termsReviewedOn: LocalDate? = null,
 )
 
 /** The ordered comparison: complete estimates first by confirmed value, then incomplete ones. */
@@ -124,8 +128,11 @@ data class PurchaseComparison(
     /** Context the person can add to make more estimates complete; asked only when missing. */
     val requests: Set<MissingInput>,
 ) {
-    /** The single best card, or null when nothing is complete or the top is tied. */
-    val winner: CardEstimate? get() = estimates.firstOrNull()?.takeIf { it.status != EstimateStatus.INCOMPLETE && !it.tied }
+    /** The single best card, only when its estimate is fully confirmed and not tied; otherwise null. */
+    val winner: CardEstimate? get() = estimates.firstOrNull()?.takeIf { it.status == EstimateStatus.CONFIRMED && !it.tied }
+
+    /** The complete estimate with the highest possible value when conditions hold; shown when no winner is confirmed. */
+    val bestPossible: CardEstimate? get() = estimates.filter { it.status != EstimateStatus.INCOMPLETE }.maxByOrNull { it.possibleValue ?: BigDecimal.ZERO }
 }
 
 /** A rejected query; nothing is calculated for it. */
@@ -205,7 +212,13 @@ object PurchaseRecommendation {
         when {
             chosen != null -> applyRule(query, card, chosen, e)
             baseOverride != null -> e.earn(query.amount.multiply(baseOverride.rate), "Your rate: ${e.rate(baseOverride.rate)} on everything else", true)
-            base != null -> applyRule(query, card, base, e)
+            base != null -> {
+                applyRule(query, card, base, e)
+                // A partly reviewed card may have a bonus for this category that the library does not hold.
+                if (category != null && card.product?.coverage == RuleCoverage.PARTIAL) {
+                    e.conditional("The library does not have this card's rate for $category; its base rate is shown")
+                }
+            }
             else -> e.missing += MissingInput.BASE_RATE
         }
     }
@@ -232,6 +245,11 @@ object PurchaseRecommendation {
             else -> Unit
         }
         if (rule.activationRequired == true) e.conditional("Requires activation, which MileStone cannot confirm")
+        // Condition text from the issuer's page (a portal, a date, a merchant type) is not machine-checked, so a bonus
+        // rule that carries it is only possible. Base-rate notes are descriptive and stay confirmed.
+        if (rule.category != SpendCategory.BASE && rule.exclusions.isNotEmpty()) {
+            e.conditional("Applies only if: " + rule.exclusions.joinToString("; ").take(160))
+        }
         return true
     }
 
@@ -284,6 +302,8 @@ object PurchaseRecommendation {
             reasons += "issuer state not confirmed in the last 24 hours"
         }
         if (offer.remainingRedemptions == null) reasons += "remaining uses unknown"
+        // The stored expiry is a calendar day without the issuer's time zone, so its last day may already be over.
+        if (offer.endEpochDay != null && today == offer.endEpochDay) reasons += "ends today, and the issuer's time zone is unknown"
         if (offer.channel != null && offer.channel != PurchaseChannel.ANY && query.channel == null) reasons += "needs a ${offer.channel.name.lowercase().replace('_', ' ')} purchase"
 
         val minimum = offer.minimumSpend
@@ -315,7 +335,7 @@ object PurchaseRecommendation {
         val confirmed = reasons.isEmpty()
         val description = if (confirmed) "$name: qualifies" else "$name: may apply (${reasons.joinToString("; ")})"
         if (!confirmed) e.hasConditional = true
-        e.components += ValueComponent(ComponentKind.OFFER, description, units, valueBasis, confirmed, offer.offerId)
+        e.components += ValueComponent(ComponentKind.OFFER, description, units, valueBasis, confirmed, offer.offerId, offer.lastConfirmedEpochMs)
     }
 
     /** The offer's reward as (units, money); money null when points have no unit value; null when unreadable. */
@@ -378,7 +398,8 @@ object PurchaseRecommendation {
         fun incomplete(input: MissingInput, note: String): CardEstimate {
             missing += input
             assumptions += note
-            return CardEstimate(card.ref, card.label, EstimateStatus.INCOMPLETE, null, null, components, assumptions, missing, excluded)
+            return CardEstimate(card.ref, card.label, EstimateStatus.INCOMPLETE, null, null, components, assumptions, missing, excluded,
+                termsReviewedOn = card.product?.review?.verifiedOn)
         }
 
         fun build(unitValue: BigDecimal?, currency: String): CardEstimate {
@@ -393,13 +414,15 @@ object PurchaseRecommendation {
             // Earning is required; only missing context that blocks a number makes the estimate incomplete.
             val blocking = missing - setOf(MissingInput.CATEGORY, MissingInput.CHANNEL, MissingInput.CAP_USAGE, MissingInput.OFFER_PROGRESS)
             if (blocking.isNotEmpty() || valued.none { it.kind == ComponentKind.EARNING }) {
-                return CardEstimate(card.ref, card.label, EstimateStatus.INCOMPLETE, null, null, valued, assumptions, missing, excluded)
+                return CardEstimate(card.ref, card.label, EstimateStatus.INCOMPLETE, null, null, valued, assumptions, missing, excluded,
+                    termsReviewedOn = card.product?.review?.verifiedOn)
             }
             val zero = BigDecimal.ZERO.setScale(scale)
             val confirmedValue = valued.filter { it.confirmed }.fold(zero) { sum, c -> sum + (c.value ?: BigDecimal.ZERO) }
             val possible = valued.fold(zero) { sum, c -> sum + (c.value ?: BigDecimal.ZERO) }
             val status = if (hasConditional || MissingInput.CATEGORY in missing) EstimateStatus.CONDITIONAL else EstimateStatus.CONFIRMED
-            return CardEstimate(card.ref, card.label, status, confirmedValue, possible, valued, assumptions, missing, excluded)
+            return CardEstimate(card.ref, card.label, status, confirmedValue, possible, valued, assumptions, missing, excluded,
+                termsReviewedOn = card.product?.review?.verifiedOn)
         }
     }
 }
