@@ -27,6 +27,14 @@
 | DF-38 | Decisions index lists ADR-0011 but not ADR-0009 or ADR-0010 | v0.8.0 Phase 7 | The ADR-0009 and ADR-0010 rows were added to docs/decisions/README.md during the living-docs check (T022). |
 | DF-36 | Bundled card artwork and product list need upkeep | v0.8.0 Phase 2 | The product list now has a maintained catalog and workflow: `scripts/card_catalog.py` (validate, coverage, merge with quarantine, source snapshot and review list, research import), the source registry `development/catalog/sources.json`, and revision 2 with 14 institutions and 250 products. Evidence: development/phase-2-evidence.md and development/catalog-coverage.md. The artwork-rights decision in DF-36's next step continues as DF-39. |
 
+#### DF-36 - Bundled card artwork and product list need upkeep -- RESOLVED in v0.8.0 Phase 2
+
+- **Resolution**: the maintained catalog and workflow in the table row above. The artwork-rights part continues as DF-39, carried to v0.8.1 as DF-77.
+
+#### DF-38 - Decisions index lists ADR-0011 but not ADR-0009 or ADR-0010 -- RESOLVED in v0.8.0 Phase 7
+
+- **Resolution**: the ADR-0009 and ADR-0010 rows were added to docs/decisions/README.md (table row above).
+
 ## v0.8.1
 
 ### Summary
