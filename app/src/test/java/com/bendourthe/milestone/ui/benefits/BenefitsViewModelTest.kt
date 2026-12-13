@@ -2,6 +2,8 @@ package com.bendourthe.milestone.ui.benefits
 
 import com.bendourthe.milestone.domain.BenefitDraft
 import com.bendourthe.milestone.domain.BenefitSection
+import com.bendourthe.milestone.domain.BenefitsDisplayPreferences
+import com.bendourthe.milestone.domain.BenefitsReadState
 import com.bendourthe.milestone.domain.Card
 import com.bendourthe.milestone.domain.CardKey
 import com.bendourthe.milestone.domain.Enrollment
@@ -173,4 +175,56 @@ class BenefitsViewModelTest {
         assertFalse(BenefitsViewModel.item(credit.copy(section = BenefitSection.SPEND_PROGRESS), locale).inlineProgressAmounts)
     }
 
+
+    private fun reasonOf(page: CardPageUi, title: String): String? =
+        page.sections.flatMap { it.items }.single { it.title == title }.missingAmountsReason
+
+    private fun listedCredit(title: String) =
+        assignBenefitKeys(key, listOf(BenefitDraft(BenefitSection.LISTED, title, null, null, null, null, completed = false))).single()
+
+    private fun readState(card: Card, trackersCovered: Boolean): BenefitsReadState {
+        val sections = BenefitSection.entries.associateWith { section ->
+            if (section == BenefitSection.LISTED || trackersCovered) 3L else 2L
+        }
+        return BenefitsReadState(generation = 3, readEpochMs = card.benefitsReadEpochMs, sections = sections, cardGeneration = card.benefitsReadGeneration)
+    }
+
+    @Test fun aCreditWithoutAmountsSaysItsTrackerWasNotReadInTheLastRefresh() {
+        val card = card(now - day)
+        val preferences = BenefitsDisplayPreferences(readState = readState(card, trackersCovered = false))
+        val page = BenefitsViewModel.page(card, listOf(listedCredit("Hotel Credit")), now, zone, locale, preferences)
+        assertEquals("Not read in the last refresh (Nov 11)", reasonOf(page, "Hotel Credit"))
+    }
+
+    @Test fun aListedCreditWithNoTrackerAfterAFullReadSaysTheIssuerShowsNone() {
+        val card = card(now - day)
+        val preferences = BenefitsDisplayPreferences(readState = readState(card, trackersCovered = true))
+        val page = BenefitsViewModel.page(card, listOf(listedCredit("Lodging Credit")), now, zone, locale, preferences)
+        assertEquals("Amex shows no tracker for this credit", reasonOf(page, "Lodging Credit"))
+    }
+
+    @Test fun aTrackerWhoseAmountsAreMissingSaysTheIssuerDoesNotShowThem() {
+        val card = card(now - day)
+        val tracker = assignBenefitKeys(key, listOf(BenefitDraft(BenefitSection.CREDIT_EARNED, "Ring Credit", null, null, null, null, completed = false))).single()
+        val preferences = BenefitsDisplayPreferences(readState = readState(card, trackersCovered = true))
+        val page = BenefitsViewModel.page(card, listOf(tracker), now, zone, locale, preferences)
+        assertEquals("Amounts not shown by Amex", reasonOf(page, "Ring Credit"))
+    }
+
+    @Test fun withoutARecordedReadOutcomeTheStoredRowsDecideTheReason() {
+        val card = card(now - day)
+        val trackerRow = credit("Hotel Credit", 5_000)
+        val withTracker = BenefitsViewModel.page(card, listOf(trackerRow, listedCredit("Streaming Credit")), now, zone, locale)
+        assertEquals("Amex shows no tracker for this credit", reasonOf(withTracker, "Streaming Credit"))
+        assertNull("a credit with amounts needs no reason", reasonOf(withTracker, "Hotel Credit"))
+        val listOnly = BenefitsViewModel.page(card, listOf(listedCredit("Streaming Credit")), now, zone, locale)
+        assertEquals("Amounts not shown by Amex", reasonOf(listOnly, "Streaming Credit"))
+    }
+
+    @Test fun aReadOutcomeForAnOlderStoredReadIsNotEvidence() {
+        val card = card(now - day)
+        val stale = readState(card, trackersCovered = false).copy(readEpochMs = now - 5 * day)
+        val page = BenefitsViewModel.page(card, listOf(listedCredit("Hotel Credit")), now, zone, locale, BenefitsDisplayPreferences(readState = stale))
+        assertEquals("Amounts not shown by Amex", reasonOf(page, "Hotel Credit"))
+    }
 }

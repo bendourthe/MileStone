@@ -27,7 +27,7 @@ data class PageDiagnostics(
         val KINDS = setOf("rewards", "activity", "viewAll")
         val REASONS = setOf("stable", "empty", "cap", "timeout", "switchMismatch")
 
-        /** No page waits longer than the whole benefits read (`SyncManager.BENEFITS_TIMEOUT_MS`). */
+        /** A ceiling on one page's reported wait; each page is capped far below it (`BenefitsReadBudget.MAX_PAGE_MS`). */
         const val MAX_WAITED_MS = 120_000L
 
         private val KEYS = setOf("kind", "trackers", "listed", "waitedMs", "bottom", "activityLink", "viewAllLink", "switched", "reason")

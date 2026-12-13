@@ -13,12 +13,18 @@ data class PresentedBenefit(val benefit: Benefit, val enrollmentSource: Benefit?
 object BenefitsPresentation {
     private val amount = Regex("\\$\\s*\\d[\\d,]*(?:\\.\\d{1,2})?")
     private val punctuation = Regex("[^\\p{L}\\p{N}]+")
-    private val descriptor = Regex("\\b(?:the|statement|credit|benefit)\\b")
+    private val descriptor = Regex("\\b(?:the|statement|credits?|benefits?)\\b")
+    /** Enrollment wording some pages add to a title ("Enrollment Required", "Enroll now", "Enrolled"). */
+    private val enrollment = Regex("\\b(?:enrollment required|enrollment|enroll now|enrolled|enroll)\\b")
     private val spaces = Regex("\\s+")
     private val creditWord = Regex("\\bcredits?\\b")
 
-    private fun matchTitle(title: String): String = title.lowercase(Locale.ROOT)
-        .replace(amount, " ").replace(punctuation, " ").replace(descriptor, " ").replace(spaces, " ").trim()
+    /**
+     * The key a listed credit and its tracker share: case, punctuation, dollar amounts, "statement credit" and
+     * "benefit" wording, and enrollment wording are ignored. Diagnostics use the same key so they cannot disagree.
+     */
+    internal fun matchTitle(title: String): String = title.lowercase(Locale.ROOT)
+        .replace(amount, " ").replace(punctuation, " ").replace(enrollment, " ").replace(descriptor, " ").replace(spaces, " ").trim()
 
     fun category(benefit: Benefit): BenefitsCategory {
         val title = benefit.title.lowercase(Locale.ROOT)
@@ -42,14 +48,19 @@ object BenefitsPresentation {
     fun presented(benefits: List<Benefit>): List<PresentedBenefit> {
         val result = benefits.filter { it.section != BenefitSection.LISTED }.map { PresentedBenefit(it, it.takeIf { row -> row.enrollment != null }) }.toMutableList()
         val trackers = result.map { it.benefit }.filter { it.section != BenefitSection.OTHER }.groupBy { matchTitle(it.title) }
-        benefits.filter { it.section == BenefitSection.LISTED }.forEach { listed ->
+        val listedRows = benefits.filter { it.section == BenefitSection.LISTED }
+        fun candidates(listed: Benefit): List<Benefit> {
             val title = matchTitle(listed.title)
-            val matches = if (title.isBlank()) emptyList() else trackers[title].orEmpty().filter { tracker ->
+            return if (title.isBlank()) emptyList() else trackers[title].orEmpty().filter { tracker ->
                 listed.cardKey == tracker.cardKey &&
                     (listed.periodLabel.isNullOrBlank() || listed.periodLabel == tracker.periodLabel)
             }
+        }
+        // One-to-one: a tracker that two listed rows would both claim takes neither, so no listed credit is hidden.
+        val claims = listedRows.mapNotNull { candidates(it).singleOrNull() }.groupingBy { it.cardKey to it.stableKey }.eachCount()
+        listedRows.forEach { listed ->
             // A generic listed benefit cannot identify which of several trackers/periods it belongs to.
-            val tracker = matches.singleOrNull()
+            val tracker = candidates(listed).singleOrNull()?.takeIf { claims[it.cardKey to it.stableKey] == 1 }
             if (tracker == null) {
                 result += PresentedBenefit(listed, listed.takeIf { it.enrollment != null })
             } else {

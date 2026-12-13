@@ -10,6 +10,7 @@ import android.webkit.WebViewClient
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.bendourthe.milestone.BuildConfig
 import com.bendourthe.milestone.DiagnosticLog
 import com.bendourthe.milestone.data.session.SessionStore
 import com.bendourthe.milestone.domain.BenefitDraft
@@ -25,15 +26,19 @@ import com.bendourthe.milestone.sync.BenefitsRead
 import com.bendourthe.milestone.sync.BenefitsSource
 import com.bendourthe.milestone.sync.BenefitsStop
 import com.bendourthe.milestone.sync.WebViewHost
+import com.bendourthe.milestone.sync.extract.BenefitsCoverage
 import com.bendourthe.milestone.sync.extract.BindingHasher
 import com.bendourthe.milestone.sync.extract.BridgeEvent
 import com.bendourthe.milestone.sync.extract.BridgeMessage
 import com.bendourthe.milestone.sync.extract.BridgeProtocol
 import com.bendourthe.milestone.sync.extract.ChaseCardOption
+import com.bendourthe.milestone.sync.extract.SecondPageKind
+import com.bendourthe.milestone.sync.extract.SecondPageOutcome
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Reads Chase cards and benefits (ADR-0009) through every signed-in connection, one at a time, within one shared
@@ -130,6 +135,8 @@ class ChaseBenefitsSource(
         private val startedAt = SystemClock.elapsedRealtime()
         private var destroyed = false
         private var retried = false
+        private val readCounter = readsStarted.incrementAndGet()
+        private var cardsLogged = 0
 
         /** The home page's grouping for this read: card ending to true when listed under a business. Memory only. */
         private val homeGroups = mutableMapOf<String, Boolean>()
@@ -187,6 +194,10 @@ class ChaseBenefitsSource(
                     if (known && expected) benefits[keys.hash(program.programId, message.control)] = message.drafts
                     else target?.let(failed::add)
                     DiagnosticLog.i(TAG, "${program.programId} benefits card: outcome=${if (known && expected) "read" else "mismatch"} rows=${message.rows} trackers=${message.trackers} credits=${message.credits} used=${message.used}")
+                    cardsLogged++
+                    // Chase shows a card's benefits on one page, so there is never a second page to report.
+                    if (BuildConfig.DEBUG) DiagnosticLog.i(TAG, BenefitsCoverage.of(program.programId, cardsLogged, readCounter,
+                        if (known && expected) message.drafts else emptyList(), SecondPageKind.NONE, SecondPageOutcome.NONE).toLogLine())
                     next()
                 }
                 is BridgeMessage.ChaseUnreadable -> {
@@ -294,6 +305,9 @@ class ChaseBenefitsSource(
         private const val SCRIPT_ASSET = "extract.js"
         private const val READY = """{"type":"ready"}"""
         private const val SCRIPT_MARGIN_MS = 2_000L
+
+        /** Numbers each connection read, so two reads of one card are told apart in the log without naming the card. */
+        private val readsStarted = AtomicInteger()
         private const val PAGE_TIMEOUT_MS = 30_000L
         /** A connection or a card is started only with at least this much budget left. */
         private const val MIN_CONNECTION_MS = 20_000L

@@ -754,10 +754,23 @@
       }
       var progress = el.querySelector('progress');
       var max = progress ? parseFloat(progress.getAttribute('max')) : NaN;
+      var spent = clean(el.querySelector(s.trackerSpent), 40);
+      // A membership credit has no spent field; its badge states what was earned this year ("Earned this Year: $N").
+      // Other badges on the page ("Enrolled", "Enrollment Required") never start with "Earned" and are ignored.
+      if (!spent && s.trackerBadge) {
+        var badges = el.querySelectorAll(s.trackerBadge);
+        for (var b = 0; b < badges.length && !spent; b++) {
+          var badgeText = clean(badges[b], 40);
+          if (badgeText && /^earned\b/i.test(badgeText) && /\$\s?\d/.test(badgeText)) {
+            spent = badgeText;
+            label = label || 'earned';
+          }
+        }
+      }
       return {
         group: groupOf(el),
         title: clean(el.querySelector(s.trackerHeading), 120),
-        spent: clean(el.querySelector(s.trackerSpent), 40),
+        spent: spent,
         remaining: clean(el.querySelector(s.trackerRemaining), 60),
         target: isFinite(max) && max > 0 && max < 1e7 ? max : null,
         period: period,
@@ -980,7 +993,7 @@
         var isReady = markers && atBottom() && settled;
         if (!isReady && !overPageCap) return;
         var activity = document.querySelector(s.activityLink);
-        if (activity && config.secondPage !== false && !followedActivity) {
+        if (activity && config.activityPage !== false && !followedActivity) {
           followedActivity = true;
           leaveNote('link');
           activity.click();
@@ -992,7 +1005,7 @@
         // A page that keeps growing below its trackers may never reach its bottom: at the cap, trackers already on
         // screen still lead to the view-all list, so the card's list is read too.
         var capWithTrackers = overPageCap && markers && trackerCount > 0;
-        if ((isReady || capWithTrackers) && !activity && viewAll && config.secondPage !== false && !followedActivity) {
+        if ((isReady || capWithTrackers) && !activity && viewAll && config.viewAllPage !== false && !followedActivity) {
           leaveNote('link');
           postBenefits(current, isReady ? (trackerCount ? 'stable' : 'empty') : 'cap', 'viewAll');
           viewAll.click();
@@ -1025,7 +1038,7 @@
         var viewAll = s.viewAllLink && document.querySelector(s.viewAllLink);
         if (kind === 'rewards' && current && (!config.targetDigits || current === config.targetDigits) &&
             count(s.tracker) === 0 && !document.querySelector(s.activityLink) && viewAll &&
-            config.secondPage !== false && !followedActivity) {
+            config.viewAllPage !== false && !followedActivity) {
           leaveNote('link');
           postBenefits(current, 'timeout', 'viewAll');
           viewAll.click();

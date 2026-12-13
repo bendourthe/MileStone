@@ -150,7 +150,15 @@ data class BenefitUi(
     val enrollment: String?,
     val description: String?,
     val inlineProgressAmounts: Boolean = false,
+    /** Why a credit shows no amounts, in place of a tracker; null when it shows amounts or progress. */
+    val missingAmountsReason: String? = null,
 )
+
+/**
+ * What a card's stored read says about its trackers, so a credit without amounts can say why (derived at run time
+ * from stored data). [notReadDate] is set when the card's last benefits read did not cover its tracker sections.
+ */
+data class MissingAmountsContext(val issuer: String, val notReadDate: String?, val trackersRead: Boolean)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BenefitsViewModel(
@@ -488,13 +496,14 @@ class BenefitsViewModel(
                     setup.deadline?.toString(), setup.deadline, null, setup.spentCents >= setup.targetCents,
                     description = setup.rewardLabel.takeIf { it.isNotBlank() }?.let(::rewardDisplayText))
             }
+            val context = missingAmountsContext(card, benefits, preferences, zone, locale)
             return CardPageUi(
             name = card.name,
             programId = card.key.programId,
             digitsLabel = digitsLabel(card.lastDigits),
             staleNote = trackerFreshness(card, preferences) ?: staleNote(card, nowMs, zone, locale),
             sections = BenefitsPresentation.groups(benefits + listOfNotNull(welcome), preferences.completedLast, preferences.sort).map { (category, list) ->
-                SectionUi(category, category.title, list.map { item(it, locale) })
+                SectionUi(category, category.title, list.map { item(it, locale, context) })
             },
             preferences = preferences,
             alerts = BenefitsAlerts.active(card, benefits, preferences, nowMs, zone, locale),
@@ -502,7 +511,35 @@ class BenefitsViewModel(
         )
         }
 
-        fun item(benefit: Benefit, locale: Locale): BenefitUi {
+        /** The issuer's short name for the reason text. */
+        fun issuerName(programId: String): String = when (programId) {
+            "amex" -> "Amex"
+            "chase" -> "Chase"
+            else -> "The issuer"
+        }
+
+        fun missingAmountsContext(card: Card, benefits: List<Benefit>, preferences: BenefitsDisplayPreferences,
+                                  zone: ZoneId, locale: Locale): MissingAmountsContext {
+            val state = preferences.readState
+            // Only a read outcome recorded for the card's current stored read is evidence about its trackers.
+            val current = state.generation != 0L && state.readEpochMs == card.benefitsReadEpochMs &&
+                state.cardGeneration == card.benefitsReadGeneration
+            val trackersMissed = current && com.bendourthe.milestone.sync.BenefitsRead.TRACKER_SECTIONS.any { state.generationOf(it) != state.generation }
+            val notReadDate = card.benefitsReadEpochMs?.takeIf { trackersMissed }?.let {
+                Instant.ofEpochMilli(it).atZone(zone).toLocalDate().format(DateTimeFormatter.ofPattern("MMM d", locale))
+            }
+            val trackersRead = (current && !trackersMissed) || benefits.any { it.section != BenefitSection.LISTED && it.section != BenefitSection.OTHER }
+            return MissingAmountsContext(issuerName(card.key.programId), notReadDate, trackersRead)
+        }
+
+        /** The reason a credit with no amounts and no progress shows instead (see [MissingAmountsContext]). */
+        fun missingAmountsReason(benefit: Benefit, context: MissingAmountsContext): String = when {
+            context.notReadDate != null -> "Not read in the last refresh (${context.notReadDate})"
+            benefit.section == BenefitSection.LISTED && context.trackersRead -> "${context.issuer} shows no tracker for this credit"
+            else -> "Amounts not shown by ${context.issuer}"
+        }
+
+        fun item(benefit: Benefit, locale: Locale, context: MissingAmountsContext? = null): BenefitUi {
             val credit = BenefitsPresentation.category(benefit) == BenefitsCategory.CREDITS
             val knownLeft = benefit.remainingCents
             // Completed issuer tiles may omit the earned figure and progress element.
@@ -520,10 +557,11 @@ class BenefitsViewModel(
             val amountLabel = if (benefit.stableKey == "local:welcome") "spent" else "earned"
             val amounts = if (credit && earned != null && target != null) "${money(earned, locale)}/${money(target, locale)}" else listOfNotNull(earned?.let { "${money(it, locale)} $amountLabel" }, left?.let { "${money(it, locale)} left" })
                 .joinToString(" · ").ifEmpty { null }
+            val progress = if (credit && benefit.completed) 1f else if (earned != null && target != null && target > 0) (earned.toFloat() / target).coerceIn(0f, 1f) else null
             return BenefitUi(
                 key = benefit.stableKey,
                 title = benefit.title,
-                progress = if (credit && benefit.completed) 1f else if (earned != null && target != null && target > 0) (earned.toFloat() / target).coerceIn(0f, 1f) else null,
+                progress = progress,
                 amounts = amounts,
                 period = benefit.periodLabel,
                 completed = benefit.completed,
@@ -535,6 +573,7 @@ class BenefitsViewModel(
                 },
                 description = benefit.description,
                 inlineProgressAmounts = credit,
+                missingAmountsReason = if (credit && progress == null && amounts == null) context?.let { missingAmountsReason(benefit, it) } else null,
             )
         }
     }

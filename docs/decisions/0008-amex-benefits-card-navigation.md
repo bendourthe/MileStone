@@ -119,3 +119,16 @@ The decision does not admit Amex merchant offers, construct issuer addresses, ex
 ## Amendment 2026-12-01
 
 LISTED-only admission prevents starvation but does not establish tracker freshness. When the unchanged read budget allows, the native reader may try one existing same-origin Rewards anchor on that requested card's qualified list. Returned pages keep the current-page, nonce and native card-binding requirements. Navigation that fails or never completes retains the list and proceeds with partial feedback; it does not retry indefinitely. A later Rewards read retains the already-qualified list until a new list replaces it, avoiding deletion or duplicate list entries. Matching section generations make unread trackers explicit on the card tile and detail page. No new credential, SMS, merchant-offer activation or address-construction authority follows from this amendment.
+
+## Clarification 2026-12-12: read budget sized by card count
+
+The owner reported that most credits showed "Progress has not been read". The private captures show why the run deadline of the 2026-11-12 clarification hurt: a Platinum card's Rewards page shows 2 trackers and no open credit, while its activity page shows 8 to 10. Once one second page was cut, every later card skipped its activity page, so those cards kept list rows without amounts. This clarification replaces that cut order; the rest of the 2026-11-12 clarification stands.
+
+- **Sized budget**: the whole benefits read gets a budget sized once, before the read, from the number of cards stored for the program: per card, a first page (20 s), an activity page (20 s), and navigation (10 s), plus a margin. A missing or empty card list counts as one card. The budget is never below the earlier fixed 120 s and never above 8 minutes. The same value bounds the read in the sync manager. A one-card read and a card-list read keep 120 s.
+- **First page reserved**: every waiting card keeps a 20 s slot for its Rewards page, which posts its trackers.
+- **View-all cut first**: a card may open its view-all page only while the time left also keeps an activity page for every waiting card. Its trackers were already posted from Rewards, so cutting it loses only list rows, which stay stored.
+- **Activity kept**: a card may follow its activity link while the time left covers that page plus each waiting card's first page.
+- **Per card, not sticky**: each card's Rewards page decides for that card only. A cut for one card never cuts a later card that fits.
+- **Fetch permit**: a longer read holds one of the two fetch permits for longer; the 8-minute limit bounds that.
+
+Debug builds log one count-only coverage line per card (tag `MileStoneBenefits`): credits, credits without amounts, listed credits that matched no tracker, and the second page's kind and outcome. Its only text is the program id.

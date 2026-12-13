@@ -237,7 +237,7 @@ internal fun BenefitRow(item: BenefitUi, highlighted: Boolean = false) {
                 if (item.completed) Icon(Icons.Filled.CheckCircle, contentDescription = "Completed", tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.testTag("benefitCompleted:${item.key}"))
             }
-            BenefitProgress(item.progress, item.amounts, item.inlineProgressAmounts, item.key)
+            BenefitProgress(item.progress, item.amounts, item.inlineProgressAmounts, item.key, item.missingAmountsReason)
             item.period?.let { Text("Period: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (item.noReminder) {
                 Text("No reminder for this credit", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -261,7 +261,7 @@ private val LOADING = CardPageUi("", "", null, emptyList())
 
 /** Shared tracker rendering for a card page and its Search result. */
 @Composable
-internal fun BenefitProgress(progress: Float?, amounts: String?, inlineAmounts: Boolean, key: String) {
+internal fun BenefitProgress(progress: Float?, amounts: String?, inlineAmounts: Boolean, key: String, missingReason: String? = null) {
             progress?.let { progress ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.weight(1f).padding(vertical = 4.dp)
@@ -275,7 +275,8 @@ internal fun BenefitProgress(progress: Float?, amounts: String?, inlineAmounts: 
                 Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("benefitAmounts:${key}"))
             }
             if (inlineAmounts && progress == null && amounts == null) {
-                Text("Progress has not been read", style = MaterialTheme.typography.bodySmall,
+                // The reason amounts are missing (not read, no issuer tracker, or not shown by the issuer).
+                Text(missingReason ?: "Amounts not shown by the issuer", style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.testTag("benefitProgressUnknown:${key}"))
             }
  }

@@ -163,8 +163,9 @@ object BridgeProtocol {
 
     /**
      * Benefits mode (ADR-0008). [listCards] asks for the switcher's card list; [targetDigits] asks the script to
-     * switch to that card before reading; [secondPage] false tells a Rewards page to post its own trackers instead of
-     * following its activity link (the run deadline's first cut). The selectors come from the program's [BenefitsSpec].
+     * switch to that card before reading. [activityPage] false tells a Rewards page to post its own trackers instead of
+     * following its activity link; [viewAllPage] false tells it not to open its view-all list (the read budget cuts
+     * view-all pages first). The selectors come from the program's [BenefitsSpec].
      */
     fun benefitsConfig(
         spec: BenefitsSpec,
@@ -172,13 +173,15 @@ object BridgeProtocol {
         timeoutMs: Long,
         listCards: Boolean,
         targetDigits: String? = null,
-        secondPage: Boolean = true,
+        activityPage: Boolean = true,
+        viewAllPage: Boolean = true,
     ): String = buildJsonObject {
         put("mode", "benefits")
         put("nonce", nonce)
         put("timeoutMs", timeoutMs)
         put("listCards", listCards)
-        put("secondPage", secondPage)
+        put("activityPage", activityPage)
+        put("viewAllPage", viewAllPage)
         if (targetDigits != null) put("targetDigits", targetDigits)
         put("selectors", buildJsonObject { spec.selectors.forEach { (key, value) -> put(key, value) } })
     }.toString()

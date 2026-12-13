@@ -245,8 +245,12 @@ class BenefitsProtocolTest {
 
     @Test
     fun benefitsConfigCarriesTheSecondPageDecision() {
-        assertTrue(BridgeProtocol.benefitsConfig(spec, "n1", 20_000, listCards = false).contains("\"secondPage\":true"))
-        assertTrue(BridgeProtocol.benefitsConfig(spec, "n1", 20_000, listCards = false, secondPage = false).contains("\"secondPage\":false"))
+        val open = BridgeProtocol.benefitsConfig(spec, "n1", 20_000, listCards = false)
+        assertTrue(open.contains("\"activityPage\":true") && open.contains("\"viewAllPage\":true"))
+        val viewAllCut = BridgeProtocol.benefitsConfig(spec, "n1", 20_000, listCards = false, viewAllPage = false)
+        assertTrue(viewAllCut.contains("\"activityPage\":true") && viewAllCut.contains("\"viewAllPage\":false"))
+        val bothCut = BridgeProtocol.benefitsConfig(spec, "n1", 20_000, listCards = false, activityPage = false, viewAllPage = false)
+        assertTrue(bothCut.contains("\"activityPage\":false") && bothCut.contains("\"viewAllPage\":false"))
     }
 
     @Test
