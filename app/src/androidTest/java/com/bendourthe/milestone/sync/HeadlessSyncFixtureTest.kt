@@ -326,6 +326,33 @@ class HeadlessSyncFixtureTest {
         assertEquals(8, read.benefits.getValue("42005").size)
     }
 
+    @Test
+    fun aSizedThreeCardReadOpensEachCardsSecondPageAndLogsCountOnlyCoverage() = runBlocking {
+        val log = java.io.File(ApplicationProvider.getApplicationContext<Context>().cacheDir, "coverage-test.log").apply { delete() }
+        com.bendourthe.milestone.DiagnosticLog.init(log)
+        lateinit var host: WebViewHost
+        scenario.onActivity { host = ActivityWebViewHost(it) }
+        val spec = BenefitsSpec(entryUrl = "https://$HOST/assets/fixtures/benefits-rewards.html", host = HOST,
+            paths = setOf("/assets/fixtures"), selectors = StaticCatalogRepository.AMEX_BENEFITS.selectors + mapOf(
+                "activityLink" to "a[href*='benefits-activity']", "viewAllLink" to "a[href*='benefits-view-all']",
+                "activityPath" to "/assets/fixtures/benefits-activity", "rewardsPath" to "/assets/fixtures/benefits-",
+                "viewAllPath" to "/assets/fixtures/benefits-view-all"))
+        val source = HeadlessWebViewBenefitsSource(WebViewProfileBackend(), interceptor = { loader.shouldInterceptRequest(it.url) })
+        val read = source.read(program.copy(benefits = spec), host, com.bendourthe.milestone.sync.extract.BenefitsReadBudget.totalMs(3))
+        assertEquals(null, read.stop)
+        assertEquals(setOf("71008", "42005", "33006"), read.benefits.keys)
+        delay(1_000)
+        val coverage = log.readLines().filter { " coverage: " in it }.map { it.substringAfter("MileStoneBenefits: ") }
+        assertEquals("one coverage line per card: $coverage", 3, coverage.size)
+        coverage.forEach { line ->
+            assertTrue(line, Regex("^fixture coverage:( [a-zA-Z]+=([0-9]+|[A-Z_]+))+$").matches(line))
+            assertFalse("a card number reached the log: $line", listOf("71008", "42005", "33006").any { it in line })
+        }
+        // The first card reads its activity page; no card's second page was cut.
+        assertTrue(coverage.toString(), coverage.first().endsWith("second=ACTIVITY secondOutcome=READ"))
+        assertTrue(coverage.toString(), coverage.none { "CUT_BY_BUDGET" in it })
+    }
+
     private suspend fun readStandaloneCardSwitch(wrongCard: Boolean = false, rewardsLink: Boolean = false,
         wrongRevisit: Boolean = false, budgetMs: Long = 120_000, stallRevisit: Boolean = false,
         onRevisitAttempt: () -> Unit = {}): Pair<BenefitsRead, List<RefreshDetail>> {
@@ -447,7 +474,9 @@ class HeadlessSyncFixtureTest {
         assertEquals(mapOf("trackers" to 4, "listed" to 3), sections(cards, "71008"))
         // The Hotel and Basic cards have no activity page: their Rewards trackers and their view-all lists are stored together.
         assertEquals(mapOf("trackers" to 4, "listed" to 4), sections(cards, "42005"))
-        assertEquals(mapOf("listed" to 4), sections(cards, "33006"))
+        // The Basic card's Rewards page settles empty; its list page shows one tracker, so that page's tracker is kept
+        // (ADR-0008, 2026-12-13: the card's page with the most trackers wins).
+        assertEquals(mapOf("trackers" to 1, "listed" to 4), sections(cards, "33006"))
     }
 
     @Test

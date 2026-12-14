@@ -189,7 +189,7 @@ class SearchScreenTest {
         } else {
             rule.onNodeWithTag("benefitProgress:${benefit.stableKey}", useUnmergedTree = true).assertDoesNotExist()
             rule.onNodeWithTag("benefitProgressUnknown:${benefit.stableKey}", useUnmergedTree = true)
-                .assertIsDisplayed().assertTextEquals("Progress has not been read")
+                .assertIsDisplayed().assertTextEquals("Amounts not read yet")
         }
         snapshot("benefit-progress-$capture")
     }

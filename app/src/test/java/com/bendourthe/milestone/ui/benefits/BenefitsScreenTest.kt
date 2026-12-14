@@ -142,7 +142,7 @@ class BenefitsScreenTest {
         seed()
         rule.setContent { MileStoneTheme { CardBenefitsScreen(viewModel, platinum, onBack = {}, onGone = {}) } }
         val list = rule.onNodeWithTag("cardBenefitsList")
-        listOf("Welcome bonus", "Credits", "Spend trackers", "Other").forEach { list.performScrollToNode(hasText(it)) }
+        listOf("Welcome bonus", "Spending goals", "Credits", "Other").forEach { list.performScrollToNode(hasText(it)) }
         list.performScrollToNode(hasText("\$4,770 earned · \$70,230 left"))
         list.performScrollToNode(hasText("No reminder for this credit"))
         list.performScrollToNode(hasTestTag("category_OTHER"))
@@ -338,4 +338,20 @@ class BenefitsScreenTest {
         rule.onNodeWithTag("benefitsProgram_demo-benefits").assertExists()
     }
 
+
+    @Test
+    fun aCreditWithoutAmountsShowsItsReasonInPlaceOfTheOldProgressText() {
+        val reason = "Not read in the last refresh (Nov 11)"
+        rule.setContent { MileStoneTheme { BenefitRow(BenefitUi("k", "Lodging Credit", null, null, null, false, false, null, null,
+            inlineProgressAmounts = true, missingAmountsReason = reason)) } }
+        rule.onNodeWithTag("benefitProgressUnknown:k", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText(reason, useUnmergedTree = true).assertIsDisplayed()
+        rule.onAllNodesWithText("Progress has not been read").assertCountEquals(0)
+    }
+
+    @Test
+    fun aRowWithoutAReasonFallsBackToTheNeutralWording() {
+        rule.setContent { MileStoneTheme { BenefitProgress(null, null, true, "s") } }
+        rule.onNodeWithText("Amounts not read yet").assertIsDisplayed()
+    }
 }

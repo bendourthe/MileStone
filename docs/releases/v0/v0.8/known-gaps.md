@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-12
-**Open items**: 40
+**Open items**: 43
 
 ## v0.8.0
 
@@ -42,7 +42,7 @@
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 38 | 0 |
+| Deferred (DF) | 41 | 0 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 0 | 0 |
@@ -912,6 +912,27 @@
 - **Suggested next step**: Connect to the checked address directly (pin the resolved IP with SNI set to the host), or run the fetch only behind an egress-restricted proxy.
 
 - **Carried from**: v0.8.0#DF-40 on 2026-12-12
+
+#### DF-79 - Search shows a generic note for a credit without amounts
+
+- **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (adversarial review, 2026-12-12)
+- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.7
+- **Reason**: Search builds its rows without the card's read state, so a credit without amounts shows "Amounts not read yet" there, while the card page can show "Not read in the last refresh (date)" when the last read skipped its trackers.
+- **Suggested next step**: Pass the card's `MissingAmountsContext` into the Search row builder in `SearchViewModel` and show `missingAmountsReason`.
+
+#### DF-80 - A long benefits read holds a shared fetch permit for up to 8 minutes
+
+- **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (adversarial review, 2026-12-12)
+- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.4; ADR-0008 clarification 2026-12-12
+- **Reason**: The benefits read is sized from the stored card count, up to 8 minutes, and holds one of the two fetch permits for its length. With two programs of about nine cards on a slow site, other programs' balance reads wait that long. The plan accepted this trade-off and capped it at 8 minutes.
+- **Suggested next step**: Measure the sized reads on the owner's phone; if balance reads wait noticeably, give benefits reads their own permit or size from the cards the read will visit.
+
+#### DF-81 - A card whose activity page is cut on its first read stores no trackers
+
+- **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (fix cycle 1, 2026-12-12)
+- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.4
+- **Reason**: A Rewards page that still shows its activity link now supplies no tracker coverage, so a cut never replaces stored activity trackers with the Rewards page's partial set. A card with no stored trackers yet (its first read) therefore gets none until a read reaches its activity page. With the sized budget a cut needs very slow pages.
+- **Suggested next step**: When a card has no stored trackers, store the Rewards trackers without marking the tracker sections as read, or retry its activity page once at the end of the read.
 
 ### Resolved
 

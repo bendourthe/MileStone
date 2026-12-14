@@ -80,7 +80,7 @@ data class BenefitsSpec(
     companion object {
         val SELECTOR_KEYS = setOf(
             "combobox", "option", "optionName", "optionDigits", "selected",
-            "tracker", "trackerHeading", "trackerSpent", "trackerSpentSection", "trackerRemaining", "trackerDone",
+            "tracker", "trackerHeading", "trackerSpent", "trackerSpentSection", "trackerRemaining", "trackerBadge", "trackerDone",
             "trackerDescription", "listLink", "listMore", "listDescription", "activityLink", "activityPath", "viewAllLink",
             "rewardsPath", "viewAllPath",
         )

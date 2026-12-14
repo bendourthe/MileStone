@@ -103,7 +103,9 @@ sealed interface BridgeMessage {
 
     /**
      * Chase benefits mode: one card's drafts; [control] is the selected card's page control id (memory only).
-     * [credits] is how many credit pages the read planned to open and [used] how many gave a used amount (log only).
+     * [credits] is how many credit pages the read planned to open and [used] how many gave a used amount; [opened] is
+     * how many of those pages showed, [missed] how many visits ended without a steady gauge, and [expanded] how many
+     * in-page "Show more" controls the read pressed (all log only).
      */
     data class ChaseBenefits(
         val control: String,
@@ -112,8 +114,14 @@ sealed interface BridgeMessage {
         val trackers: Int,
         val credits: Int = 0,
         val used: Int = 0,
+        val opened: Int = 0,
+        val missed: Int = 0,
+        val expanded: Int = 0,
+        /** "skipTag=.. noAmount=.. noPage=.. noGauge=.. unsteady=..": why rows got no visit and why visits gave up. */
+        val visitFacts: String = "",
     ) : BridgeMessage {
-        override fun toString() = "ChaseBenefits(control=<redacted>, drafts=${drafts.size}, rows=$rows, trackers=$trackers, credits=$credits, used=$used)"
+        override fun toString() = "ChaseBenefits(control=<redacted>, drafts=${drafts.size}, rows=$rows, trackers=$trackers, " +
+            "credits=$credits, used=$used, opened=$opened, missed=$missed, expanded=$expanded, $visitFacts)"
     }
 
     /** Chase benefits mode: the page could not be read; [why] and [step] are from fixed sets. */
@@ -163,8 +171,9 @@ object BridgeProtocol {
 
     /**
      * Benefits mode (ADR-0008). [listCards] asks for the switcher's card list; [targetDigits] asks the script to
-     * switch to that card before reading; [secondPage] false tells a Rewards page to post its own trackers instead of
-     * following its activity link (the run deadline's first cut). The selectors come from the program's [BenefitsSpec].
+     * switch to that card before reading. [activityPage] false tells a Rewards page to post its own trackers instead of
+     * following its activity link; [viewAllPage] false tells it not to open its view-all list (the read budget cuts
+     * view-all pages first). The selectors come from the program's [BenefitsSpec].
      */
     fun benefitsConfig(
         spec: BenefitsSpec,
@@ -172,13 +181,18 @@ object BridgeProtocol {
         timeoutMs: Long,
         listCards: Boolean,
         targetDigits: String? = null,
-        secondPage: Boolean = true,
+        activityPage: Boolean = true,
+        viewAllPage: Boolean = true,
+        expand: Boolean = true,
     ): String = buildJsonObject {
         put("mode", "benefits")
         put("nonce", nonce)
         put("timeoutMs", timeoutMs)
         put("listCards", listCards)
-        put("secondPage", secondPage)
+        put("activityPage", activityPage)
+        put("viewAllPage", viewAllPage)
+        // False once a card's read has loaded more pages than a read needs: a pressed control changed the address.
+        put("expand", expand)
         if (targetDigits != null) put("targetDigits", targetDigits)
         put("selectors", buildJsonObject { spec.selectors.forEach { (key, value) -> put(key, value) } })
     }.toString()
@@ -318,6 +332,7 @@ object BridgeProtocol {
     /** Navigation counts only: up to eight comma-separated numbers below 1000, never page text. */
     /** At most this many credit pages per card (`CHASE_MAX_VISITS` in extract.js). */
     private const val MAX_CREDIT_VISITS = 8
+    private val VISIT_FACTS = listOf("skipTag", "noAmount", "noPage", "noGauge", "unsteady")
     private val CHASE_COUNTS = Regex("""^\d{1,3}(,\d{1,3}){0,7}$""")
     private val CHASE_WHY = setOf("navigation", "noControl", "timeout", "switch", "noSuchCard", "structure", "overflow")
     private val CHASE_STEPS = setOf("card", "more", "benefits", "page")
@@ -346,11 +361,16 @@ object BridgeProtocol {
             val rows = (ready?.get("rows") as? JsonPrimitive)?.intOrNull?.takeIf { it in 0..ChaseBenefitsReader.MAX_ROWS }
             val trackers = (ready?.get("trackers") as? JsonPrimitive)?.intOrNull?.takeIf { it in 0..ChaseBenefitsReader.MAX_TRACKERS }
             // Optional visit counts for the log; a value out of range is dropped to 0 rather than failing the read.
-            fun visitCount(key: String): Int = (ready?.get(key) as? JsonPrimitive)?.intOrNull?.takeIf { it in 0..MAX_CREDIT_VISITS } ?: 0
+            fun visitCount(key: String, max: Int = MAX_CREDIT_VISITS): Int =
+                (ready?.get(key) as? JsonPrimitive)?.intOrNull?.takeIf { it in 0..max } ?: 0
             if (control == null || drafts == null || rows == null || trackers == null) {
                 null
             } else {
-                BridgeMessage.ChaseBenefits(control, drafts, rows, trackers, visitCount("credits"), visitCount("used"))
+                BridgeMessage.ChaseBenefits(
+                    control, drafts, rows, trackers, visitCount("credits"), visitCount("used"),
+                    visitCount("opened"), visitCount("missed"), visitCount("expanded", PageDiagnostics.MAX_EXPANDED.toInt()),
+                    VISIT_FACTS.joinToString(" ") { "$it=${visitCount(it, ChaseBenefitsReader.MAX_ROWS)}" },
+                )
             }
         }
         else -> {

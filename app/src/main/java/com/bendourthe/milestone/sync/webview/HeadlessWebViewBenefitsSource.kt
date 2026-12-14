@@ -9,6 +9,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.bendourthe.milestone.BuildConfig
 import com.bendourthe.milestone.DiagnosticLog
 import com.bendourthe.milestone.domain.BenefitsSpec
 import com.bendourthe.milestone.domain.CardList
@@ -19,14 +20,18 @@ import com.bendourthe.milestone.sync.BenefitsSource
 import com.bendourthe.milestone.sync.BenefitsStop
 import com.bendourthe.milestone.sync.WebViewHost
 import com.bendourthe.milestone.sync.extract.BenefitsCardReads
+import com.bendourthe.milestone.sync.extract.BenefitsCoverage
 import com.bendourthe.milestone.sync.extract.BenefitsReadBudget
 import com.bendourthe.milestone.sync.extract.BenefitsReader
 import com.bendourthe.milestone.sync.extract.BridgeEvent
 import com.bendourthe.milestone.sync.extract.BridgeMessage
 import com.bendourthe.milestone.sync.extract.BridgeProtocol
 import com.bendourthe.milestone.sync.extract.PageDiagnostics
+import com.bendourthe.milestone.sync.extract.SecondPageKind
+import com.bendourthe.milestone.sync.extract.SecondPageOutcome
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Reads a program's cards and their benefits in a hidden WebView that reuses the program's session profile
@@ -96,7 +101,13 @@ class HeadlessWebViewBenefitsSource(
         private val startedAt = SystemClock.elapsedRealtime()
         private var cardsDone = 0
         private var pagesAtCardStart = 0
-        private var secondPageCutLogged = false
+        private val readCounter = readsStarted.incrementAndGet()
+        /** The kind of the page whose ready message came last, so a failure can name the second page it hit. */
+        private var currentPageKind: String? = null
+        private var activityAllowed = true
+        private var viewAllAllowed = true
+        private var secondKind = SecondPageKind.NONE
+        private var secondOutcome = SecondPageOutcome.NONE
 
         private fun progress(step: com.bendourthe.milestone.sync.RefreshStep, current: Int? = null, total: Int? = null) {
             val key = target?.let { CardKey(program.programId, it) }
@@ -117,19 +128,28 @@ class HeadlessWebViewBenefitsSource(
                     val fresh = newNonce()
                     nonce = fresh
                     val kind = spec.kindOf(view.url)
+                    currentPageKind = kind
                     progress(if (kind == "rewards" || kind == "activity") com.bendourthe.milestone.sync.RefreshStep.READING_TRACKERS
                         else com.bendourthe.milestone.sync.RefreshStep.READING_DETAILS,
                         totalCards()?.let { (cardsDone + 1).coerceAtMost(it) }, totalCards())
                     val now = SystemClock.elapsedRealtime()
-                    // Decided where a card starts (its Rewards page); a second page's own ready message changes nothing.
-                    val secondPage = if (spec.kindOf(view.url) == "rewards") budget.allowsSecondPage(now, cardsAfterCurrent()) else true
-                    if (!secondPage && !secondPageCutLogged) {
-                        secondPageCutLogged = true
-                        DiagnosticLog.i(TAG, "${program.programId} benefits cut: second pages skipped from card index=${cardsDone + 1} left=${budget.timeLeftMs(now)}")
+                    // Decided per card where it starts (its Rewards page); a second page's own ready message changes nothing.
+                    if (kind == "rewards") {
+                        val waiting = cardsAfterCurrent()
+                        activityAllowed = budget.allowsActivityPage(now, waiting)
+                        viewAllAllowed = budget.allowsViewAllPage(now, waiting)
+                        if (!activityAllowed || !viewAllAllowed) DiagnosticLog.i(TAG, "${program.programId} benefits cut: card index=${cardsDone + 1} " +
+                            "activity=${if (activityAllowed) "kept" else "cut"} viewAll=${if (viewAllAllowed) "kept" else "cut"} left=${budget.timeLeftMs(now)}")
                     }
+                    // A card's read loads at most its Rewards page, one second page, a Rewards revisit and its list. More
+                    // means an expand press changed the address, so the card's later pages press nothing (ADR-0008, 2026-12-13).
+                    val expand = pages - pagesAtCardStart <= MAX_PAGES_PER_CARD
+                    if (!expand && pages - pagesAtCardStart == MAX_PAGES_PER_CARD + 1) DiagnosticLog.i(TAG, "${program.programId} benefits expand off: card index=${cardsDone + 1}")
                     reply.postMessage(
                         BridgeProtocol.benefitsConfig(
-                            spec, fresh, budget.pageTimeoutMs(now), listCards = cards == null && reads.benefits.isEmpty(), targetDigits = target, secondPage = secondPage,
+                            spec, fresh, budget.pageTimeoutMs(now), listCards = cards == null && reads.benefits.isEmpty(), targetDigits = target,
+                            activityPage = kind != "rewards" || activityAllowed, viewAllPage = kind != "rewards" || viewAllAllowed,
+                            expand = expand,
                         ),
                     )
                     return@addWebMessageListener
@@ -161,6 +181,7 @@ class HeadlessWebViewBenefitsSource(
                     if (onlyDigits == null || message.lastDigits == onlyDigits)
                         onCardReading(CardKey(program.programId, message.lastDigits), cards?.cards?.firstOrNull { it.lastDigits == message.lastDigits }?.name)
                     logPage(message.ready, null)
+                    noteSecondPage(message)
                     when (val step = reads.onBenefits(message, selectedCard = target)) {
                         is BenefitsCardReads.Step.Dropped -> {
                             DiagnosticLog.i(TAG, "${program.programId} benefits message dropped: ${step.why}")
@@ -212,6 +233,16 @@ class HeadlessWebViewBenefitsSource(
             }
         }
 
+        /** Updates this card's second-page record from one page message; a later page never undoes a read page. */
+        private fun noteSecondPage(message: BridgeMessage.Benefits) {
+            if (secondOutcome == SecondPageOutcome.READ) return
+            val (kind, outcome) = BenefitsCoverage.secondPageOf(message.page, message.next, message.ready, activityAllowed, viewAllAllowed)
+            if (kind != SecondPageKind.NONE || secondKind == SecondPageKind.NONE) {
+                secondKind = kind
+                secondOutcome = outcome
+            }
+        }
+
         /** [why] is the fixed unreadable reason, or null for a read page; neither line names a card or a path. */
         private fun logPage(ready: PageDiagnostics?, why: String?) {
             val facts = ready?.logLine() ?: "diagnostics=none"
@@ -237,7 +268,8 @@ class HeadlessWebViewBenefitsSource(
 
         /** Follow only a Rewards link already on the current qualified card page, at most once per requested card. */
         private fun revisitTrackers(digits: String): Boolean {
-            if (target != digits || !trackerRevisits.add(digits) || !budget.allowsSecondPage(SystemClock.elapsedRealtime(), cardsAfterCurrent())) return false
+            // The revisit opens a tracker page, so it is held to the activity page's rule.
+            if (target != digits || !trackerRevisits.add(digits) || !budget.allowsActivityPage(SystemClock.elapsedRealtime(), cardsAfterCurrent())) return false
             val rewards = spec.selectors["rewardsPath"] ?: return false
             val activity = spec.selectors["activityPath"] ?: return false
             val listed = spec.selectors["viewAllPath"] ?: return false
@@ -266,7 +298,28 @@ class HeadlessWebViewBenefitsSource(
             val key = digits?.let { CardKey(program.programId, it) }
             onReadProgress(program.programId, key, cards?.cards?.firstOrNull { it.lastDigits == digits }?.name, detail)
             DiagnosticLog.i(TAG, "${program.programId} benefits card: index=$cardsDone outcome=$outcome elapsed=${elapsedMs()} pages=${pages - pagesAtCardStart}")
+            logCoverage(outcome, digits)
             pagesAtCardStart = pages
+        }
+
+        /** The card's count-only coverage line (debug builds only), then a fresh second-page record for the next card. */
+        private fun logCoverage(outcome: String, digits: String?) {
+            // A card that ended on its second page without reading it failed that page.
+            if (outcome != "read" && secondOutcome != SecondPageOutcome.READ && secondOutcome != SecondPageOutcome.CUT_BY_BUDGET) {
+                when (currentPageKind) {
+                    "activity" -> { secondKind = SecondPageKind.ACTIVITY; secondOutcome = SecondPageOutcome.FAILED }
+                    "viewAll" -> { secondKind = SecondPageKind.VIEW_ALL; secondOutcome = SecondPageOutcome.FAILED }
+                    else -> if (secondKind != SecondPageKind.NONE && secondOutcome == SecondPageOutcome.NONE) secondOutcome = SecondPageOutcome.FAILED
+                }
+            }
+            if (BuildConfig.DEBUG) {
+                val drafts = digits?.let { reads.benefits[it] }.orEmpty()
+                DiagnosticLog.i(TAG, BenefitsCoverage.of(program.programId, cardsDone, readCounter, drafts, secondKind, secondOutcome).toLogLine())
+            }
+            secondKind = SecondPageKind.NONE
+            secondOutcome = SecondPageOutcome.NONE
+            activityAllowed = true
+            viewAllAllowed = true
         }
 
         private fun elapsedMs(): Long = SystemClock.elapsedRealtime() - startedAt
@@ -349,12 +402,16 @@ class HeadlessWebViewBenefitsSource(
         private const val TAG = "MileStoneBenefits"
         private const val SCRIPT_ASSET = "extract.js"
         private const val READY = """{"type":"ready"}"""
+        private const val MAX_PAGES_PER_CARD = 4
         private const val SCRIPT_MARGIN_MS = 2_000L
 
         /** Navigation time a view-all page may add before its own cap starts. */
         private const val VIEW_ALL_GRACE_MS = 5_000L
 
         private val random = java.security.SecureRandom()
+
+        /** Numbers each read, so two reads of one card are told apart in the log without naming the card. */
+        private val readsStarted = AtomicInteger()
 
         /** A fresh 128-bit nonce per page, so a message from an earlier page or another script is dropped. */
         private fun newNonce(): String = ByteArray(16).also(random::nextBytes).joinToString("") { "%02x".format(it) }

@@ -22,6 +22,54 @@ class BenefitsPresentationTest {
         assertEquals(2, source.size)
     }
 
+    /** Synthetic titles with the shapes of the listed/tracker pairs in the private captures (no account text). */
+    @Test fun listedCreditsMergeWithTheirTrackersForEveryCapturedTitleShape() {
+        val pairs = listOf(
+            "\$120 Streaming Credit" to "\$120 Streaming Credit",
+            "\$300 Hotel Statement Credit Benefit" to "\$300 Hotel Statement Credit",
+            "Phone Plan Credit" to "Phone Plan Credit",
+            "\$10 Grocery+ Monthly Membership Credit" to "Grocery+ Monthly Membership Credit",
+            "\$1,200 Flight Statement Credit" to "\$1,200 Flight Credit",
+            "\$200 Ring Credit" to "\$200 ring credit",
+            "\$50 Gym Credit" to "Gym Credit - Enrollment Required",
+            "\$75 Dining Credits" to "\$75 Dining Credit",
+            "Fee Credit for Trusted Traveler\u00ae" to "Fee Credit for Trusted Traveler",
+            "\$600 Stay Credit (formerly known as the \$600 Room Credit)" to "\$600 Stay Credit",
+        )
+        pairs.forEach { (trackerTitle, listedTitle) ->
+            val tracker = item(trackerTitle, BenefitSection.CREDIT_EARNED, "Nov")
+            val listed = item(listedTitle, BenefitSection.LISTED).copy(enrollment = Enrollment.ENROLLED)
+            val visible = BenefitsPresentation.presented(listOf(tracker, listed))
+            assertEquals("$trackerTitle / $listedTitle", 1, visible.size)
+            assertEquals(tracker.stableKey, visible.single().benefit.stableKey)
+            assertEquals(Enrollment.ENROLLED, visible.single().benefit.enrollment)
+        }
+    }
+
+    @Test fun theSameCreditListedTwiceFoldsIntoItsOneTracker() {
+        val tracker = item("\$100 Travel Credit", BenefitSection.CREDIT_EARNED, "Nov")
+        val first = item("Travel Credit", BenefitSection.LISTED)
+        val second = item("\$100 Travel Statement Credit - Enrollment Required", BenefitSection.LISTED)
+        // Both listed rows share the tracker's title key, so they are one credit with its amounts, not two rows without.
+        val visible = BenefitsPresentation.presented(listOf(tracker, first, second))
+        assertEquals(1, visible.size)
+        assertEquals(tracker.stableKey, visible.single().benefit.stableKey)
+    }
+
+    @Test fun aListedCreditMatchingTwoTrackersMergesIntoNeither() {
+        val source = listOf(
+            item("\$50 Ride Credit", BenefitSection.CREDIT_EARNED),
+            item("Ride Statement Credit", BenefitSection.CREDIT_EARNED),
+            item("Ride Credit", BenefitSection.LISTED),
+        )
+        assertEquals(3, BenefitsPresentation.visible(source).size)
+    }
+
+    @Test fun differentCreditsNeverMatch() {
+        assertNotEquals(BenefitsPresentation.matchTitle("\$200 Hotel Credit"), BenefitsPresentation.matchTitle("\$200 Airline Fee Credit"))
+        assertNotEquals(BenefitsPresentation.matchTitle("Lodging Credit"), BenefitsPresentation.matchTitle("Lounge Access"))
+    }
+
     @Test fun similarNamesDifferentPeriodsAndOtherCardsRemainVisible() {
         val source = listOf(
             item("Travel Credit", BenefitSection.CREDIT_EARNED, "Nov"),

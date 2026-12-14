@@ -8,6 +8,7 @@ import com.bendourthe.milestone.domain.AccountStatus
 import com.bendourthe.milestone.domain.BenefitDraft
 import com.bendourthe.milestone.domain.BenefitPeriods
 import com.bendourthe.milestone.domain.BenefitSection
+import com.bendourthe.milestone.sync.extract.BenefitsReadBudget
 import com.bendourthe.milestone.sync.extract.BenefitsReader
 import com.bendourthe.milestone.domain.CardKey
 import com.bendourthe.milestone.domain.CardProducts
@@ -387,8 +388,8 @@ class SyncManager(
         if (page != RefreshPage.OFFERS) {
             reportRefreshPhase(card.programId, RefreshPhase.UPDATING_BENEFITS, card)
             val read = permits.withPermit {
-                withTimeout(BENEFITS_TIMEOUT_MS + BENEFITS_MARGIN_MS) {
-                    benefitsSource?.readCard(program, webViewHost, BENEFITS_TIMEOUT_MS, card, cardBindings(card))
+                withTimeout(SINGLE_CARD_BENEFITS_MS + BENEFITS_MARGIN_MS) {
+                    benefitsSource?.readCard(program, webViewHost, SINGLE_CARD_BENEFITS_MS, card, cardBindings(card))
                 }
             }
             if (read != null) applyBenefits(card.programId, read, refreshOffersAfterInventory = false, targetCard = card)
@@ -770,7 +771,7 @@ class SyncManager(
         val read = try {
             permits.withPermit {
                 val currentHost = serviceHost ?: host() ?: return
-                withTimeout(BENEFITS_TIMEOUT_MS + BENEFITS_MARGIN_MS) { source.readInventory(program, currentHost, BENEFITS_TIMEOUT_MS) }
+                withTimeout(SINGLE_CARD_BENEFITS_MS + BENEFITS_MARGIN_MS) { source.readInventory(program, currentHost, SINGLE_CARD_BENEFITS_MS) }
             }
         } catch (error: TimeoutCancellationException) {
             DiagnosticLog.i(TAG, "Card inventory for ${program.programId} used its budget; stored cards kept")
@@ -789,10 +790,13 @@ class SyncManager(
     private suspend fun runBenefits(program: Program, includeOffers: Boolean) {
         reportRefreshPhase(program.programId, RefreshPhase.UPDATING_BENEFITS)
         val source = benefitsSource ?: return
+        // Sized once, before the read, from the cards stored for the program (ADR-0008, 2026-12-12 clarification). A
+        // longer read holds one of the two fetch permits longer, so the size is capped at BenefitsReadBudget.MAX_TOTAL_MS.
+        val budgetMs = benefitsBudgetMs(cards?.observeCards(program.programId)?.first()?.size ?: 0)
         val read = try {
             permits.withPermit {
                 val webViewHost = host() ?: return
-                withTimeout(BENEFITS_TIMEOUT_MS + BENEFITS_MARGIN_MS) { source.read(program, webViewHost, BENEFITS_TIMEOUT_MS) }
+                withTimeout(budgetMs + BENEFITS_MARGIN_MS) { source.read(program, webViewHost, budgetMs) }
             }
         } catch (_: TimeoutCancellationException) {
             DiagnosticLog.i(TAG, "Benefits read for ${program.programId} used its whole budget; stored benefits kept")
@@ -1079,8 +1083,11 @@ class SyncManager(
         const val MAX_BACKOFF_MS = 6 * 60 * 60_000L
         const val MANUAL_REPEAT_WINDOW_MS = 10_000L
 
-        /** The whole benefits read: a first page plus one or two pages per card, each up to 30 s. */
-        const val BENEFITS_TIMEOUT_MS = 120_000L
+        /** A whole benefits read of [cardCount] stored cards (see [BenefitsReadBudget.totalMs]). */
+        fun benefitsBudgetMs(cardCount: Int): Long = BenefitsReadBudget.totalMs(cardCount)
+
+        /** A one-card read or a card-list read: the budget of a single card. */
+        val SINGLE_CARD_BENEFITS_MS: Long = BenefitsReadBudget.totalMs(1)
         private const val BENEFITS_MARGIN_MS = 5_000L
 
         /**

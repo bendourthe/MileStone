@@ -52,6 +52,7 @@ class SyncManagerBenefitsTest {
     private var concurrentReads = 0
     private var maxConcurrentReads = 0
     private var benefits: suspend (String) -> BenefitsRead = { read(complete = true, "71008", "42005") }
+    private val budgets = mutableListOf<Long>()
 
     private object Host : WebViewHost {
         override suspend fun <T> withAttachedWebView(block: suspend (WebView) -> T): T = error("unused by the fake sources")
@@ -69,7 +70,8 @@ class SyncManagerBenefitsTest {
         host = { Host },
         clock = { 1_000L + testScheduler.currentTime },
         scheduledBefore = scheduledBefore,
-        benefitsSource = { program, _, _ ->
+        benefitsSource = { program, _, budgetMs ->
+            budgets += budgetMs
             // The balance must already be saved when the benefits read starts.
             val saved = accounts.accounts.value.filter { it.programId == program.programId }.map { it.balance }
             events += "benefits:${program.programId}:balance=${saved.joinToString()}"
@@ -186,12 +188,37 @@ class SyncManagerBenefitsTest {
         connected("amex")
         cards.applyCardList("amex", CardList.from(listOf(CardDraft("Gold", "71008")), true), 1)
         cards.applyCardBenefits(gold, com.bendourthe.milestone.domain.assignBenefitKeys(gold, listOf(credit("Old"))), 1)
-        benefits = { delay(SyncManager.BENEFITS_TIMEOUT_MS * 2); read(complete = true, "42005") }
+        benefits = { delay(SyncManager.benefitsBudgetMs(1) * 2); read(complete = true, "42005") }
         manager().refreshAll(RefreshReason.ON_START).join()
         advanceUntilIdle()
 
         assertEquals(listOf("71008"), cards.observeCards("amex").first().map { it.lastDigits })
         assertEquals(listOf("Old"), titles(gold))
+    }
+
+    @Test
+    fun theReadBudgetIsSizedFromTheStoredCardCount() = runTest {
+        connected("amex")
+        val digits = listOf("71008", "42005", "33006", "61009", "52004")
+        cards.applyCardList("amex", CardList.from(digits.map { CardDraft("Card $it", it) }, true), 1)
+        benefits = { read(complete = true, *digits.toTypedArray()) }
+        manager().refreshAll(RefreshReason.ON_START).join()
+        advanceUntilIdle()
+
+        // Five stored cards get five cards' budget, longer than the old fixed 120 s; the manager's timeout uses the same value.
+        assertEquals(listOf(SyncManager.benefitsBudgetMs(5)), budgets)
+        assertTrue(budgets.single() > 120_000L)
+        assertEquals(listOf("Credit 71008"), titles(gold))
+    }
+
+    @Test
+    fun aProgramWithNoStoredCardsGetsTheOneCardBudget() = runTest {
+        connected("amex")
+        manager().refreshAll(RefreshReason.ON_START).join()
+        advanceUntilIdle()
+
+        assertEquals(SyncManager.benefitsBudgetMs(1), budgets.first())
+        assertEquals(com.bendourthe.milestone.sync.extract.BenefitsReadBudget.MIN_TOTAL_MS, budgets.first())
     }
 
     @Test

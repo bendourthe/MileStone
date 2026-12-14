@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Rewards</title></head>
+<body>
+<header><div data-testid="context_switcher_container">
+  <button type="button" data-testid="simple_switcher_combobox" role="combobox" aria-expanded="false">
+    <div data-testid="simple_switcher_selected_option_display">
+      <span data-testid="simple_switcher_display_name">Fixture Platinum Card</span>
+      <span data-testid="simple_switcher_display_number"><span data-testid="simple_switcher_display_number_val">71008</span></span>
+    </div>
+  </button>
+</div></header>
+<main>
+<h2>Track Your Progress</h2>
+<div id="trackers">
+<div data-testid="container-$50-Fixture-Ride-Credit" role="group">
+  <h3 data-testid="heading-$50-Fixture-Ride-Credit"><span>$50 Fixture Ride Credit</span></h3>
+  <progress value="10" max="50"></progress>
+  <div data-testid="tracker-spent-section"><span data-testid="tracker-spent-amount">$10</span><span>earned</span><span>Nov</span></div>
+</div>
+</div>
+<!-- The rest of the trackers load only after this in-page control is pressed; it then reads "Show less". -->
+<button type="button" id="more" data-testid="expand-button">Show more</button>
+<p><a href="benefits-view-all.html">See all</a></p>
+<h2>Offers for you</h2>
+<div id="offers"></div>
+<button type="button" id="offers-more">Show more</button>
+</main>
+<script>
+  document.getElementById('more').addEventListener('click', function () {
+    var button = this;
+    setTimeout(function () {
+      document.getElementById('trackers').insertAdjacentHTML('beforeend',
+        '<div data-testid="container-$200-Fixture-Hotel-Credit" role="group">' +
+        '<h3 data-testid="heading-$200-Fixture-Hotel-Credit"><span>$200 Fixture Hotel Credit</span></h3>' +
+        '<progress value="150" max="200"></progress>' +
+        '<div data-testid="tracker-spent-section"><span data-testid="tracker-spent-amount">$150</span><span>earned</span><span>Jul - Dec</span></div>' +
+        '</div>');
+      button.textContent = 'Show less';
+    }, 400);
+  });
+  // A decoy: the merchant-offer list must stay as it is.
+  document.getElementById('offers-more').addEventListener('click', function () {
+    document.getElementById('trackers').insertAdjacentHTML('beforeend',
+      '<div data-testid="container-Offer-Decoy" role="group"><h3 data-testid="heading-Offer-Decoy"><span>Offer decoy</span></h3></div>');
+  });
+</script>
+</body></html>

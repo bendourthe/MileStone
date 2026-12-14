@@ -673,6 +673,48 @@
     return /^\d{4,5}$/.test(text) ? text : null;
   }
 
+  // ---- Page expansion (ADR-0008, 2026-12-13 clarification) ------------------------------------------------------
+  // A benefits page can keep part of its list behind an in-page "Show more", "View more", "See all" or "Load more"
+  // control. Every benefits read presses such controls until the page shows nothing new, then reads, with no rule for
+  // any one card. Only a control that stays on the page is pressed: a button, never a link to another address, never
+  // one in the site's navigation or a dialog, and never one whose label names an offer, an enrollment or another
+  // account action.
+  var EXPAND_LABEL = /^(show|view|see|load)\s+(more|all)\b/i;
+  var EXPAND_EXCLUDED = /offer|enrol|\badd\b|activat|apply|redeem|term|transaction|statement|payment|activity/i;
+  var MAX_EXPANSIONS = 12;
+  var MAX_BARS = 999;
+
+  function expandLabel(el) {
+    var text = (el.getAttribute('aria-label') || el.getAttribute('label') || el.getAttribute('text') ||
+      el.getAttribute('accessible-text') || el.textContent || '').replace(/\s+/g, ' ').trim();
+    return text.length <= 40 ? text : '';
+  }
+
+  // The next expand control to press, or null. [pressed] holds each control already pressed with the page shape at
+  // that press, so a "Load more" that stays on the page is pressed again only after the page grew. [skip] leaves out
+  // controls of a section the reader does not need.
+  function nextExpander(pressed, shape, skip) {
+    if (pressed.length >= MAX_EXPANSIONS) return null;
+    var all = deepQuery('button, [role="button"], mds-button');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.disabled || el.getAttribute('aria-expanded') === 'true' || !isVisible(el)) continue;
+      if (el.closest && el.closest('nav, header, footer, [role="navigation"], [role="dialog"], a[href]')) continue;
+      var label = expandLabel(el);
+      if (!EXPAND_LABEL.test(label) || EXPAND_EXCLUDED.test(label) || (skip && skip(el))) continue;
+      var again = pressed.some(function (p) { return p.el === el && p.shape === shape; });
+      if (!again) return el;
+    }
+    return null;
+  }
+
+  // Bars of any kind on the page, for the count-only diagnostics: more bars than read trackers means some progress
+  // sits outside the tracker selector.
+  function progressBars() {
+    // A component bar draws its own role="progressbar" inside, so the role counts only where no bar element exists.
+    return deepQuery('progress, mds-progress-bar').length || deepQuery('[role="progressbar"]').length;
+  }
+
   function startBenefits(config) {
     var s = config.selectors || {};
     var done = false;
@@ -687,6 +729,8 @@
     var stableSince = 0;
     var scrolledTo = 0;
     var lastCards = null;
+    // The expand controls pressed on this page.
+    var expanded = [];
 
     function finish(message) {
       if (done) return;
@@ -754,10 +798,24 @@
       }
       var progress = el.querySelector('progress');
       var max = progress ? parseFloat(progress.getAttribute('max')) : NaN;
+      var spent = clean(el.querySelector(s.trackerSpent), 40);
+      // A membership credit has no spent field; its badge states what was earned this year ("Earned this Year: $N").
+      // Other badges on the page ("Enrolled", "Enrollment Required") never start with "Earned" and are ignored.
+      if (!spent && s.trackerBadge) {
+        var badges = el.querySelectorAll(s.trackerBadge);
+        for (var b = 0; b < badges.length && !spent; b++) {
+          // The amount comes from the whole badge, so a long label never cuts it mid-number; "$1.5K" is not read.
+          var badgeMatch = /^earned\b[^$]{0,60}\$\s?(\d{1,3}(?:,\d{3})*|\d+)(\.\d{2})?(?![\d.,]*[kKmMbB]\b)/i.exec(clean(badges[b], 120) || '');
+          if (badgeMatch) {
+            spent = '$' + badgeMatch[1] + (badgeMatch[2] || '') + ' earned';
+            label = 'earned';
+          }
+        }
+      }
       return {
         group: groupOf(el),
         title: clean(el.querySelector(s.trackerHeading), 120),
-        spent: clean(el.querySelector(s.trackerSpent), 40),
+        spent: spent,
         remaining: clean(el.querySelector(s.trackerRemaining), 60),
         target: isFinite(max) && max > 0 && max < 1e7 ? max : null,
         period: period,
@@ -848,6 +906,8 @@
         viewAllLink: !!(s.viewAllLink && document.querySelector(s.viewAllLink)),
         switched: viaSwitch || switchStartedAt !== null,
         reason: reason,
+        expanded: expanded.length,
+        bars: Math.min(progressBars(), MAX_BARS),
       };
     }
 
@@ -917,6 +977,7 @@
         startedAt = Date.now();
         cap = Math.min(KIND_CAP_MS[kind] || config.timeoutMs, config.timeoutMs);
         signature = null;
+        expanded = [];
         var note = handoff;
         handoff = null;
         adopt(note);
@@ -971,6 +1032,17 @@
         viaSwitch = true;
         if (handoff && handoff.action === 'switch') handoff = null;
       }
+      // Open every in-page "Show more" of the benefits before the page counts as settled. Each press restarts the
+      // settle wait; the merchant-offer list (under an "offers" heading) is left as it is.
+      var expander = config.expand !== false && Date.now() - startedAt <= cap ? nextExpander(expanded, shape, function (el) {
+        return /offer/i.test(groupOf(el) || '');
+      }) : null;
+      if (expander) {
+        expanded.push({ el: expander, shape: shape });
+        signature = null;
+        expander.click();
+        return;
+      }
       var overPageCap = Date.now() - startedAt > cap;
       var markers = markerHolds();
       if (kind === 'rewards') {
@@ -980,7 +1052,7 @@
         var isReady = markers && atBottom() && settled;
         if (!isReady && !overPageCap) return;
         var activity = document.querySelector(s.activityLink);
-        if (activity && config.secondPage !== false && !followedActivity) {
+        if (activity && config.activityPage !== false && !followedActivity) {
           followedActivity = true;
           leaveNote('link');
           activity.click();
@@ -992,15 +1064,16 @@
         // A page that keeps growing below its trackers may never reach its bottom: at the cap, trackers already on
         // screen still lead to the view-all list, so the card's list is read too.
         var capWithTrackers = overPageCap && markers && trackerCount > 0;
-        if ((isReady || capWithTrackers) && !activity && viewAll && config.secondPage !== false && !followedActivity) {
+        if ((isReady || capWithTrackers) && !activity && viewAll && config.viewAllPage !== false && !followedActivity) {
           leaveNote('link');
           postBenefits(current, isReady ? (trackerCount ? 'stable' : 'empty') : 'cap', 'viewAll');
           viewAll.click();
           return;
         }
         // A late lower section can reveal the activity link after the readiness cap. Wait within the app's
-        // page budget rather than replace complete activity trackers with this page's partial set.
-        if (followedActivity || (!markers && Date.now() - startedAt < Math.min(20000, config.timeoutMs))) return;
+        // page budget rather than replace complete activity trackers with this page's partial set. Trackers that
+        // have not appeared by the readiness cap get the same wait, since an empty set is believed only once settled.
+        if (followedActivity || ((!markers || trackerCount === 0) && Date.now() - startedAt < Math.min(20000, config.timeoutMs))) return;
         return postBenefits(current, isReady ? (trackerCount ? 'stable' : 'empty') : 'cap');
       }
       if (markers && atBottom() && steadyMs >= BENEFITS_STABLE_MS) return postBenefits(current, 'stable');
@@ -1025,7 +1098,7 @@
         var viewAll = s.viewAllLink && document.querySelector(s.viewAllLink);
         if (kind === 'rewards' && current && (!config.targetDigits || current === config.targetDigits) &&
             count(s.tracker) === 0 && !document.querySelector(s.activityLink) && viewAll &&
-            config.secondPage !== false && !followedActivity) {
+            config.viewAllPage !== false && !followedActivity) {
           leaveNote('link');
           postBenefits(current, 'timeout', 'viewAll');
           viewAll.click();
@@ -1060,9 +1133,10 @@
   // Credit pages opened per card to read how much of each credit is used, and how long one may take to show.
   var CHASE_MAX_VISITS = 8;
   var CHASE_VISIT_CAP_MS = 6000;
-  // A credit row whose status says there is nothing to read, or that would need the owner to act first.
-  // "Activated" and "Enrolled" are read; "Activate", "Activation required", "Enroll" and "Locked" are not.
-  var CHASE_SKIP_TAG = /redeemed|required|locked|\bactivate\b|\benroll\b/i;
+  // A credit row whose status says it is fully used, so its page has nothing more to read. Every other credit's page
+  // is opened, including one tagged "Activate", "Enroll" or "Locked": the page is only read, nothing on it is pressed
+  // (ADR-0009, 2026-12-13).
+  var CHASE_SKIP_TAG = /redeemed/i;
   var CHASE_CLICKABLE = 'a, button, [role=button], [role=link], [role=menuitem], [role=tab], mds-button, mds-link, ' +
     'mds-list-item, mds-tile, mds-navigation-bar-item';
   // A card ending as Chase shows it: "(...1234)", "...1234", or "ending in 1234".
@@ -1076,6 +1150,12 @@
   var chaseNote = null;
   // How many credit pages the current card's read planned to open; a count for the app's log only.
   var chaseCreditsPlanned = 0;
+  // Of those, the pages that opened and the visits given up without a steady gauge; counts for the log only.
+  var chaseVisitsOpened = 0;
+  var chaseVisitsMissed = 0;
+  // Why credit rows got no visit (a status tag that rules one out, or no dollar amount) and why a visit gave up (its
+  // page never showed, its page had no gauge, or the gauge never held still); counts for the log only.
+  var chaseVisitFacts = { skipTag: 0, noAmount: 0, noPage: 0, noGauge: 0, unsteady: 0 };
 
   function chaseLabel(el) {
     var text = (el.textContent || '').replace(/\s+/g, ' ').trim();
@@ -1103,6 +1183,8 @@
     var cardsSince = 0;
     var signature = null;
     var stableSince = Date.now();
+    // The expand controls pressed on the benefit list.
+    var chaseExpanded = [];
 
     function finish(message) {
       if (done) return;
@@ -1316,10 +1398,16 @@
         trackers: readTrackers(),
         ready: { groups: deepQuery(s.group).length, rows: Math.min(deepQuery(s.row).length, CHASE_MAX_ROWS),
                  trackers: Math.min(deepQuery(s.tracker).length, CHASE_MAX_TRACKERS), reason: reason,
-                 credits: chaseCreditsPlanned, used: chaseNote && chaseNote.usage ? Object.keys(chaseNote.usage).length : 0 },
+                 credits: chaseCreditsPlanned, used: chaseNote && chaseNote.usage ? Object.keys(chaseNote.usage).length : 0,
+                 opened: chaseVisitsOpened, missed: chaseVisitsMissed, expanded: chaseExpanded.length,
+                 skipTag: chaseVisitFacts.skipTag, noAmount: chaseVisitFacts.noAmount, noPage: chaseVisitFacts.noPage,
+                 noGauge: chaseVisitFacts.noGauge, unsteady: chaseVisitFacts.unsteady },
         nonce: config.nonce,
       });
       chaseCreditsPlanned = 0;
+      chaseVisitsOpened = 0;
+      chaseVisitsMissed = 0;
+      chaseVisitFacts = { skipTag: 0, noAmount: 0, noPage: 0, noGauge: 0, unsteady: 0 };
     }
 
     // ---- Credit pages ----
@@ -1335,7 +1423,9 @@
           var title = clean(row.querySelector(s.rowTitle), 120);
           var tag = clean(row.querySelector(s.rowTag), 40) || '';
           var value = valueText(row.querySelector(s.rowValue)) || '';
-          if (!title || CHASE_SKIP_TAG.test(tag) || !/\$\s?\d/.test(title + ' ' + value)) return;
+          if (!title) return;
+          if (CHASE_SKIP_TAG.test(tag)) { chaseVisitFacts.skipTag++; return; }
+          if (!/\$\s?\d/.test(title + ' ' + value)) { chaseVisitFacts.noAmount++; return; }
           if (titles.indexOf(title) < 0) titles.push(title);
         });
       });
@@ -1350,9 +1440,16 @@
 
     function readUsage(tile) {
       var box = tile.querySelector(s.creditTracker);
-      var bar = box && box.querySelector('mds-progress-bar');
+      // Without its tracker box, the gauge is looked for anywhere in the credit's tile, then on the page when the
+      // page shows exactly one bar, so a bar can never be taken from another credit (ADR-0009, 2026-12-13).
+      var scope = box || tile;
+      var bar = scope.querySelector('mds-progress-bar');
+      if (!box && !bar) {
+        var bars = deepQuery('mds-progress-bar').filter(isVisible);
+        if (bars.length === 1) bar = bars[0];
+      }
       // "$120/$300" reads as one long token to the identifier filter, so the two amounts are taken as they are.
-      var raw = box ? (box.textContent || '').replace(/\s+/g, ' ') : '';
+      var raw = (scope.textContent || '').replace(/\s+/g, ' ');
       var amounts = /\$\s?\d[\d,]*(?:\.\d{2})?\s*\/\s*\$\s?\d[\d,]*(?:\.\d{2})?/.exec(raw);
       var usage = {
         text: amounts ? amounts[0] : box ? clean(box, 60) : null,
@@ -1397,12 +1494,26 @@
         var title = v.queue.shift();
         if (!title) return endVisits();
         var row = rowByTitle(title);
-        if (!row) return;
+        if (!row) {
+          // Back on a list drawn collapsed again: open it, then look for the row once more.
+          v.queue.unshift(title);
+          var expander = nextExpander(chaseExpanded, rowsSignature());
+          if (expander) {
+            chaseExpanded.push({ el: expander, shape: rowsSignature() });
+            press(expander);
+          } else if (now - v.at > CHASE_VISIT_CAP_MS) {
+            v.queue.shift();
+            v.at = now;
+            chaseVisitsMissed++;
+          }
+          return;
+        }
         chaseNote = { step: 'visit', at: now, selected: v.selected, queue: v.queue, current: title, usage: v.usage, read: null };
         press(row);
         return;
       }
       if (tile) {
+        if (!v.opened) { v.opened = true; chaseVisitsOpened++; }
         // The credit's page: read once its gauge text holds still for one scan.
         var usage = readUsage(tile);
         var key = JSON.stringify(usage);
@@ -1418,6 +1529,10 @@
         return;
       }
       // The credit's page did not show, or never held still: go on without it.
+      chaseVisitsMissed++;
+      if (!tile) chaseVisitFacts.noPage++;
+      else if (!readUsage(tile)) chaseVisitFacts.noGauge++;
+      else chaseVisitFacts.unsteady++;
       chaseNote = { step: 'visit', at: now, selected: v.selected, queue: v.queue, current: null, usage: v.usage };
       if (tile || !list) history.back();
     }
@@ -1555,6 +1670,16 @@
         return;
       }
       if (sheetOptions().length) return closeSheet();
+      // Open every in-page "Show more" of the benefit list before it counts as settled (ADR-0008, 2026-12-13).
+      // The list can draw itself collapsed again after a credit visit, so this also runs after the visits.
+      var expander = Date.now() - startedAt <= config.timeoutMs - 4 * CHASE_STABLE_MS
+        ? nextExpander(chaseExpanded, shape) : null;
+      if (expander) {
+        chaseExpanded.push({ el: expander, shape: shape });
+        signature = null;
+        press(expander);
+        return;
+      }
       if (steady && deepQuery(s.group).length > 0) {
         if (!chaseNote.usage && startVisits(selectedControl)) return;
         return postRead(selectedControl, 'stable');

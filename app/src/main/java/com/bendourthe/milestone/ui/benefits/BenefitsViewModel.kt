@@ -150,7 +150,15 @@ data class BenefitUi(
     val enrollment: String?,
     val description: String?,
     val inlineProgressAmounts: Boolean = false,
+    /** Why a credit shows no amounts, in place of a tracker; null when it shows amounts or progress. */
+    val missingAmountsReason: String? = null,
 )
+
+/**
+ * What a card's stored read says about its trackers, so a credit without amounts can say why (derived at run time
+ * from stored data). [notReadDate] is set when the card's last benefits read did not cover its tracker sections.
+ */
+data class MissingAmountsContext(val notReadDate: String?)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BenefitsViewModel(
@@ -488,13 +496,14 @@ class BenefitsViewModel(
                     setup.deadline?.toString(), setup.deadline, null, setup.spentCents >= setup.targetCents,
                     description = setup.rewardLabel.takeIf { it.isNotBlank() }?.let(::rewardDisplayText))
             }
+            val context = missingAmountsContext(card, preferences, zone, locale)
             return CardPageUi(
             name = card.name,
             programId = card.key.programId,
             digitsLabel = digitsLabel(card.lastDigits),
             staleNote = trackerFreshness(card, preferences) ?: staleNote(card, nowMs, zone, locale),
             sections = BenefitsPresentation.groups(benefits + listOfNotNull(welcome), preferences.completedLast, preferences.sort).map { (category, list) ->
-                SectionUi(category, category.title, list.map { item(it, locale) })
+                SectionUi(category, category.title, list.map { item(it, locale, context, Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()) })
             },
             preferences = preferences,
             alerts = BenefitsAlerts.active(card, benefits, preferences, nowMs, zone, locale),
@@ -502,28 +511,92 @@ class BenefitsViewModel(
         )
         }
 
-        fun item(benefit: Benefit, locale: Locale): BenefitUi {
+        fun missingAmountsContext(card: Card, preferences: BenefitsDisplayPreferences, zone: ZoneId, locale: Locale): MissingAmountsContext {
+            val state = preferences.readState
+            // Only a read outcome recorded for the card's current stored read is evidence about its trackers.
+            val current = state.generation != 0L && state.readEpochMs == card.benefitsReadEpochMs &&
+                state.cardGeneration == card.benefitsReadGeneration
+            val trackersMissed = current && com.bendourthe.milestone.sync.BenefitsRead.TRACKER_SECTIONS.any { state.generationOf(it) != state.generation }
+            val notReadDate = card.benefitsReadEpochMs?.takeIf { trackersMissed }?.let {
+                Instant.ofEpochMilli(it).atZone(zone).toLocalDate().format(DateTimeFormatter.ofPattern("MMM d", locale))
+            }
+            return MissingAmountsContext(notReadDate)
+        }
+
+        /**
+         * The reason a credit with no amounts and no progress shows instead (see [MissingAmountsContext]). Amex and Chase
+         * show a tracker for every credit, so a missing amount is never blamed on the issuer.
+         */
+        fun missingAmountsReason(context: MissingAmountsContext): String =
+            if (context.notReadDate != null) "Not read in the last refresh (${context.notReadDate})" else AMOUNTS_NOT_READ
+
+        const val AMOUNTS_NOT_READ = "Amounts not read yet"
+
+        // Issuer text often puts a no-break space after an amount ("$120 - Max value"), so any space ends it.
+        private val leadingAmount = Regex("""^[\s ]*\$[\s ]?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{2})?)(?![\d,]|\.\d)""")
+        private val anyAmount = Regex("""\$[\s ]?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{2})?)(?![\d,]|\.\d|[kKmMbB]\b)""")
+
+        /** The dollar amount leading [text] ("$250 Airbnb...", "$120 - Max value"), in cents; null otherwise. */
+        private fun statedAmount(text: String): Long? =
+            leadingAmount.find(text)?.groupValues?.get(1)?.let { BenefitAmountParser.parse("$$it") }?.takeIf { it > 0 }
+
+        /**
+         * The largest dollar amount in a description ("Receive either a $120 ... or up to $85" gives $120): an unused
+         * credit's description names its maximum value as its largest amount.
+         */
+        private val monthlyWords = Regex("""\b(monthly|per month|each month|a month|every month)\b""", RegexOption.IGNORE_CASE)
+
+        /** The first dollar amount of a description that states a monthly credit ("a monthly statement credit of $12.95"). */
+        private fun monthlyAmount(text: String): Long? = text.takeIf { monthlyWords.containsMatchIn(it) }
+            ?.let { anyAmount.find(it)?.groupValues?.get(1) }?.let { BenefitAmountParser.parse("$$it") }?.takeIf { it > 0 }
+
+        private fun largestAmount(text: String): Long? =
+            anyAmount.findAll(text).mapNotNull { BenefitAmountParser.parse("$" + it.groupValues[1]) }.filter { it > 0 }.maxOrNull()
+
+        fun item(benefit: Benefit, locale: Locale, context: MissingAmountsContext? = null, today: LocalDate? = null): BenefitUi {
             val credit = BenefitsPresentation.category(benefit) == BenefitsCategory.CREDITS
             val knownLeft = benefit.remainingCents
             // Completed issuer tiles may omit the earned figure and progress element.
             // A single leading dollar credit title supplies a display-only fallback.
             val combined = if (credit && benefit.earnedCents != null && knownLeft != null && benefit.earnedCents >= 0 && knownLeft >= 0 && benefit.earnedCents <= Long.MAX_VALUE - knownLeft) benefit.earnedCents + knownLeft else null
-            val target = benefit.targetCents?.takeIf { it > 0 } ?: combined?.takeIf { it > 0 } ?: if (credit && benefit.completed) {
+            val readTarget = benefit.targetCents?.takeIf { it > 0 } ?: combined?.takeIf { it > 0 } ?: if (credit && benefit.completed) {
                 benefit.title
                     .takeIf { it.count { c -> c == '$' } == 1 }
                     ?.let { completedCreditAmount.find(it)?.groupValues?.get(1) }
                     ?.let(BenefitAmountParser::parse)?.takeIf { it > 0 }
             } else null
+            // A credit the issuer shows no tracker for has not been used yet ("Not Unlocked", not enrolled, not
+            // activated): it shows $0 of its stated amount until a tracker with real numbers replaces it (owner
+            // decision 2026-12-13). The amount is the one leading the title, else the one leading the description.
+            // Chase can state a credit's maximum ("$120 - Max value") with no use at all, so a read target alone still
+            // starts at $0.
+            val untracked = credit && !benefit.completed && benefit.earnedCents == null && knownLeft == null
+            val statedTarget = if (untracked && readTarget == null) {
+                statedAmount(benefit.title) ?: benefit.description?.let { statedAmount(it) ?: largestAmount(it) }
+            } else null
+            // A monthly credit stated only as earned this year (Walmart+) has an implied yearly maximum: 12 months of its
+            // monthly cost including tax, the tax estimated from this year's earnings so far, never under the stated
+            // monthly amount and never under what was already earned (owner decision 2026-12-13).
+            val earnedSoFar = benefit.earnedCents
+            val impliedYearly = if (credit && !benefit.completed && readTarget == null && knownLeft == null &&
+                earnedSoFar != null && earnedSoFar > 0 && today != null) {
+                benefit.description?.let(::monthlyAmount)
+                    ?.let { base -> maxOf(base, earnedSoFar / today.monthValue) * 12 }
+                    ?.let { maxOf(it, earnedSoFar) }
+            } else null
+            val target = readTarget ?: statedTarget ?: impliedYearly
             val inferredEarned = if (credit && target != null && knownLeft != null && knownLeft in 0..target) target - knownLeft else null
-            val earned = if (credit && benefit.completed) target ?: benefit.earnedCents else benefit.earnedCents ?: inferredEarned
+            val earned = if (credit && benefit.completed) target ?: benefit.earnedCents
+                else benefit.earnedCents ?: inferredEarned ?: if (untracked && target != null) 0L else null
             val left = knownLeft ?: if (credit && target != null && earned != null && earned in 0..target) target - earned else null
             val amountLabel = if (benefit.stableKey == "local:welcome") "spent" else "earned"
             val amounts = if (credit && earned != null && target != null) "${money(earned, locale)}/${money(target, locale)}" else listOfNotNull(earned?.let { "${money(it, locale)} $amountLabel" }, left?.let { "${money(it, locale)} left" })
                 .joinToString(" · ").ifEmpty { null }
+            val progress = if (credit && benefit.completed) 1f else if (earned != null && target != null && target > 0) (earned.toFloat() / target).coerceIn(0f, 1f) else null
             return BenefitUi(
                 key = benefit.stableKey,
                 title = benefit.title,
-                progress = if (credit && benefit.completed) 1f else if (earned != null && target != null && target > 0) (earned.toFloat() / target).coerceIn(0f, 1f) else null,
+                progress = progress,
                 amounts = amounts,
                 period = benefit.periodLabel,
                 completed = benefit.completed,
@@ -535,6 +608,7 @@ class BenefitsViewModel(
                 },
                 description = benefit.description,
                 inlineProgressAmounts = credit,
+                missingAmountsReason = if (credit && progress == null && amounts == null) context?.let { missingAmountsReason(it) } else null,
             )
         }
     }
