@@ -155,8 +155,21 @@ class BenefitsProtocolTest {
     }
 
     @Test
+    fun theExpandAndBarCountsAreOptionalAndLoggedWhenSent() {
+        val withCounts = readyJson.replace("\"reason\":\"stable\"", "\"reason\":\"stable\",\"expanded\":2,\"bars\":14")
+        val ready = (parse(withReady(withCounts), activity) as BridgeMessage.Benefits).ready!!
+        assertEquals(2 to 14, ready.expanded to ready.bars)
+        assertTrue(ready.logLine().endsWith("reason=stable expanded=2 bars=14"))
+        // Without them the line stays as before.
+        assertNull((parse(withReady(readyJson), activity) as BridgeMessage.Benefits).ready!!.expanded)
+    }
+
+    @Test
     fun malformedDiagnosticsDropOnlyTheDiagnosticsNeverTheBenefits() {
         listOf(
+            readyJson.replace("\"reason\":\"stable\"", "\"reason\":\"stable\",\"expanded\":13"),
+            readyJson.replace("\"reason\":\"stable\"", "\"reason\":\"stable\",\"bars\":\"4\""),
+            readyJson.replace("\"reason\":\"stable\"", "\"reason\":\"stable\",\"bars\":1000"),
             readyJson.replace(",\"reason\":\"stable\"", ""),
             readyJson.replace("\"reason\":\"stable\"", "\"reason\":\"stable\",\"lastDigits\":\"71008\""),
             readyJson.replace("\"reason\":\"stable\"", "\"reason\":\"card 71008\""),

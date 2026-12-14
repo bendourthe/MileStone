@@ -207,6 +207,16 @@ class ChaseBenefitsReaderTest {
         assertEquals(5 to 2, visited.credits to visited.used)
         val wild = BridgeProtocol.parse(benefits.replace("\"reason\":\"stable\"", "\"reason\":\"stable\",\"credits\":99,\"used\":\"x\""), "n", pageUrl = page, benefits = spec) as BridgeMessage.ChaseBenefits
         assertEquals(0 to 0, wild.credits to wild.used)
+        val visitCounts = BridgeProtocol.parse(benefits.replace("\"reason\":\"stable\"",
+            "\"reason\":\"stable\",\"opened\":3,\"missed\":1,\"expanded\":2"), "n", pageUrl = page, benefits = spec) as BridgeMessage.ChaseBenefits
+        assertEquals(Triple(3, 1, 2), Triple(visitCounts.opened, visitCounts.missed, visitCounts.expanded))
+        // The reasons arrive as counts only; a missing one reads 0 and text never reaches the log.
+        val withFacts = BridgeProtocol.parse(benefits.replace("\"reason\":\"stable\"",
+            "\"reason\":\"stable\",\"skipTag\":4,\"noAmount\":2,\"noPage\":0,\"noGauge\":1,\"unsteady\":\"Lyft\""), "n", pageUrl = page, benefits = spec) as BridgeMessage.ChaseBenefits
+        assertEquals("skipTag=4 noAmount=2 noPage=0 noGauge=1 unsteady=0", withFacts.visitFacts)
+        val overExpanded = BridgeProtocol.parse(benefits.replace("\"reason\":\"stable\"",
+            "\"reason\":\"stable\",\"expanded\":13"), "n", pageUrl = page, benefits = spec) as BridgeMessage.ChaseBenefits
+        assertEquals(0, overExpanded.expanded)
 
         val unreadable = """{"type":"chaseUnreadable","nonce":"n","why":"navigation","step":"more"}"""
         assertEquals(BridgeMessage.ChaseUnreadable("navigation", "more"), BridgeProtocol.parse(unreadable, "n", pageUrl = page, benefits = spec))

@@ -68,7 +68,8 @@ data class BenefitsCoverage(
                 listedRows = drafts.count { it.section == BenefitSection.LISTED },
                 trackerRows = drafts.count { it.section != BenefitSection.LISTED },
                 credits = credits.size,
-                creditsWithoutAmounts = credits.count { it.earnedCents == null && it.remainingCents == null && it.targetCents == null },
+                // A completed credit shows a full bar on screen, so only open credits without amounts count here.
+                creditsWithoutAmounts = credits.count { !it.completed && it.earnedCents == null && it.remainingCents == null && it.targetCents == null },
                 unmatchedListedCredits = credits.count { it.section == BenefitSection.LISTED },
                 secondPageKind = secondPageKind,
                 secondPageOutcome = secondPageOutcome,

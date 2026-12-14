@@ -47,7 +47,14 @@ class BenefitsCardReads {
             val listed = message.drafts.filter { it.section == BenefitSection.LISTED }
             // An empty list is believed only from a page that settled on it; otherwise the stored list stays.
             if (listed.isEmpty() && message.ready?.reason != "stable") return Step.Done(waiting, "listUnread")
-            drafts[waiting] = drafts[waiting].orEmpty().filter { it.section != BenefitSection.LISTED } + listed
+            val kept = drafts[waiting].orEmpty().filter { it.section != BenefitSection.LISTED }
+            // A settled list page that shows more trackers than the Rewards page did (opened by its "Show more")
+            // supplies the card's trackers (ADR-0008, 2026-12-13): the card's page with the most trackers wins.
+            // Only against a Rewards page that was read: after an unread one the stored trackers stay, as before.
+            val rewardsRead = sections[waiting].orEmpty().containsAll(BenefitsRead.TRACKER_SECTIONS)
+            val listTrackers = settledTrackers(message)
+            val listWins = rewardsRead && listTrackers.size > kept.size
+            drafts[waiting] = (if (listWins) listTrackers else kept) + listed
             sections[waiting] = sections[waiting].orEmpty() + BenefitSection.LISTED
             return Step.Done(waiting, "read", listCapped = listed.size >= BenefitsReader.MAX_LISTED)
         }
@@ -58,14 +65,22 @@ class BenefitsCardReads {
             if (selectedCard != message.lastDigits || message.ready?.kind != "viewAll") return drop("unexpected")
             val listed = message.drafts.filter { it.section == BenefitSection.LISTED }
             if (listed.isEmpty() && message.ready.reason != "stable") return drop("unexpected")
+            // Its trackers are not taken here: unopened, a list page shows only some of them, so the Rewards revisit
+            // (which opens its own "Show more") supplies them.
             drafts[message.lastDigits] = listed
             sections[message.lastDigits] = setOf(BenefitSection.LISTED)
             return Step.Done(message.lastDigits, "read", listCapped = listed.size >= BenefitsReader.MAX_LISTED)
         }
         val digits = message.lastDigits
         if (message.page == "rewards") {
-            // A timed-out Rewards page may still lead to its qualified list, but supplies no tracker coverage.
-            val unreadTrackers = message.ready?.reason == "timeout"
+            // A timed-out Rewards page may still lead to its qualified list, but supplies no tracker coverage. Nor does
+            // one that still shows its activity link: its activity page was cut, so it posted only its own partial set,
+            // which must not replace the activity trackers stored by an earlier read (ADR-0008, 2026-12-12).
+            // An empty tracker set is believed only from a page that settled ("stable" or "empty"), as for lists: a
+            // Rewards page still loading at its cap must not erase the card's stored trackers.
+            val noTrackers = message.drafts.none { it.section != BenefitSection.LISTED }
+            val unreadTrackers = message.ready?.reason == "timeout" || message.ready?.activityLink == true ||
+                (noTrackers && message.ready?.reason == "cap")
             val priorList = drafts[digits].orEmpty().filter { it.section == BenefitSection.LISTED }
             val priorCoverage = sections[digits].orEmpty().intersect(setOf(BenefitSection.LISTED))
             drafts[digits] = priorList + if (unreadTrackers) emptyList() else message.drafts.filter { it.section != BenefitSection.LISTED }
@@ -90,6 +105,10 @@ class BenefitsCardReads {
         awaitingViewAll = null
         return Step.Done(waiting, "listUnread")
     }
+
+    /** The trackers of a list page that settled ("stable"); none from a page cut at its cap or timed out. */
+    private fun settledTrackers(message: BridgeMessage.Benefits): List<BenefitDraft> =
+        if (message.ready?.reason == "stable") message.drafts.filter { it.section != BenefitSection.LISTED } else emptyList()
 
     private fun drop(why: String): Step {
         droppedCount++

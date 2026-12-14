@@ -229,6 +229,20 @@ class ChaseBenefitsFixtureTest {
     }
 
     @Test
+    fun aCreditTaggedActivateIsStillVisitedAndAGaugeOutsideItsBoxIsRead() = runBlocking {
+        variants += "creditsLoose"
+
+        val read = read(listOf(personal))
+
+        assertNull(read.stop)
+        val reserve = read.bindingBenefits.getValue(read.inventories.single().cards[0].bindingHash)
+        val dining = reserve.single { it.title == "Synthetic dining credit" }
+        assertEquals(listOf(400L, 600L, 1_000L), listOf(dining.earnedCents, dining.remainingCents, dining.targetCents))
+        // The redeemed row is still not visited and stays a listed benefit.
+        assertEquals(BenefitSection.LISTED, reserve.single { it.title == "Synthetic lounge access" }.section)
+    }
+
+    @Test
     fun aSecondConnectionReadsOnlyCardsNotAlreadyRead() = runBlocking {
         variants += listOf("two", "three")
 

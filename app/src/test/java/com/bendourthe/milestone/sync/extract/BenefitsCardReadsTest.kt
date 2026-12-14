@@ -62,6 +62,32 @@ class BenefitsCardReadsTest {
     }
 
     @Test
+    fun aListPageShowingMoreTrackersThanRewardsSuppliesTheTrackers() {
+        reads.onBenefits(rewards("42005", next = "viewAll"))
+        val opened = listOf("Flight Credit", "Resort Credit", "Property Credit", "Hotel Credit").map(::tracker) + listed("lounge")
+        assertEquals(Step.Done("42005", "read"), reads.onBenefits(BridgeMessage.Benefits("42005", "viewAll", opened, ready("viewAll"))))
+        assertEquals(listOf("Flight Credit", "Resort Credit", "Property Credit", "Hotel Credit", "lounge"),
+            reads.benefits.getValue("42005").map { it.title })
+        assertEquals(BenefitsRead.ALL_SECTIONS, reads.sectionsRead["42005"])
+    }
+
+    @Test
+    fun aListPageCutAtItsCapNeverReplacesTheRewardsTrackers() {
+        reads.onBenefits(rewards("42005", next = "viewAll"))
+        val cut = listOf("A", "B", "C").map(::tracker) + listed("lounge")
+        reads.onBenefits(BridgeMessage.Benefits("42005", "viewAll", cut, ready("viewAll", reason = "cap")))
+        assertEquals(listOf("Hotel Credit", "lounge"), reads.benefits.getValue("42005").map { it.title })
+    }
+
+    @Test
+    fun aDirectListPageClaimsOnlyTheListSoTheRewardsRevisitSuppliesTrackers() {
+        val page = listOf(tracker("Flight Credit"), listed("lounge"))
+        assertEquals(Step.Done("42005", "read"),
+            reads.onBenefits(BridgeMessage.Benefits("42005", "viewAll", page, ready("viewAll")), selectedCard = "42005"))
+        assertEquals(setOf(BenefitSection.LISTED), reads.sectionsRead["42005"])
+    }
+
+    @Test
     fun aViewAllPageForAnotherCardIsDroppedAndTheListStaysUnread() {
         reads.onBenefits(rewards("42005", next = "viewAll"))
         assertEquals(Step.Done("42005", "mismatch"), reads.onBenefits(viewAll("33006", "lounge")))
@@ -140,4 +166,40 @@ class BenefitsCardReadsTest {
         assertFalse(reads.contains("33006"))
     }
 
+
+    @Test
+    fun aRewardsPageWhoseActivityPageWasCutSuppliesNoTrackerCoverage() {
+        val reads = BenefitsCardReads()
+        // Still showing its activity link means the page posted only its own partial set of trackers.
+        val cut = BridgeMessage.Benefits("71008", "rewards", listOf(tracker("Partial Credit")),
+            PageDiagnostics("rewards", 1, 0, 0, true, true, false, false, "stable"))
+        assertEquals(Step.Done("71008", "read"), reads.onBenefits(cut, selectedCard = "71008"))
+        assertEquals(emptySet<BenefitSection>(), reads.sectionsRead["71008"])
+        assertTrue("no partial tracker replaces the stored ones", reads.benefits.getValue("71008").isEmpty())
+    }
+
+    @Test
+    fun aRewardsPageWithoutAnActivityLinkStillSuppliesTrackerCoverage() {
+        val reads = BenefitsCardReads()
+        reads.onBenefits(rewards("42005"), selectedCard = "42005")
+        assertEquals(BenefitsRead.TRACKER_SECTIONS, reads.sectionsRead["42005"])
+    }
+
+    @Test
+    fun anEmptyRewardsPageAtItsCapKeepsTheStoredTrackers() {
+        val reads = BenefitsCardReads()
+        val capped = BridgeMessage.Benefits("42005", "rewards", emptyList(), ready("rewards", reason = "cap"))
+        assertEquals(Step.Done("42005", "read"), reads.onBenefits(capped, selectedCard = "42005"))
+        assertEquals("no tracker coverage from an unsettled empty page", emptySet<BenefitSection>(), reads.sectionsRead["42005"])
+    }
+
+    @Test
+    fun aSettledEmptyRewardsPageIsBelievedAndAPageWithTrackersAtItsCapStillCounts() {
+        val settled = BenefitsCardReads()
+        settled.onBenefits(BridgeMessage.Benefits("33006", "rewards", emptyList(), ready("rewards", reason = "empty")), selectedCard = "33006")
+        assertEquals(BenefitsRead.TRACKER_SECTIONS, settled.sectionsRead["33006"])
+        val capped = BenefitsCardReads()
+        capped.onBenefits(BridgeMessage.Benefits("42005", "rewards", listOf(tracker("Hotel Credit")), ready("rewards", reason = "cap")), selectedCard = "42005")
+        assertEquals(BenefitsRead.TRACKER_SECTIONS, capped.sectionsRead["42005"])
+    }
 }

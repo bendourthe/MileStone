@@ -128,7 +128,24 @@ The owner reported that most credits showed "Progress has not been read". The pr
 - **First page reserved**: every waiting card keeps a 20 s slot for its Rewards page, which posts its trackers.
 - **View-all cut first**: a card may open its view-all page only while the time left also keeps an activity page for every waiting card. Its trackers were already posted from Rewards, so cutting it loses only list rows, which stay stored.
 - **Activity kept**: a card may follow its activity link while the time left covers that page plus each waiting card's first page.
+- **A cut activity page keeps stored trackers**: when a card's activity page is cut, its Rewards page posts only a partial set (2 of 10 trackers on a Platinum card). A Rewards message that still shows the activity link therefore supplies no tracker coverage, as a timed-out Rewards page already did, so the trackers stored by the last full read stay, and the card shows "Not read in the last refresh".
 - **Per card, not sticky**: each card's Rewards page decides for that card only. A cut for one card never cuts a later card that fits.
 - **Fetch permit**: a longer read holds one of the two fetch permits for longer; the 8-minute limit bounds that.
 
 Debug builds log one count-only coverage line per card (tag `MileStoneBenefits`): credits, credits without amounts, listed credits that matched no tracker, and the second page's kind and outcome. Its only text is the program id.
+
+## Clarification 2026-12-13: in-page expansion before every read
+
+Issuer pages often show part of a benefit list and hide the rest behind an in-page "Show more", "View more", "See all" or "Load more" control. The owner's direction is a general rule, not a rule per card: every benefits page is opened completely before it is read.
+
+- **What is pressed**: a visible button (a `button`, a `role="button"` element, or a Chase `mds-button`) whose label starts with Show, View, See or Load followed by More or All, up to 40 characters.
+- **What is never pressed**: a link to another address, a control in the site's navigation, header, footer or a dialog, a control already expanded, a control whose label names an offer, an enrollment, an activation, an application, a redemption, terms, transactions, statements, payments or activity, and on Amex any control under an "offers" heading.
+- **Until nothing new appears**: the same control is pressed again only after the page grew since its last press, at most 12 presses per page. Each press restarts the settle wait, so the page is read only after it stops growing.
+- **Within the page's time**: Amex presses only inside the page's own cap. Chase presses on the benefit list, again when the list draws itself collapsed after a credit visit, and stops leaving time to read the list.
+- **Diagnostics**: debug builds add the press count and the count of progress bars of any kind on the page to the page line (Amex), and the planned, opened and missed credit-page visits plus the press count to the card line (Chase). These are counts only.
+- **Most trackers wins**: when a card's Rewards page was read and its view-all page then settles showing more trackers (opened by its own "Show more"), the view-all page's trackers are kept. A view-all page reached directly, or after an unread Rewards page, still supplies only the list, because an unopened list page shows only some trackers.
+- **No press loop**: a card's read loads at most 4 pages (Rewards, one second page, a Rewards revisit, its list). Past that, the card's later pages press nothing, since a pressed control changed the address; debug builds log `benefits expand off`.
+- **Chase credit pages**: every credit row with an amount gets its page opened, except a fully redeemed one; a credit tagged "Activate", "Enroll" or "Locked" is opened too, and nothing on its page is pressed. Without its tracker box, the gauge is read from the credit's status tile, or from the page when the page shows exactly one bar.
+- **Untracked credits show $0** (owner decision): a credit with no tracker anywhere on the issuer's pages has not been used yet ("Not Unlocked", not enrolled, not activated). It shows $0 of the dollar amount leading its title, else leading its description, until a tracker with real numbers replaces it. A credit with no stated amount keeps "Amounts not read yet".
+- **Implied yearly maximum** (owner decision): a monthly credit the issuer states only as earned this year (Walmart+) gets a bar against 12 months of its monthly cost including tax. The monthly cost is the earnings so far divided by the months elapsed, never less than the monthly amount its description states; the maximum is never less than what was already earned.
+- **Section order** (owner decision): the Benefits sections read Welcome bonus, Spending goals (formerly Spend trackers: spend an amount to unlock a reward), Credits, Merchant offers, Other benefits.

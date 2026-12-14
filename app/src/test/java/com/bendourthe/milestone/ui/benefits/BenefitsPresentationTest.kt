@@ -34,6 +34,7 @@ class BenefitsPresentationTest {
             "\$50 Gym Credit" to "Gym Credit - Enrollment Required",
             "\$75 Dining Credits" to "\$75 Dining Credit",
             "Fee Credit for Trusted Traveler\u00ae" to "Fee Credit for Trusted Traveler",
+            "\$600 Stay Credit (formerly known as the \$600 Room Credit)" to "\$600 Stay Credit",
         )
         pairs.forEach { (trackerTitle, listedTitle) ->
             val tracker = item(trackerTitle, BenefitSection.CREDIT_EARNED, "Nov")
@@ -45,12 +46,14 @@ class BenefitsPresentationTest {
         }
     }
 
-    @Test fun aTrackerMergesWithAtMostOneListedCredit() {
+    @Test fun theSameCreditListedTwiceFoldsIntoItsOneTracker() {
         val tracker = item("\$100 Travel Credit", BenefitSection.CREDIT_EARNED, "Nov")
         val first = item("Travel Credit", BenefitSection.LISTED)
-        val second = item("\$100 Travel Statement Credit", BenefitSection.LISTED)
-        // Both listed rows name the one tracker: neither is hidden behind it.
-        assertEquals(3, BenefitsPresentation.visible(listOf(tracker, first, second)).size)
+        val second = item("\$100 Travel Statement Credit - Enrollment Required", BenefitSection.LISTED)
+        // Both listed rows share the tracker's title key, so they are one credit with its amounts, not two rows without.
+        val visible = BenefitsPresentation.presented(listOf(tracker, first, second))
+        assertEquals(1, visible.size)
+        assertEquals(tracker.stableKey, visible.single().benefit.stableKey)
     }
 
     @Test fun aListedCreditMatchingTwoTrackersMergesIntoNeither() {

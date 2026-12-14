@@ -122,8 +122,8 @@ class BenefitsCategoryGroupingTest {
         assertEquals(
             listOf(
                 BenefitsOverviewCategory.WELCOME_BONUS,
-                BenefitsOverviewCategory.CREDITS,
                 BenefitsOverviewCategory.SPEND_TRACKERS,
+                BenefitsOverviewCategory.CREDITS,
                 BenefitsOverviewCategory.MERCHANT_OFFERS,
                 BenefitsOverviewCategory.OTHER_BENEFITS,
             ),

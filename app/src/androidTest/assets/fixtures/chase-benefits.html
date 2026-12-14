@@ -35,11 +35,16 @@
     cards.push({ id: 'ctl-gamma', name: 'Synthetic Ink', digits: '3333', groups: [
       { title: 'Business perks', rows: [ { title: 'Synthetic shipping credit', tag: 'activated', value: '$25 quarterly' } ] } ] });
   }
-  if (variant === 'credits') {
+  if (variant === 'credits' || variant === 'creditsLoose') {
     // Credits whose use shows only on each credit's own page.
     cards[0].groups[0].id = 'MaximizeStatementCredits';
     cards[0].groups[0].rows[0].used = { text: '$120/$300', percentage: 40 };
     cards[0].groups[0].rows[1].used = { text: '$0/$10', percentage: 0 };
+  }
+  if (variant === 'creditsLoose') {
+    // A credit tagged for the owner to act on still has a page to read, whose gauge sits outside any tracker box.
+    cards[0].groups[0].rows[1].tag = 'Activate';
+    cards[0].groups[0].rows[1].used = { text: '$4/$10', percentage: 40, loose: true };
   }
   if (variant === 'overflow') {
     // One more row than the script may post for a card.
@@ -187,9 +192,10 @@
       // A credit's own page (2026-11-21 captures): a status tile whose gauge shows the amount used beside it.
       var at = path.slice(8).split('-').map(Number);
       var used = cards[selected].groups[at[0]].rows[at[1]].used;
+      var gauge = el('div', {}, [
+        el('mds-progress-bar', { 'accessible-text': '', 'progress-percentage': String(used.percentage) }), el('span', { text: used.text }) ]);
       app.appendChild(el('div', { 'data-testid': 'benefit-status-tile' }, [ el('p', { text: 'Synthetic credit terms' }),
-        el('div', { 'data-testid': 'benefit-status-tracker-container' }, [ el('div', {}, [
-          el('mds-progress-bar', { 'accessible-text': '', 'progress-percentage': String(used.percentage) }), el('span', { text: used.text }) ]) ]),
+        used.loose ? gauge : el('div', { 'data-testid': 'benefit-status-tracker-container' }, [ gauge ]),
         el('div', {}, [ el('div', { 'data-testid': 'iconFooterTitle', text: used.status || '' }) ]),
         el('button', { text: 'Explore travel', onclick: function () { document.title = 'forbidden-click'; } }) ]));
     } else if (path === '/benefits') {

@@ -27,16 +27,18 @@ class BenefitsCoverageTest {
         val drafts = listOf(
             tracker("Hotel Credit"),
             tracker("Airline Fee Credit", earned = null, target = null),
+            tracker("Ride Credit", earned = null, target = null).copy(completed = true),
             listed("Hotel Credit"),
             listed("Streaming Credit"),
             listed("Lounge Access"),
         )
         val coverage = BenefitsCoverage.of("amex", 2, 7, drafts, SecondPageKind.VIEW_ALL, SecondPageOutcome.READ)
-        assertEquals(5, coverage.rows)
+        assertEquals(6, coverage.rows)
         assertEquals(3, coverage.listedRows)
-        assertEquals(2, coverage.trackerRows)
-        // Hotel (merged), Airline Fee (no amounts), Streaming (listed, unmatched); Lounge Access is not a credit.
-        assertEquals(3, coverage.credits)
+        assertEquals(3, coverage.trackerRows)
+        // Hotel (merged), Airline Fee (no amounts), Ride (completed: a full bar on screen, so not counted as missing),
+        // Streaming (listed, unmatched); Lounge Access is not a credit.
+        assertEquals(4, coverage.credits)
         assertEquals(2, coverage.creditsWithoutAmounts)
         assertEquals(1, coverage.unmatchedListedCredits)
     }

@@ -21,10 +21,9 @@ class PrivateBenefitsFixturesTest {
     private fun page(name: String): Document? =
         javaClass.classLoader!!.getResource("$PRIVATE/$name")?.readText()?.let { Jsoup.parse(it, "https://global.americanexpress.com/") }
 
-    /** The spent text as `extract.js` takes it: the spent field, else a badge that states what was earned. */
+    /** The spent text as `extract.js` takes it: the spent field, else the amount a badge states was earned. */
     private fun spent(tracker: Element): String? = tracker.selectFirst(s.getValue("trackerSpent"))?.text()?.takeIf { it.isNotBlank() }
-        ?: tracker.select(s.getValue("trackerBadge")).map { it.text() }
-            .firstOrNull { Regex("^earned\\b", RegexOption.IGNORE_CASE).containsMatchIn(it) && Regex("\\$\\s?\\d").containsMatchIn(it) }
+        ?: tracker.select(s.getValue("trackerBadge")).firstNotNullOfOrNull { BADGE.find(it.text())?.let { m -> "$" + m.groupValues[1] + m.groupValues[2] + " earned" } }
 
     private fun hasAmounts(tracker: Element): Boolean {
         val target = tracker.selectFirst("progress")?.attr("max")?.toDoubleOrNull()?.takeIf { it > 0 }
@@ -65,6 +64,8 @@ class PrivateBenefitsFixturesTest {
 
     private companion object {
         const val PRIVATE = "fixtures-private"
+        /** The same pattern as `readTracker` in `extract.js`. */
+        val BADGE = Regex("^earned\\b[^$]{0,60}\\$\\s?(\\d{1,3}(?:,\\d{3})*|\\d+)(\\.\\d{2})?(?![\\d.,]*[kKmMbB]\\b)", RegexOption.IGNORE_CASE)
         val CAPTURES = listOf(
             "amex-rewards-platinum.html", "amex-activity-platinum.html",
             "amex-rewards-business-platinum.html", "amex-activity-business-platinum.html",

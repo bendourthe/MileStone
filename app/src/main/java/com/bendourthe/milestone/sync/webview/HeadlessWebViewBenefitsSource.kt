@@ -141,10 +141,15 @@ class HeadlessWebViewBenefitsSource(
                         if (!activityAllowed || !viewAllAllowed) DiagnosticLog.i(TAG, "${program.programId} benefits cut: card index=${cardsDone + 1} " +
                             "activity=${if (activityAllowed) "kept" else "cut"} viewAll=${if (viewAllAllowed) "kept" else "cut"} left=${budget.timeLeftMs(now)}")
                     }
+                    // A card's read loads at most its Rewards page, one second page, a Rewards revisit and its list. More
+                    // means an expand press changed the address, so the card's later pages press nothing (ADR-0008, 2026-12-13).
+                    val expand = pages - pagesAtCardStart <= MAX_PAGES_PER_CARD
+                    if (!expand && pages - pagesAtCardStart == MAX_PAGES_PER_CARD + 1) DiagnosticLog.i(TAG, "${program.programId} benefits expand off: card index=${cardsDone + 1}")
                     reply.postMessage(
                         BridgeProtocol.benefitsConfig(
                             spec, fresh, budget.pageTimeoutMs(now), listCards = cards == null && reads.benefits.isEmpty(), targetDigits = target,
                             activityPage = kind != "rewards" || activityAllowed, viewAllPage = kind != "rewards" || viewAllAllowed,
+                            expand = expand,
                         ),
                     )
                     return@addWebMessageListener
@@ -397,6 +402,7 @@ class HeadlessWebViewBenefitsSource(
         private const val TAG = "MileStoneBenefits"
         private const val SCRIPT_ASSET = "extract.js"
         private const val READY = """{"type":"ready"}"""
+        private const val MAX_PAGES_PER_CARD = 4
         private const val SCRIPT_MARGIN_MS = 2_000L
 
         /** Navigation time a view-all page may add before its own cap starts. */

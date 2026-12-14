@@ -11,6 +11,8 @@ data class PresentedBenefit(val benefit: Benefit, val enrollmentSource: Benefit?
 
 /** Pure display transformation. Callers keep the original rows for sync, reminders, and count verification. */
 object BenefitsPresentation {
+    /** Bracketed asides such as "(formerly known as the Hotel Credit)" never decide a match. */
+    private val aside = Regex("\\([^)]*\\)")
     private val amount = Regex("\\$\\s*\\d[\\d,]*(?:\\.\\d{1,2})?")
     private val punctuation = Regex("[^\\p{L}\\p{N}]+")
     private val descriptor = Regex("\\b(?:the|statement|credits?|benefits?)\\b")
@@ -20,11 +22,11 @@ object BenefitsPresentation {
     private val creditWord = Regex("\\bcredits?\\b")
 
     /**
-     * The key a listed credit and its tracker share: case, punctuation, dollar amounts, "statement credit" and
-     * "benefit" wording, and enrollment wording are ignored. Diagnostics use the same key so they cannot disagree.
+     * The key a listed credit and its tracker share: case, punctuation, bracketed asides, dollar amounts, "statement
+     * credit" and "benefit" wording, and enrollment wording are ignored. Diagnostics use the same key so they cannot disagree.
      */
     internal fun matchTitle(title: String): String = title.lowercase(Locale.ROOT)
-        .replace(amount, " ").replace(punctuation, " ").replace(enrollment, " ").replace(descriptor, " ").replace(spaces, " ").trim()
+        .replace(aside, " ").replace(amount, " ").replace(punctuation, " ").replace(enrollment, " ").replace(descriptor, " ").replace(spaces, " ").trim()
 
     fun category(benefit: Benefit): BenefitsCategory {
         val title = benefit.title.lowercase(Locale.ROOT)
@@ -56,11 +58,10 @@ object BenefitsPresentation {
                     (listed.periodLabel.isNullOrBlank() || listed.periodLabel == tracker.periodLabel)
             }
         }
-        // One-to-one: a tracker that two listed rows would both claim takes neither, so no listed credit is hidden.
-        val claims = listedRows.mapNotNull { candidates(it).singleOrNull() }.groupingBy { it.cardKey to it.stableKey }.eachCount()
         listedRows.forEach { listed ->
-            // A generic listed benefit cannot identify which of several trackers/periods it belongs to.
-            val tracker = candidates(listed).singleOrNull()?.takeIf { claims[it.cardKey to it.stableKey] == 1 }
+            // A generic listed benefit cannot identify which of several trackers/periods it belongs to. Listed rows that
+            // share one title key are the same credit listed twice, so they all fold into its single tracker.
+            val tracker = candidates(listed).singleOrNull()
             if (tracker == null) {
                 result += PresentedBenefit(listed, listed.takeIf { it.enrollment != null })
             } else {

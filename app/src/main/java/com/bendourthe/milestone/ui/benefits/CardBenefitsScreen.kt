@@ -276,7 +276,7 @@ internal fun BenefitProgress(progress: Float?, amounts: String?, inlineAmounts: 
             }
             if (inlineAmounts && progress == null && amounts == null) {
                 // The reason amounts are missing (not read, no issuer tracker, or not shown by the issuer).
-                Text(missingReason ?: "Amounts not shown by the issuer", style = MaterialTheme.typography.bodySmall,
+                Text(missingReason ?: BenefitsViewModel.AMOUNTS_NOT_READ, style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.testTag("benefitProgressUnknown:${key}"))
             }
  }

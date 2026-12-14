@@ -69,6 +69,7 @@ Baseline lines were not available, so the classification uses the private captur
   - otherwise: "Amounts not shown by Amex".
 - **Screen**: `CardBenefitsScreen` shows the reason in place of "Progress has not been read", keeping the `benefitProgressUnknown:` tag. Search, which has no read context, shows "Amounts not shown by the issuer".
 - **Tests**: `BenefitsViewModelTest` (17) adds 5 cases (each reason, the no-read-state fallback, and a read outcome for an older stored read).
+- **Superseded in Phase 2** (owner correction 2026-12-13): Amex and Chase show progress for every credit, so no text blames the issuer. The reasons are now "Not read in the last refresh (MMM d)" or "Amounts not read yet", and a credit with no tracker shows $0 of its stated amount. See `v0.8.1-last-phase-evidence.md`, Tier 3 cycles 2 and 3.
 - **After-fix measurement**: pending the owner, with the fixed APK `C:\Users\BEDOURTHE\Documents\Benjamin\MileStone-apks\milestone-v0.8.1-fixed-debug.apk`.
 
 ## 1.8 ADR-0008
