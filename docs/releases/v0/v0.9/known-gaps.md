@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-15
-**Open items**: 43
+**Open items**: 44
 
 ## v0.9.0
 
@@ -12,7 +12,7 @@
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 41 | 0 |
+| Deferred (DF) | 42 | 0 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 0 | 0 |
@@ -1032,6 +1032,13 @@
 
 - **Migrated from**: v0.8.1#DF-81 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+#### DF-42 - Some bot checks cannot be seen from the page
+
+- **Source phase**: v0.9.0 Phase 1 (T003)
+- **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 1.2 CAPTCHA stop
+- **Reason**: The page script detects a robot check by visible frames, elements and text. Kasada challenges are invisible to the page (the site answers with HTTP 429 and no visible challenge), and a Cloudflare Turnstile widget's own checkbox sits inside a cross-origin frame, so an interactive Turnstile counts only when the page also says "verify you are human". Such a page ends as a timeout or an unfinished sign-in instead of a robot-check stop.
+- **Suggested next step**: When the owner's 72-hour diagnostics (Phase 9.9) show an unfinished stop with HTTP 429 or a Turnstile frame, add that structure as a fixture and treat it as a challenge.
 
 ### Resolved
 

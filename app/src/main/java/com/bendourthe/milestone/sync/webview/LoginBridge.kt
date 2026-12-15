@@ -231,6 +231,7 @@ class LoginBridge(
                     }
                 }
             }
+            is BridgeAction.Log -> DiagnosticLog.i(TAG, "${program.programId} ${action.line}")
             null -> Unit
         }
     }

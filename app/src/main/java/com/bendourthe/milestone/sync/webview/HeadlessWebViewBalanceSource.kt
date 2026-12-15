@@ -64,6 +64,7 @@ class HeadlessWebViewBalanceSource(
                     SignInStop.NO_CODE -> FailureReason.CodeMissing
                     SignInStop.VERIFICATION_REQUIRED -> FailureReason.VerificationRequired
                     SignInStop.NOT_FILLED, SignInStop.UNFINISHED -> FailureReason.SignInUnfinished
+                    SignInStop.CHALLENGE -> FailureReason.ChallengeShown
                 },
             )
             is BridgeEvent.Failed -> SyncResult.Failure(event.reason)

@@ -57,7 +57,8 @@ interface SecretBox {
 
 /**
  * [legacyBlocked] was set by any stopped sign-in before ADR-0005 and is ignored, so those programs try once more;
- * [stopped] is set only for a refused password or a twice-unfinished sign-in.
+ * [stopped] is set for a refused password, a robot check, a rejected code, or a third unfinished sign-in in a row; the
+ * account record keeps which (ADR-0012).
  */
 @Serializable
 private data class StoredSignIn(

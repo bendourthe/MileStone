@@ -416,6 +416,135 @@
     }
   }
 
+  // ---- Verification inventory and robot checks (v0.9.0, ADR-0012) ------------------------------------------
+  // What a verification page offers, posted as method names and counts only, never labels. Precedence keeps one
+  // control from counting as two methods: an "authenticator app" is AUTHENTICATOR, not APP_APPROVAL.
+  var VERIFICATION_HEADING = /\b(verification|verify|security code|one.time code|confirm your identity|confirm (?:it['\u2019]s|this is) you|secure your account|multi[ -]?factor authentication|two[ -]step verification|receive.*code)\b/i;
+  var METHOD_PATTERNS = [
+    ['AUTHENTICATOR', /\bauthenticator\b/i],
+    ['PASSKEY', /\b(pass ?key|security key)\b/i],
+    ['VOICE_CALL', /\b(voice( call)?|call me|phone call)\b/i],
+    ['EMAIL_CODE', /\be-?mail\b/i],
+    ['SMS_CODE', /\b(text( message)?|sms)\b/i],
+    ['APP_APPROVAL', /\b(send|push)\b.{0,30}\bnotification\b|\bnotification\b.{0,30}\b(device|phone)\b|\b(approve|confirm|use|open|sign in|verify)\b.{0,30}\b(mobile|banking|our|the|your|[a-z]+) app\b/i]
+  ];
+  var ANOTHER_WAY = /^(try (another|a different) way|choose (a )?(different|another) (method|option|way)|(other|more) (options|ways)|use (a )?different (method|option))$/i;
+  var ALREADY_SENT = /\b(we (have |'ve |just )?sent|was sent|has been sent|we texted|we e-?mailed)\b/i;
+  var APPROVAL_SENT = /\b(we (have |'ve |just )?sent|check your|open your|waiting for)\b.{0,40}\b(notification|push|approval|app)\b|\bapprove (the|this|your) (sign.?in|request|login)\b/i;
+  var INVENTORY_SETTLE_MS = 750;
+  var UNKNOWN_SETTLE_MS = 2000;
+
+  function methodOf(text) {
+    if (!text || EMAIL_SETUP.test(text)) return null;
+    for (var i = 0; i < METHOD_PATTERNS.length; i++) if (METHOD_PATTERNS[i][1].test(text)) return METHOD_PATTERNS[i][0];
+    return null;
+  }
+
+  // Method controls: radios, buttons, links and labels, outermost duplicates removed (a label wrapping its radio).
+  function methodControls() {
+    var controls = visibleOnly(deepQuery('input[type="radio"], button, [role="radio"], [role="button"], [role="link"], [role="option"], label, a[href]'));
+    var found = [];
+    controls.forEach(function (el) {
+      var method = methodOf(label(el));
+      if (!method) return;
+      var target = el.control || el;
+      if (found.some(function (f) { return f.el === target || f.el.contains(target) || target.contains(f.el); })) return;
+      found.push({ el: target, method: method });
+    });
+    return found;
+  }
+
+  // Short visible text on the page (headings, paragraphs, labels), compared inside the page only.
+  function pageNotices() {
+    return visibleOnly(deepQuery('h1, h2, h3, h4, legend, [role="heading"], p, label, [role="status"]'))
+      .map(function (el) { return (el.textContent || '').replace(/\s+/g, ' ').trim(); })
+      .filter(function (text) { return text.length > 0 && text.length <= 240; });
+  }
+
+  function isVerificationPage() {
+    return deepQuery('h1, h2, h3, legend, [role="heading"]').some(function (el) {
+      return isVisible(el) && VERIFICATION_HEADING.test(label(el));
+    });
+  }
+
+  // Posts what a verification page offers once its offer has held still; nothing here clicks or types. Returns true
+  // while an offer is still settling, so no verification decision is taken on a partial page.
+  function reportVerification(state, config) {
+    if (hasVisiblePasswordField()) { state.inventorySig = null; return false; }
+    var verificationPage = isVerificationPage();
+    if (!config.afterSignIn && !verificationPage) { state.inventorySig = null; return false; }
+    var notices = pageNotices();
+    var sig, message;
+    if (codeFields().length) {
+      var sent = notices.filter(function (text) { return ALREADY_SENT.test(text); });
+      if (!sent.length) { state.inventorySig = null; return false; }
+      var channels = [];
+      if (sent.some(function (text) { return /\b(text|sms|phone|mobile)\b/i.test(text); })) channels.push('SMS_CODE');
+      if (sent.some(function (text) { return /\be-?mail/i.test(text); })) channels.push('EMAIL_CODE');
+      if (!channels.length) { state.inventorySig = null; return false; }
+      sig = 'codeSent:' + channels.join(',');
+      message = { type: 'codeSent', channels: channels };
+    } else {
+      var counts = {};
+      methodControls().forEach(function (found) { counts[found.method] = Math.min(9, (counts[found.method] || 0) + 1); });
+      var names = Object.keys(counts).sort();
+      var anotherWay = !!clickable(ANOTHER_WAY);
+      if (names.length) {
+        sig = 'methods:' + names.map(function (n) { return n + counts[n]; }).join(',') + ':' + anotherWay;
+        message = { type: 'methods', counts: counts, anotherWay: anotherWay };
+      } else if (notices.some(function (text) { return APPROVAL_SENT.test(text); })) {
+        sig = 'approvalPending';
+        message = { type: 'approvalPending' };
+      } else if (verificationPage) {
+        sig = 'unknownStep';
+        message = { type: 'unknownStep' };
+      } else {
+        state.inventorySig = null;
+        return false;
+      }
+    }
+    if (sig !== state.inventorySig) {
+      state.inventorySig = sig;
+      state.inventorySince = Date.now();
+      return sig !== 'unknownStep';
+    }
+    if (sig === state.postedSig) return false;
+    // An unknown step is not a reason to hold back other decisions; a settling inventory is.
+    var settle = sig === 'unknownStep' ? UNKNOWN_SETTLE_MS : INVENTORY_SETTLE_MS;
+    if (Date.now() - state.inventorySince < settle) return sig !== 'unknownStep';
+    state.postedSig = sig;
+    message.nonce = config.nonce;
+    if (message.type === 'methods') message.inventoryId = ++state.inventoryId;
+    post(message);
+    return false;
+  }
+
+  // A visible robot check. An invisible reCAPTCHA badge or a Turnstile widget that checks silently is not one.
+  var CHALLENGE_TEXT = /\b(i['\u2019]?m not a robot|verify (that )?you(?:['\u2019]re| are) (a )?human|select all (the )?(images|squares)|press (&|and) hold)\b/i;
+
+  function largeEnough(el) {
+    if (!isVisible(el)) return false;
+    var box = el.getBoundingClientRect();
+    return box.width > 40 && box.height > 40;
+  }
+
+  function hasVisibleChallenge() {
+    var text = pageNotices().concat(visibleOnly(deepQuery('button, [role="checkbox"], [role="button"]')).map(label));
+    var humanText = text.some(function (t) { return CHALLENGE_TEXT.test(t); });
+    if (humanText) return true;
+    var frames = deepQuery('iframe');
+    for (var i = 0; i < frames.length; i++) {
+      var src = attr(frames[i], 'src');
+      if (!src || !largeEnough(frames[i])) continue;
+      if (/(google\.com|recaptcha\.net)\/recaptcha\//i.test(src)) {
+        if (/\/bframe/i.test(src) || (/\/anchor/i.test(src) && !/[?&]size=invisible\b/i.test(src))) return true;
+        continue;
+      }
+      if (/(^|\.)hcaptcha\.com\//i.test(src.replace(/^https?:\/\//, '.')) || /(arkoselabs\.com|funcaptcha\.com|captcha\.px-cdn\.net|captcha-delivery\.com|_incapsula_resource)/i.test(src)) return true;
+    }
+    return visibleOnly(deepQuery('#px-captcha, #sec-cpt-if, #sec-if-cpt, awswaf-captcha')).some(largeEnough);
+  }
+
   function findMatches(config) {
     if (config.strategy === 'XPATH') {
       var snapshot = document.evaluate(config.expression, document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
@@ -456,7 +585,7 @@
     // The error markers on screen just before the saved sign-in was typed on this page.
     var markersBeforeFill = null;
     var pressedAgain = false;
-    var afterState = { savedDevice: false, choseText: false, sentText: false, choseAccount: false, verificationSent: false, nonce: config.nonce, afterSignIn: config.afterSignIn, allowTextDelivery: config.allowTextDelivery };
+    var afterState = { savedDevice: false, choseText: false, sentText: false, choseAccount: false, verificationSent: false, nonce: config.nonce, afterSignIn: config.afterSignIn, allowTextDelivery: config.allowTextDelivery, inventorySig: null, inventorySince: 0, postedSig: null, inventoryId: 0 };
     var startedAt = Date.now();
     var openedSignIn = false;
     var signedOutSeenAt = null;
@@ -464,6 +593,7 @@
     var choseRoute = false;
     var identitySince = null;
     var identitySent = false;
+    var challengeSent = false;
 
     // The deep scan walks every element, so it runs at most every LOGIN_SCAN_MS rather than on each mutation.
     function scheduleLoginScan() {
@@ -471,6 +601,15 @@
       loginScanTimer = setTimeout(function () {
         loginScanTimer = null;
         if (done) return;
+        // A hidden sign-in stops at a visible robot check before typing or pressing anything (ADR-0012).
+        if (config.handleVerification && hasVisibleChallenge()) {
+          pendingSubmit = null;
+          if (!challengeSent) {
+            challengeSent = true;
+            post({ type: 'challenge', nonce: config.nonce });
+          }
+          return;
+        }
         tryPendingSubmit();
         if (done) return;
         var passwordVisible = hasVisiblePasswordField();
@@ -526,7 +665,7 @@
             opener.click();
           }
         }
-        if (config.afterSignIn || config.handleVerification) stepAfterSignIn(afterState);
+        if ((config.afterSignIn || config.handleVerification) && !reportVerification(afterState, config)) stepAfterSignIn(afterState);
         if (config.reveal && !revealed && !passwordVisible && Date.now() - startedAt >= REVEAL_MS && !read()) {
           var revealer = visibleOnly(deepQuery(config.reveal))[0];
           if (revealer) {

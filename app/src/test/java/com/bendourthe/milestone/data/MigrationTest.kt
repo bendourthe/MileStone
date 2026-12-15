@@ -163,6 +163,29 @@ class MigrationTest {
         db.close()
     }
 
+    @Test
+    fun version11KeepsEveryAccountAndStartsSignInStateEmpty() {
+        helper.createDatabase(10).apply {
+            execSQL(
+                "INSERT INTO loyalty_accounts (programId, balance, balanceOrigin, lastUpdatedEpochMs, lastAttemptEpochMs, consecutiveFailures, " +
+                    "sortOrder, status, lastErrorCode, addedEpochMs) VALUES ('amex', 142500, 'SCRAPED', 7, 7, 2, 0, 'ERROR', 'signin_unfinished', 1)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(11)
+
+        assertEquals(
+            listOf(listOf("amex", "142500", "2", "ERROR", "signin_unfinished", "0", null, null, "0", "0")),
+            db.rows(
+                "SELECT programId, balance, consecutiveFailures, status, lastErrorCode, consecutiveUnfinished, signInStopReason, " +
+                    "preferredMethod, backgroundSignInsCount, approvalPushesCount FROM loyalty_accounts",
+                10,
+            ),
+        )
+        db.close()
+    }
+
     private fun SQLiteConnection.rows(sql: String, columns: Int): List<List<String?>> = prepare(sql).use { statement ->
         buildList {
             while (statement.step()) add((0 until columns).map { if (statement.isNull(it)) null else statement.getText(it) })

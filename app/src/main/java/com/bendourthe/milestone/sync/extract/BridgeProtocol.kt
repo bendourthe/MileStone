@@ -7,6 +7,7 @@ import com.bendourthe.milestone.domain.CardKey
 import com.bendourthe.milestone.domain.CardList
 import com.bendourthe.milestone.domain.FailureReason
 import com.bendourthe.milestone.domain.SelectorStrategy
+import com.bendourthe.milestone.sync.mfa.VerificationMethod
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -44,6 +45,9 @@ enum class SignInStop {
 
     /** The sign-in ended short of the account: on another page, or back on the form with no error shown. */
     UNFINISHED,
+
+    /** The page showed a visible robot check (CAPTCHA); MileStone never answers one. */
+    CHALLENGE,
 }
 
 /** Messages posted by `assets/extract.js`. */
@@ -72,6 +76,24 @@ sealed interface BridgeMessage {
 
     /** After MileStone's submit, the sign-in form came back showing the site's error. */
     data object Refused : BridgeMessage
+
+    /**
+     * A verification page's offered methods as counts, never labels. [inventoryId] changes whenever the page's
+     * offer changes after settling; [anotherWay] is true when the page shows a "Try another way" style control.
+     */
+    data class MethodsOffered(val inventoryId: Int, val counts: Map<VerificationMethod, Int>, val anotherWay: Boolean) : BridgeMessage
+
+    /** The page already sent a code, with no choice offered, over [channels] (SMS_CODE and/or EMAIL_CODE). */
+    data class CodeSent(val channels: Set<VerificationMethod>) : BridgeMessage
+
+    /** The page already sent an app-approval push without MileStone choosing it ("check your app"). */
+    data object ApprovalPending : BridgeMessage
+
+    /** A recognized verification page on which no method could be recognized. */
+    data object UnknownStep : BridgeMessage
+
+    /** The page shows a visible robot check (CAPTCHA). */
+    data object Challenge : BridgeMessage
 
     /** Benefits mode: the card switcher's cards (name and last digits only). */
     data class Cards(val list: CardList) : BridgeMessage
@@ -268,6 +290,11 @@ object BridgeProtocol {
             "code" -> BridgeMessage.CodeRequested
             "verification" -> if (json.keys == setOf("type", "nonce")) BridgeMessage.VerificationRequired else null
             "pressedAgain" -> BridgeMessage.PressedAgain
+            "methods" -> parseMethods(json)
+            "codeSent" -> parseCodeSent(json)
+            "approvalPending" -> if (json.keys == setOf("type", "nonce")) BridgeMessage.ApprovalPending else null
+            "unknownStep" -> if (json.keys == setOf("type", "nonce")) BridgeMessage.UnknownStep else null
+            "challenge" -> if (json.keys == setOf("type", "nonce")) BridgeMessage.Challenge else null
             "prepared" -> if (json.keys == setOf("type", "nonce", "fields"))
                 json.string("fields")?.takeIf { FILLED_FIELDS.matches(it) }?.let { BridgeMessage.Prepared(it) } else null
             "filled" -> BridgeMessage.Filled(
@@ -387,6 +414,36 @@ object BridgeProtocol {
                 else -> null
             }
         }
+    }
+
+    /** At most this many controls per method; a larger count is not a page MileStone understands. */
+    private const val MAX_METHOD_COUNT = 9
+    private const val MAX_INVENTORY_ID = 1_000_000
+    private val CODE_CHANNELS = setOf(VerificationMethod.SMS_CODE, VerificationMethod.EMAIL_CODE)
+
+    /** Exact fields, known method names only, counts 1..9 and a bounded inventory id; anything else drops the message. */
+    private fun parseMethods(json: JsonObject): BridgeMessage? {
+        if (json.keys != setOf("type", "nonce", "inventoryId", "counts", "anotherWay")) return null
+        val id = (json["inventoryId"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull?.takeIf { it in 1..MAX_INVENTORY_ID } ?: return null
+        val another = (json["anotherWay"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull ?: return null
+        val raw = json["counts"] as? JsonObject ?: return null
+        val counts = raw.entries.associate { (name, value) ->
+            val method = VerificationMethod.fromName(name) ?: return null
+            val count = (value as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull?.takeIf { it in 1..MAX_METHOD_COUNT } ?: return null
+            method to count
+        }
+        return BridgeMessage.MethodsOffered(id, counts, another)
+    }
+
+    private fun parseCodeSent(json: JsonObject): BridgeMessage? {
+        if (json.keys != setOf("type", "nonce", "channels")) return null
+        val raw = json["channels"] as? JsonArray ?: return null
+        if (raw.isEmpty() || raw.size > CODE_CHANNELS.size) return null
+        val channels = raw.map { item ->
+            (item as? JsonPrimitive)?.takeIf { it.isString }?.let { VerificationMethod.fromName(it.content) }?.takeIf { it in CODE_CHANNELS }
+                ?: return null
+        }.toSet()
+        return if (channels.size == raw.size) BridgeMessage.CodeSent(channels) else null
     }
 
     private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.jsonPrimitive?.content

@@ -579,6 +579,92 @@ class BridgeFixtureTest {
         assertEquals(true, Regex("\"\\d+(?:,\\d+){6},(?:loading|interactive|complete),\\d+\"").matches(shape))
     }
 
+    // ---- v0.9.0 Phase 1: verification inventory and robot checks ----------------------------------------------
+
+    /** Serves the fixtures and answers every other host (challenge providers) with an empty page, so nothing leaves the device. */
+    private val offline: (WebResourceRequest) -> WebResourceResponse? = { request ->
+        if (request.url.host == HOST) loader.shouldInterceptRequest(request.url)
+        else WebResourceResponse("text/html", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
+    }
+
+    private fun diagnostics(programId: String): List<String> {
+        val log = File(app.noBackupFilesDir, "diagnostics.log")
+        return if (log.exists()) log.readLines().filter { " $programId " in it } else emptyList()
+    }
+
+    private suspend fun awaitLine(programId: String, marker: String, before: Set<String>): String = withTimeout(10_000) {
+        var line = diagnostics(programId).lastOrNull { marker in it && it !in before }
+        while (line == null) { delay(50); line = diagnostics(programId).lastOrNull { marker in it && it !in before } }
+        line.substringAfter("$programId ")
+    }
+
+    @Test fun anApprovalOnlyPageWithANotificationLabelIsInventoriedAsAppApproval() = runBlocking {
+        val id = "fixture-inv-approval"
+        val before = diagnostics(id).toSet()
+        open("amex-approval-send-notification.html", headless = true, autoSignIn = saved(), scriptTimeoutMs = 6_000, programId = id)
+        assertEquals("methods=APP_APPROVAL:1 another=0 inventory=1", awaitLine(id, "methods=", before))
+    }
+
+    @Test fun everyMethodOnAListIsCountedOnceAndAnotherWayIsSeparate() = runBlocking {
+        val id = "fixture-inv-all"
+        val before = diagnostics(id).toSet()
+        open("method-list-all.html", headless = true, autoSignIn = saved(), scriptTimeoutMs = 6_000, programId = id)
+        assertEquals(
+            "methods=APP_APPROVAL:1,SMS_CODE:1,EMAIL_CODE:1,VOICE_CALL:1,AUTHENTICATOR:1,PASSKEY:1 another=1 inventory=1",
+            awaitLine(id, "methods=", before),
+        )
+    }
+
+    @Test fun aCodeAlreadySentNamesBothChannels() = runBlocking {
+        val id = "fixture-inv-sent"
+        val before = diagnostics(id).toSet()
+        val waiting = AutoSignInSupport(AutoSignInPlan(canFill = true, readTexts = true),
+            credentials = { Credentials("owner@example.test", "fixture-password", "") }, awaitCode = { delay(5_000); null })
+        open("code-sent-both.html", headless = true, autoSignIn = waiting, textKeywords = setOf("fixture"), scriptTimeoutMs = 8_000, programId = id)
+        assertEquals("code-sent channels=SMS_CODE,EMAIL_CODE", awaitLine(id, "code-sent", before))
+    }
+
+    @Test fun aPushAlreadySentAndAnUnrecognizedStepAreReportedWithoutAnyClick() = runBlocking {
+        for ((page, marker, id) in listOf(
+            Triple("approval-pending-auto.html", "approval-pending", "fixture-inv-pending"),
+            Triple("unknown-verification.html", "unknown-step", "fixture-inv-unknown"),
+        )) {
+            val before = diagnostics(id).toSet()
+            open(page, headless = true, autoSignIn = saved(), scriptTimeoutMs = 8_000, programId = id)
+            assertEquals(page, marker, awaitLine(id, marker, before))
+        }
+    }
+
+    private fun submits(bridge: LoginBridge): String {
+        val result = CompletableDeferred<String>()
+        scenario.onActivity { bridge.webView.evaluateJavascript("String(window.submits||0)+':'+((document.getElementById('p')||{}).value||'').length") { result.complete(it) } }
+        return runBlocking { withTimeout(5_000) { result.await() } }
+    }
+
+    @Test fun aVisibleCheckboxChallengeStopsBeforeAnythingIsTyped() = runBlocking {
+        val opened = open("captcha-checkbox.html", headless = true, autoSignIn = saved(), serve = offline, scriptTimeoutMs = 8_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.CHALLENGE), withTimeout(10_000) { opened.events.first() })
+        assertEquals("\"0:0\"", submits(opened))
+    }
+
+    @Test fun anInvisibleBadgeAndASilentWidgetAreNotChallenges() = runBlocking {
+        for (page in listOf("captcha-invisible-badge.html", "turnstile-noninteractive.html")) {
+            val opened = open(page, headless = true, serve = offline, scriptTimeoutMs = 8_000)
+            assertEquals(page, BridgeEvent.LoginRequired, withTimeout(10_000) { opened.events.first() })
+        }
+    }
+
+    @Test fun aPressAndHoldPageIsAChallenge() = runBlocking {
+        val opened = open("press-and-hold.html", headless = true, serve = offline, scriptTimeoutMs = 8_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.CHALLENGE), withTimeout(10_000) { opened.events.first() })
+    }
+
+    @Test fun aChallengeAfterThePasswordStopsWithoutASecondSubmission() = runBlocking {
+        val opened = open("captcha-after-password.html", headless = true, autoSignIn = saved(), serve = offline, scriptTimeoutMs = 10_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.CHALLENGE), withTimeout(15_000) { opened.events.first() })
+        assertEquals("\"1:0\"", submits(opened))
+    }
+
     private fun saved() = AutoSignInSupport(
         AutoSignInPlan(canFill = true, readTexts = false),
         credentials = { Credentials("owner@example.test", "fixture-password", "") },

@@ -26,6 +26,9 @@ sealed interface BridgeAction {
 
     /** Wait for a texted code, then answer with [BridgeSession.codeCommand] or call [BridgeSession.codeUnavailable]. */
     data object AwaitCode : BridgeAction
+
+    /** Write [line] to the diagnostics log: fixed words, enum names and counts only, never page text. */
+    data class Log(val line: String) : BridgeAction
 }
 
 /** What MileStone may do on the user's behalf in one session. */
@@ -124,6 +127,16 @@ class BridgeSession(
             BridgeMessage.VerificationRequired -> if (headless) finish(BridgeEvent.AutoSignInStopped(SignInStop.VERIFICATION_REQUIRED)) else null
             BridgeMessage.Refused ->
                 if (headless && passwordSubmitted) finish(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED)) else onEvent(BridgeEvent.LoginRequired)
+            // Phase 1 of v0.9.0 records what verification pages offer; the router acts on it from Phase 2.
+            is BridgeMessage.MethodsOffered -> BridgeAction.Log(
+                "methods=" + message.counts.entries.sortedBy { it.key.ordinal }.joinToString(",") { "${it.key}:${it.value}" }
+                    .ifEmpty { "none" } + " another=${if (message.anotherWay) 1 else 0} inventory=${message.inventoryId}",
+            )
+            is BridgeMessage.CodeSent -> BridgeAction.Log("code-sent channels=" + message.channels.sortedBy { it.ordinal }.joinToString(","))
+            BridgeMessage.ApprovalPending -> BridgeAction.Log("approval-pending")
+            BridgeMessage.UnknownStep -> BridgeAction.Log("unknown-step")
+            // A hidden sign-in stops at the first visible robot check; the user can solve it in the visible sign-in.
+            BridgeMessage.Challenge -> if (headless) finish(BridgeEvent.AutoSignInStopped(SignInStop.CHALLENGE)) else null
             BridgeMessage.PressedAgain -> {
                 filledFields = "$filledFields then pressed again"
                 null

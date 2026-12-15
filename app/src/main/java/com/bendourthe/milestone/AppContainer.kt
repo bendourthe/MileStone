@@ -20,6 +20,7 @@ import com.bendourthe.milestone.sync.background.BenefitReminderScheduler
 import com.bendourthe.milestone.sync.background.BenefitReminders
 import com.bendourthe.milestone.sync.background.PreferencesReminderSettings
 import com.bendourthe.milestone.domain.AccountStatus
+import com.bendourthe.milestone.domain.SignInStopReason
 import com.bendourthe.milestone.domain.CatalogRepository
 import com.bendourthe.milestone.domain.SettingsRepository
 import com.bendourthe.milestone.domain.usecase.ObserveDashboard
@@ -36,7 +37,6 @@ import com.bendourthe.milestone.sync.webview.SessionProfiles
 import com.bendourthe.milestone.sync.webview.WebViewProfileBackend
 import com.bendourthe.milestone.data.credentials.FileCredentialVault
 import com.bendourthe.milestone.data.credentials.KeystoreSecretBox
-import com.bendourthe.milestone.domain.FailureReason
 import com.bendourthe.milestone.domain.Program
 import com.bendourthe.milestone.domain.MerchantOffer
 import com.bendourthe.milestone.domain.OfferActionTarget
@@ -163,14 +163,19 @@ class AppContainer(context: Context) {
         vault.statuses.value[programId]?.let { it.saved && !it.blocked } == true
 
     /**
-     * A refused password stops automatic sign-in at once, so a changed password cannot lock the account. A sign-in
-     * that stopped on an unknown page a third time in a row stops too. Each refresh makes one attempt, and failed
-     * startup recovery respects backoff; a missing texted code or form sends no wrong password.
+     * A refused password or a robot check stops automatic sign-in at once, so a changed password cannot lock the
+     * account and a challenge is never met with another attempt. A sign-in that stopped unfinished a third time in a
+     * row stops too; only unfinished stops count toward that (ADR-0012). The account record decides in one
+     * transaction; the vault's stopped flag is the gate at the secret.
      */
     private suspend fun onSignInStopped(programId: String, why: SignInStop) {
-        val previous = accounts.observeAccounts().first().firstOrNull { it.programId == programId }
-        val thirdUnfinished = previous?.lastError == FailureReason.SignInUnfinished && previous.consecutiveFailures >= 2
-        if (why == SignInStop.REFUSED || (why == SignInStop.UNFINISHED && thirdUnfinished)) vault.block(programId)
+        val reason = when (why) {
+            SignInStop.REFUSED -> SignInStopReason.REFUSED
+            SignInStop.CHALLENGE -> SignInStopReason.CHALLENGE
+            SignInStop.UNFINISHED, SignInStop.NOT_FILLED -> SignInStopReason.UNFINISHED
+            SignInStop.NO_CODE, SignInStop.VERIFICATION_REQUIRED -> SignInStopReason.OTHER
+        }
+        if (accounts.recordSignInStop(programId, reason)) vault.block(programId)
     }
 
     val returns = ReturnTracker()
@@ -361,6 +366,7 @@ class AppContainer(context: Context) {
         syncManager.stop(programId)
         sessionProfiles.signOut(programId)
         vault.delete(programId)
+        accounts.clearSignInState(programId)
         // With other sign-ins of this program, only the cards the legacy sign-in alone reached are removed.
         if (!connectionSessions.afterLegacySignOut(programId)) syncManager.clearCards(programId)
     }

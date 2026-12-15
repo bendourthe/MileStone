@@ -96,6 +96,7 @@ class FakeAccounts : AccountRepository {
                     is SyncResult.Success -> a.copy(
                         balance = result.balance, balanceOrigin = BalanceOrigin.SCRAPED, lastUpdatedEpochMs = completedEpochMs,
                         status = AccountStatus.CONNECTED, lastError = null, consecutiveFailures = 0, lastAttemptEpochMs = completedEpochMs,
+                        consecutiveUnfinished = 0, signInStopReason = null,
                     )
                     SyncResult.NeedsReconnect -> a.copy(status = AccountStatus.NEEDS_RECONNECT, lastError = null, lastAttemptEpochMs = completedEpochMs)
                     is SyncResult.Failure -> a.copy(status = AccountStatus.ERROR, lastError = result.reason, consecutiveFailures = a.consecutiveFailures + 1, lastAttemptEpochMs = completedEpochMs)
@@ -103,6 +104,22 @@ class FakeAccounts : AccountRepository {
                 }
             }
         }
+    }
+
+    val stopsRecorded = mutableListOf<Pair<String, com.bendourthe.milestone.domain.SignInStopReason>>()
+
+    override suspend fun recordSignInStop(programId: String, reason: com.bendourthe.milestone.domain.SignInStopReason): Boolean {
+        val current = accounts.value.firstOrNull { it.programId == programId } ?: return false
+        stopsRecorded += programId to reason
+        val (unfinished, pause) = com.bendourthe.milestone.domain.SignInStopReason.afterStop(current.consecutiveUnfinished, reason)
+        accounts.update { list ->
+            list.map { if (it.programId == programId) it.copy(consecutiveUnfinished = unfinished, signInStopReason = reason) else it }
+        }
+        return pause
+    }
+
+    override suspend fun clearSignInState(programId: String) = accounts.update { list ->
+        list.map { if (it.programId == programId) it.copy(consecutiveUnfinished = 0, signInStopReason = null) else it }
     }
 
     override suspend fun markNeedsReconnect(programId: String) = accounts.update { list ->
