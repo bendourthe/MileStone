@@ -958,7 +958,7 @@
 #### DF-37 - Decide whether issuer card artwork may ship publicly
 
 - **Source phase**: v0.8.0 Phase 2 (T005), split from DF-36
-- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
+- **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
 - **Reason**: The bundled JPEG artwork is the issuers' trademarked card art, kept for this personal app. The v0.8 catalog workflow keeps the product list current but cannot settle whether that artwork may ship in a public build. New library products have no artwork and show the drawn card face.
 - **Suggested next step**: Owner decision before any public distribution: keep the artwork private-build only, replace it with drawn faces, or obtain permission.
 
@@ -970,7 +970,7 @@
 #### NI-1 - No explicit library binding for an unrecognized connected card
 
 - **Source phase**: v0.8.0 Phase 6 (T017)
-- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 6.2
+- **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 6.2
 - **Reason**: A connected card reaches its library template only through the frozen `CardProducts.match()`. The plan allows an explicit user binding where `match()` returns null, reusing the OfferCardMatchDialog pattern. It was not built, because it needs its own stored binding and conflict rules. Such a card shows "Card rules not in the library" and gets an incomplete estimate.
 - **Suggested next step**: Add a per-card binding row (connected CardKey to a library product id), offered only when `match()` is null, with a test proving it never overrides a non-null match.
 
@@ -982,7 +982,7 @@
 #### NI-2 - No editors for cap usage or per-card rate overrides
 
 - **Source phase**: v0.8.0 Phase 7 Tier 3 deep pass (implementation-convergence review, 2026-12-12)
-- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-tasks 3.2 and 6.2
+- **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-tasks 3.2 and 6.2
 - **Reason**: The repository stores cap usage and rate overrides per card, and the calculator uses them, but the screens only edit a card's point value. When cap usage is unknown, the Purchase screen says the cap assumes nothing spent yet and keeps that part conditional, so no value is overstated.
 - **Suggested next step**: Add a per-card assumptions editor (cap usage per capped category, rate override per category) on the library's manual-card rows and in the Purchase estimate.
 
@@ -994,7 +994,7 @@
 #### DF-38 - Catalog fetch checks DNS separately from the connection
 
 - **Source phase**: v0.8.0 Phase 7 Tier 3 deep pass (adversarial review, 2026-12-12)
-- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
+- **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
 - **Reason**: `scripts/card_catalog.py fetch` checks that a reviewed host resolves only to public addresses, then lets urllib resolve it again for the connection. A hostile DNS answer between the two could reach a private address. The tool runs only on an author's machine, against issuer hosts from the reviewed list, and never in the app.
 - **Suggested next step**: Connect to the checked address directly (pin the resolved IP with SNI set to the host), or run the fetch only behind an egress-restricted proxy.
 
@@ -1006,7 +1006,7 @@
 #### DF-39 - Search shows a generic note for a credit without amounts
 
 - **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (adversarial review, 2026-12-12)
-- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.7
+- **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.7
 - **Reason**: Search builds its rows without the card's read state, so a credit without amounts shows "Amounts not read yet" there, while the card page can show "Not read in the last refresh (date)" when the last read skipped its trackers.
 - **Suggested next step**: Pass the card's `MissingAmountsContext` into the Search row builder in `SearchViewModel` and show `missingAmountsReason`.
 
@@ -1016,7 +1016,7 @@
 #### DF-40 - A long benefits read holds a shared fetch permit for up to 8 minutes
 
 - **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (adversarial review, 2026-12-12)
-- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.4; ADR-0008 clarification 2026-12-12
+- **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.4; ADR-0008 clarification 2026-12-12
 - **Reason**: The benefits read is sized from the stored card count, up to 8 minutes, and holds one of the two fetch permits for its length. With two programs of about nine cards on a slow site, other programs' balance reads wait that long. The plan accepted this trade-off and capped it at 8 minutes.
 - **Suggested next step**: Measure the sized reads on the owner's phone; if balance reads wait noticeably, give benefits reads their own permit or size from the cards the read will visit.
 
@@ -1026,7 +1026,7 @@
 #### DF-41 - A card whose activity page is cut on its first read stores no trackers
 
 - **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (fix cycle 1, 2026-12-12)
-- **Plan reference**: docs/releases/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.4
+- **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.4
 - **Reason**: A Rewards page that still shows its activity link now supplies no tracker coverage, so a cut never replaces stored activity trackers with the Rewards page's partial set. A card with no stored trackers yet (its first read) therefore gets none until a read reaches its activity page. With the sized budget a cut needs very slow pages.
 - **Suggested next step**: When a card has no stored trackers, store the Rewards trackers without marking the tracker sections as read, or retry its activity page once at the end of the read.
 
