@@ -8,6 +8,8 @@ v0.5.0 adds Chase card benefits. MileStone reads each Chase card's benefits, cre
 
 v0.4.0 added a top-right Search icon for added programs and stored cards and benefits. A program-only query such as Amex includes all its stored card benefits. Selecting a match opens and briefly highlights its exact destination; Back retains the search context. Search runs locally without requesting a refresh or sign-in.
 
+v0.8.1 fixes credit progress on the Benefits tab. After one Benefits refresh, every Amex and Chase credit shows a progress bar: MileStone opens each page's "Show more" sections before reading, reads every Chase credit's own page, and shows $0 of the stated amount for a credit the issuer has not started tracking. Spend trackers is now Spending goals, shown above Credits.
+
 v0.8.0 adds a card library and a Purchase comparison. Pick a card from 268 products at 14 US and Canadian banks, or enter a custom card, without connecting to that bank. "Compare cards" in the Search header estimates what each of your cards returns for a purchase, using sourced earning rules, your point values, and offers added to that exact card, and marks each result confirmed, conditional or incomplete. It reads stored data only and never signs in or refreshes.
 
 v0.7.0 adds category grouping to Benefits. Benefits now opens in By category when no grouping is saved. Expand a category to see its cards and items, or choose By program to browse by institution. MileStone remembers the grouping you select.
@@ -118,7 +120,7 @@ Selector work for a program needs a copy of its real balance page. Captures hold
 
 ## Version
 
-The current version is v0.8.0. It is recorded as the `0.8.0` heading in `CHANGELOG.md` and as `versionName = "0.8.0"` (`versionCode = 10`) in `app/build.gradle.kts`. Releases are tagged `vX.Y.Z` on `main`.
+The current version is v0.8.1. It is recorded as the `0.8.1` heading in `CHANGELOG.md` and as `versionName = "0.8.1"` (`versionCode = 11`) in `app/build.gradle.kts`. Releases are tagged `vX.Y.Z` on `main`.
 
 ## Layout
 

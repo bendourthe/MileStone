@@ -2,6 +2,8 @@ package com.bendourthe.milestone.ui.benefits
 
 import com.bendourthe.milestone.domain.BenefitDraft
 import com.bendourthe.milestone.domain.BenefitSection
+import com.bendourthe.milestone.domain.BenefitsDisplayPreferences
+import com.bendourthe.milestone.domain.BenefitsReadState
 import com.bendourthe.milestone.domain.Card
 import com.bendourthe.milestone.domain.CardKey
 import com.bendourthe.milestone.domain.Enrollment
@@ -120,7 +122,7 @@ class BenefitsViewModelTest {
             BenefitDraft(BenefitSection.SPEND_PROGRESS, "Lounge", 1, 9, 10, null, false),
         )
         val page = BenefitsViewModel.page(card(now), assignBenefitKeys(key, drafts), now, zone, locale)
-        assertEquals(listOf("Welcome bonus", "Credits", "Spend trackers", "Other"), page.sections.map { it.title })
+        assertEquals(listOf("Welcome bonus", "Spending goals", "Credits", "Other"), page.sections.map { it.title })
         assertEquals("Enrolled", page.sections.last().items.single { it.title == "Purchase Protection" }.enrollment)
         assertEquals(5, page.sections.sumOf { it.items.size })
         assertTrue(page.sections.single { it.title == "Credits" }.items.any { it.title == "Done credit" && it.completed })
@@ -173,4 +175,98 @@ class BenefitsViewModelTest {
         assertFalse(BenefitsViewModel.item(credit.copy(section = BenefitSection.SPEND_PROGRESS), locale).inlineProgressAmounts)
     }
 
+
+    private fun reasonOf(page: CardPageUi, title: String): String? =
+        page.sections.flatMap { it.items }.single { it.title == title }.missingAmountsReason
+
+    private fun listedCredit(title: String) =
+        assignBenefitKeys(key, listOf(BenefitDraft(BenefitSection.LISTED, title, null, null, null, null, completed = false))).single()
+
+    private fun readState(card: Card, trackersCovered: Boolean): BenefitsReadState {
+        val sections = BenefitSection.entries.associateWith { section ->
+            if (section == BenefitSection.LISTED || trackersCovered) 3L else 2L
+        }
+        return BenefitsReadState(generation = 3, readEpochMs = card.benefitsReadEpochMs, sections = sections, cardGeneration = card.benefitsReadGeneration)
+    }
+
+    @Test fun aCreditWithoutAmountsSaysItsTrackerWasNotReadInTheLastRefresh() {
+        val card = card(now - day)
+        val preferences = BenefitsDisplayPreferences(readState = readState(card, trackersCovered = false))
+        val page = BenefitsViewModel.page(card, listOf(listedCredit("Hotel Credit")), now, zone, locale, preferences)
+        assertEquals("Not read in the last refresh (Nov 11)", reasonOf(page, "Hotel Credit"))
+    }
+
+    @Test fun aListedCreditWithNoTrackerAfterAFullReadSaysItsAmountsAreNotReadYet() {
+        val card = card(now - day)
+        val preferences = BenefitsDisplayPreferences(readState = readState(card, trackersCovered = true))
+        val page = BenefitsViewModel.page(card, listOf(listedCredit("Lodging Credit")), now, zone, locale, preferences)
+        assertEquals("Amounts not read yet", reasonOf(page, "Lodging Credit"))
+    }
+
+    @Test fun anUntrackedCreditShowsZeroOfItsStatedAmountUntilATrackerArrives() {
+        val card = card(now - day)
+        val untracked = listedCredit("\$250 Airbnb Experiences Credit")
+        val fromDescription = assignBenefitKeys(key, listOf(BenefitDraft(BenefitSection.LISTED, "Global Entry/TSA PreCheck/NEXUS credit*",
+            null, null, null, null, completed = false, description = "\$120 - Max value, every 4 years"))).single()
+        val largest = assignBenefitKeys(key, listOf(BenefitDraft(BenefitSection.LISTED, "Fee Credit for Global Entry or TSA PreCheck",
+            null, null, null, null, completed = false,
+            description = "Receive either a \$120 statement credit for a Global Entry application fee or a statement credit up to \$85"))).single()
+        val page = BenefitsViewModel.page(card, listOf(untracked, fromDescription, largest), now, zone, locale)
+        val items = page.sections.flatMap { it.items }
+        val airbnb = items.single { it.title == "\$250 Airbnb Experiences Credit" }
+        assertEquals("\$0/\$250" to 0f, airbnb.amounts to airbnb.progress)
+        assertNull(airbnb.missingAmountsReason)
+        assertEquals("\$0/\$120", items.single { it.title == "Global Entry/TSA PreCheck/NEXUS credit*" }.amounts)
+        assertEquals("\$0/\$120", items.single { it.title == "Fee Credit for Global Entry or TSA PreCheck" }.amounts)
+        // Chase states the maximum as the row's target with no use at all: it starts at $0 too.
+        val targetOnly = assignBenefitKeys(key, listOf(BenefitDraft(BenefitSection.LISTED, "Global Entry/TSA PreCheck/NEXUS credit*",
+            null, null, 12_000, null, completed = false, description = "\$120 - Max value, every 4 years"))).single()
+        val chase = BenefitsViewModel.item(targetOnly, locale)
+        assertEquals("\$0/\$120" to 0f, chase.amounts to chase.progress)
+        // A tracker with real numbers replaces the assumed zero.
+        val real = assignBenefitKeys(key, listOf(BenefitDraft(BenefitSection.CREDIT_EARNED, "\$250 Airbnb Experiences Credit",
+            15_000, 10_000, 25_000, null, completed = false))).single()
+        val tracked = BenefitsViewModel.page(card, listOf(real), now, zone, locale)
+        assertEquals("\$150/\$250", tracked.sections.flatMap { it.items }.single().amounts)
+    }
+
+    @Test fun aMonthlyCreditStatedOnlyAsEarnedThisYearGetsAYearlyMaximumWithTax() {
+        fun walmart(earned: Long) = assignBenefitKeys(key, listOf(BenefitDraft(BenefitSection.CREDIT_EARNED, "Walmart+ Monthly Membership Credit",
+            earned, null, null, null, completed = false,
+            description = "Receive a monthly statement credit of \$12.95 + applicable taxes after you purchase a monthly Walmart+ membership."))).single()
+        // December: $156.07 over 12 months is $13.00 a month with tax, so the year is complete.
+        val december = BenefitsViewModel.item(walmart(15_607), locale, today = LocalDate.of(2026, 12, 13))
+        assertEquals("\$156.07/\$156.07" to 1f, december.amounts to december.progress)
+        // June: half the year's credits, measured against 12 months at $13.00.
+        val june = BenefitsViewModel.item(walmart(7_804), locale, today = LocalDate.of(2026, 6, 20))
+        assertEquals("\$78.04/\$156", june.amounts)
+        // Without a monthly amount in the description, the earned amount stays without a bar.
+        val plain = BenefitsViewModel.item(walmart(7_804).copy(description = "Earn statement credits."), locale, today = LocalDate.of(2026, 6, 20))
+        assertNull(plain.progress)
+    }
+
+    @Test fun aTrackerWhoseAmountsAreMissingNeverBlamesTheIssuer() {
+        val card = card(now - day)
+        val tracker = assignBenefitKeys(key, listOf(BenefitDraft(BenefitSection.CREDIT_EARNED, "Ring Credit", null, null, null, null, completed = false))).single()
+        val preferences = BenefitsDisplayPreferences(readState = readState(card, trackersCovered = true))
+        val page = BenefitsViewModel.page(card, listOf(tracker), now, zone, locale, preferences)
+        assertEquals("Amounts not read yet", reasonOf(page, "Ring Credit"))
+    }
+
+    @Test fun withoutARecordedReadOutcomeTheStoredRowsDecideTheReason() {
+        val card = card(now - day)
+        val trackerRow = credit("Hotel Credit", 5_000)
+        val withTracker = BenefitsViewModel.page(card, listOf(trackerRow, listedCredit("Streaming Credit")), now, zone, locale)
+        assertEquals("Amounts not read yet", reasonOf(withTracker, "Streaming Credit"))
+        assertNull("a credit with amounts needs no reason", reasonOf(withTracker, "Hotel Credit"))
+        val listOnly = BenefitsViewModel.page(card, listOf(listedCredit("Streaming Credit")), now, zone, locale)
+        assertEquals("Amounts not read yet", reasonOf(listOnly, "Streaming Credit"))
+    }
+
+    @Test fun aReadOutcomeForAnOlderStoredReadIsNotEvidence() {
+        val card = card(now - day)
+        val stale = readState(card, trackersCovered = false).copy(readEpochMs = now - 5 * day)
+        val page = BenefitsViewModel.page(card, listOf(listedCredit("Hotel Credit")), now, zone, locale, BenefitsDisplayPreferences(readState = stale))
+        assertEquals("Amounts not read yet", reasonOf(page, "Hotel Credit"))
+    }
 }

@@ -141,6 +141,8 @@ class StaticCatalogRepository : CatalogRepository {
                 "trackerSpent" to "[data-testid=tracker-spent-amount]",
                 "trackerSpentSection" to "[data-testid=tracker-spent-section]",
                 "trackerRemaining" to "[data-testid=tracker-remaining-section]",
+                // A membership credit's tracker states its amount only in a badge ("Earned this Year: $N").
+                "trackerBadge" to "[class*=MembershipTextBadge]",
                 "trackerDone" to "[data-testid^=icon-check-]",
                 "trackerDescription" to "[data-testid^=description-]",
                 "listLink" to "a[href*='/card-benefits/detail/']",

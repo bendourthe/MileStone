@@ -82,8 +82,8 @@ enum class BenefitsOverviewCategory(
     val emptyMessage: String,
 ) {
     WELCOME_BONUS("Welcome bonus", defaultCollapsed = true, emptyMessage = "No welcome bonuses across your cards yet"),
+    SPEND_TRACKERS("Spending goals", defaultCollapsed = true, emptyMessage = "No spending goals across your cards yet"),
     CREDITS("Credits", defaultCollapsed = true, emptyMessage = "No credits across your cards yet"),
-    SPEND_TRACKERS("Spend trackers", defaultCollapsed = true, emptyMessage = "No spend trackers across your cards yet"),
     MERCHANT_OFFERS("Merchant offers", defaultCollapsed = true, emptyMessage = "No merchant offers across your cards yet"),
     OTHER_BENEFITS("Other benefits", defaultCollapsed = true, emptyMessage = "No other benefits across your cards yet");
 

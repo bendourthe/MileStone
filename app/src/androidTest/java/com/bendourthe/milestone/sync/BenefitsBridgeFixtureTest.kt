@@ -21,6 +21,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -123,7 +124,7 @@ class BenefitsBridgeFixtureTest {
         assertEquals(listOf(Enrollment.ENROLLMENT_REQUIRED, Enrollment.ENROLLED, null), listed.map { it.enrollment })
 
         // The Hotel and Basic cards have no activity page; with no second page allowed they post their Rewards trackers.
-        config = BridgeProtocol.benefitsConfig(spec, NONCE, timeoutMs = 25_000, listCards = false, targetDigits = "42005", secondPage = false)
+        config = BridgeProtocol.benefitsConfig(spec, NONCE, timeoutMs = 25_000, listCards = false, targetDigits = "42005", activityPage = false, viewAllPage = false)
         webView.post { webView.reload() }
         val second = next() as BridgeMessage.Benefits
         assertEquals("42005" to "rewards", second.lastDigits to second.page)
@@ -137,7 +138,7 @@ class BenefitsBridgeFixtureTest {
         )
 
         // A card with no trackers is a valid empty read, not a failure.
-        config = BridgeProtocol.benefitsConfig(spec, NONCE, timeoutMs = 25_000, listCards = false, targetDigits = "33006", secondPage = false)
+        config = BridgeProtocol.benefitsConfig(spec, NONCE, timeoutMs = 25_000, listCards = false, targetDigits = "33006", activityPage = false, viewAllPage = false)
         webView.post { webView.reload() }
         val third = next() as BridgeMessage.Benefits
         assertEquals("33006" to "rewards", third.lastDigits to third.page)
@@ -160,6 +161,56 @@ class BenefitsBridgeFixtureTest {
         )
         assertEquals("activity" to "stable", message.ready?.kind to message.ready?.reason)
         assertEquals("the posted page still showed the Rewards content", false, message.ready?.activityLink)
+    }
+
+    @Test
+    fun aMembershipCreditTakesItsEarnedAmountFromItsBadgeWhenTheViewAllPageIsCut() = runBlocking {
+        config = BridgeProtocol.benefitsConfig(spec, NONCE, timeoutMs = 20_000, listCards = false, viewAllPage = false)
+        load("https://$HOST/assets/fixtures/benefits-rewards-membership.html")
+        val message = next() as BridgeMessage.Benefits
+        // With its view-all page cut, the Rewards page posts its own trackers and opens nothing.
+        assertEquals("71008" to "rewards", message.lastDigits to message.page)
+        assertNull(message.next)
+        val membership = message.drafts.single { it.title == "Fixture+ Monthly Membership Credit" }
+        assertEquals(3_897L, membership.earnedCents)
+        assertEquals(BenefitSection.CREDIT_EARNED, membership.section)
+        // A tracker with its own spent field never takes a badge's amount.
+        assertEquals(1_000L, message.drafts.single { it.title == "\$50 Fixture Ride Credit" }.earnedCents)
+    }
+
+    @Test
+    fun aRewardsPageOpensItsViewAllPageWhenThatPageIsAllowed() = runBlocking {
+        config = BridgeProtocol.benefitsConfig(spec, NONCE, timeoutMs = 20_000, listCards = false)
+        load("https://$HOST/assets/fixtures/benefits-rewards-membership.html")
+        val message = next() as BridgeMessage.Benefits
+        assertEquals("rewards" to "viewAll", message.page to message.next)
+    }
+
+    @Test
+    fun aPagePressesItsShowMoreControlBeforeReadingAndLeavesOffersAndLinksAlone() = runBlocking {
+        config = BridgeProtocol.benefitsConfig(spec, NONCE, timeoutMs = 20_000, listCards = false, viewAllPage = false)
+        load("https://$HOST/assets/fixtures/benefits-rewards-expand.html")
+        val message = next() as BridgeMessage.Benefits
+        assertEquals("71008" to "rewards", message.lastDigits to message.page)
+        // The tracker behind "Show more" is read; the offers list's own "Show more" and the "See all" link are not used.
+        assertEquals(
+            listOf("\$50 Fixture Ride Credit", "\$200 Fixture Hotel Credit"),
+            message.drafts.map { it.title },
+        )
+        assertEquals(15_000L, message.drafts.last().earnedCents)
+        assertEquals(1, message.ready?.expanded)
+        assertEquals(2, message.ready?.bars)
+    }
+
+    @Test
+    fun aCutActivityPageAloneLeavesTheRewardsTrackersPostedWithoutOpeningTheList() = runBlocking {
+        config = BridgeProtocol.benefitsConfig(spec, NONCE, timeoutMs = 25_000, listCards = false, activityPage = false, viewAllPage = true)
+        load()
+        val message = next() as BridgeMessage.Benefits
+        // A card with an activity link never falls back to its view-all link, so the Rewards trackers are posted.
+        assertEquals("71008" to "rewards", message.lastDigits to message.page)
+        assertNull(message.next)
+        assertEquals(true, message.ready?.activityLink)
     }
 
     @Test
@@ -243,7 +294,7 @@ class BenefitsBridgeFixtureTest {
     @Test
     fun anEmptyRewardsFallbackCannotIgnoreTheSecondPageCutoff() = runBlocking {
         config = BridgeProtocol.benefitsConfig(spec, NONCE, timeoutMs = 25_000, listCards = false,
-            targetDigits = "42005", secondPage = false)
+            targetDigits = "42005", activityPage = false, viewAllPage = false)
         load("https://$HOST/assets/fixtures/benefits-switch-empty-growing.html")
         val message = next() as BridgeMessage.BenefitsUnreadable
         assertEquals("timeout", message.why)

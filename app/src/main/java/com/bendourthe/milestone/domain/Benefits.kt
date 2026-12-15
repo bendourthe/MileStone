@@ -259,7 +259,8 @@ interface CardRepository {
 
 /** Display groups are independent of issuer sections, which remain the storage/replacement boundary. */
 enum class BenefitsCategory(val title: String) {
-    WELCOME_BONUS("Welcome bonus"), CREDITS("Credits"), SPEND_TRACKERS("Spend trackers"), OTHER("Other")
+    // Spending goals (spend an amount to unlock a reward) come before credits (owner decision 2026-12-13).
+    WELCOME_BONUS("Welcome bonus"), SPEND_TRACKERS("Spending goals"), CREDITS("Credits"), OTHER("Other")
 }
 
 /** Local overview layout choice on the Benefits tab; stored separately from per-card preferences. */
