@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-14
+
+### Fixed
+
+- Credits on the Benefits tab show their progress after one Benefits refresh. MileStone opens each benefits page's own "Show more", "View more", "See all" and "Load more" sections before reading, so trackers hidden below the first few are read too. It never presses links to other pages, offers, enrollment or other account buttons.
+- Every Chase credit's own page is read, including credits marked "Activate" or "Enroll"; nothing on those pages is pressed.
+- A credit the issuer has not started tracking ("Not Unlocked", not enrolled, not activated) shows $0 of its stated amount with an empty bar, until a real tracker replaces it.
+- A monthly credit shown only as "earned this year", such as Walmart+, gets a bar against 12 months of its monthly cost including tax.
+- Membership credits read their "Earned this Year" amount, and a credit renamed on the issuer's site ("formerly known as") still matches its tracker.
+- A credit without amounts says "Amounts not read yet" or "Not read in the last refresh", instead of "Progress has not been read".
+- The Benefits read time grows with the number of cards (2 to 8 minutes), so later cards are no longer cut short.
+
+### Changed
+
+- Spend trackers is renamed Spending goals and shown above Credits.
+
 ## [0.8.0] - 2026-12-12
 
 ### Added
