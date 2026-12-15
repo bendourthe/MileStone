@@ -1,5 +1,12 @@
 # MileStone: Progress Dashboard
 
+## Queued Plans (2026-12-15)
+
+Owner order: v0.9.0 sign-in robustness, then v0.10.0 refresh and benefits fixes.
+
+- [ ] v0.9.0 Sign-In Robustness: [plan](releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md), 9 phases, 42 tasks. Multi-method sign-in with fallback, background re-sign-in (3 per program per day, none 22:00 to 07:00), one-tap app approval, CAPTCHA stop, sign-in lanes, emailed codes or the stated limit, Retry dialog, browser swipes, gaps G11, G12, G14, G16, G22. ADR-0012, Room 10 to 11.
+- [ ] v0.10.0 Refresh and Benefits Fixes: [plan](releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md), renamed from v0.9.0 on 2026-12-15. Runs after v0.9.0; ADR-0013, Room 11 to 12.
+
 ## v0.7.0 Benefits Category Grouping (Shipped and Archived)
 
 Before the owner UI changes, implemented and locally qualified `v0.7.0` on branch `feat/v0.7.0-benefits-category-grouping` in `C:\Users\BEDOURTHE\.worktrees\milestone\2026-12-09-v0.7.0-benefits-category-grouping` (Phases 1-4 local work complete; `T001`-`T018` checked; `T019` held before remote push/PR/release per owner Option B instruction). Canonical qualification passed in `reports/v07-final-qualified/summary.md` (`source_sha256=c94009f9d18161caa821d3a94eb3b14d3b572c3f8df9a1ae2e6c5db6ec259ef7`, debug APK SHA-256 `2cd7a5f7b014bbd3eed51adbb7989beec51a83b8463d93e1d09c6cd6ff5ed1e8`): `full` passed all 7 groups (931 unit cases, 0 failures, 0 errors, 16 existing skips, 11998/16860 = 71.16% unit coverage, `handbook-freshness` PASS, `handbook-render` PASS, `security` PASS with 0 findings), `platform` passed both groups on `emulator-5554` (324 instrumentation cases, 0 failures, 0 errors, 0 skips, 15351/16862 = 91.04% paired combined line coverage, optimized Search `p95 = 96.6015 ms <= 200 ms` with 30 samples and 3 warmups, synthetic 25-program/100-card/2,020-benefit/34-offer projection `896.54 ms`), and `report` passed. Evidence: [v0.7.0 last-phase evidence](archives/v0/v0.7/development/v0.7.0-last-phase-evidence.md). Released as tag `v0.7.0`; the closed v0.7 records, with a finalized known-gaps ledger (0 open; 37 inherited items migrated to v0.8), are in the [v0.7 archive](archives/v0/v0.7/).

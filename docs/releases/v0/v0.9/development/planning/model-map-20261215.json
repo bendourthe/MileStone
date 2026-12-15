@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "verified_as_of": "2026-12-15",
+  "tiers": {
+    "frontier": {
+      "Anthropic": "claude-fable-5-2",
+      "OpenAI": "gpt-6.3-astra",
+      "Google": "gemini-4-carbon",
+      "Cursor": "grok-4.7"
+    },
+    "strong": {
+      "Anthropic": "claude-opus-5-5",
+      "OpenAI": "gpt-6.2-sol",
+      "Google": "gemini-4-neon",
+      "Cursor": "grok-4.6"
+    },
+    "standard": {
+      "Anthropic": "claude-sonnet-5-5",
+      "OpenAI": "gpt-6.1-terra",
+      "Google": "gemini-4-hydrogen",
+      "Cursor": "composer-2.5"
+    },
+    "fast": {
+      "Anthropic": "claude-haiku-5-5",
+      "OpenAI": "gpt-6-luna",
+      "Google": "gemini-3.5-flash-lite",
+      "Cursor": "composer-2.5"
+    }
+  },
+  "notes": [
+    "Refreshed official four-provider catalogs on 2026-12-15 for the v0.9.0 sign-in robustness plan. No id changed; prior tier placements kept."
+  ],
+  "sources": {
+    "Anthropic": [
+      "https://platform.claude.com/docs/en/about-claude/models/overview"
+    ],
+    "OpenAI": [
+      "https://developers.openai.com/api/docs/guides/latest-model",
+      "https://developers.openai.com/api/docs/changelog"
+    ],
+    "Google": [
+      "https://aistudio.google.com/docs/models"
+    ],
+    "Cursor": [
+      "https://cursor.com/help/models-and-usage/available-models",
+      "https://cursor.com/docs/models-and-pricing"
+    ]
+  }
+}
