@@ -597,13 +597,13 @@ The current read-only checks leave v0.1 remote-approval/archive predicates, v0.2
 
 **Current full-local qualification, 2026-11-28:** All seven groups pass at source d1824377: 808 unit cases, zero failures/errors, 14 existing skips, 74.77% unit-only line coverage, current handbook freshness/render and zero security findings. T012 is locally checked. exec:41650 is now running complete 268-case emulator runtime and paired coverage. The final platform result, live Ink/source acceptance, native reconciliation and integration/release remain open. Later plan readiness and official-source discovery are recorded without changing v0.7/v0.8 or their completion marks.
 
-## v0.8.1 Benefit Progress Hotfix (Integrated, Release in Progress)
+## v0.8.1 Benefit Progress Hotfix (Released)
 
 Implementation run, 2026-12-12 to 2026-12-14, on branch `fix/v0.8.1-benefit-progress`. After one Benefits refresh, every Amex and Chase credit shows a progress bar; the owner accepted it on the phone. See the [last-phase evidence](archives/v0/v0.8/development/v0.8.1-last-phase-evidence.md). [PR #52](https://github.com/bendourthe/MileStone/pull/52) passed the required CI result and merged into develop at `04f1cbe` on 2026-12-14.
 
 - [x] Phase 1: coverage diagnostics, read budget sized by card count, title match, badge amounts, missing-amount reasons.
 - [x] Phase 2: in-page expansion, Chase credit pages, $0 for untracked credits, Spending goals; local gate, deep pass, owner acceptance (T018); integration merged on green (T019).
-- [ ] Publish v0.8.1, carry the open gaps to v0.9, and archive v0.8.
+- [x] Publish v0.8.1 (tag `v0.8.1`), carry the 43 open gaps to v0.9, and archive v0.8.
 - [ ] Next: the sign-in robustness plan (owner requirement, before v0.9.0), then the v0.9.0 refresh and benefits fixes plan.
 
 ## v0.8.0 Card Library and Purchase Recommendations (Released)
