@@ -31,9 +31,14 @@ class ApprovalSignInService : Service() {
             if (task?.isActive != true) stopSelf()
             return START_NOT_STICKY
         }
-        if (requested == null || task?.isActive == true) return START_NOT_STICKY
-        programId = requested
+        // Every startForegroundService call must be answered with startForeground, even one this service ignores (a
+        // second Approve tap while a sign-in runs); otherwise Android ends the process a few seconds later.
         startForeground(Notifications.APPROVAL_SIGN_IN_ID, Notifications.refreshing(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        if (requested == null || task?.isActive == true) {
+            if (task?.isActive != true) stopSelf()
+            return START_NOT_STICKY
+        }
+        programId = requested
         task = container.scope.launch(Dispatchers.Main.immediate) {
             try {
                 container.vaultReady()

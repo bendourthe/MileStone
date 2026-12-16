@@ -90,8 +90,11 @@ class SyncManager(
     /** Programs whose background sign-in a user tap joined; that sign-in may then choose app approval. */
     private val joinedByUser: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
-    /** The last background run's result per program, for a connect that joined it. */
+    /** The current background run's result per program, for a connect that joined it; cleared when a run starts. */
     private val backgroundResults = java.util.concurrent.ConcurrentHashMap<String, SyncResult>()
+
+    /** Programs whose background run a user run or an app open joined: its result shows as theirs, never quietly. */
+    private val joinedVisibly: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     private val _state = MutableStateFlow<Map<String, ProgramSyncState>>(emptyMap())
     val state: StateFlow<Map<String, ProgramSyncState>> = _state.asStateFlow()
@@ -189,7 +192,7 @@ class SyncManager(
         // that started this connect makes the user present for it (ADR-0012).
         val background = synchronized(inFlight) {
             inFlight[programId]?.takeIf { it.isActive && inFlightReason[programId] in BACKGROUND_REASONS && programId in passwordSent }
-                ?.also { joinedByUser += programId }
+                ?.also { joinedByUser += programId; joinedVisibly += programId }
         }
         if (background != null) {
             onUserJoinedSignIn(programId)
@@ -1023,6 +1026,7 @@ class SyncManager(
             // After a background sign-in sent the password, a user run joins it so the password is sent once; a
             // joining tap makes the user present for it, an app open does not (ADR-0012).
             if (inFlightReason[programId] in BACKGROUND_REASONS && programId in passwordSent) {
+                if (reason !in BACKGROUND_REASONS) joinedVisibly += programId
                 if (reason == RefreshReason.MANUAL) {
                     joinedByUser += programId
                     onUserJoinedSignIn(programId)
@@ -1040,6 +1044,8 @@ class SyncManager(
         inFlightReason[programId] = reason
         passwordSent -= programId
         joinedByUser -= programId
+        joinedVisibly -= programId
+        backgroundResults.remove(programId)
         inFlightIncludesBenefits[programId] = includeBenefits
         inFlightIncludesOffers[programId] = includeOffers
         job.invokeOnCompletion {
@@ -1050,6 +1056,7 @@ class SyncManager(
                     inFlightReason.remove(programId)
                     passwordSent -= programId
                     joinedByUser -= programId
+                    joinedVisibly -= programId
                 }
                 if (current == null || current === job) {
                     inFlightIncludesBenefits.remove(programId)
@@ -1071,11 +1078,14 @@ class SyncManager(
         // Programs that can finish without a tap go first; one that last needed app approval waits its turn.
         val priority = if (previous?.preferredMethod == com.bendourthe.milestone.sync.mfa.VerificationMethod.APP_APPROVAL.name) 1 else 0
         var signedIn = false
-        suspend fun signInNow(): SyncResult {
-            signedIn = true
-            DiagnosticLog.i(TAG, "$programId sign-in starting: reason=$reason signIn=true")
-            return signInStep(programId, reason, priority) { fetch(program, serviceHost ?: host() ?: throw CancellationException("No WebView host"), AUTO_SIGN_IN_TIMEOUT_MS, signIn = true, reason = reason) }
-        }
+        // [admit] is checked once the lane is free; refused, the run keeps [fallback] and never types the password.
+        suspend fun signInNow(fallback: SyncResult? = null, admit: (suspend () -> Boolean)? = null): SyncResult =
+            signInStep(programId, reason, priority) {
+                if (admit != null && fallback != null && !admit()) return@signInStep fallback
+                signedIn = true
+                DiagnosticLog.i(TAG, "$programId sign-in starting: reason=$reason signIn=true")
+                fetch(program, serviceHost ?: host() ?: throw CancellationException("No WebView host"), AUTO_SIGN_IN_TIMEOUT_MS, signIn = true, reason = reason)
+            }
         // Reuse live sessions first. Only a definitive signed-out read or a known unfinished sign-in skips that
         // read; a network, renderer or balance timeout does not establish an authentication failure.
         suspend fun readAndSignIn(): SyncResult {
@@ -1094,8 +1104,13 @@ class SyncManager(
         // cap and outside quiet hours; a cancelled attempt records no outcome and later reads as interrupted (ADR-0012).
         if (reason == RefreshReason.KEEP_ALIVE && read != null && endsSession(read) && backgroundSignIn != null) {
             when (backgroundSignIn.decide(programId)) {
-                com.bendourthe.milestone.sync.background.BackgroundSignInPolicy.Decision.Allowed ->
-                    return signInNow().also { backgroundSignIn.finished(programId, it) }
+                com.bendourthe.milestone.sync.background.BackgroundSignInPolicy.Decision.Allowed -> {
+                    // Quiet hours and the run window are checked again at admission: a lane wait can outlast them.
+                    var admitted = true
+                    val result = signInNow(read) { backgroundSignIn.stillAllowedAtAdmission(programId).also { admitted = it } }
+                    if (admitted) backgroundSignIn.finished(programId, result)
+                    return result
+                }
                 com.bendourthe.milestone.sync.background.BackgroundSignInPolicy.Decision.Interrupted ->
                     return SyncResult.Failure(FailureReason.Interrupted)
                 is com.bendourthe.milestone.sync.background.BackgroundSignInPolicy.Decision.Refused -> Unit
@@ -1115,7 +1130,8 @@ class SyncManager(
                 val account = accounts.observeAccounts().first().firstOrNull { it.programId == programId }
                 val checked = checkPlausible(result, account?.balance, interactive = false)
                 if (reason in BACKGROUND_REASONS) backgroundResults[programId] = checked
-                if (account != null && isQuietMiss(reason, checked)) {
+                // A miss stays quiet only while nobody joined: a user waiting on this run sees its outcome.
+                if (account != null && isQuietMiss(reason, checked) && programId !in joinedVisibly) {
                     DiagnosticLog.i(TAG, "Keep-alive miss for $programId (${if (checked == SyncResult.NeedsReconnect) "signed-out" else (checked as SyncResult.Failure).reason.code}) left the tile unchanged")
                     return@withLock
                 }

@@ -93,7 +93,7 @@ class SwipeNavigationTest {
     private fun currentPage(): String { var url: String? = null; rule.runOnUiThread { url = webView.url }; return url.orEmpty().substringAfterLast('/') }
 
     /** A horizontal swipe across the middle of the page, away from the system gesture zones and the slider. */
-    private fun swipe(right: Boolean, y: Float = 0.25f) {
+    private fun swipe(right: Boolean, y: Float = 0.1f) {
         rule.onNodeWithTag("page").performTouchInput {
             val from = Offset(width * (if (right) 0.25f else 0.75f), height * y)
             swipe(from, Offset(from.x + (if (right) 1 else -1) * width * 0.5f, from.y), durationMillis = 400)

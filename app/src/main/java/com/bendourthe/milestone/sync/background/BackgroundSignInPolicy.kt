@@ -49,10 +49,15 @@ class BackgroundSignInPolicy(
         if (!runMayStartSignIns()) return Decision.Refused("run-window")
         when (val claim = sessions.claimReSignIn(programId)) {
             ReSignInClaim.NoSession -> return Decision.Refused("no-session")
-            is ReSignInClaim.AlreadyTried -> return if (claim.outcome == null) {
-                sessions.recordReSignInOutcome(programId, OUTCOME_INTERRUPTED)
-                Decision.Interrupted
-            } else Decision.Refused("already-tried")
+            is ReSignInClaim.AlreadyTried -> when (claim.outcome) {
+                null -> {
+                    sessions.recordReSignInOutcome(programId, OUTCOME_INTERRUPTED)
+                    return Decision.Interrupted
+                }
+                // A claim that never started a sign-in (capped, or late at admission) still holds this session end.
+                OUTCOME_CAPPED, OUTCOME_LATE -> Unit
+                else -> return Decision.Refused("already-tried")
+            }
             ReSignInClaim.Claimed -> Unit
         }
         if (!accounts.countBackgroundSignIn(programId, time.toLocalDate().toEpochDay(), MAX_PER_DAY)) {
@@ -60,6 +65,17 @@ class BackgroundSignInPolicy(
             return Decision.Refused("daily-cap")
         }
         return Decision.Allowed
+    }
+
+    /**
+     * Re-checked when the sign-in reaches its lane: a wait behind other sign-ins can end in quiet hours or after the
+     * run's window. False stores [OUTCOME_LATE], which leaves this session end to a later run (ADR-0012).
+     */
+    suspend fun stillAllowedAtAdmission(programId: String): Boolean {
+        if (!isQuietHour(now().hour) && runMayStartSignIns()) return true
+        DiagnosticLog.i(TAG, "$programId background sign-in refused at admission")
+        sessions.recordReSignInOutcome(programId, OUTCOME_LATE)
+        return false
     }
 
     /** Stores how an allowed attempt ended. Not called on cancellation, so an attempt cut off stays unfinished. */
@@ -83,6 +99,7 @@ class BackgroundSignInPolicy(
         const val RUN_SIGN_IN_WINDOW_MS = 20 * 60_000L
         const val OUTCOME_INTERRUPTED = "interrupted"
         const val OUTCOME_CAPPED = "daily-cap"
+        const val OUTCOME_LATE = "late-at-admission"
 
         fun isQuietHour(hour: Int): Boolean = hour >= QUIET_FROM_HOUR || hour < QUIET_UNTIL_HOUR
     }

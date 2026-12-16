@@ -50,7 +50,7 @@ class BenefitsReadBudget(private val deadlineAt: Long) {
         /** No program gets less than the fixed budget it had before the read was sized by card count. */
         const val MIN_TOTAL_MS = 120_000L
 
-        /** The hard upper limit: a long read holds one of the two fetch permits for its whole length. */
+        /** The hard upper limit: a long read holds a long-read lane slot (SyncLanes) for its whole length. */
         const val MAX_TOTAL_MS = 8 * 60_000L
 
         /**

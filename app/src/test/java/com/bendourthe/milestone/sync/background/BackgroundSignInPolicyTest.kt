@@ -56,11 +56,24 @@ class BackgroundSignInPolicyTest {
         }
         newSession(4)
         assertEquals(Decision.Refused("daily-cap"), policy.decide("amex"))
-        // The capped claim records an outcome, so it never reads as interrupted.
+        // The capped claim records an outcome, so it never reads as interrupted, and it still holds this session end.
         assertEquals("daily-cap", sessions.records["amex"]?.reSignInOutcome)
-        assertEquals(Decision.Refused("already-tried"), policy.decide("amex"))
+        assertEquals(Decision.Refused("daily-cap"), policy.decide("amex"))
+        // The next day the same session end may be tried: the cap never used up the attempt.
         time = time.plusDays(1)
-        newSession(5)
+        assertEquals(Decision.Allowed, policy.decide("amex"))
+    }
+
+    @Test
+    fun aSignInThatReachesItsLaneInQuietHoursIsRefusedAndLeftForALaterRun() = runTest {
+        newSession(1)
+        time = time.withHour(21).withMinute(59)
+        assertEquals(Decision.Allowed, policy.decide("amex"))
+        time = time.withHour(22).withMinute(0)
+        assertEquals(false, policy.stillAllowedAtAdmission("amex"))
+        assertEquals(BackgroundSignInPolicy.OUTCOME_LATE, sessions.records["amex"]?.reSignInOutcome)
+        // Not interrupted, not used up: the next morning may try this session end.
+        time = time.plusDays(1).withHour(8)
         assertEquals(Decision.Allowed, policy.decide("amex"))
     }
 

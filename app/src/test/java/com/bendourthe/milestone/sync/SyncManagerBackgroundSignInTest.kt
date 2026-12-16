@@ -14,6 +14,7 @@ import com.bendourthe.milestone.sync.background.BackgroundSignInPolicy
 import com.bendourthe.milestone.ui.FakeAccounts
 import com.bendourthe.milestone.ui.FakeSessions
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
@@ -213,5 +214,60 @@ class SyncManagerBackgroundSignInTest {
         assertEquals(SyncResult.Success(5_000), manager.connect("p1"))
         assertEquals(1, signIns.size)
         assertEquals(listOf("p1"), joins)
+    }
+
+    @Test
+    fun aTimeoutAfterAUserJoinedShowsOnTheTileInsteadOfStayingQuiet() = runTest {
+        connected()
+        signIn = { delay(60_000); SyncResult.Failure(FailureReason.Timeout) }
+        val manager = build()
+        val keepAlive = manager.refreshAll(RefreshReason.KEEP_ALIVE)
+        runCurrent()
+        manager.refresh("p1", RefreshReason.MANUAL)
+        runCurrent()
+        keepAlive.join()
+        assertEquals(FailureReason.Timeout, account().lastError)
+    }
+
+    @Test
+    fun aConnectNeverReturnsAnEarlierRunsResultAfterTheJoinedRunIsCancelled() = runTest {
+        connected()
+        val manager = build()
+        // A first background run succeeds and stores its result.
+        manager.refreshAll(RefreshReason.KEEP_ALIVE).join()
+        assertEquals(1, signIns.size)
+        // A later session end: the next background sign-in is cancelled while a connect waits on it.
+        sessions.markConnected("p1", 2)
+        signIn = { delay(60_000); SyncResult.Success(6_000) }
+        advanceTimeBy(SyncManager.MIN_INTERVAL_MS * 4)
+        val keepAlive = manager.refreshAll(RefreshReason.KEEP_ALIVE)
+        runCurrent()
+        val connect = async { manager.connect("p1") }
+        runCurrent()
+        manager.cancel("p1")
+        keepAlive.join()
+        assertEquals(SyncResult.Failure(FailureReason.Unexpected), connect.await())
+    }
+
+    @Test
+    fun aSignInWhoseAdmissionFallsInQuietHoursNeverTypesThePassword() = runTest {
+        connected()
+        // The decision runs at 21:59; the clock reads 22:00 by the time the lane admits the sign-in.
+        var calls = 0
+        val clock = { if (++calls == 1) time.withHour(21).withMinute(59) else time.withHour(22).withMinute(0) }
+        SyncManager(
+            accounts, sessions, catalog,
+            { program, _, _, mayType ->
+                if (!mayType) return@SyncManager read()
+                signIns += null
+                manager.markStep(program.programId, ProgramSyncState.SigningIn)
+                signIn()
+            },
+            backgroundScope, { Host }, { 1_000_000L + testScheduler.currentTime },
+            canSignInAutomatically = { usable }, elapsed = { testScheduler.currentTime },
+            backgroundSignIn = BackgroundSignInPolicy(sessions, accounts, { usable }, clock),
+        ).also { manager = it }.refreshAll(RefreshReason.KEEP_ALIVE).join()
+        assertTrue(signIns.isEmpty())
+        assertEquals(BackgroundSignInPolicy.OUTCOME_LATE, sessions.records["p1"]?.reSignInOutcome)
     }
 }

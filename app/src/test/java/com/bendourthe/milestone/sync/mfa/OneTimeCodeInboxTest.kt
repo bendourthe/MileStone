@@ -63,4 +63,22 @@ class OneTimeCodeInboxTest {
     fun codeNeverAppearsInToString() {
         assertEquals("OneTimeCode(<redacted>)", OneTimeCode("482913", 0, "").toString())
     }
+
+    @Test
+    fun aLateCodeFromAnEarlierAttemptNeverAnswersANewWait() = runTest {
+        // A code from an attempt that ended arrives before the new method was chosen: the new wait ignores it.
+        inbox.offer("Chase: your code is 482913")
+        now += 30_000
+        assertNull(inbox.await(setOf("chase"), sinceEpochMs = now, timeoutMs = 10))
+        inbox.offer("Chase: your code is 551200")
+        assertEquals("551200", inbox.await(setOf("chase"), sinceEpochMs = now, timeoutMs = 10))
+    }
+
+    @Test
+    fun aCodeFromOneSourceNeverAnswersAWaitForAnother() = runTest {
+        // A late text during an email wait (or the reverse) is not the code the page asked for.
+        inbox.offer("Chase: your code is 482913", CodeSource.SMS)
+        assertNull(inbox.await(setOf("chase"), sinceEpochMs = 0, timeoutMs = 10, source = CodeSource.MAIL))
+        assertEquals("482913", inbox.await(setOf("chase"), sinceEpochMs = 0, timeoutMs = 10, source = CodeSource.SMS))
+    }
 }

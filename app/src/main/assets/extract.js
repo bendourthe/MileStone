@@ -397,7 +397,9 @@
   // ---- Commands from the app's verification router (ADR-0012) -----------------------------------------------
   // Only an allowlisted continue control is ever pressed, and never one that reports, locks or recovers the account.
   var CONTINUE_ALLOW = /^(send( (the |my |a )?(one.time |verification |security )?code)?|continue|next|submit|verify|get (a )?code|text me( the code)?|e-?mail me( the code)?|send (text|e-?mail)( message)?|send notification)$/i;
-  var CONTROL_DENY = /\b(not me|wasn['\u2019]?t me|report|lock|freeze|recover|reset|cancel)\b/i;
+  // Controls that change the account rather than choose a method are never pressed, even when their label also names
+  // a method ("Stop text messages", "Update phone for text messages").
+  var CONTROL_DENY = /\b(not me|wasn['\u2019]?t me|report|lock|freeze|recover|reset|cancel|stop|opt[- ]?out|unsubscribe|remove|delete|update|change|edit|disable|turn off)\b/i;
   var CHOICE_ROLES = /^(radio|option|menuitemradio|tab)$/i;
 
   function isChoice(el) {
@@ -641,7 +643,7 @@
     // The error markers on screen just before the saved sign-in was typed on this page.
     var markersBeforeFill = null;
     var pressedAgain = false;
-    var afterState = { savedDevice: false, choseText: false, sentText: false, choseAccount: false, verificationSent: false, nonce: config.nonce, afterSignIn: config.afterSignIn, allowTextDelivery: config.allowTextDelivery, inventorySig: null, inventorySince: 0, postedSig: null, inventoryId: 0, currentMethod: null, codeEnteredAt: 0, markersBeforeCode: null, rejectionSent: false, deniedSent: false };
+    var afterState = { savedDevice: false, choseAccount: false, nonce: config.nonce, afterSignIn: config.afterSignIn, allowTextDelivery: config.allowTextDelivery, inventorySig: null, inventorySince: 0, postedSig: null, inventoryId: 0, currentMethod: null, codeEnteredAt: 0, markersBeforeCode: null, rejectionSent: false, deniedSent: false };
     var startedAt = Date.now();
     var openedSignIn = false;
     var signedOutSeenAt = null;
