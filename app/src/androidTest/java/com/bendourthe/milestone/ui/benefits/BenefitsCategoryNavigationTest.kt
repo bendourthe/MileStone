@@ -68,10 +68,8 @@ class BenefitsCategoryNavigationTest {
     private val settingsRepo = object : SettingsRepository {
         override val sortMode = MutableStateFlow(SortMode.ALPHABETICAL)
         override val refreshInterval = MutableStateFlow(RefreshInterval.WEEKLY)
-        override val refreshOffersOnOpen = MutableStateFlow(false)
         override suspend fun setSortMode(mode: SortMode) { sortMode.value = mode }
         override suspend fun setRefreshInterval(interval: RefreshInterval) { refreshInterval.value = interval }
-        override suspend fun setRefreshOffersOnOpen(enabled: Boolean) { refreshOffersOnOpen.value = enabled }
     }
 
     private lateinit var db: MileStoneDatabase

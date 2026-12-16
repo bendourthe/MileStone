@@ -104,7 +104,6 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     openRefreshes = container.openRefreshes,
-                    recoveringOnOpen = container.syncManager.recoveringOnOpen,
                     // Tapping Refresh is the user asking to try again, so it also lifts a stopped saved sign-in.
                     requestRefresh = { programId ->
                         container.scope.launch {

@@ -105,7 +105,7 @@ class SyncManagerBenefitsTest {
     @Test
     fun benefitsReadRunsAfterTheSavedBalanceAndStoresEveryCard() = runTest {
         connected("amex")
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         advanceUntilIdle()
 
         assertEquals(listOf("balance:amex", "benefits:amex:balance=5000"), events)
@@ -188,14 +188,14 @@ class SyncManagerBenefitsTest {
         runCurrent()
         assertTrue(cards.cards.value.isEmpty())
 
-        manager.refreshAll(RefreshReason.ON_START).join()
+        manager.refreshAll(RefreshReason.SCHEDULED).join()
         advanceUntilIdle()
         assertEquals(1, events.count { it.startsWith("balance:") })
         assertEquals(2, events.count { it.startsWith("benefits:") })
         assertEquals(listOf("71008"), cards.observeCards("amex").first().map { it.lastDigits })
 
         // A completed read leaves nothing to resume.
-        manager.refreshAll(RefreshReason.ON_START).join()
+        manager.refreshAll(RefreshReason.SCHEDULED).join()
         advanceUntilIdle()
         assertEquals(2, events.count { it.startsWith("benefits:") })
     }
@@ -206,7 +206,7 @@ class SyncManagerBenefitsTest {
         cards.applyCardList("amex", CardList.from(listOf(CardDraft("Gold", "71008")), true), 1)
         cards.applyCardBenefits(gold, com.bendourthe.milestone.domain.assignBenefitKeys(gold, listOf(credit("Old"))), 1)
         benefits = { delay(SyncManager.benefitsBudgetMs(1) * 2); read(complete = true, "42005") }
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         advanceUntilIdle()
 
         assertEquals(listOf("71008"), cards.observeCards("amex").first().map { it.lastDigits })
@@ -219,7 +219,7 @@ class SyncManagerBenefitsTest {
         val digits = listOf("71008", "42005", "33006", "61009", "52004")
         cards.applyCardList("amex", CardList.from(digits.map { CardDraft("Card $it", it) }, true), 1)
         benefits = { read(complete = true, *digits.toTypedArray()) }
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         advanceUntilIdle()
 
         // Five stored cards get five cards' budget, longer than the old fixed 120 s; the manager's timeout uses the same value.
@@ -231,7 +231,7 @@ class SyncManagerBenefitsTest {
     @Test
     fun aProgramWithNoStoredCardsGetsTheOneCardBudget() = runTest {
         connected("amex")
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         advanceUntilIdle()
 
         assertEquals(SyncManager.benefitsBudgetMs(1), budgets.first())
@@ -244,7 +244,7 @@ class SyncManagerBenefitsTest {
         cards.applyCardList("amex", CardList.from(listOf(CardDraft("Gold", "71008")), true), 1)
         cards.applyCardBenefits(gold, com.bendourthe.milestone.domain.assignBenefitKeys(gold, listOf(credit("Old"))), 1)
         benefits = { BenefitsRead(null, emptyMap(), stop = BenefitsStop.SIGNED_OUT) }
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         advanceUntilIdle()
 
         assertEquals(listOf("Old"), titles(gold))
@@ -255,7 +255,8 @@ class SyncManagerBenefitsTest {
         connected("amex")
         benefits = { delay(30_000); read(complete = true, "71008") }
         val manager = manager()
-        manager.refreshAll(RefreshReason.ON_START).join()
+        // A scheduled run now waits for its Benefits read (ADR-0013); a manual refresh returns after the balance.
+        manager.refresh("amex", RefreshReason.MANUAL).join()
         runCurrent()
         assertEquals(1, concurrentReads)
         manager.stop("amex")
@@ -381,4 +382,15 @@ class SyncManagerBenefitsTest {
         assertTrue(cards.cards.value.isEmpty())
         assertEquals(listOf("amex"), accounts.accounts.value.map { it.programId })
     }
+
+    @Test
+    fun aScheduledRunReturnsOnlyAfterItsBenefitsReadHasStoredTheCards() = runTest {
+        connected("amex")
+        benefits = { delay(30_000); read(complete = true, "71008") }
+        // The keep-alive service releases its WebView when this job ends, so Benefits must be finished by then.
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
+        assertEquals(0, concurrentReads)
+        assertEquals(listOf("71008"), cards.observeCards("amex").first().map { it.lastDigits })
+    }
+
 }

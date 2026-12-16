@@ -54,7 +54,6 @@ import com.bendourthe.milestone.sync.background.ScheduledRefreshScheduler
 import com.bendourthe.milestone.sync.mfa.OneTimeCodeInbox
 import com.bendourthe.milestone.sync.webview.AutoSignInSupport
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -67,6 +66,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 private val Context.settingsStore by preferencesDataStore(DataStoreSettingsRepository.STORE_NAME)
+private val Context.syncRunLogStore by preferencesDataStore(com.bendourthe.milestone.sync.DataStoreSyncRunLog.STORE_NAME)
 
 /** Builds the app's data and sync objects once; created in [MileStoneApplication.onCreate]. */
 class AppContainer(context: Context) {
@@ -206,16 +206,36 @@ class AppContainer(context: Context) {
     private val openRefreshDone = Channel<Set<String>>(Channel.CONFLATED)
 
     /**
-     * The programs refreshed when MileStone was opened afresh, once that refresh has finished. Nothing is sent when it
-     * refreshed nothing, so an older error on a tile is never announced as news.
+     * The programs an app-open catch-up refreshed, once it has finished. Nothing is sent when it refreshed nothing, so
+     * an older error on a tile is never announced as news (ADR-0013).
      */
     val openRefreshes: Flow<Set<String>> = openRefreshDone.receiveAsFlow()
 
+    /** Set while a catch-up started from an open should end with the open summary. */
+    @Volatile
+    internal var summarizeCatchUp = false
+
+    internal suspend fun announceCatchUp(refreshed: List<String>) {
+        if (summarizeCatchUp && refreshed.isNotEmpty()) openRefreshDone.send(refreshed.toSet())
+        summarizeCatchUp = false
+    }
+
+    /** One scheduled refresh per schedule period: the alarm or the app-open catch-up, whichever comes first. */
+    val syncRunLog: com.bendourthe.milestone.sync.SyncRunLog by lazy {
+        com.bendourthe.milestone.sync.DataStoreSyncRunLog(appContext.syncRunLogStore)
+    }
+
+    /**
+     * Opening MileStone does only local work and contacts no issuer, except one catch-up per schedule period when the
+     * scheduled refresh did not run. The catch-up runs in the keep-alive service, so leaving the app does not cancel
+     * it (ADR-0013).
+     */
     suspend fun refreshOnOpen(summarize: Boolean) {
         // Catches up a reminder check the phone missed; records keep it from repeating one already posted.
         benefitReminders.check()
         vaultReady()
-        val recoveredAfterFlowUpdate = com.bendourthe.milestone.sync.SignInFlowRecovery(appContext.getSharedPreferences("sign-in-flow-recovery", Context.MODE_PRIVATE))
+        // A flow update's release applies to the next scheduled or manual run.
+        com.bendourthe.milestone.sync.SignInFlowRecovery(appContext.getSharedPreferences("sign-in-flow-recovery", Context.MODE_PRIVATE))
             .prepare(accounts.observeAccounts().first(), vault.statuses.value, vault::unblock)
         if (BuildConfig.DEBUG) runCatching {
             vault.statuses.value.forEach { (programId, status) ->
@@ -228,18 +248,10 @@ class AppContainer(context: Context) {
                 DiagnosticLog.i("MileStoneBenefits", "$programId stored benefit coverage: cards=${entries.size} rows=${rows.size} trackers=$trackers numeric=$numeric listed=${rows.size - trackers}")
             }
         }
-        var refreshed = emptyList<String>()
-        val planned = CompletableDeferred<Unit>()
-        val checkOffers = settings.refreshOffersOnOpen.first()
-        val balances = syncManager.refreshAll(RefreshReason.ON_START, recoverAfterFlowUpdate = recoveredAfterFlowUpdate, includeOffers = checkOffers) { refreshed = it; planned.complete(Unit) }
-        balances.invokeOnCompletion { planned.complete(Unit) }
-        planned.await()
-        if (balances.isCancelled) return
-        val offerRefresh = if (checkOffers) syncManager.refreshOffersAll() else null
-        balances.join()
-        if (balances.isCancelled) return
-        if (summarize && refreshed.isNotEmpty()) openRefreshDone.send(refreshed.toSet())
-        offerRefresh?.join()
+        val now = System.currentTimeMillis()
+        if (syncRunLog.isClaimed(settings.refreshInterval.first().lastAt(now), now)) return
+        summarizeCatchUp = summarize
+        if (!com.bendourthe.milestone.sync.background.KeepAliveService.startCatchUp(appContext)) summarizeCatchUp = false
     }
 
     val amexOfferChoices = com.bendourthe.milestone.domain.AmexEnrollmentChoices()
@@ -272,6 +284,7 @@ class AppContainer(context: Context) {
             host = { webViewHost ?: backgroundHost },
             canSignInAutomatically = ::canSignInAutomatically,
             presence = approvalPresence,
+            runLog = syncRunLog,
             // Only a keep-alive service run may sign in from the background, and only in its first 20 minutes.
             backgroundSignIn = com.bendourthe.milestone.sync.background.BackgroundSignInPolicy(
                 sessions, accounts, ::canSignInAutomatically,

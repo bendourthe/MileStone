@@ -177,8 +177,6 @@ class FakeSessions : SessionStore {
 }
 
 class FakeSettings(initial: SortMode = SortMode.ALPHABETICAL) : SettingsRepository {
-        override val refreshOffersOnOpen = kotlinx.coroutines.flow.MutableStateFlow(true)
-        override suspend fun setRefreshOffersOnOpen(enabled: Boolean) { refreshOffersOnOpen.value = enabled }
 
     private val state = MutableStateFlow(initial)
     override val sortMode: Flow<SortMode> = state

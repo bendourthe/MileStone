@@ -102,7 +102,7 @@ class HeadlessSyncFixtureTest {
         accounts.addAccount("fixture", AccountStatus.CONNECTED, 1)
         sessions.markConnected("fixture", 1)
 
-        withTimeout(40_000) { manager.refreshAll(RefreshReason.ON_START).join() }
+        withTimeout(40_000) { manager.refreshAll(RefreshReason.SCHEDULED).join() }
 
         val account = accounts.observeAccounts().first().single()
         assertEquals(142_500L, account.balance)
@@ -463,7 +463,7 @@ class HeadlessSyncFixtureTest {
         accounts.addAccount("fixture", AccountStatus.CONNECTED, 1)
         sessions.markConnected("fixture", 1)
 
-        withTimeout(40_000) { manager.refreshAll(RefreshReason.ON_START).join() }
+        withTimeout(40_000) { manager.refreshAll(RefreshReason.SCHEDULED).join() }
         assertEquals(142_500L, accounts.observeAccounts().first().single().balance)
 
         val stored = storedAfter(cards, 0)
@@ -494,14 +494,14 @@ class HeadlessSyncFixtureTest {
         accounts.addAccount("fixture", AccountStatus.CONNECTED, 1)
         sessions.markConnected("fixture", 1)
 
-        withTimeout(40_000) { manager.refreshAll(RefreshReason.ON_START).join() }
+        withTimeout(40_000) { manager.refreshAll(RefreshReason.SCHEDULED).join() }
         val firstRead = storedAfter(cards, 0).maxOf { it.benefitsReadEpochMs!! }
         assertEquals(mapOf("trackers" to 4, "listed" to 4), sections(cards, "42005"))
 
         failViewAll = true
         // The first read's job ends just after its last write; a refresh while it still runs would start no second read.
         delay(2_000)
-        withTimeout(40_000) { manager.refreshAll(RefreshReason.ON_START).join() }
+        withTimeout(40_000) { manager.refreshAll(RefreshReason.SCHEDULED).join() }
         storedAfter(cards, firstRead)
         // The second read reached only the Rewards page: the trackers were replaced, the list from the first read stays.
         assertEquals(mapOf("trackers" to 4, "listed" to 4), sections(cards, "42005"))
@@ -539,7 +539,7 @@ class HeadlessSyncFixtureTest {
         try {
             accounts.addAccount("chase", AccountStatus.CONNECTED, 1)
             sessions.markConnected("chase", 1)
-            withTimeout(40_000) { manager.refreshAll(RefreshReason.ON_START, includeOffers = false).join() }
+            withTimeout(40_000) { manager.refreshAll(RefreshReason.SCHEDULED, includeOffers = false).join() }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             val saved = accounts.observeAccounts().first().single()
             assertEquals(AccountStatus.CONNECTED, saved.status)
@@ -566,7 +566,7 @@ class HeadlessSyncFixtureTest {
         accounts.addAccount("fixture", AccountStatus.CONNECTED, 1)
         accounts.applySyncResult("fixture", com.bendourthe.milestone.domain.SyncResult.Success(142_500), System.currentTimeMillis())
         sessions.markConnected("fixture", 1)
-        withTimeout(40_000) { manager.refreshAll(RefreshReason.ON_START).join() }
+        withTimeout(40_000) { manager.refreshAll(RefreshReason.SCHEDULED).join() }
         assertEquals(0, requests.get())
         withTimeout(40_000) { manager.refresh("fixture", RefreshReason.MANUAL).join() }
         assertTrue(requests.get() > 0)

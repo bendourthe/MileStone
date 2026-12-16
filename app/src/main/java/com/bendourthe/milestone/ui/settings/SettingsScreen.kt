@@ -58,7 +58,6 @@ fun SettingsScreen(
 ) {
     val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
     val refreshInterval by viewModel.refreshInterval.collectAsStateWithLifecycle()
-    val refreshOffersOnOpen by viewModel.refreshOffersOnOpen.collectAsStateWithLifecycle()
     var showLicenses by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
@@ -95,12 +94,6 @@ fun SettingsScreen(
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             GroupTitle("Offers")
             offerSettings()
-            ListItem(
-                headlineContent = { Text("Refresh offers when app opens") },
-                trailingContent = { Switch(checked = refreshOffersOnOpen, onCheckedChange = null) },
-                modifier = Modifier.toggleable(value = refreshOffersOnOpen, role = Role.Switch,
-                    onValueChange = viewModel::setRefreshOffersOnOpen),
-            )
             if (benefitReminders != null) {
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 GroupTitle("Notifications")

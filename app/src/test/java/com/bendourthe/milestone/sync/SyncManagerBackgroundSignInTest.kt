@@ -245,7 +245,7 @@ class SyncManagerBackgroundSignInTest {
         val manager = build()
         val keepAlive = manager.refreshAll(RefreshReason.KEEP_ALIVE)
         runCurrent()
-        manager.refreshAll(RefreshReason.ON_START)
+        manager.refreshAll(RefreshReason.SCHEDULED)
         runCurrent()
         assertTrue(joins.isEmpty())
         assertEquals(false, signIns.single()!!.presence())
