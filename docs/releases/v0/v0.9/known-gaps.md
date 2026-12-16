@@ -12,7 +12,7 @@
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 42 | 1 |
+| Deferred (DF) | 43 | 1 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 0 | 0 |
@@ -1036,6 +1036,13 @@
 - **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 5.2 debug receiver
 - **Reason**: On the API 36 test emulator, `ProfileStore.getProfile` for a program whose profile was never created threw a `NullPointerException` inside WebView (`ProfileImpl.<init>`) instead of returning null, and the process died. The debug receiver now checks `profileNames()` first. `SessionProfiles.signOut` calls the same `clearProfileData` without that check; whether a signed-out program can lack a profile, and whether the crash also happens once WebView is loaded in the process, was not established.
 - **Suggested next step**: Add an instrumented test that signs out a program whose profile was never created; if it crashes, check `profileNames()` in `WebViewProfileBackend.clearProfileData`.
+
+#### DF-44 - Emailed sign-in codes are not read
+
+- **Source phase**: v0.9.0 Phase 6 (T023, decision 6.1)
+- **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 6.1 to 6.3
+- **Reason**: A notification listener could read an emailed code only from the mail app's notifications. The owner keeps email notifications off and will not turn them on, and none of the owner's programs sent an emailed code in December 2026, so the listener (6.2) was not built. Saved sign-ins never choose an emailed code, and the Automatic sign-in dialog states the limit.
+- **Suggested next step**: If a program starts sending only emailed codes, weigh reading the code from the issuer's verification page flow or from mail through a route that needs no notification, under a new decision record.
 
 ### Resolved
 

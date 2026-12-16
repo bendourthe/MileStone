@@ -4,7 +4,7 @@
 - **Date**: 2026-12-16
 - **Template**: MADR
 - **Origin**: owner requirement of 2026-12-13 (no manual sign-in steps except an app-only approval tap) and the v0.9.0 sign-in robustness plan, owner decisions D1 to D9 of 2026-12-15
-- **Supersedes**: in [ADR-0005](0005-sign-in-only-on-open-with-stop-reasons.md), the decision driver "No password is typed while the user is away from the app", the outcome bullet "The keep-alive never types a password", and the 2026-11-11 sentence "The keep-alive never reaches the sign-in step"; in [ADR-0004](0004-keep-alive-and-automatic-sign-in.md), the rejection of reading codes through another app's notifications, for emailed codes only
+- **Supersedes**: in [ADR-0005](0005-sign-in-only-on-open-with-stop-reasons.md), the decision driver "No password is typed while the user is away from the app", the outcome bullet "The keep-alive never types a password", and the 2026-11-11 sentence "The keep-alive never reaches the sign-in step"
 - **Superseded by**: -
 
 ## Context and Problem Statement
@@ -23,7 +23,7 @@ The owner's requirement is that no sign-in step is left to the user except one t
 
 ## Considered Options
 
-1. **Code-free background re-sign-in with method fallback, app approval only after a tap (chosen).** Pros: most session ends heal while the phone is idle; a missing text falls back to email or approval; the user taps only to approve. Cons: a password is typed while the user is away; a site that pushes an approval by itself can push at that time.
+1. **Code-free background re-sign-in with method fallback, app approval only after a tap (chosen).** Pros: most session ends heal while the phone is idle; a missing text falls back to another offered method; the user taps only to approve. Cons: a password is typed while the user is away; a site that pushes an approval by itself can push at that time.
 2. **Keep ADR-0005: sign in only when the app opens.** Cons: every open after a session end waits on a sign-in, and a second step the script does not handle stays manual.
 3. **Background re-sign-in including app approval.** Cons: pushes arrive with nobody waiting, which trains the user to approve prompts they did not start. Rejected.
 
@@ -34,12 +34,12 @@ Chosen: option 1.
 ### Verification methods (D2, D7)
 
 - The page script lists every method a verification page offers and reports a code sent, an approval pending, an unknown step, or a robot check, each after the page settles.
-- The method router tries, in order: the program's last successful method, a texted code, an emailed code, then app approval. App approval needs presence (below). Voice calls, authenticator apps, and passkeys are never chosen. A method with several destinations is never guessed.
+- The method router tries, in order: the program's last successful method, a texted code, an emailed code when mail reading is on (it is off, decision 6.1), then app approval. App approval needs presence (below). Voice calls, authenticator apps, and passkeys are never chosen. A method with several destinations is never guessed.
 - At most 3 methods per sign-in, each once, and at most 2 presses of the site's own "another way" control. Browser back is never used.
 - A choice is clicked by name and inventory id; the page classifies the control again before the click, and only an allowlisted continue control is pressed after a radio choice is confirmed. Controls labelled "not me", "report", "lock", "freeze", "recover", "reset" or "cancel" are never pressed.
-- Waits: a texted code 60 s when another method remains, 120 s when it is the last; an emailed code 90 s; an app approval 120 s. A code counts only from when its method was chosen or the password was sent in this sign-in.
+- Waits: a texted code 60 s when another method remains, 120 s when it is the last; an emailed code 90 s (unused while mail reading is off); an app approval 120 s. A code counts only from when its method was chosen or the password was sent in this sign-in.
 - A sign-in has 180 s of active page work. Each code or approval wait pauses that clock up to its own limit, and a hard cap of 6 minutes covers the whole sign-in.
-- Emailed codes are read from the notifications of the one mail app the user picks, after opt-in notification access. A code stays in memory for 5 minutes and is never stored or logged. A texted code is preferred when both are offered.
+- Emailed codes are not read (decision 6.1, below). Saved sign-ins never choose an emailed code, and the Automatic sign-in dialog says so.
 - Stops: a rejected code, a robot check, or a refused password pauses automatic sign-in for that program; an unfinished sign-in pauses on its third stop in a row; a missing code, an unknown step, or approval needed does not pause.
 - A stopped sign-in shows a Retry dialog (D7). Continue depends on the reason: a timeout reads again without signing in; an unfinished sign-in, a missing code, or a verification step signs in once with presence, then opens the browser; a robot check or changed steps open the browser; a refused password asks for the password.
 
@@ -70,12 +70,16 @@ Chosen: option 1.
 
 - Session reads (2 slots), sign-ins (2 slots, of which background sign-ins use at most 1, so one is always free for a sign-in the user started), and long reads for Benefits, Offers, and card inventory (2 slots) run in separate lanes, with a WebView cap equal to their sum. A per-program step lock keeps one program's reads and sign-ins one at a time. Queued user sign-ins go first, then background sign-ins of programs that need no tap, then ones that last needed approval. A queued sign-in shows "Waiting to sign in". Each step logs its wait and its work separately; a step's budget starts after admission.
 
+## Decision 6.1: emailed codes (2026-12-16)
+
+The plan proposed reading emailed codes from the notifications of one mail app the user picks (D2), if Android shows them to an ordinary listener. A temporary probe found that Android 17 on the owner's phone passed a code-like test notification to an ordinary listener without hiding it. The owner keeps mail notifications off and will not turn them on, and none of the owner's programs sent an emailed code, so a listener could never receive one. The listener was not built, and ADR-0004's rejection of reading codes through another app's notifications stands. Known gap DF-44 records what would reopen this.
+
 ## Consequences
 
 **Positive**
 
 - A session that ends while the phone is idle usually heals before the next open.
-- A missing text or an unavailable method falls back to another method without the user.
+- A missing text or an unavailable method falls back to another offered method without the user.
 - The user taps only to approve a push they asked for, or one an issuer sent by itself.
 
 **Negative**

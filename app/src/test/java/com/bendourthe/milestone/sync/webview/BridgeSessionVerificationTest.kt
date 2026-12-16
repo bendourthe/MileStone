@@ -65,6 +65,16 @@ class BridgeSessionVerificationTest {
     }
 
     @Test
+    fun anEmailedCodeIsNeverChosenWhileMailIsNotRead() {
+        // v0.9.0 decision 6.1: saved sign-ins never read mail, so email is not a fallback either.
+        val hidden = session()
+        assertEquals(use(VerificationMethod.SMS_CODE, 1), hidden.offer(1, """"SMS_CODE":1,"EMAIL_CODE":1"""))
+        assertEquals(BridgeAction.AwaitCode(CodeSource.SMS, AutoSignInSupport.CODE_WAIT_MS), hidden.codeField())
+        val emailOnly = session()
+        org.junit.Assert.assertNotEquals(use(VerificationMethod.EMAIL_CODE, 1), emailOnly.offer(1, """"EMAIL_CODE":1"""))
+    }
+
+    @Test
     fun aMissingTextFallsBackToEmailThenStopsWithoutRepeatingAMethod() {
         val hidden = session(plan = AutoSignInPlan(canFill = true, readTexts = true, readMail = true))
         assertEquals(use(VerificationMethod.SMS_CODE, 1), hidden.offer(1, """"SMS_CODE":1,"EMAIL_CODE":1"""))

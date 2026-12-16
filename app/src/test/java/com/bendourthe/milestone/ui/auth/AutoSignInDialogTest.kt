@@ -53,6 +53,15 @@ class AutoSignInDialogTest {
         assertEquals(false, changed)
     }
 
+    @Test
+    fun theDialogStatesThatEmailedCodesAreNotRead() {
+        rule.setContent {
+            AutoSignInDialog(testProgram("hyatt", "World of Hyatt"), status = null, onSave = { _, _, _, _ -> }, onDismiss = {}, onSignInManually = {})
+        }
+        rule.onNodeWithText(EMAILED_CODES_LIMIT).assertExists()
+        rule.onNodeWithText("again by itself when the session ends", substring = true).assertExists()
+    }
+
     /** The text drawn in the field, after any masking. */
     private fun shown(field: SemanticsNodeInteraction) = field.fetchSemanticsNode().config[SemanticsProperties.EditableText].text
 }

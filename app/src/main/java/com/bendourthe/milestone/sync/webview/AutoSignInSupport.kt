@@ -51,9 +51,10 @@ class AutoSignInSupport(
             val status = vault.statuses.value[program.programId]
             if (status == null || !status.saved || status.blocked) return NONE
             return AutoSignInSupport(
-                AutoSignInPlan(canFill = true, readTexts = status.readTexts),
+                // Emailed codes are never read (v0.9.0 decision 6.1): they could come only from mail notifications,
+                // which the owner keeps off, so readMail stays false and the router never chooses EMAIL_CODE.
+                AutoSignInPlan(canFill = true, readTexts = status.readTexts, readMail = false),
                 credentials = { vault.usable(program.programId) },
-                // Mail codes join in Phase 6; until then only texted codes are ever requested.
                 awaitCode = { request ->
                     if (request.source != CodeSource.SMS) null
                     else inbox.await(program.textKeywords, request.sinceEpochMs, request.timeoutMs, request.source)
