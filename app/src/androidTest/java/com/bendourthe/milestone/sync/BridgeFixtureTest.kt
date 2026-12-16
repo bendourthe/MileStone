@@ -259,6 +259,40 @@ class BridgeFixtureTest {
     }
 
     @Test
+    fun aRefusalShownOnlyAsPlainTextStopsAsRefused() = runBlocking {
+        val event = withTimeout(40_000) { open("refused-plain-text.html", headless = true, autoSignIn = saved()).events.first() }
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED), event)
+    }
+
+    @Test
+    fun aRefusalShownOnTheUsernameBoxStopsAsRefused() = runBlocking {
+        val event = withTimeout(40_000) { open("refused-username-box.html", headless = true, autoSignIn = saved()).events.first() }
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED), event)
+    }
+
+    @Test
+    fun standingTextThatReadsLikeARefusalIsNotJudgedRefused() = runBlocking {
+        // Not refused: the page answered nothing new, so the stop is unfinished and the password was pressed once.
+        val event = withTimeout(45_000) { open("standing-help-text-signin.html", headless = true, autoSignIn = saved()).events.first() }
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.UNFINISHED), event)
+        val submissions = CompletableDeferred<String>()
+        scenario.onActivity { bridge!!.webView.evaluateJavascript("presses") { submissions.complete(it) } }
+        assertEquals("1", withTimeout(5_000) { submissions.await() })
+    }
+
+    @Test
+    fun aRefusalIsDeliveredEvenWhenThePageHangsBeforeItsDiagnosticsAnswer() = runBlocking {
+        val id = "fixture-hang"
+        val before = diagnostics(id).toSet()
+        val event = withTimeout(30_000) {
+            open("refused-diagnostics-hang.html", headless = true, autoSignIn = saved(), programId = id).events.first()
+        }
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED), event)
+        assertEquals("sign-in stopped (REFUSED); diagnostics unavailable: the page did not answer",
+            awaitLine(id, "diagnostics unavailable", before))
+    }
+
+    @Test
     fun aVisiblePasswordRefusalIsKeptWhenThePageDeadlineWins() = runBlocking {
         // The fixture refuses synchronously; its 15 s refusal settle outlasts this page's deadline.
         val event = withTimeout(20_000) {

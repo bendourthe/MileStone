@@ -167,10 +167,33 @@
     });
   }
 
+  // A refusal some sites show only as plain text, or under the username box, with no alert role (G22): a short,
+  // visible element whose own text says the sign-in details were wrong. Like the markers above, it counts only when
+  // it appeared or changed after MileStone typed, so standing help such as "Forgot your password?" never counts.
+  var REFUSAL_WORD = '(?:incorrect|invalid|wrong|not (?:right|valid|recogni[sz]ed)|(?:does ?n[o\u2019\']t|did ?n[o\u2019\']t) match)';
+  var REFUSAL_SUBJECT = '(?:password|user ?(?:name|id)|e-?mail|credentials|sign[- ]?in|log[- ]?in|details)';
+  var REFUSAL_TEXT = new RegExp('\\b' + REFUSAL_WORD + '\\b[^.!?]{0,60}\\b' + REFUSAL_SUBJECT + '\\b|\\b' +
+    REFUSAL_SUBJECT + '\\b[^.!?]{0,60}\\b' + REFUSAL_WORD + '(?:\\b|$)', 'i');
+
+  function plainRefusals() {
+    return visibleOnly(deepQuery('p, div, span, small, li, em, strong')).filter(function (el) {
+      if (el.children.length > 2) return false;
+      var text = (el.textContent || '').trim();
+      var box = el.getBoundingClientRect();
+      return text.length > 0 && text.length <= MAX_TEXT && box.width > 1 && box.height > 1 && REFUSAL_TEXT.test(text);
+    }).map(function (el) { return { el: el, text: (el.textContent || '').trim() }; });
+  }
+
+  // What can show a refused password: the accessible markers, plus a refusal written as plain text.
+  function signInMarkers() {
+    return errorMarkers().concat(plainRefusals());
+  }
+
   // A marker already showing the same thing before the sign-in was typed (a standing notice) is not about this
   // sign-in, so only a marker that appeared or changed since [before] counts. Without [before], every marker counts.
-  function hasVisibleError(before) {
-    return errorMarkers().some(function (now) {
+  // [markers] defaults to the accessible markers; a password refusal also passes the plain-text ones.
+  function hasVisibleError(before, markers) {
+    return (markers || errorMarkers()).some(function (now) {
       return !(before || []).some(function (old) { return old.el === now.el && old.text === now.text; });
     });
   }
@@ -669,7 +692,7 @@
           loginSent = true;
           // Only a form showing the site's error counts as a refused password; one without could be the site
           // sending the sign-in back for another reason, which a later attempt may get past.
-          var refused = submittedHere ? hasVisibleError(markersBeforeFill) : config.afterSignIn && hasVisibleError();
+          var refused = submittedHere ? hasVisibleError(markersBeforeFill, signInMarkers()) : config.afterSignIn && hasVisibleError(null, signInMarkers());
           post({ type: refused ? 'refused' : 'login', nonce: config.nonce });
           return;
         }
@@ -739,7 +762,7 @@
     function command(message) {
       if (message.command === 'fill' && typeof message.password === 'string') {
         if (pendingSubmit) return;
-        markersBeforeFill = errorMarkers();
+        markersBeforeFill = signInMarkers();
         fillSignIn(typeof message.username === 'string' ? message.username : '', message.password,
           typeof message.lastName === 'string' ? message.lastName : '', function (field, fields) {
           if (done) return;
@@ -794,7 +817,7 @@
       clearTimeout(timeoutTimer);
       timeoutTimer = setTimeout(function () {
         // A late fill can leave less time than the refusal settle; keep an already visible new error.
-        if (submittedHere && hasVisiblePasswordField() && hasVisibleError(markersBeforeFill)) {
+        if (submittedHere && hasVisiblePasswordField() && hasVisibleError(markersBeforeFill, signInMarkers())) {
           finish({ type: 'refused', nonce: config.nonce });
           return;
         }

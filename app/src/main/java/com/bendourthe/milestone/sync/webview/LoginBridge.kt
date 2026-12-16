@@ -220,7 +220,20 @@ class LoginBridge(
     private fun stopDiagnostics(event: BridgeEvent.AutoSignInStopped) {
         val scripts = listOf(SIGN_IN_SHAPE_JS, TEXT_FIELDS_JS, ERROR_MARKERS_JS, SUBMIT_SHAPE_JS) +
             if (BuildConfig.DEBUG) listOf(FORM_READINESS_SHAPE_JS) else emptyList()
+        // A hung page may never answer the diagnostics script; the stop (a refused password above all) is delivered
+        // anyway after a short wait, so it can never turn into a retryable timeout (G22).
+        var delivered = false
+        val fallback = scope.launch {
+            kotlinx.coroutines.delay(STOP_DIAGNOSTICS_WAIT_MS)
+            if (delivered) return@launch
+            delivered = true
+            DiagnosticLog.i(TAG, "${program.programId} sign-in stopped (${event.why}); diagnostics unavailable: the page did not answer")
+            deliver(event)
+        }
         webView.evaluateJavascript(scripts.joinToString(",", "[", "]")) { encoded ->
+            fallback.cancel()
+            if (delivered) return@evaluateJavascript
+            delivered = true
             val values = diagnosticArray(encoded, scripts.size)
             val shape = countMetadata(values?.optString(0), 11)
             val fields = values?.optString(1)?.takeIf { it.length <= 1_024 && TEXT_FIELD_PATTERN.matches(it) }
@@ -413,6 +426,9 @@ class LoginBridge(
 
     private companion object {
         const val TAG = "MileStoneBridge"
+
+        /** How long a stopped sign-in waits for its diagnostics before it is delivered without them (G22). */
+        const val STOP_DIAGNOSTICS_WAIT_MS = 3_000L
         private val FORM_READINESS_PATTERN = Regex("\"\\d{1,7}(?:,\\d{1,7}){9}\"")
         private val PAGE_SHAPE_PATTERN = Regex("\"\\d{1,7}(?:,\\d{1,7}){6},(?:loading|interactive|complete),\\d{1,7}\"")
         private const val TEXT_FIELD_TOKEN = "[a-z?-]{1,20}/[a-z?-]{1,20}/-?\\d{1,10}/[a-z?-]{1,20}"
