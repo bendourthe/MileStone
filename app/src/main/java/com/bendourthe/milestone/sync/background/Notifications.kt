@@ -31,6 +31,8 @@ import java.util.UUID
 object Notifications {
     const val REFRESHING_ID = 1
     const val MANUAL_OFFERS_ID = 2
+    // 3 and 4 are the Programs and Benefits page-refresh notices.
+    const val APPROVAL_SIGN_IN_ID = 6
     private const val MANUAL_OFFERS_CHANNEL = "manual_offers_refresh"
     private const val PAGE_REFRESH_CHANNEL = "manual_page_refresh"
     private const val REFRESH_CHANNEL = "background_refresh"

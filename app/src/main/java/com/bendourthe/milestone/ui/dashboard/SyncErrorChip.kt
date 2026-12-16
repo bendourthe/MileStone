@@ -43,6 +43,7 @@ fun FailureReason.shortLabel(): String = when (this) {
     FailureReason.ChallengeShown -> "Robot check"
     FailureReason.UnknownStep -> "Sign-in steps changed"
     FailureReason.CodeRejected -> "Code rejected"
+    FailureReason.ApprovalNeeded -> "Approval needed"
 }
 
 fun FailureReason.fullReason(): String = when (this) {
@@ -67,6 +68,8 @@ fun FailureReason.fullReason(): String = when (this) {
         "The site showed a sign-in step MileStone does not recognize, so it may have changed its sign-in steps. Open Sign in to finish."
     FailureReason.CodeRejected ->
         "The site rejected the code MileStone entered. Automatic sign-in waits until you choose Refresh or Sign in, so code entry is not locked."
+    FailureReason.ApprovalNeeded ->
+        "The site needs you to approve the sign-in in its own app. Tap Approve sign-in, then approve the request on your phone."
 }
 
 @Composable

@@ -59,6 +59,8 @@ class LoginBridge(
     private val deadline: com.bendourthe.milestone.sync.SignInDeadline? = null,
     /** Whether app approval may be chosen right now (presence, ADR-0012). */
     approvalAllowedNow: () -> Boolean = { false },
+    /** How long an app approval is waited for. */
+    private val approvalWaitMs: Long = APPROVAL_WAIT_MS,
 ) {
     private val session = BridgeSession(program, headless, scriptTimeoutMs, autoSignIn = autoSignIn.plan,
         startAtLogin = startAtLogin, remainingScriptTimeoutMs = remainingScriptTimeoutMs, approvalAllowedNow = approvalAllowedNow)
@@ -68,6 +70,22 @@ class LoginBridge(
 
     /** When MileStone last chose a verification method; a code for it counts only from then. */
     private var methodChosenAtMs: Long? = null
+
+    /** The running approval window, cancelled when the sign-in ends (ADR-0012). */
+    private var approvalTimer: kotlinx.coroutines.Job? = null
+
+    private fun startApprovalWait(timeoutMs: Long, reply: JavaScriptReplyProxy) {
+        if (approvalTimer?.isActive == true) return
+        deadline?.beginWait(com.bendourthe.milestone.sync.SignInDeadline.Wait.APPROVAL, timeoutMs)
+        autoSignIn.approvalStarted()
+        DiagnosticLog.i(TAG, "${program.programId} waiting for app approval up to ${timeoutMs / 1000} s")
+        approvalTimer = scope.launch {
+            kotlinx.coroutines.delay(timeoutMs)
+            deadline?.endWait()
+            handle(session.approvalExpired(), reply)
+            session.drainLogs().forEach { DiagnosticLog.i(TAG, "${program.programId} $it") }
+        }
+    }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var signInSubmittedAtMs: Long? = null
     private val profileName = SessionProfiles.profileName(sessionKey)
@@ -233,7 +251,11 @@ class LoginBridge(
                 methodChosenAtMs = clock()
                 DiagnosticLog.i(TAG, "${program.programId} method=${action.method} chosen")
                 reply.postMessage(action.command)
+                if (action.method == com.bendourthe.milestone.sync.mfa.VerificationMethod.APP_APPROVAL) {
+                    startApprovalWait(approvalWaitMs, reply)
+                }
             }
+            is BridgeAction.AwaitApproval -> startApprovalWait(minOf(action.timeoutMs, approvalWaitMs), reply)
             is BridgeAction.AwaitCode -> scope.launch {
                 // A code counts only from when its method was chosen, or from this session's own password submission.
                 // A verification page resumed with nothing submitted here keeps the short lookback for a code
@@ -278,6 +300,8 @@ class LoginBridge(
     }
 
     private fun deliver(event: BridgeEvent) {
+        approvalTimer?.cancel()
+        if (deadline?.waiting == true) deadline.endWait()
         if (event is BridgeEvent.Extracted) flushCookies()
         if (session.headless && event !is BridgeEvent.Extracted) {
             DiagnosticLog.i(TAG, "${program.programId} headless $event on ${_host.value}, pages=${session.readyCount}, ${session.lastTimeout}")

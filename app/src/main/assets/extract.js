@@ -425,6 +425,16 @@
     control.click();
   }
 
+  // While an app approval is awaited: a page saying the request was denied ends that method; nothing is pressed.
+  var APPROVAL_DENIED = /\b(request|sign.?in|log.?in|attempt)\b.{0,30}\b(was |has been )?(denied|declined|rejected)\b|\byou (denied|declined|rejected)\b/i;
+
+  function checkApprovalDenied(state) {
+    if (state.currentMethod !== 'APP_APPROVAL' || state.deniedSent) return;
+    if (!pageNotices().some(function (text) { return APPROVAL_DENIED.test(text); })) return;
+    state.deniedSent = true;
+    post({ type: 'methodResult', method: 'APP_APPROVAL', outcome: 'DENIED', nonce: state.nonce });
+  }
+
   // After the app entered a code: the same code box back with a new error means the site rejected it.
   function checkCodeRejected(state) {
     if (!state.codeEnteredAt || state.rejectionSent || Date.now() - state.codeEnteredAt < REJECTION_SETTLE_MS) return;
@@ -535,6 +545,7 @@
     var settle = sig === 'unknownStep' ? UNKNOWN_SETTLE_MS : INVENTORY_SETTLE_MS;
     if (Date.now() - state.inventorySince < settle) return sig !== 'unknownStep';
     state.postedSig = sig;
+    if (message.type === 'approvalPending') state.currentMethod = 'APP_APPROVAL';
     message.nonce = config.nonce;
     if (message.type === 'methods') message.inventoryId = ++state.inventoryId;
     post(message);
@@ -607,7 +618,7 @@
     // The error markers on screen just before the saved sign-in was typed on this page.
     var markersBeforeFill = null;
     var pressedAgain = false;
-    var afterState = { savedDevice: false, choseText: false, sentText: false, choseAccount: false, verificationSent: false, nonce: config.nonce, afterSignIn: config.afterSignIn, allowTextDelivery: config.allowTextDelivery, inventorySig: null, inventorySince: 0, postedSig: null, inventoryId: 0, currentMethod: null, codeEnteredAt: 0, markersBeforeCode: null, rejectionSent: false };
+    var afterState = { savedDevice: false, choseText: false, sentText: false, choseAccount: false, verificationSent: false, nonce: config.nonce, afterSignIn: config.afterSignIn, allowTextDelivery: config.allowTextDelivery, inventorySig: null, inventorySince: 0, postedSig: null, inventoryId: 0, currentMethod: null, codeEnteredAt: 0, markersBeforeCode: null, rejectionSent: false, deniedSent: false };
     var startedAt = Date.now();
     var openedSignIn = false;
     var signedOutSeenAt = null;
@@ -689,6 +700,7 @@
         }
         if (config.afterSignIn || config.handleVerification) {
           checkCodeRejected(afterState);
+          checkApprovalDenied(afterState);
           if (!reportVerification(afterState, config)) stepAfterSignIn(afterState);
         }
         if (config.reveal && !revealed && !passwordVisible && Date.now() - startedAt >= REVEAL_MS && !read()) {

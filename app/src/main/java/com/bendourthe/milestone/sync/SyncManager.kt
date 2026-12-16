@@ -163,16 +163,18 @@ class SyncManager(
      * without a tile gets one as the sign-in starts, so the user watches it connect and then sees its balance or why
      * it stopped.
      */
-    suspend fun connect(programId: String): SyncResult {
+    suspend fun connect(programId: String, serviceHost: WebViewHost? = null): SyncResult {
         val program = catalog.program(programId)?.takeIf { it.canSync } ?: return SyncResult.Unsupported
         cancel(programId)
         val self = currentCoroutineContext()[Job]
         if (self != null) synchronized(inFlight) { connecting[programId] = self }
+        // A sign-in owned by a service keeps running while the user is in the issuer's app (ADR-0012).
+        if (self != null && serviceHost != null) retainDuringActivityStop(self)
         _state.update { it + (programId to ProgramSyncState.Syncing) }
         try {
             accounts.addAccount(programId, AccountStatus.NEEDS_RECONNECT, clock())
             // The user is waiting on this one, so it never queues behind background refreshes.
-            val webViewHost = host() ?: return SyncResult.Failure(FailureReason.Unexpected)
+            val webViewHost = serviceHost ?: host() ?: return SyncResult.Failure(FailureReason.Unexpected)
             val result = fetch(program, webViewHost, AUTO_SIGN_IN_TIMEOUT_MS, signIn = true, reason = RefreshReason.MANUAL)
             lock(programId).withLock {
                 val now = clock()

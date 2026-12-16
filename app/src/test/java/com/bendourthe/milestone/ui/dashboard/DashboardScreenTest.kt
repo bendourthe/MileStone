@@ -109,4 +109,24 @@ class DashboardScreenTest {
         rule.onNodeWithText("Timed out").performTouchInput { longClick() }
         rule.onNodeWithText("The balance did not appear in time.", substring = true).assertIsDisplayed()
     }
+
+    @Test
+    fun approvalNeededOffersOneTapThenNamesTheIssuerAppWhileWaiting() {
+        val amex = testProgram("amex", "American Express", ProgramCategory.CREDIT_CARD, automatic).copy(approvalAppName = "Amex")
+        accounts.accounts.value = listOf(LoyaltyAccount("amex", 120_000, null, 1, 1, 1, 1, AccountStatus.ERROR, FailureReason.ApprovalNeeded))
+        val approvals = mutableListOf<String>()
+        val cancels = mutableListOf<String>()
+        val vm = DashboardViewModel(FakeCatalog(listOf(amex)), ObserveDashboard(accounts, FakeCatalog(listOf(amex))), FakeSettings(), accounts, sync, requestRefreshAll = {})
+        rule.setContent {
+            MileStoneTheme { DashboardScreen(vm, onAddProgram = {}, onApproveSignIn = { approvals += it }, onCancelApproval = { cancels += it }) }
+        }
+        rule.onNodeWithText("Approve sign-in").assertIsDisplayed().performClick()
+        assertEquals(listOf("amex"), approvals)
+        sync.value = mapOf("amex" to ProgramSyncState.AwaitingApproval)
+        rule.waitForIdle()
+        rule.onNodeWithText("Approve in your Amex app").assertIsDisplayed()
+        rule.onNodeWithText("Approve sign-in").assertDoesNotExist()
+        rule.onNodeWithText("Cancel").performClick()
+        assertEquals(listOf("amex"), cancels)
+    }
 }

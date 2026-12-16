@@ -79,21 +79,23 @@ class BridgeSessionVerificationTest {
 
     @Test
     fun approvalWithoutPresenceStopsForTheUserAndWithPresenceIsChosen() {
-        assertEquals(stopped(SignInStop.VERIFICATION_REQUIRED), session().offer(1, """"APP_APPROVAL":1"""))
+        assertEquals(stopped(SignInStop.APPROVAL_NEEDED), session().offer(1, """"APP_APPROVAL":1"""))
         present = true
         val withPresence = session()
         assertEquals(use(VerificationMethod.APP_APPROVAL, 1), withPresence.offer(1, """"APP_APPROVAL":1"""))
     }
 
     @Test
-    fun aFourthChoiceStopsAsUnfinished() {
+    fun noFourthMethodIsChosenAfterThree() {
         present = true
         val hidden = session(plan = AutoSignInPlan(canFill = true, readTexts = true, readMail = true))
         val every = """"SMS_CODE":1,"EMAIL_CODE":1,"APP_APPROVAL":1"""
         assertEquals(use(VerificationMethod.SMS_CODE, 1), hidden.offer(1, every))
         assertEquals(use(VerificationMethod.EMAIL_CODE, 2), hidden.offer(2, every))
         assertEquals(use(VerificationMethod.APP_APPROVAL, 3), hidden.offer(3, every))
-        assertEquals(stopped(SignInStop.UNFINISHED), hidden.offer(4, every))
+        // While the approval is awaited the same offer is only logged; when it expires nothing is left to try.
+        assertTrue(hidden.offer(4, every) is BridgeAction.Log)
+        assertEquals(stopped(SignInStop.APPROVAL_NEEDED), hidden.approvalExpired())
     }
 
     @Test
@@ -130,5 +132,37 @@ class BridgeSessionVerificationTest {
         assertEquals(BridgeAction.Log("code-sent channels=SMS_CODE"),
             hidden.send("""{"type":"codeSent","nonce":"nonce-$nonces","channels":["SMS_CODE"]}"""))
         assertFalse(hidden.finished)
+    }
+
+    @Test
+    fun aChosenApprovalIsWaitedForAndAnExpiryOrDenialNeverResendsIt() {
+        present = true
+        val waiting = session()
+        assertEquals(use(VerificationMethod.APP_APPROVAL, 1), waiting.offer(1, """"APP_APPROVAL":1"""))
+        // A page timeout during the wait re-arms the page instead of ending the sign-in.
+        assertTrue(waiting.send("""{"type":"timeout","nonce":"nonce-$nonces"}""") is BridgeAction.Reply)
+        assertEquals(stopped(SignInStop.APPROVAL_NEEDED), waiting.approvalExpired())
+
+        val denied = session()
+        assertEquals(use(VerificationMethod.APP_APPROVAL, 1), denied.offer(1, """"APP_APPROVAL":1"""))
+        assertEquals(stopped(SignInStop.APPROVAL_NEEDED),
+            denied.send("""{"type":"methodResult","nonce":"nonce-$nonces","method":"APP_APPROVAL","outcome":"DENIED"}"""))
+    }
+
+    @Test
+    fun aPushTheSiteAlreadySentIsWaitedForWithoutPressingAnything() {
+        val hidden = session()
+        assertEquals(BridgeAction.AwaitApproval(), hidden.send("""{"type":"approvalPending","nonce":"nonce-$nonces"}"""))
+        assertEquals(BridgeAction.Log("approval-pending"), hidden.send("""{"type":"approvalPending","nonce":"nonce-$nonces"}"""))
+        hidden.send("""{"type":"balance","raw":"2,000","matchCount":1,"nonce":"nonce-$nonces"}""")
+        assertEquals(VerificationMethod.APP_APPROVAL, hidden.succeededMethod)
+    }
+
+    @Test
+    fun anExpiredApprovalFallsBackToAnotherAllowedMethod() {
+        present = true
+        val hidden = session(plan = AutoSignInPlan(canFill = true, readTexts = true, preferred = VerificationMethod.APP_APPROVAL))
+        assertEquals(use(VerificationMethod.APP_APPROVAL, 1), hidden.offer(1, """"APP_APPROVAL":1,"SMS_CODE":1"""))
+        assertEquals(BridgeAction.Reply(BridgeProtocol.anotherWayCommand("nonce-$nonces", 0)), hidden.approvalExpired())
     }
 }

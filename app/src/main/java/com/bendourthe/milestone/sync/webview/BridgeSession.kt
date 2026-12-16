@@ -20,6 +20,9 @@ import com.bendourthe.milestone.sync.webview.AutoSignInSupport.Companion.EMAIL_W
 import com.bendourthe.milestone.sync.webview.AutoSignInSupport.Companion.SMS_WAIT_WITH_FALLBACK_MS
 import java.security.SecureRandom
 
+/** How long a sign-in waits for the user to approve in the issuer's app (ADR-0012). */
+const val APPROVAL_WAIT_MS = 120_000L
+
 sealed interface BridgeAction {
     data class Reply(val config: String) : BridgeAction
     data class Emit(val event: BridgeEvent) : BridgeAction
@@ -39,6 +42,12 @@ sealed interface BridgeAction {
 
     /** Send [command] to the page to act on [method]. */
     data class UseMethod(val method: VerificationMethod, val command: String) : BridgeAction
+
+    /**
+     * Wait up to [timeoutMs] for the user to approve in the issuer's app, pressing nothing; call
+     * [BridgeSession.approvalExpired] if no account page appears by then.
+     */
+    data class AwaitApproval(val timeoutMs: Long = APPROVAL_WAIT_MS) : BridgeAction
 
     /** Write [line] to the diagnostics log: fixed words, enum names and counts only, never page text. */
     data class Log(val line: String) : BridgeAction
@@ -99,6 +108,7 @@ class BridgeSession(
         private set
     private val codeRequested = mutableSetOf<CodeSource>()
     private var awaitingCode = false
+    private var awaitingApproval = false
     private val readsCodes get() = autoSignIn.readTexts && program.textKeywords.isNotEmpty()
     private val readsMail get() = autoSignIn.readMail && program.textKeywords.isNotEmpty()
 
@@ -169,7 +179,7 @@ class BridgeSession(
             }
             is BridgeMessage.Prepared -> { filledFields = message.fields; null }
             is BridgeMessage.Event -> onEvent(message.event)
-            is BridgeMessage.Timeout -> if (awaitingCode) arm(spec) else onTimeout(spec, message.awaitingInput)
+            is BridgeMessage.Timeout -> if (awaitingCode || awaitingApproval) arm(spec) else onTimeout(spec, message.awaitingInput)
             BridgeMessage.CodeRequested -> onCodeRequested()
             // An emailed or authenticator code field: waited for only when an emailed code is the method in progress.
             BridgeMessage.VerificationRequired -> when {
@@ -183,7 +193,16 @@ class BridgeSession(
                 if (headless && passwordSubmitted) finish(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED)) else onEvent(BridgeEvent.LoginRequired)
             is BridgeMessage.MethodsOffered -> onMethodsOffered(message)
             is BridgeMessage.CodeSent -> onCodeSent(message)
-            BridgeMessage.ApprovalPending -> BridgeAction.Log("approval-pending")
+            // The site already sent a push: wait for the approval without pressing anything (ADR-0012, D4).
+            BridgeMessage.ApprovalPending -> when {
+                !headless || awaitingApproval || awaitingCode -> BridgeAction.Log("approval-pending")
+                else -> {
+                    awaitingApproval = true
+                    methodInProgress = VerificationMethod.APP_APPROVAL
+                    if (VerificationMethod.APP_APPROVAL !in tried) tried += VerificationMethod.APP_APPROVAL
+                    BridgeAction.AwaitApproval()
+                }
+            }
             BridgeMessage.UnknownStep ->
                 if (headless) finish(BridgeEvent.AutoSignInStopped(SignInStop.UNKNOWN_STEP)) else BridgeAction.Log("unknown-step")
             is BridgeMessage.MethodStarted -> BridgeAction.Log("method=${message.method} started")
@@ -282,7 +301,7 @@ class BridgeSession(
 
     /** The page's offer settled; choose the next method, or stop. Visible sign-ins only log it. */
     private fun onMethodsOffered(m: BridgeMessage.MethodsOffered): BridgeAction? {
-        if (!headless || awaitingCode) return BridgeAction.Log(inventoryLine(m))
+        if (!headless || awaitingCode || awaitingApproval) return BridgeAction.Log(inventoryLine(m))
         pendingLogs += inventoryLine(m)
         // A new offer while a chosen method is still in progress means that method did not lead anywhere.
         methodInProgress = null
@@ -293,6 +312,7 @@ class BridgeSession(
             is RouterChoice.Use -> {
                 tried += choice.method
                 methodInProgress = choice.method
+                if (choice.method == VerificationMethod.APP_APPROVAL) awaitingApproval = true
                 BridgeAction.UseMethod(choice.method, BridgeProtocol.useMethodCommand(nonceNow, choice.method, m.inventoryId))
             }
             RouterChoice.NavigateAnotherWay -> {
@@ -313,7 +333,7 @@ class BridgeSession(
         val offered = lastInventory?.counts.orEmpty()
         val last = tried.lastOrNull()
         val why = when {
-            VerificationMethod.APP_APPROVAL in offered && VerificationMethod.APP_APPROVAL !in tried -> SignInStop.VERIFICATION_REQUIRED
+            VerificationMethod.APP_APPROVAL in offered && VerificationMethod.APP_APPROVAL !in tried -> SignInStop.APPROVAL_NEEDED
             last == VerificationMethod.SMS_CODE || last == VerificationMethod.EMAIL_CODE -> SignInStop.NO_CODE
             // Several destinations for one method need the user's choice; one text destination needs text reading.
             tried.isEmpty() && offered.values.any { it > 1 } -> SignInStop.VERIFICATION_REQUIRED
@@ -345,9 +365,32 @@ class BridgeSession(
     private fun onMethodResult(m: BridgeMessage.MethodResult): BridgeAction? = when (m.outcome) {
         // A rejected code is never retried: banks lock code entry after repeated wrong codes.
         BridgeMessage.MethodOutcome.REJECTED -> if (headless) finish(BridgeEvent.AutoSignInStopped(SignInStop.CODE_REJECTED)) else null
+        // A denied approval is never sent again by this sign-in; the tile offers another tap (push limits apply).
         BridgeMessage.MethodOutcome.DENIED -> {
+            awaitingApproval = false
             methodInProgress = null
-            BridgeAction.Log("method=${m.method} outcome=DENIED")
+            pendingLogs += "method=${m.method} outcome=DENIED"
+            if (headless) finish(BridgeEvent.AutoSignInStopped(SignInStop.APPROVAL_NEEDED)) else null
+        }
+    }
+
+    /**
+     * No account page appeared within the approval window. Another allowed method may still be tried through the
+     * page's own "another way" control; otherwise the tile offers "Approve sign-in" again.
+     */
+    fun approvalExpired(): BridgeAction? {
+        if (!awaitingApproval || finished) return null
+        awaitingApproval = false
+        methodInProgress = null
+        pendingLogs += "method=APP_APPROVAL outcome=EXPIRED"
+        val nonceNow = nonce
+        return if (headless && nonceNow != null && navigations < SignInMethodRouter.MAX_NAVIGATIONS &&
+            tried.size < SignInMethodRouter.MAX_METHODS && remainingAllowed().isNotEmpty()
+        ) {
+            navigations++
+            BridgeAction.Reply(BridgeProtocol.anotherWayCommand(nonceNow, 0))
+        } else {
+            finish(BridgeEvent.AutoSignInStopped(SignInStop.APPROVAL_NEEDED))
         }
     }
 

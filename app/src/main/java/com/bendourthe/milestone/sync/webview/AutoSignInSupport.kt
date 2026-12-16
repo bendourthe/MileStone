@@ -13,6 +13,8 @@ class AutoSignInSupport(
     val plan: AutoSignInPlan,
     val credentials: suspend () -> Credentials?,
     val awaitCode: suspend (request: CodeRequest) -> String?,
+    /** Told when the sign-in starts waiting for an app approval, for the tile's status. */
+    val approvalStarted: () -> Unit = {},
 ) {
     /** Tells [onStep] when the saved password is typed and when a texted code is awaited, for the tile's status. */
     fun reporting(onStep: (ProgramSyncState) -> Unit): AutoSignInSupport =
@@ -23,6 +25,7 @@ class AutoSignInSupport(
                 plan,
                 credentials = { onStep(ProgramSyncState.SigningIn); credentials() },
                 awaitCode = { request -> onStep(ProgramSyncState.AwaitingCode); awaitCode(request) },
+                approvalStarted = { onStep(ProgramSyncState.AwaitingApproval); approvalStarted() },
             )
         }
 

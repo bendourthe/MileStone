@@ -49,8 +49,13 @@ data class TileUiState(
     val hasSavedSignIn: Boolean = false,
     val typeLabel: String = "",
     val categoryLabel: String = "",
+    /** The sign-in waits for the user to approve in the issuer's app; the tile offers Cancel (ADR-0012). */
+    val awaitingApproval: Boolean = false,
 ) {
     val isSyncing: Boolean get() = syncStatus != null
+
+    /** Only app approval remains: the tile offers "Approve sign-in", one tap that sends one push. */
+    val canApprove: Boolean get() = !isSyncing && errorReason == FailureReason.ApprovalNeeded
 }
 
 data class DashboardUiState(
@@ -175,8 +180,10 @@ class DashboardViewModel(
             ProgramSyncState.Syncing -> if (account.status == AccountStatus.CONNECTED) "Syncing..." else "Connecting..."
             ProgramSyncState.SigningIn -> "Signing in..."
             ProgramSyncState.AwaitingCode -> "Waiting for the texted code..."
+            ProgramSyncState.AwaitingApproval -> "Approve in your ${program.approvalAppName ?: program.displayName} app"
             ProgramSyncState.Idle, null -> null
         },
+        awaitingApproval = sync == ProgramSyncState.AwaitingApproval,
         needsReconnect = account.status == AccountStatus.NEEDS_RECONNECT && !hasSavedSignIn && !recovering && (sync == null || sync == ProgramSyncState.Idle),
         hasSavedSignIn = hasSavedSignIn,
         errorReason = account.lastError.takeIf { account.status == AccountStatus.ERROR && (sync == null || sync == ProgramSyncState.Idle) &&

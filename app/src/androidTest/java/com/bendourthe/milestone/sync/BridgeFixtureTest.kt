@@ -37,6 +37,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -109,12 +110,15 @@ class BridgeFixtureTest {
         textKeywords: Set<String> = emptySet(),
         programId: String = "fixture",
         checkSessionAtLogin: Boolean = false,
+        approvalAllowed: Boolean = false,
+        approvalWaitMs: Long = com.bendourthe.milestone.sync.webview.APPROVAL_WAIT_MS,
     ): LoginBridge {
         lateinit var created: LoginBridge
         scenario.onActivity { activity ->
             created = LoginBridge(
                 WebView(activity), fixtureProgram(login, dashboard = if (headless) page else "dashboard.html", reveal, textKeywords, checkSessionAtLogin).copy(programId = programId), WebViewProfileBackend(), serve,
                 headless = headless, scriptTimeoutMs = scriptTimeoutMs, autoSignIn = autoSignIn,
+                approvalAllowedNow = { approvalAllowed }, approvalWaitMs = approvalWaitMs,
             )
             activity.setContentView(created.webView)
             created.start()
@@ -481,9 +485,9 @@ class BridgeFixtureTest {
         }
     }
 
-    @Test fun appApprovalIsReportedAsARequiredVerificationStep() = runBlocking {
+    @Test fun appApprovalWithoutATapIsReportedAsApprovalNeeded() = runBlocking {
         val event = withTimeout(10_000) { open("app-approval.html", headless = true, autoSignIn = saved()).events.first() }
-        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.VERIFICATION_REQUIRED), event)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.APPROVAL_NEEDED), event)
     }
 
     @Test fun ambiguousTextDestinationsRequireTheUserRatherThanChoosingOne() = runBlocking {
@@ -628,7 +632,8 @@ class BridgeFixtureTest {
         val id = "fixture-inv-pending"
         val before = diagnostics(id).toSet()
         open("approval-pending-auto.html", headless = true, autoSignIn = saved(), scriptTimeoutMs = 8_000, programId = id)
-        assertEquals("approval-pending", awaitLine(id, "approval-pending", before))
+        // Since Phase 3 a push the site already sent is waited for, never clicked (D4).
+        assertEquals("waiting for app approval up to 120 s", awaitLine(id, "waiting for app approval", before))
     }
 
     @Test fun anUnrecognizedVerificationStepStopsAsChangedSteps() = runBlocking {
@@ -727,6 +732,45 @@ class BridgeFixtureTest {
         withTimeout(15_000) { opened.events.first() }
         delay(1_500)
         assertEquals(false, page(opened, "String(window.clicked||'')").contains("approval"))
+    }
+
+    // ---- v0.9.0 Phase 3: app approval with one tap ----------------------------------------------------------
+
+    @Test fun anApprovalWithPresenceIsSentOnceAndWaitedForUntilTheAccountPage() = runBlocking {
+        val opened = open("approval-wait-success.html", headless = true, autoSignIn = saved(), approvalAllowed = true, scriptTimeoutMs = 8_000)
+        assertEquals(BridgeEvent.Extracted(4_321), withTimeout(30_000) { opened.events.first() })
+        assertEquals("\"1\"", page(opened, "String(window.approvals||0)"))
+        assertEquals(com.bendourthe.milestone.sync.mfa.VerificationMethod.APP_APPROVAL, opened.succeededMethod)
+    }
+
+    @Test fun anApprovalThatNeverComesEndsAsApprovalNeededWithOnePush() = runBlocking {
+        val opened = open("approval-wait-never.html", headless = true, autoSignIn = saved(), approvalAllowed = true,
+            approvalWaitMs = 4_000, scriptTimeoutMs = 3_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.APPROVAL_NEEDED), withTimeout(20_000) { opened.events.first() })
+        assertEquals("\"1\"", page(opened, "String(window.approvals||0)"))
+    }
+
+    @Test fun aDeniedApprovalIsNeverSentAgain() = runBlocking {
+        val opened = open("approval-denied.html", headless = true, autoSignIn = saved(), approvalAllowed = true, scriptTimeoutMs = 8_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.APPROVAL_NEEDED), withTimeout(20_000) { opened.events.first() })
+        assertEquals("\"1\"", page(opened, "String(window.approvals||0)"))
+    }
+
+    @Test fun anApprovalOnAServiceOwnedDisplayCompletesAfterTheActivityStops() = runBlocking {
+        val program = fixtureProgram("approval-wait-success.html", dashboard = "approval-wait-success.html")
+        val source = com.bendourthe.milestone.sync.webview.HeadlessWebViewBalanceSource(
+            WebViewProfileBackend(), interceptor = { loader.shouldInterceptRequest(it.url) },
+            autoSignIn = { _, _ -> saved() },
+        )
+        val host = com.bendourthe.milestone.sync.background.VirtualDisplayWebViewHost(app)
+        val context = SignInContext(RefreshReason.MANUAL, program.programId, SignInDeadline()) { true }
+        val result = scope.async(Dispatchers.Main) {
+            kotlinx.coroutines.withContext(context) { source.fetch(program, host, 60_000, signIn = true) }
+        }
+        // The user switches to the issuer's app to approve: MileStone's own window stops.
+        delay(2_000)
+        scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        assertEquals(com.bendourthe.milestone.domain.SyncResult.Success(4_321), withTimeout(40_000) { result.await() })
     }
 
     private fun saved() = AutoSignInSupport(

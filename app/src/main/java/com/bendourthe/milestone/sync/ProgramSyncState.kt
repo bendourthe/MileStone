@@ -9,4 +9,7 @@ sealed interface ProgramSyncState {
 
     /** Waiting for the program's texted code. */
     data object AwaitingCode : ProgramSyncState
+
+    /** Waiting for the user to approve the sign-in in the issuer's own app (ADR-0012). */
+    data object AwaitingApproval : ProgramSyncState
 }

@@ -172,6 +172,7 @@ fun MileStoneApp(
 
     val navigationScope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val approvalContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     var bottomBarHeight by remember { mutableStateOf(0.dp) }
     val openSearchFor: (com.bendourthe.milestone.domain.SearchTab?) -> Unit = { tab ->
         navController.navigate(Search) { launchSingleTop = true }
@@ -261,6 +262,8 @@ fun MileStoneApp(
                             navController.navigate(ProgramBenefits(programId)) { launchSingleTop = true }
                         },
                         onSignIn = { programId -> signIn?.connect(programId) },
+                        onApproveSignIn = { programId -> com.bendourthe.milestone.sync.background.ApprovalSignInService.start(approvalContext, programId) },
+                        onCancelApproval = { programId -> com.bendourthe.milestone.sync.background.ApprovalSignInService.cancel(approvalContext, programId) },
                         onSearch = openSearch,
                         refreshCardCount = refreshCardCount,
                         refreshingPage = RefreshPage.PROGRAMS in refreshingPages,

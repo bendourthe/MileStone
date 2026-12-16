@@ -54,6 +54,9 @@ enum class SignInStop {
 
     /** The site rejected an entered code; codes are never retried, since banks lock code entry. */
     CODE_REJECTED,
+
+    /** Only app approval remains and nobody tapped "Approve sign-in", or the approval expired or was denied. */
+    APPROVAL_NEEDED,
 }
 
 /** Messages posted by `assets/extract.js`. */

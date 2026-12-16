@@ -161,8 +161,21 @@ class AppContainer(context: Context) {
         if (context == null && webViewHost == null && !scheduledRun) {
             AutoSignInSupport.NONE
         } else {
-            AutoSignInSupport.forProgram(program, vault, codeInbox).reporting { step -> syncManager.markStep(program.programId, step) }
+            AutoSignInSupport.forProgram(program, vault, codeInbox).let { base ->
+                if (base === AutoSignInSupport.NONE) base
+                // Every approval wait counts as one push toward the program's limits (ADR-0012, D5).
+                else AutoSignInSupport(base.plan, base.credentials, base.awaitCode) { approvalPresence.recordPush(program.programId) }
+            }.reporting { step -> syncManager.markStep(program.programId, step) }
         }
+
+    /** Who tapped "Approve sign-in" for which program, and the app-approval push limits (ADR-0012). */
+    val approvalPresence: com.bendourthe.milestone.sync.ApprovalPresence by lazy {
+        com.bendourthe.milestone.sync.ApprovalPresence(
+            elapsed = android.os.SystemClock::elapsedRealtime,
+            epochDay = { java.time.LocalDate.now().toEpochDay() },
+            onPush = { id, day, count, elapsedMs -> scope.launch { accounts.recordApprovalPush(id, day, count, elapsedMs) } },
+        )
+    }
 
     private fun canSignInAutomatically(programId: String): Boolean =
         vault.statuses.value[programId]?.let { it.saved && !it.blocked } == true
@@ -179,7 +192,7 @@ class AppContainer(context: Context) {
             SignInStop.CHALLENGE -> SignInStopReason.CHALLENGE
             SignInStop.UNFINISHED, SignInStop.NOT_FILLED, SignInStop.UNKNOWN_STEP -> SignInStopReason.UNFINISHED
             SignInStop.CODE_REJECTED -> SignInStopReason.CODE_REJECTED
-            SignInStop.NO_CODE, SignInStop.VERIFICATION_REQUIRED -> SignInStopReason.OTHER
+            SignInStop.NO_CODE, SignInStop.VERIFICATION_REQUIRED, SignInStop.APPROVAL_NEEDED -> SignInStopReason.OTHER
         }
         if (accounts.recordSignInStop(programId, reason)) vault.block(programId)
     }
@@ -254,6 +267,7 @@ class AppContainer(context: Context) {
             scope,
             host = { webViewHost ?: backgroundHost },
             canSignInAutomatically = ::canSignInAutomatically,
+            presence = approvalPresence,
             onResult = ::onSyncResult,
             scheduledBefore = { now -> settings.refreshInterval.first().lastAt(now) },
             benefitsSource = AdapterBenefitsSource(
@@ -395,6 +409,19 @@ class AppContainer(context: Context) {
         // Benefit reminders: their channel and the daily check (refreshOnOpen catches up a day the phone missed).
         AndroidReminderNotifier.createChannel(appContext)
         BenefitReminderScheduler.schedule(appContext)
+        // App-approval push limits survive a restart (ADR-0012). A failed read starts with no counts
+        // instead of crashing; a push still needs the user's tap.
+        scope.launch {
+            try {
+                accounts.observeAccounts().first().forEach {
+                    approvalPresence.restore(it.programId, it.approvalPushesDay, it.approvalPushesCount, it.lastApprovalPushElapsedMs)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DiagnosticLog.w("MileStoneSignIn", "Approval push counts not restored: ${e.javaClass.simpleName}")
+            }
+        }
         // Also runs at every process start, which includes the one after a restart clears the alarm.
         scope.launch { settings.refreshInterval.collect { ScheduledRefreshScheduler.schedule(appContext, it) } }
     }

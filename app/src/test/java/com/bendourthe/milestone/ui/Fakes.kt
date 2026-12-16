@@ -122,6 +122,10 @@ class FakeAccounts : AccountRepository {
         list.map { if (it.programId == programId) it.copy(preferredMethod = method) else it }
     }
 
+    override suspend fun recordApprovalPush(programId: String, epochDay: Long, count: Int, elapsedMs: Long) = accounts.update { list ->
+        list.map { if (it.programId == programId) it.copy(approvalPushesDay = epochDay, approvalPushesCount = count, lastApprovalPushElapsedMs = elapsedMs) else it }
+    }
+
     override suspend fun clearSignInState(programId: String) = accounts.update { list ->
         list.map { if (it.programId == programId) it.copy(consecutiveUnfinished = 0, signInStopReason = null, preferredMethod = null) else it }
     }

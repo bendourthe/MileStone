@@ -79,6 +79,24 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun anApprovalWaitNamesTheAppAndAnApprovalNeededTileOffersOneTap() = runTest(dispatcher) {
+        accounts.addAccount("amex", AccountStatus.CONNECTED, now)
+        sync.value = mapOf("amex" to ProgramSyncState.AwaitingApproval)
+        viewModel().uiState.test {
+            val waiting = awaitUntil { it.tiles.isNotEmpty() && it.tiles.single().isSyncing }.tiles.single()
+            assertEquals("Approve in your ${waiting.displayName} app", waiting.syncStatus)
+            assertTrue(waiting.awaitingApproval)
+            assertFalse(waiting.canApprove)
+
+            accounts.applySyncResult("amex", SyncResult.Failure(FailureReason.ApprovalNeeded), now)
+            sync.value = emptyMap()
+            val needed = awaitUntil { !it.tiles.single().isSyncing && it.tiles.single().errorReason != null }.tiles.single()
+            assertTrue(needed.canApprove)
+            assertFalse(needed.awaitingApproval)
+        }
+    }
+
+    @Test
     fun staleUnfinishedErrorIsHiddenOnlyWhileOpeningRecoveryIsPending() = runTest(dispatcher) {
         accounts.addAccount("amex", AccountStatus.CONNECTED, now)
         accounts.applySyncResult("amex", SyncResult.Failure(FailureReason.SignInUnfinished), now)

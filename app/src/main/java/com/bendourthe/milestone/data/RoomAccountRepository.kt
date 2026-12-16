@@ -72,6 +72,10 @@ class RoomAccountRepository(private val db: MileStoneDatabase) : AccountReposito
         dao.setPreferredMethod(programId, method)
     }
 
+    override suspend fun recordApprovalPush(programId: String, epochDay: Long, count: Int, elapsedMs: Long) {
+        dao.recordApprovalPush(programId, epochDay, count, elapsedMs)
+    }
+
     override suspend fun clearSignInState(programId: String) {
         dao.clearSignInState(programId)
     }
@@ -110,4 +114,7 @@ private fun LoyaltyAccountEntity.toDomain() = LoyaltyAccount(
     consecutiveUnfinished = consecutiveUnfinished,
     signInStopReason = SignInStopReason.fromName(signInStopReason),
     preferredMethod = preferredMethod,
+    approvalPushesDay = approvalPushesDay,
+    approvalPushesCount = approvalPushesCount,
+    lastApprovalPushElapsedMs = lastApprovalPushElapsedMs,
 )

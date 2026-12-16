@@ -195,6 +195,23 @@ class SyncManagerTest {
     }
 
     @Test
+    fun anApprovalSignInOnAServiceHostOutlivesTheActivityLeavingTheScreen() = runTest {
+        val manager = manager()
+        // The user approves in the issuer's app for 90 s; MileStone's activity stops meanwhile (ADR-0012, D5).
+        behavior = { delay(90_000); SyncResult.Success(7_000) }
+        val serviceHost = object : WebViewHost {
+            override suspend fun <T> withAttachedWebView(block: suspend (android.webkit.WebView) -> T): T = error("not used")
+        }
+        val signIn = backgroundScope.launch { manager.connect("p1", serviceHost = serviceHost) }
+        runCurrent()
+        manager.cancelHeadless()
+        hostRegistered = false
+        advanceTimeBy(91_000)
+        assertTrue(signIn.isCompleted && !signIn.isCancelled)
+        assertEquals(7_000L, account("p1").balance)
+    }
+
+    @Test
     fun anAddedProgramSignsInAtOnceWhileBackgroundRefreshesHoldEveryPermit() = runTest {
         connected("p1")
         connected("p2")

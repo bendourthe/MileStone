@@ -120,6 +120,8 @@ data class Program(
     val textKeywords: Set<String> = emptySet(),
     /** The site's password sign-in also asks for the member's last name (Hyatt). */
     val asksLastName: Boolean = false,
+    /** The short name of the issuer's own app, as in "Approve in your Amex app"; null uses the program name. */
+    val approvalAppName: String? = null,
     /** Where the program's card benefits are read; null for programs without a Benefits tab entry. */
     val benefits: BenefitsSpec? = null,
 ) {
@@ -220,9 +222,12 @@ sealed class FailureReason(val code: String) {
     /** The site rejected an entered code; automatic sign-in pauses so code entry is not locked. */
     data object CodeRejected : FailureReason("code_rejected")
 
+    /** Only app approval remains; the tile offers "Approve sign-in", one tap that sends one push (ADR-0012). */
+    data object ApprovalNeeded : FailureReason("approval_needed")
+
     /** A stopped automatic sign-in, as opposed to a failure reading the balance. */
     val isSignInStop: Boolean get() = this == PasswordRefused || this == CodeMissing || this == VerificationRequired ||
-        this == SignInUnfinished || this == ChallengeShown || this == UnknownStep || this == CodeRejected
+        this == SignInUnfinished || this == ChallengeShown || this == UnknownStep || this == CodeRejected || this == ApprovalNeeded
 
     companion object {
         /** Maps a stored code back to a reason; unknown codes become [Unexpected]. */
@@ -243,6 +248,7 @@ sealed class FailureReason(val code: String) {
             ChallengeShown.code -> ChallengeShown
             UnknownStep.code -> UnknownStep
             CodeRejected.code -> CodeRejected
+            ApprovalNeeded.code -> ApprovalNeeded
             else -> Unexpected
         }
     }
@@ -271,6 +277,10 @@ data class LoyaltyAccount(
     val signInStopReason: SignInStopReason? = null,
     /** The verification method name that last led to the balance; tried first next time (ADR-0012). */
     val preferredMethod: String? = null,
+    /** Local epoch day of the counted app-approval pushes, how many, and the last one on the monotonic clock. */
+    val approvalPushesDay: Long? = null,
+    val approvalPushesCount: Int = 0,
+    val lastApprovalPushElapsedMs: Long? = null,
 ) {
     /**
      * The reason a paused saved sign-in is paused. A pause recorded before v0.9.0 has no reason, so it reads as a

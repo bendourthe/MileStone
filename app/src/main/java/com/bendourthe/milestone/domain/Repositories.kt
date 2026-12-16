@@ -25,6 +25,9 @@ interface AccountRepository {
     /** Records [method] (a verification method name) as the one tried first next time; written only after a balance was read. */
     suspend fun setPreferredMethod(programId: String, method: String?)
 
+    /** Stores the app-approval push count of [epochDay] and the last push time on the monotonic clock (ADR-0012). */
+    suspend fun recordApprovalPush(programId: String, epochDay: Long, count: Int, elapsedMs: Long)
+
     /** Forgets the stop reason, counters and preferred method of a program whose sign-in was removed. */
     suspend fun clearSignInState(programId: String)
     /** With [createIfMissing], a missing account is created as CONNECTED in the same transaction as the result. */

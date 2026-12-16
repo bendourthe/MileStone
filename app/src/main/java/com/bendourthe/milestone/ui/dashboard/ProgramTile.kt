@@ -68,6 +68,8 @@ fun ProgramTile(
     modifier: Modifier = Modifier,
     onErrorClick: () -> Unit = {},
     onOpen: (() -> Unit)? = null,
+    onApprove: () -> Unit = {},
+    onCancelApproval: () -> Unit = {},
     extraMenuItems: @Composable (closeMenu: () -> Unit) -> Unit = {},
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -81,7 +83,12 @@ fun ProgramTile(
                 Text(tile.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(tile.lastUpdatedLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 when {
+                    tile.awaitingApproval && tile.syncStatus != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f, fill = false)) { SyncStatusText(tile.syncStatus) }
+                        TextButton(onClick = onCancelApproval) { Text("Cancel") }
+                    }
                     tile.syncStatus != null -> SyncStatusText(tile.syncStatus)
+                    tile.canApprove -> androidx.compose.material3.FilledTonalButton(onClick = onApprove) { Text("Approve sign-in") }
                     tile.errorReason != null -> SyncErrorChip(tile.errorReason, tile.displayName, onErrorClick)
                     tile.needsReconnect && tile.canSync -> SyncErrorChip(SIGN_IN_NEEDED, SIGN_IN_NEEDED_DETAILS, tile.displayName, onErrorClick)
                 }

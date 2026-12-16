@@ -22,13 +22,18 @@ class ReturnTracker(private val clock: () -> Long = SystemClock::elapsedRealtime
     }
 }
 
-/** Refreshes each time the app comes on screen and stops headless work when it leaves the screen. */
+/**
+ * Refreshes each time the app comes on screen and stops screen-owned headless work when it leaves the screen.
+ * A sign-in a service owns, such as an approval wait while the user is in the issuer's app, keeps running:
+ * [cancelHeadless] skips it, and the return refresh skips a program that is still connecting.
+ */
 class ForegroundSyncObserver(
     private val host: WebViewHost,
     private val setHost: (WebViewHost?) -> Unit,
     private val returns: ReturnTracker,
     /** [freshOpen] asks for a summary of the programs that could not reconnect. */
     private val refreshAll: (freshOpen: Boolean) -> Unit,
+    /** Cancels work that needs the activity's display; work a service owns continues. */
     private val cancelHeadless: () -> Unit,
     private val deviceUnlocked: () -> Boolean = { true },
 ) : LifecycleEventObserver {

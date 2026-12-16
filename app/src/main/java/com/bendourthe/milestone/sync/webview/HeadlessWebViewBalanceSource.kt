@@ -35,7 +35,7 @@ class HeadlessWebViewBalanceSource(
         val context = if (signIn) currentCoroutineContext()[SignInContext] else null
         val base = if (signIn) autoSignIn(program, context) else AutoSignInSupport.NONE
         val support = if (base === AutoSignInSupport.NONE) base else
-            AutoSignInSupport(base.plan.copy(preferred = preferredMethod(program.programId)), base.credentials, base.awaitCode)
+            AutoSignInSupport(base.plan.copy(preferred = preferredMethod(program.programId)), base.credentials, base.awaitCode, base.approvalStarted)
         val deadline = context?.deadline
         var succeeded: VerificationMethod? = null
         val event = host.withAttachedWebView { webView ->
@@ -85,6 +85,7 @@ class HeadlessWebViewBalanceSource(
                     SignInStop.CHALLENGE -> FailureReason.ChallengeShown
                     SignInStop.UNKNOWN_STEP -> FailureReason.UnknownStep
                     SignInStop.CODE_REJECTED -> FailureReason.CodeRejected
+                    SignInStop.APPROVAL_NEEDED -> FailureReason.ApprovalNeeded
                 },
             )
             is BridgeEvent.Failed -> SyncResult.Failure(event.reason)
