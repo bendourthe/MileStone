@@ -124,6 +124,24 @@ class BridgeSession(
     /** Returns and forgets the diagnostics lines gathered while handling messages. */
     fun drainLogs(): List<String> = pendingLogs.toList().also { pendingLogs.clear() }
 
+    /** A robot check is on the page; swipe navigation stays off until the next page (ADR-0012, D8). */
+    var challengeShown = false
+        private set
+
+    /**
+     * The user moved back or forward in the visible browser: the page reached that way is handled fresh, so a sign-in
+     * form there is filled as a new one and a stale code or method wait does not carry over (D8).
+     */
+    fun onHistoryMove() {
+        signInSubmitted = false
+        passwordSubmitted = false
+        fills = 0
+        awaitingCode = false
+        awaitingApproval = false
+        methodInProgress = null
+        challengeShown = false
+    }
+
     /** The method that led to the balance in this session, recorded only after a balance was read. */
     var succeededMethod: VerificationMethod? = null
         private set
@@ -158,6 +176,7 @@ class BridgeSession(
 
     fun onNavigated(url: String) {
         currentUrl = url
+        challengeShown = false
     }
 
     fun staysInWebView(url: String): Boolean = HostPolicy.isAllowed(url, navigableHosts)
@@ -209,7 +228,10 @@ class BridgeSession(
             is BridgeMessage.MethodResult -> onMethodResult(message)
             BridgeMessage.AnotherWayMissing -> if (headless) finish(exhaustedStop()) else null
             // A hidden sign-in stops at the first visible robot check; the user can solve it in the visible sign-in.
-            BridgeMessage.Challenge -> if (headless) finish(BridgeEvent.AutoSignInStopped(SignInStop.CHALLENGE)) else null
+            BridgeMessage.Challenge -> {
+                challengeShown = true
+                if (headless) finish(BridgeEvent.AutoSignInStopped(SignInStop.CHALLENGE)) else null
+            }
             BridgeMessage.PressedAgain -> {
                 filledFields = "$filledFields then pressed again"
                 null

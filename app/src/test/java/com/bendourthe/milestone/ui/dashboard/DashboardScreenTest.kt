@@ -102,12 +102,90 @@ class DashboardScreenTest {
     }
 
     @Test
-    fun errorChipOpensSignInAndLongPressExplains() {
+    fun aRefusedPasswordKeepsItsChipThatOpensSignInAndLongPressExplains() {
+        accounts.accounts.value = listOf(LoyaltyAccount("hilton", 80_000, null, 1, 1, 1, 1, AccountStatus.ERROR, FailureReason.PasswordRefused))
         show()
-        rule.onNodeWithText("Timed out").assertIsDisplayed().performClick()
+        rule.onNodeWithText("Retry").assertDoesNotExist()
+        rule.onNodeWithText("Password refused").assertIsDisplayed().performClick()
         assertEquals(listOf("hilton"), signIns)
-        rule.onNodeWithText("Timed out").performTouchInput { longClick() }
-        rule.onNodeWithText("The balance did not appear in time.", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Password refused").performTouchInput { longClick() }
+        rule.onNodeWithText(FailureReason.PasswordRefused.fullReason()).assertIsDisplayed()
+    }
+
+    @Test
+    fun everySignInStopAndTimeoutShowsRetryWhoseDialogSaysWhatContinueDoes() {
+        val cases = mapOf(
+            FailureReason.Timeout to RetryAction.READ_AGAIN,
+            FailureReason.SignInUnfinished to RetryAction.SIGN_IN_ONCE,
+            FailureReason.CodeMissing to RetryAction.SIGN_IN_ONCE,
+            FailureReason.VerificationRequired to RetryAction.SIGN_IN_ONCE,
+            FailureReason.Interrupted to RetryAction.SIGN_IN_ONCE,
+            FailureReason.ChallengeShown to RetryAction.OPEN_SIGN_IN,
+            FailureReason.UnknownStep to RetryAction.OPEN_SIGN_IN,
+            FailureReason.CodeRejected to RetryAction.OPEN_SIGN_IN,
+        )
+        val reason = androidx.compose.runtime.mutableStateOf<FailureReason>(FailureReason.Timeout)
+        val retries = mutableListOf<Pair<String, RetryAction>>()
+        val vm = DashboardViewModel(catalog, ObserveDashboard(accounts, catalog), FakeSettings(), accounts, sync, requestRefreshAll = {})
+        accounts.accounts.value = listOf(LoyaltyAccount("hilton", 80_000, null, 1, 1, 1, 1, AccountStatus.ERROR, reason.value))
+        rule.setContent { MileStoneTheme { DashboardScreen(vm, onAddProgram = {}, onRetry = { id, action -> retries += id to action }) } }
+        for ((failure, action) in cases) {
+            accounts.accounts.value = listOf(LoyaltyAccount("hilton", 80_000, null, 1, 1, 1, 1, AccountStatus.ERROR, failure))
+            rule.waitForIdle()
+            // No red text: the chip's label is gone and Retry takes its place.
+            rule.onNodeWithText(failure.shortLabel()).assertDoesNotExist()
+            rule.onNodeWithText("Retry").assertIsDisplayed().performClick()
+            rule.onNodeWithText("Automatic sign-in failed").assertIsDisplayed()
+            rule.onNodeWithText("You may need to sign in manually.").assertIsDisplayed()
+            rule.onNodeWithText(failure.retryLine()).assertIsDisplayed()
+            // Cancel changes nothing.
+            rule.onNodeWithText("Cancel").performClick()
+            rule.onNodeWithText("Automatic sign-in failed").assertDoesNotExist()
+            assertEquals(emptyList<Pair<String, RetryAction>>(), retries)
+            rule.onNodeWithText("Retry").performClick()
+            rule.onNodeWithText("Continue").performClick()
+            assertEquals("$failure", listOf("hilton" to action), retries)
+            retries.clear()
+        }
+        // Each Continue action has its own line, so the dialog never promises another action.
+        assertEquals("The page was slow. Continue reads it again without signing in.", FailureReason.Timeout.retryLine())
+        assertEquals("The site showed a robot check. Continue opens the sign-in page.", FailureReason.ChallengeShown.retryLine())
+        assertEquals("Continue tries once more while you wait, then opens the sign-in page.", FailureReason.CodeMissing.retryLine())
+    }
+
+    @Test
+    fun retrySuggestsTextReadingOnlyWhenTheProgramTextsCodesAndReadingIsOff() {
+        val alaska = testProgram("alaska", "Alaska Atmos Rewards", ProgramCategory.AIRLINE, automatic).copy(textKeywords = setOf("alaska"))
+        val programs = FakeCatalog(listOf(alaska))
+        accounts.accounts.value = listOf(LoyaltyAccount("alaska", 1_000, null, 1, 1, 1, 0, AccountStatus.ERROR, FailureReason.CodeMissing))
+        val reading = kotlinx.coroutines.flow.MutableStateFlow(emptySet<String>())
+        val vm = DashboardViewModel(programs, ObserveDashboard(accounts, programs), FakeSettings(), accounts, sync,
+            savedSignIns = kotlinx.coroutines.flow.flowOf(setOf("alaska")), textReadingOn = reading)
+        rule.setContent { MileStoneTheme { DashboardScreen(vm, onAddProgram = {}) } }
+        val suggestion = "Turn on reading texted codes for Alaska Atmos Rewards to sign in automatically."
+        rule.onNodeWithText("Retry").performClick()
+        rule.onNodeWithText(suggestion).assertIsDisplayed()
+        rule.onNodeWithText("Cancel").performClick()
+        reading.value = setOf("alaska")
+        rule.waitForIdle()
+        rule.onNodeWithText("Retry").performClick()
+        rule.onNodeWithText(suggestion).assertDoesNotExist()
+    }
+
+    @Test
+    fun retryIsReplacedBySigningInWhileTheProgramSyncs() {
+        accounts.accounts.value = listOf(LoyaltyAccount("hilton", 80_000, null, 1, 1, 1, 1, AccountStatus.ERROR, FailureReason.SignInUnfinished))
+        show()
+        rule.onNodeWithText("Retry").performClick()
+        sync.value = mapOf("hilton" to ProgramSyncState.SigningIn)
+        rule.waitForIdle()
+        rule.onNodeWithText("Retry").assertDoesNotExist()
+        rule.onNodeWithText("Automatic sign-in failed").assertDoesNotExist()
+        rule.onNodeWithText("Signing in...").assertIsDisplayed()
+        // The dialog does not come back when the sync ends.
+        sync.value = emptyMap()
+        rule.waitForIdle()
+        rule.onNodeWithText("Automatic sign-in failed").assertDoesNotExist()
     }
 
     @Test

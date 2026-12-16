@@ -95,6 +95,8 @@ class LoginBridge(
     private val _host = MutableStateFlow<String?>(null)
     private val _progress = MutableStateFlow(0)
     private val _canGoBack = MutableStateFlow(false)
+    private val _canGoForward = MutableStateFlow(false)
+    private val _challengeShown = MutableStateFlow(false)
     private var destroyed = false
     private var profileConfigured = false
     private var documentGeneration = 0L
@@ -110,6 +112,12 @@ class LoginBridge(
     val progress: StateFlow<Int> = _progress.asStateFlow()
     val canGoBack: StateFlow<Boolean> = _canGoBack.asStateFlow()
 
+    /** True only after the user moved back, as in a browser (D8). */
+    val canGoForward: StateFlow<Boolean> = _canGoForward.asStateFlow()
+
+    /** A robot check is on the visible page; swipe navigation is off while it shows (D8). */
+    val challengeShown: StateFlow<Boolean> = _challengeShown.asStateFlow()
+
     fun start(beforeLoad: () -> Unit = {}) {
         WebViewConfig.configure(webView, profileName)
         profileConfigured = true
@@ -124,6 +132,7 @@ class LoginBridge(
         WebViewCompat.addWebMessageListener(webView, BridgeProtocol.JS_OBJECT_NAME, session.originRules) { _, message, sourceOrigin, isMainFrame, reply ->
             handle(session.onMessage(message.data, sourceOrigin.toString(), isMainFrame), reply)
             session.drainLogs().forEach { DiagnosticLog.i(TAG, "${program.programId} $it") }
+            _challengeShown.value = session.challengeShown
         }
         WebViewCompat.addDocumentStartJavaScript(webView, script, session.originRules)
         webView.webViewClient = Client()
@@ -164,7 +173,15 @@ class LoginBridge(
     }
 
     fun goBack() {
-        if (webView.canGoBack()) webView.goBack()
+        if (!webView.canGoBack()) return
+        session.onHistoryMove()
+        webView.goBack()
+    }
+
+    fun goForward() {
+        if (!webView.canGoForward()) return
+        session.onHistoryMove()
+        webView.goForward()
     }
 
     /**
@@ -350,6 +367,8 @@ class LoginBridge(
             session.onNavigated(url)
             _host.value = HostPolicy.httpsHost(url) ?: url.toUri().host
             _canGoBack.value = view.canGoBack()
+            _canGoForward.value = view.canGoForward()
+            _challengeShown.value = session.challengeShown
         }
 
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {

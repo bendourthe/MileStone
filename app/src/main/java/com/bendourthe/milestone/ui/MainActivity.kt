@@ -113,6 +113,9 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     savedSignIns = container.vault.statuses.map { statuses -> statuses.filterValues { it.saved }.keys },
+                    textReadingOn = container.vault.statuses.map { statuses -> statuses.filterValues { it.saved && it.readTexts }.keys },
+                    requestReadAgain = { programId -> container.syncManager.readAgain(programId) },
+                    recordPresence = { programId -> container.approvalPresence.recordTap(programId) },
                 )
             }
             initializer { CatalogViewModel(container.catalog, container.accounts) }

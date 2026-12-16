@@ -57,6 +57,19 @@ class BridgeSessionVerificationTest {
     }
 
     @Test
+    fun aRobotCheckTurnsSwipesOffUntilTheNextPageOrAHistoryMove() {
+        val visible = session(headless = false)
+        assertFalse(visible.challengeShown)
+        visible.send("""{"type":"challenge","nonce":"nonce-$nonces"}""")
+        assertTrue(visible.challengeShown)
+        visible.onHistoryMove()
+        assertFalse(visible.challengeShown)
+        visible.send("""{"type":"challenge","nonce":"nonce-$nonces"}""")
+        visible.onNavigated("https://example.test/next")
+        assertFalse(visible.challengeShown)
+    }
+
+    @Test
     fun aTextedCodeIsChosenOverApprovalAndWaitsTheFullTimeWithNoFallback() {
         val hidden = session()
         assertEquals(use(VerificationMethod.SMS_CODE, 1), hidden.offer(1, """"APP_APPROVAL":1,"SMS_CODE":1"""))

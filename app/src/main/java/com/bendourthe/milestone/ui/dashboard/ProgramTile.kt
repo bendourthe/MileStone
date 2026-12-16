@@ -70,10 +70,13 @@ fun ProgramTile(
     onOpen: (() -> Unit)? = null,
     onApprove: () -> Unit = {},
     onCancelApproval: () -> Unit = {},
+    /** Continue in the Retry dialog of a stopped sign-in or a timeout (ADR-0012, D7). */
+    onRetry: (RetryAction) -> Unit = {},
     extraMenuItems: @Composable (closeMenu: () -> Unit) -> Unit = {},
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
+    var retrying by remember { mutableStateOf(false) }
     // One TalkBack stop per tile, carrying the Move up and Move down actions from [modifier]; the error chip and the
     // menu button stay their own stops because they are clickable.
     ElevatedCard(modifier.fillMaxWidth().then(if (onOpen == null) Modifier else Modifier.clickable(onClickLabel = "Open ${tile.displayName} benefits", onClick = onOpen)).semantics(mergeDescendants = true) {}) {
@@ -89,6 +92,9 @@ fun ProgramTile(
                     }
                     tile.syncStatus != null -> SyncStatusText(tile.syncStatus)
                     tile.canApprove -> androidx.compose.material3.FilledTonalButton(onClick = onApprove) { Text("Approve sign-in") }
+                    // Same style as Approve sign-in; the outlined style's label measured 3.0:1 on the tile.
+                    tile.errorReason?.retryAction() != null ->
+                        androidx.compose.material3.FilledTonalButton(onClick = { retrying = true }) { Text("Retry") }
                     tile.errorReason != null -> SyncErrorChip(tile.errorReason, tile.displayName, onErrorClick)
                     tile.needsReconnect && tile.canSync -> SyncErrorChip(SIGN_IN_NEEDED, SIGN_IN_NEEDED_DETAILS, tile.displayName, onErrorClick)
                 }
@@ -114,6 +120,14 @@ fun ProgramTile(
                 }
             }
         }
+    }
+    val retryReason = tile.errorReason
+    val retryAction = retryReason?.retryAction()
+    // A sync that started meanwhile (Retry shows "Signing in..." instead), or an error that cleared, ends the dialog.
+    androidx.compose.runtime.LaunchedEffect(retryAction, tile.isSyncing) { if (retryAction == null || tile.isSyncing) retrying = false }
+    if (retrying && retryReason != null && retryAction != null && !tile.isSyncing) {
+        SignInRetryDialog(tile.displayName, retryReason, tile.suggestTextReading,
+            onContinue = { retrying = false; onRetry(retryAction) }, onDismiss = { retrying = false })
     }
     if (confirmRemove) {
         AlertDialog(

@@ -935,4 +935,15 @@ class SyncManagerTest {
         assertEquals(3, signIns.size)
     }
 
+    @Test fun retryAfterATimeoutReadsAgainWithoutSigningIn() = runTest {
+        connected("p1", status = AccountStatus.ERROR)
+        accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.Timeout) }
+        autoSignIn += "p1"
+        readBehavior = { SyncResult.NeedsReconnect }
+        manager().readAgain("p1").join()
+        assertEquals(listOf("p1"), fetches)
+        assertTrue(signIns.isEmpty())
+        assertEquals(AccountStatus.NEEDS_RECONNECT, account("p1").status)
+    }
+
 }

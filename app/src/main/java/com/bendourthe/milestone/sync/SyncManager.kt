@@ -595,6 +595,14 @@ class SyncManager(
       }
     }
 
+    /**
+     * Reads a program's balance again without typing its password: Retry's Continue after a timeout (ADR-0012, D7).
+     * A page that turns out signed out is shown as such; it never signs in.
+     */
+    fun readAgain(programId: String): Job = scope.launch {
+        ownedRefresh(programId) { start(programId, RefreshReason.MANUAL, mayType = false)?.join() }
+    }
+
     /** Moves a running sync to a later step; ignored once the sync has finished. */
     fun markStep(programId: String, step: ProgramSyncState) {
         if (programId !in _state.value) return
@@ -1007,7 +1015,7 @@ class SyncManager(
      * password, so the user opening MileStone while it runs replaces it.
      */
     private fun start(programId: String, reason: RefreshReason, includeBenefits: Boolean = true, includeOffers: Boolean = true,
-        serviceHost: WebViewHost? = null): Job? = synchronized(inFlight) {
+        serviceHost: WebViewHost? = null, mayType: Boolean = true): Job? = synchronized(inFlight) {
         // A sign-in the user started (Add program, a tapped chip) owns the program until it ends; a refresh or its
         // retry never runs beside it, so one password is never submitted twice at once.
         if (connecting[programId]?.isActive == true) return null
@@ -1026,7 +1034,7 @@ class SyncManager(
             running.cancel()
         }
         _state.update { it + (programId to ProgramSyncState.Syncing) }
-        val job = scope.launch(start = CoroutineStart.LAZY) { runFetch(programId, reason, includeBenefits, includeOffers, serviceHost) }
+        val job = scope.launch(start = CoroutineStart.LAZY) { runFetch(programId, reason, includeBenefits, includeOffers, serviceHost, mayType) }
         if (serviceHost != null) retainDuringActivityStop(job)
         inFlight[programId] = job
         inFlightReason[programId] = reason
@@ -1055,9 +1063,9 @@ class SyncManager(
     }
 
     private suspend fun runFetch(programId: String, reason: RefreshReason, includeBenefits: Boolean, includeOffers: Boolean,
-        serviceHost: WebViewHost?) {
+        serviceHost: WebViewHost?, mayType: Boolean = true) {
         val program = catalog.program(programId) ?: return
-        val signIn = maySignIn(programId, reason)
+        val signIn = mayType && maySignIn(programId, reason)
         val previous = accounts.observeAccounts().first().firstOrNull { it.programId == programId }
         val knownSignInRequired = previous?.status == AccountStatus.ERROR && previous.lastError == FailureReason.SignInUnfinished
         // Programs that can finish without a tap go first; one that last needed app approval waits its turn.

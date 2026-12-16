@@ -71,6 +71,8 @@ fun AuthWebViewModal(
     val host by bridge.host.collectAsStateWithLifecycle()
     val progress by bridge.progress.collectAsStateWithLifecycle()
     val canGoBack by bridge.canGoBack.collectAsStateWithLifecycle()
+    val canGoForward by bridge.canGoForward.collectAsStateWithLifecycle()
+    val challengeShown by bridge.challengeShown.collectAsStateWithLifecycle()
     var externalLink by remember { mutableStateOf<String?>(null) }
     var pasteRejected by remember { mutableStateOf(false) }
 
@@ -139,7 +141,10 @@ fun AuthWebViewModal(
                     Box(Modifier.fillMaxWidth()) {
                         if (progress in 1..99) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
                     }
-                    AndroidView(factory = { bridge.webView }, modifier = Modifier.fillMaxSize(), onRelease = { frameCapture?.close(); bridge.destroy() })
+                    // A swipe past the page edge moves back, or forward after going back (ADR-0012, D8).
+                    SwipeNavigation(bridge.webView, canGoBack, canGoForward, challengeShown, bridge::goBack, bridge::goForward) {
+                        AndroidView(factory = { bridge.webView }, modifier = Modifier.fillMaxSize(), onRelease = { frameCapture?.close(); bridge.destroy() })
+                    }
                 }
             }
         }
