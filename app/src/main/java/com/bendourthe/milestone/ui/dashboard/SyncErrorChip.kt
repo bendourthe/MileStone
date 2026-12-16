@@ -44,6 +44,7 @@ fun FailureReason.shortLabel(): String = when (this) {
     FailureReason.UnknownStep -> "Sign-in steps changed"
     FailureReason.CodeRejected -> "Code rejected"
     FailureReason.ApprovalNeeded -> "Approval needed"
+    FailureReason.Interrupted -> "Interrupted"
 }
 
 fun FailureReason.fullReason(): String = when (this) {
@@ -70,6 +71,8 @@ fun FailureReason.fullReason(): String = when (this) {
         "The site rejected the code MileStone entered. Automatic sign-in waits until you choose Refresh or Sign in, so code entry is not locked."
     FailureReason.ApprovalNeeded ->
         "The site needs you to approve the sign-in in its own app. Tap Approve sign-in, then approve the request on your phone."
+    FailureReason.Interrupted ->
+        "A background sign-in was stopped before it finished. MileStone does not try again for this sign-out; Refresh signs in now."
 }
 
 @Composable

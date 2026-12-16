@@ -72,6 +72,15 @@ class RoomAccountRepository(private val db: MileStoneDatabase) : AccountReposito
         dao.setPreferredMethod(programId, method)
     }
 
+    override suspend fun countBackgroundSignIn(programId: String, epochDay: Long, max: Int): Boolean =
+        db.withTransaction {
+            val current = dao.get(programId) ?: return@withTransaction false
+            val used = if (current.backgroundSignInsDay == epochDay) current.backgroundSignInsCount else 0
+            if (used >= max) return@withTransaction false
+            dao.setBackgroundSignIns(programId, epochDay, used + 1)
+            true
+        }
+
     override suspend fun recordApprovalPush(programId: String, epochDay: Long, count: Int, elapsedMs: Long) {
         dao.recordApprovalPush(programId, epochDay, count, elapsedMs)
     }

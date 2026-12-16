@@ -97,6 +97,8 @@ class ChaseOffersSourceTest {
         override suspend fun markVerified(programId: String, nowEpochMs: Long) = error("No session mutation during discovery")
         override suspend fun clear(programId: String) = error("No session deletion")
         override suspend fun clearAll() = error("No session deletion")
+        override suspend fun claimReSignIn(programId: String) = error("No background sign-in during discovery")
+        override suspend fun recordReSignInOutcome(programId: String, outcome: String) = error("No background sign-in during discovery")
     }
     private val host = object : WebViewHost {
         override suspend fun <T> withAttachedWebView(block: suspend (WebView) -> T): T = withContext(Dispatchers.Main) {

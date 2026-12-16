@@ -12,7 +12,7 @@
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 41 | 1 |
+| Deferred (DF) | 42 | 1 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 0 | 0 |
@@ -1029,6 +1029,13 @@
 - **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 1.2 CAPTCHA stop
 - **Reason**: The page script detects a robot check by visible frames, elements and text. Kasada challenges are invisible to the page (the site answers with HTTP 429 and no visible challenge), and a Cloudflare Turnstile widget's own checkbox sits inside a cross-origin frame, so an interactive Turnstile counts only when the page also says "verify you are human". Such a page ends as a timeout or an unfinished sign-in instead of a robot-check stop.
 - **Suggested next step**: When the owner's 72-hour diagnostics (Phase 9.9) show an unfinished stop with HTTP 429 or a Turnstile frame, add that structure as a fixture and treat it as a challenge.
+
+#### DF-43 - Erasing a session profile that was never created can crash in WebView
+
+- **Source phase**: v0.9.0 Phase 5 (T020, functional check of the debug end-session receiver)
+- **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 5.2 debug receiver
+- **Reason**: On the API 36 test emulator, `ProfileStore.getProfile` for a program whose profile was never created threw a `NullPointerException` inside WebView (`ProfileImpl.<init>`) instead of returning null, and the process died. The debug receiver now checks `profileNames()` first. `SessionProfiles.signOut` calls the same `clearProfileData` without that check; whether a signed-out program can lack a profile, and whether the crash also happens once WebView is loaded in the process, was not established.
+- **Suggested next step**: Add an instrumented test that signs out a program whose profile was never created; if it crashes, check `profileNames()` in `WebViewProfileBackend.clearProfileData`.
 
 ### Resolved
 

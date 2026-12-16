@@ -1,0 +1,89 @@
+package com.bendourthe.milestone.sync.background
+
+import com.bendourthe.milestone.DiagnosticLog
+import com.bendourthe.milestone.data.session.ReSignInClaim
+import com.bendourthe.milestone.data.session.SessionStore
+import com.bendourthe.milestone.domain.AccountRepository
+import com.bendourthe.milestone.domain.SyncResult
+import java.time.LocalDateTime
+
+/**
+ * Decides whether the keep-alive may sign a program in again after its session read landed on a sign-in page
+ * (ADR-0012, D3 and D4). The checks without side effects run first; the session-end claim and the daily count each
+ * record what they allow, so a refusal after the claim stores an outcome instead of leaving an attempt that reads as
+ * interrupted.
+ */
+class BackgroundSignInPolicy(
+    private val sessions: SessionStore,
+    private val accounts: AccountRepository,
+    /** A saved sign-in that is usable and not paused; the background never lifts a pause. */
+    private val canSignInAutomatically: (programId: String) -> Boolean,
+    private val now: () -> LocalDateTime = LocalDateTime::now,
+    /** False once the current keep-alive run is past the point where it may start a new sign-in. */
+    private val runMayStartSignIns: () -> Boolean = { true },
+) {
+    sealed interface Decision {
+        data object Allowed : Decision
+
+        /** The earlier attempt for this session end never finished; show it instead of trying again. */
+        data object Interrupted : Decision
+
+        data class Refused(val why: String) : Decision
+    }
+
+    suspend fun decide(programId: String): Decision {
+        val decision = evaluate(programId)
+        val label = when (decision) {
+            Decision.Allowed -> "allowed"
+            Decision.Interrupted -> "interrupted"
+            is Decision.Refused -> "refused ${decision.why}"
+        }
+        DiagnosticLog.i(TAG, "$programId background sign-in $label")
+        return decision
+    }
+
+    private suspend fun evaluate(programId: String): Decision {
+        if (!canSignInAutomatically(programId)) return Decision.Refused("no-usable-sign-in")
+        val time = now()
+        if (isQuietHour(time.hour)) return Decision.Refused("quiet-hours")
+        if (!runMayStartSignIns()) return Decision.Refused("run-window")
+        when (val claim = sessions.claimReSignIn(programId)) {
+            ReSignInClaim.NoSession -> return Decision.Refused("no-session")
+            is ReSignInClaim.AlreadyTried -> return if (claim.outcome == null) {
+                sessions.recordReSignInOutcome(programId, OUTCOME_INTERRUPTED)
+                Decision.Interrupted
+            } else Decision.Refused("already-tried")
+            ReSignInClaim.Claimed -> Unit
+        }
+        if (!accounts.countBackgroundSignIn(programId, time.toLocalDate().toEpochDay(), MAX_PER_DAY)) {
+            sessions.recordReSignInOutcome(programId, OUTCOME_CAPPED)
+            return Decision.Refused("daily-cap")
+        }
+        return Decision.Allowed
+    }
+
+    /** Stores how an allowed attempt ended. Not called on cancellation, so an attempt cut off stays unfinished. */
+    suspend fun finished(programId: String, result: SyncResult) {
+        val outcome = when (result) {
+            is SyncResult.Success -> "success"
+            is SyncResult.Failure -> result.reason.code
+            SyncResult.NeedsReconnect -> "signed-out"
+            SyncResult.Unsupported -> "unsupported"
+        }
+        sessions.recordReSignInOutcome(programId, outcome)
+    }
+
+    companion object {
+        private const val TAG = "MileStoneSync"
+        const val MAX_PER_DAY = 3
+        const val QUIET_FROM_HOUR = 22
+        const val QUIET_UNTIL_HOUR = 7
+
+        /** How long after a keep-alive run starts it may still start a sign-in, below the service time limit. */
+        const val RUN_SIGN_IN_WINDOW_MS = 20 * 60_000L
+        const val OUTCOME_INTERRUPTED = "interrupted"
+        const val OUTCOME_CAPPED = "daily-cap"
+
+        fun isQuietHour(hour: Int): Boolean = hour >= QUIET_FROM_HOUR || hour < QUIET_UNTIL_HOUR
+    }
+}

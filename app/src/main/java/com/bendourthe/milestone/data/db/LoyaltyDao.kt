@@ -67,6 +67,9 @@ abstract class LoyaltyDao {
     )
     abstract suspend fun recordApprovalPush(programId: String, day: Long, count: Int, elapsedMs: Long): Int
 
+    @Query("UPDATE loyalty_accounts SET backgroundSignInsDay = :day, backgroundSignInsCount = :count WHERE programId = :programId")
+    abstract suspend fun setBackgroundSignIns(programId: String, day: Long, count: Int): Int
+
     @Query("UPDATE loyalty_accounts SET preferredMethod = :method WHERE programId = :programId")
     abstract suspend fun setPreferredMethod(programId: String, method: String?): Int
 

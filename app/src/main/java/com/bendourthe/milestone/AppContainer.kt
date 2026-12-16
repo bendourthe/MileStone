@@ -153,6 +153,10 @@ class AppContainer(context: Context) {
     @Volatile
     var scheduledRun = false
 
+    /** When the current keep-alive service run started, on the monotonic clock; null when none runs (ADR-0012). */
+    @Volatile
+    var keepAliveRunStartedAt: Long? = null
+
     /**
      * A saved password is used when a fetch's [context] carries permission (SyncManager decides which runs may sign in,
      * ADR-0012), or, for a visible sign-in without a context, while MileStone is on screen or at the scheduled refresh.
@@ -268,6 +272,15 @@ class AppContainer(context: Context) {
             host = { webViewHost ?: backgroundHost },
             canSignInAutomatically = ::canSignInAutomatically,
             presence = approvalPresence,
+            // Only a keep-alive service run may sign in from the background, and only in its first 20 minutes.
+            backgroundSignIn = com.bendourthe.milestone.sync.background.BackgroundSignInPolicy(
+                sessions, accounts, ::canSignInAutomatically,
+                runMayStartSignIns = {
+                    keepAliveRunStartedAt?.let { android.os.SystemClock.elapsedRealtime() - it <
+                        com.bendourthe.milestone.sync.background.BackgroundSignInPolicy.RUN_SIGN_IN_WINDOW_MS } == true
+                },
+            ),
+            onUserJoinedSignIn = { approvalPresence.recordTap(it) },
             onResult = ::onSyncResult,
             scheduledBefore = { now -> settings.refreshInterval.first().lastAt(now) },
             benefitsSource = AdapterBenefitsSource(

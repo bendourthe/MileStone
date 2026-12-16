@@ -27,8 +27,32 @@ import java.io.File
 import java.io.IOException
 import java.security.GeneralSecurityException
 
+/**
+ * One program's session. [reSignInForConnectedAt] is the [connectedAtEpochMs] of the session whose end a background
+ * sign-in already tried, and [reSignInOutcome] what that attempt ended with; null outcome with a matching generation
+ * means the attempt never finished (ADR-0012). A new session is a new record, which ends the generation.
+ */
 @Serializable
-data class SessionRecord(val connectedAtEpochMs: Long, val lastVerifiedEpochMs: Long)
+data class SessionRecord(
+    val connectedAtEpochMs: Long,
+    val lastVerifiedEpochMs: Long,
+    val reSignInForConnectedAt: Long? = null,
+    val reSignInOutcome: String? = null,
+) {
+    val reSignInTried: Boolean get() = reSignInForConnectedAt == connectedAtEpochMs
+}
+
+/** The answer to a claim for one background sign-in per session end. */
+sealed interface ReSignInClaim {
+    /** This call recorded the attempt; no other run can claim this session end. */
+    data object Claimed : ReSignInClaim
+
+    /** The session end was already tried; [outcome] is null when that attempt never finished. */
+    data class AlreadyTried(val outcome: String?) : ReSignInClaim
+
+    /** No session is recorded for the program, so there is no session end to heal. */
+    data object NoSession : ReSignInClaim
+}
 
 @Serializable
 data class SessionRecords(val records: Map<String, SessionRecord> = emptyMap())
@@ -62,6 +86,12 @@ interface SessionStore {
     suspend fun markVerified(programId: String, nowEpochMs: Long)
     suspend fun clear(programId: String)
     suspend fun clearAll()
+
+    /** Records, in one update, that a background sign-in tries the current session's end, unless one already did. */
+    suspend fun claimReSignIn(programId: String): ReSignInClaim
+
+    /** Stores how the claimed attempt for the current session end ended; ignored once a new session exists. */
+    suspend fun recordReSignInOutcome(programId: String, outcome: String)
 }
 
 class TinkSessionStore(
@@ -101,6 +131,24 @@ class TinkSessionStore(
 
     override suspend fun clearAll() {
         store.updateData { SessionRecords() }
+    }
+
+    override suspend fun claimReSignIn(programId: String): ReSignInClaim {
+        var claim: ReSignInClaim = ReSignInClaim.NoSession
+        store.updateData { current ->
+            val record = current.records[programId] ?: return@updateData current.also { claim = ReSignInClaim.NoSession }
+            if (record.reSignInTried) return@updateData current.also { claim = ReSignInClaim.AlreadyTried(record.reSignInOutcome) }
+            claim = ReSignInClaim.Claimed
+            current.copy(records = current.records + (programId to record.copy(reSignInForConnectedAt = record.connectedAtEpochMs, reSignInOutcome = null)))
+        }
+        return claim
+    }
+
+    override suspend fun recordReSignInOutcome(programId: String, outcome: String) {
+        store.updateData { current ->
+            val record = current.records[programId]?.takeIf { it.reSignInTried } ?: return@updateData current
+            current.copy(records = current.records + (programId to record.copy(reSignInOutcome = outcome)))
+        }
     }
 
     companion object {

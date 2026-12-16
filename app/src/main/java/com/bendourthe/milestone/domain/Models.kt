@@ -225,6 +225,12 @@ sealed class FailureReason(val code: String) {
     /** Only app approval remains; the tile offers "Approve sign-in", one tap that sends one push (ADR-0012). */
     data object ApprovalNeeded : FailureReason("approval_needed")
 
+    /**
+     * A background sign-in that never finished, because Android stopped it or the process ended. It is shown instead
+     * of a second attempt for the same session end, and never pauses automatic sign-in (ADR-0012).
+     */
+    data object Interrupted : FailureReason("interrupted")
+
     /** A stopped automatic sign-in, as opposed to a failure reading the balance. */
     val isSignInStop: Boolean get() = this == PasswordRefused || this == CodeMissing || this == VerificationRequired ||
         this == SignInUnfinished || this == ChallengeShown || this == UnknownStep || this == CodeRejected || this == ApprovalNeeded
@@ -248,6 +254,7 @@ sealed class FailureReason(val code: String) {
             ChallengeShown.code -> ChallengeShown
             UnknownStep.code -> UnknownStep
             CodeRejected.code -> CodeRejected
+            Interrupted.code -> Interrupted
             ApprovalNeeded.code -> ApprovalNeeded
             else -> Unexpected
         }

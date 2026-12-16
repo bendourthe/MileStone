@@ -801,6 +801,42 @@ class BridgeFixtureTest {
         }
     }
 
+    @Test fun aKeepAliveReadOnASignInFormSignsInOnceAndTheNextRunReadsTheLiveSession() = runBlocking {
+        val id = "fixture-keepalive"
+        var program = fixtureProgram("external-submit.html", dashboard = "external-submit.html").copy(programId = id)
+        val catalog = object : CatalogRepository {
+            override val programs get() = listOf(program)
+            override fun program(programId: String): Program? = program.takeIf { it.programId == programId }
+            override fun search(query: String) = listOf(program)
+        }
+        val host = com.bendourthe.milestone.sync.background.VirtualDisplayWebViewHost(app)
+        val source = com.bendourthe.milestone.sync.webview.HeadlessWebViewBalanceSource(
+            WebViewProfileBackend(), interceptor = { loader.shouldInterceptRequest(it.url) },
+            autoSignIn = { _, _ -> saved() },
+        )
+        var now = System.currentTimeMillis()
+        accounts.addAccount(id, AccountStatus.CONNECTED, now - 3_600_000)
+        sessions.markConnected(id, now - 3_600_000)
+        val policy = com.bendourthe.milestone.sync.background.BackgroundSignInPolicy(sessions, accounts, { true },
+            now = { java.time.LocalDateTime.of(2026, 12, 16, 10, 0) })
+        val manager = SyncManager(accounts, sessions, catalog, source, scope, host = { host }, clock = { now },
+            canSignInAutomatically = { true }, backgroundSignIn = policy)
+        val before = diagnostics(id).toSet()
+        // The issuer ended the session: the balance page shows its sign-in form.
+        withTimeout(120_000) { manager.refreshAll(RefreshReason.KEEP_ALIVE).join() }
+        assertEquals(9_876L, accounts.observeAccounts().first().single { it.programId == id }.balance)
+        // The next keep-alive finds the session alive and reads the balance without signing in.
+        program = program.copy(dashboardUrl = "https://$HOST/assets/fixtures/dashboard.html")
+        now += 3_600_000
+        withTimeout(60_000) { manager.refreshAll(RefreshReason.KEEP_ALIVE).join() }
+        val lines = diagnostics(id).filter { it !in before }.map { it.substringAfter("$id ") }
+        lines.filter { "signIn=true" in it || "background sign-in" in it || "refresh " in it }
+            .forEach { android.util.Log.i("KeepAliveEvidence", "$id $it") }
+        assertEquals(1, lines.count { it == "sign-in starting: reason=KEEP_ALIVE signIn=true" })
+        assertEquals(1, lines.count { it == "background sign-in allowed" })
+        assertEquals(142_500L, accounts.observeAccounts().first().single { it.programId == id }.balance)
+    }
+
     private fun saved() = AutoSignInSupport(
         AutoSignInPlan(canFill = true, readTexts = false),
         credentials = { Credentials("owner@example.test", "fixture-password", "") },

@@ -5,7 +5,7 @@
 - **Template**: MADR
 - **Origin**: decisions after Amex, Capital One, and Chase kept ending their sessions
 - **Supersedes**: the "Store credentials and sign in automatically" rejection and the "background refresh out of scope" note in [ADR-0001](0001-login-bridge-sessions-fixtures-logging.md)
-- **Superseded by**: [ADR-0005](0005-sign-in-only-on-open-with-stop-reasons.md), in part: background sign-in and blocking on every stop
+- **Superseded by**: [ADR-0005](0005-sign-in-only-on-open-with-stop-reasons.md), in part: background sign-in and blocking on every stop; [ADR-0012](0012-background-sign-in-and-method-fallback.md), in part: emailed codes are read from the notifications of one mail app the user picks, the route rejected here for texts because a narrower one existed for them
 
 ## Context and Problem Statement
 
