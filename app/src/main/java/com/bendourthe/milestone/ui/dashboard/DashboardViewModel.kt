@@ -178,6 +178,7 @@ class DashboardViewModel(
         lastUpdatedLabel = lastUpdatedLabel(account.lastUpdatedEpochMs, clock()),
         syncStatus = when (sync) {
             ProgramSyncState.Syncing -> if (account.status == AccountStatus.CONNECTED) "Syncing..." else "Connecting..."
+            ProgramSyncState.WaitingToSignIn -> "Waiting to sign in"
             ProgramSyncState.SigningIn -> "Signing in..."
             ProgramSyncState.AwaitingCode -> "Waiting for the texted code..."
             ProgramSyncState.AwaitingApproval -> "Approve in your ${program.approvalAppName ?: program.displayName} app"

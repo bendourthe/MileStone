@@ -4,6 +4,9 @@ sealed interface ProgramSyncState {
     data object Idle : ProgramSyncState
     data object Syncing : ProgramSyncState
 
+    /** A sign-in is queued for its lane or for its own program's earlier step (SyncLanes). */
+    data object WaitingToSignIn : ProgramSyncState
+
     /** The saved password is being typed into the program's sign-in form. */
     data object SigningIn : ProgramSyncState
 

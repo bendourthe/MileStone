@@ -433,7 +433,7 @@ class SyncManagerTest {
     }
 
     @Test
-    fun twoProgramsCanSignInWhileSessionReadsRunBesideThem() = runTest {
+    fun backgroundSignInsTakeOneSlotWhileSessionReadsRunBesideThem() = runTest {
         connected("in1", status = AccountStatus.NEEDS_RECONNECT)
         connected("in2", status = AccountStatus.NEEDS_RECONNECT)
         connected("p1")
@@ -458,9 +458,10 @@ class SyncManagerTest {
             canSignInAutomatically = { it.startsWith("in") },
         )
         manager.refreshAll(RefreshReason.ON_START).join()
-        assertEquals(2, maxSigningIn)
-        assertEquals(4, maxRunning)
-        assertEquals(1_000L, testScheduler.currentTime)
+        // The second sign-in slot stays free for one the user starts (SyncLanes).
+        assertEquals(1, maxSigningIn)
+        assertEquals(3, maxRunning)
+        assertEquals(2_000L, testScheduler.currentTime)
     }
 
     @Test
@@ -778,7 +779,8 @@ class SyncManagerTest {
         accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.SignInUnfinished) }
         behavior = { delay(40_000); SyncResult.Success(5_000) }
         manager().refreshAll(RefreshReason.ON_START).join()
-        assertEquals(80_000L, testScheduler.currentTime)
+        // App-open sign-ins take one slot at a time; each still gets its own full attempt.
+        assertEquals(120_000L, testScheduler.currentTime)
         assertTrue(accounts.accounts.value.all { it.status == AccountStatus.CONNECTED })
         assertEquals(3, signIns.size)
     }
@@ -901,6 +903,36 @@ class SyncManagerTest {
         assertEquals(listOf("p1"), fetches)
         assertTrue(signIns.isEmpty())
         assertEquals(AccountStatus.CONNECTED, account("p1").status)
+    }
+
+    @Test fun aQueuedSignInSaysItIsWaitingUntilItsSlotFrees() = runTest {
+        for (id in listOf("p1", "p2")) { connected(id, status = AccountStatus.NEEDS_RECONNECT); autoSignIn += id }
+        readBehavior = { SyncResult.NeedsReconnect }
+        behavior = { delay(10_000); SyncResult.Success(5_000) }
+        val manager = manager()
+        val refresh = manager.refreshAll(RefreshReason.ON_START)
+        runCurrent()
+        assertEquals(1, signIns.size)
+        val waiting = listOf("p1", "p2").single { it !in signIns }
+        assertEquals(ProgramSyncState.WaitingToSignIn, manager.state.value[waiting])
+        assertEquals(ProgramSyncState.Syncing, manager.state.value[signIns.single()])
+        advanceTimeBy(10_001)
+        runCurrent()
+        assertEquals(ProgramSyncState.Syncing, manager.state.value[waiting])
+        refresh.join()
+        assertTrue(manager.state.value.isEmpty())
+    }
+
+    @Test fun backgroundSignInsRunTapFreeProgramsBeforeOneThatLastNeededApproval() = runTest {
+        for (id in listOf("p1", "p2", "p3")) { connected(id, status = AccountStatus.NEEDS_RECONNECT); autoSignIn += id }
+        accounts.accounts.value = accounts.accounts.value.map {
+            if (it.programId == "p2") it.copy(preferredMethod = "APP_APPROVAL") else it
+        }
+        readBehavior = { SyncResult.NeedsReconnect }
+        behavior = { delay(1_000); SyncResult.Success(5_000) }
+        manager().refreshAll(RefreshReason.ON_START).join()
+        assertEquals("p2", signIns.last())
+        assertEquals(3, signIns.size)
     }
 
 }

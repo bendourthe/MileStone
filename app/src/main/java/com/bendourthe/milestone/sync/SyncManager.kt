@@ -42,9 +42,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -116,10 +114,19 @@ class SyncManager(
     private val programRequests = mutableMapOf<String, MutableSet<Job>>()
     private val offersInterrupted: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     private val lastManualRequest = mutableMapOf<String, Long>()
-    private val permits = Semaphore(MAX_CONCURRENT_FETCHES)
+    /** Session reads, sign-ins and long reads each have their own lane, so none waits for another kind (DF-40). */
+    private val lanes = SyncLanes(elapsed)
 
-    /** Programs that must sign in take turns on their own permit, so a slow sign-in never holds up quick reads. */
-    private val signInPermits = Semaphore(2)
+    private fun signInKind(reason: RefreshReason) =
+        if (reason == RefreshReason.MANUAL) SyncLanes.Kind.USER_SIGN_IN else SyncLanes.Kind.SIGN_IN
+
+    /** A queued sign-in shows that it is waiting; it moves back to syncing once its lane is free. */
+    private suspend fun <T> signInStep(programId: String, reason: RefreshReason, priority: Int, block: suspend () -> T): T =
+        lanes.run(programId, signInKind(reason), label = "sign-in", priority = priority,
+            onQueued = { markStep(programId, ProgramSyncState.WaitingToSignIn) }) {
+            if (_state.value[programId] == ProgramSyncState.WaitingToSignIn) markStep(programId, ProgramSyncState.Syncing)
+            block()
+        }
 
     private fun lock(programId: String) = locks.getOrPut(programId) { Mutex() }
 
@@ -173,9 +180,11 @@ class SyncManager(
         _state.update { it + (programId to ProgramSyncState.Syncing) }
         try {
             accounts.addAccount(programId, AccountStatus.NEEDS_RECONNECT, clock())
-            // The user is waiting on this one, so it never queues behind background refreshes.
+            // The user is waiting on this one: it takes the user sign-in slot, never queued behind background sign-ins.
             val webViewHost = serviceHost ?: host() ?: return SyncResult.Failure(FailureReason.Unexpected)
-            val result = fetch(program, webViewHost, AUTO_SIGN_IN_TIMEOUT_MS, signIn = true, reason = RefreshReason.MANUAL)
+            val result = signInStep(programId, RefreshReason.MANUAL, priority = 0) {
+                fetch(program, webViewHost, AUTO_SIGN_IN_TIMEOUT_MS, signIn = true, reason = RefreshReason.MANUAL)
+            }
             lock(programId).withLock {
                 val now = clock()
                 accounts.applySyncResult(programId, result, now, createIfMissing = result != SyncResult.Unsupported)
@@ -394,14 +403,14 @@ class SyncManager(
         val webViewHost = host() ?: return@ownedRefresh
         if (page != RefreshPage.OFFERS) {
             reportRefreshPhase(card.programId, RefreshPhase.UPDATING_BENEFITS, card)
-            val read = permits.withPermit {
+            val read = lanes.run(card.programId, SyncLanes.Kind.LONG_READ, label = "card-benefits") {
                 withTimeout(SINGLE_CARD_BENEFITS_MS + BENEFITS_MARGIN_MS) {
                     benefitsSource?.readCard(program, webViewHost, SINGLE_CARD_BENEFITS_MS, card, cardBindings(card))
                 }
             }
             if (read != null) applyBenefits(card.programId, read, refreshOffersAfterInventory = false, targetCard = card)
         }
-        if (offersSource != null && offersSource.supports(program.programId)) permits.withPermit {
+        if (offersSource != null && offersSource.supports(program.programId)) lanes.run<Unit>(card.programId, SyncLanes.Kind.LONG_READ, label = "card-offers") {
             reportRefreshPhase(card.programId, RefreshPhase.CHECKING_OFFERS, card)
             withTimeout(120_000) {
                 val started = elapsed()
@@ -676,8 +685,8 @@ class SyncManager(
         val source = offersSource ?: return
         if (!source.supports(program.programId)) return
         try {
-            permits.withPermit {
-                val webViewHost = serviceHost ?: host() ?: return
+            lanes.run<Unit>(program.programId, SyncLanes.Kind.LONG_READ, label = "offers") {
+                val webViewHost = serviceHost ?: host() ?: return@run
                 val automation = offersAutomation?.takeIf { it.enabled(program, webViewHost) }
                 if (serviceHost != null) {
                     val reads = mutableListOf<com.bendourthe.milestone.domain.OfferRead>()
@@ -740,7 +749,7 @@ class SyncManager(
                         results.sumOf { it.stillUnadded },
                         !discovered || results.isEmpty() || results.any { it.incomplete },
                         listOf(ProgramOffersRefreshResult(program.displayName, results, program.programId, program.brandColorArgb)))
-                    return@withPermit
+                    return@run
                 }
                 withTimeout(120_000) {
                     reportRefreshPhase(program.programId, RefreshPhase.CHECKING_OFFERS, serviceOffers = serviceHost != null)
@@ -776,10 +785,10 @@ class SyncManager(
         val source = benefitsSource ?: return
         val started = elapsed()
         val read = try {
-            permits.withPermit {
-                val currentHost = serviceHost ?: host() ?: return
+            lanes.run(program.programId, SyncLanes.Kind.LONG_READ, label = "card-inventory") {
+                val currentHost = serviceHost ?: host() ?: return@run null
                 withTimeout(SINGLE_CARD_BENEFITS_MS + BENEFITS_MARGIN_MS) { source.readInventory(program, currentHost, SINGLE_CARD_BENEFITS_MS) }
-            }
+            } ?: return
         } catch (error: TimeoutCancellationException) {
             DiagnosticLog.i(TAG, "Card inventory for ${program.programId} used its budget; stored cards kept")
             return
@@ -798,13 +807,13 @@ class SyncManager(
         reportRefreshPhase(program.programId, RefreshPhase.UPDATING_BENEFITS)
         val source = benefitsSource ?: return
         // Sized once, before the read, from the cards stored for the program (ADR-0008, 2026-12-12 clarification). A
-        // longer read holds one of the two fetch permits longer, so the size is capped at BenefitsReadBudget.MAX_TOTAL_MS.
+        // longer read holds the long-read lane longer, so the size is capped at BenefitsReadBudget.MAX_TOTAL_MS.
         val budgetMs = benefitsBudgetMs(cards?.observeCards(program.programId)?.first()?.size ?: 0)
         val read = try {
-            permits.withPermit {
-                val webViewHost = host() ?: return
+            lanes.run(program.programId, SyncLanes.Kind.LONG_READ, label = "benefits") {
+                val webViewHost = host() ?: return@run null
                 withTimeout(budgetMs + BENEFITS_MARGIN_MS) { source.read(program, webViewHost, budgetMs) }
-            }
+            } ?: return
         } catch (_: TimeoutCancellationException) {
             DiagnosticLog.i(TAG, "Benefits read for ${program.programId} used its whole budget; stored benefits kept")
             return
@@ -1013,7 +1022,7 @@ class SyncManager(
         val skipRead = signIn && (programId in sessionEnded || knownSignInRequired)
         if (skipRead) DiagnosticLog.i(TAG, "Signing $programId in without a session read: its last read did not reach the balance")
         val read = if (sessions.get(programId) != null && !skipRead) {
-            permits.withPermit { fetch(program, serviceHost ?: host() ?: throw CancellationException("No WebView host"), FETCH_TIMEOUT_MS, signIn = false, reason = reason) }
+            lanes.run(programId, SyncLanes.Kind.SESSION_READ) { fetch(program, serviceHost ?: host() ?: throw CancellationException("No WebView host"), FETCH_TIMEOUT_MS, signIn = false, reason = reason) }
         } else {
             null
         }
@@ -1022,7 +1031,9 @@ class SyncManager(
             read != null && endsSession(read) -> { sessionEnded += programId }
         }
         return if (signIn && (read == null || needsSignIn(read))) {
-            signInPermits.withPermit { fetch(program, serviceHost ?: host() ?: throw CancellationException("No WebView host"), AUTO_SIGN_IN_TIMEOUT_MS, signIn = true, reason = reason) }
+            // Programs that can finish without a tap go first; one that last needed app approval waits its turn.
+            val priority = if (previous?.preferredMethod == com.bendourthe.milestone.sync.mfa.VerificationMethod.APP_APPROVAL.name) 1 else 0
+            signInStep(programId, reason, priority) { fetch(program, serviceHost ?: host() ?: throw CancellationException("No WebView host"), AUTO_SIGN_IN_TIMEOUT_MS, signIn = true, reason = reason) }
         } else {
             read ?: throw CancellationException("No session")
         }
@@ -1110,7 +1121,7 @@ class SyncManager(
 
     companion object {
         private const val TAG = "MileStoneSync"
-        const val MAX_CONCURRENT_FETCHES = 2
+        const val MAX_CONCURRENT_FETCHES = SyncLanes.READ_SLOTS
         const val FETCH_TIMEOUT_MS = 30_000L
 
         /** Room for a sign-in, a texted code, and the dashboard. */

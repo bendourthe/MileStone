@@ -46,6 +46,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -771,6 +772,33 @@ class BridgeFixtureTest {
         delay(2_000)
         scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
         assertEquals(com.bendourthe.milestone.domain.SyncResult.Success(4_321), withTimeout(40_000) { result.await() })
+    }
+
+    @Test fun aRefreshOverFixtureProgramsLogsEachStepsWaitAndWorkInsideItsBudget() = runBlocking {
+        val fixtures = listOf("fixture-lane-a", "fixture-lane-b").map { fixtureProgram("dashboard.html").copy(programId = it) }
+        val catalog = object : CatalogRepository {
+            override val programs = fixtures
+            override fun program(programId: String): Program? = fixtures.firstOrNull { it.programId == programId }
+            override fun search(query: String) = fixtures
+        }
+        val host = com.bendourthe.milestone.sync.background.VirtualDisplayWebViewHost(app)
+        val source = com.bendourthe.milestone.sync.webview.HeadlessWebViewBalanceSource(
+            WebViewProfileBackend(), interceptor = { loader.shouldInterceptRequest(it.url) },
+            autoSignIn = { _, _ -> saved() },
+        )
+        val manager = SyncManager(accounts, sessions, catalog, source, scope, host = { host })
+        val before = fixtures.flatMap { diagnostics(it.programId) }.toSet()
+        fixtures.map { p -> scope.async(Dispatchers.Main) { manager.connect(p.programId, serviceHost = host) } }
+            .forEach { assertEquals(SyncResult.Success(142_500), withTimeout(60_000) { it.await() }) }
+        withTimeout(60_000) { manager.refreshAll(RefreshReason.MANUAL).join() }
+        for (p in fixtures) {
+            val steps = diagnostics(p.programId).filter { it !in before && " wait=" in it }.map { it.substringAfter("${p.programId} ") }
+            steps.forEach { android.util.Log.i("LaneEvidence", "${p.programId} $it") }
+            val signIn = steps.single { it.startsWith("sign-in wait=") }
+            assertTrue(signIn, signIn.substringAfter("work=").toLong() < SyncManager.AUTO_SIGN_IN_TIMEOUT_MS)
+            val read = steps.single { it.startsWith("session-read wait=") }
+            assertTrue(read, read.substringAfter("work=").toLong() < SyncManager.FETCH_TIMEOUT_MS)
+        }
     }
 
     private fun saved() = AutoSignInSupport(

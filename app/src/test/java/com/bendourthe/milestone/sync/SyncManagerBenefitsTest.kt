@@ -140,6 +140,23 @@ class SyncManagerBenefitsTest {
     }
 
     @Test
+    fun anotherProgramsRefreshFinishesWhileAnEightMinuteBenefitsReadRuns() = runTest {
+        connected("amex")
+        connected("hotel")
+        benefits = { delay(480_000); read(complete = true, "71008") }
+        val manager = manager()
+        manager.refresh("amex", RefreshReason.MANUAL).join()
+        runCurrent()
+        assertEquals(1, concurrentReads)
+        events.clear()
+        // The Benefits read holds the long-read lane, not a session-read slot (DF-40).
+        manager.refresh("hotel", RefreshReason.MANUAL).join()
+        assertEquals(listOf("balance:hotel"), events)
+        assertEquals(1, concurrentReads)
+        assertTrue(testScheduler.currentTime < 1_000)
+    }
+
+    @Test
     fun twoBenefitsReadsForOneProgramNeverRunAtOnce() = runTest {
         connected("amex")
         benefits = { delay(10_000); read(complete = true, "71008") }
