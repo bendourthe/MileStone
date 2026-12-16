@@ -68,6 +68,10 @@ class RoomAccountRepository(private val db: MileStoneDatabase) : AccountReposito
             pause
         }
 
+    override suspend fun setPreferredMethod(programId: String, method: String?) {
+        dao.setPreferredMethod(programId, method)
+    }
+
     override suspend fun clearSignInState(programId: String) {
         dao.clearSignInState(programId)
     }
@@ -105,4 +109,5 @@ private fun LoyaltyAccountEntity.toDomain() = LoyaltyAccount(
     lastError = FailureReason.fromCode(lastErrorCode),
     consecutiveUnfinished = consecutiveUnfinished,
     signInStopReason = SignInStopReason.fromName(signInStopReason),
+    preferredMethod = preferredMethod,
 )

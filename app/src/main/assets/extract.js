@@ -98,12 +98,7 @@
   var SUBMIT = /^(sign in( with password)?|sign on|log in|log on|login|continue|next|submit|verify|confirm|done)$/i;
   var REVEAL = /^(show|hide|reveal|view)( (the |your )?password)?$|^toggle .*password/i;
   var CHOOSE_TEXT = /\b(text( message)?|sms)\b/i;
-  // A delivery option names the masked phone number or the code it sends.
-  var MASKED_OR_CODE = /([*\u2022x]{2,}|\d{4}\b|\bcode\b)/i;
-  var SEND_CODE = /^(continue|next|send( (the |my |a )?(one.time |verification |security )?code)?|get (a )?code|text me( the code)?|send text( message)?)$/i;
-  var APP_APPROVAL = /\b(confirm|approve|sign in|open|use)\b.*\b(mobile app|banking app|authenticator|our app)\b/i;
   var EMAIL_SETUP = /\b(set[ -]?up|add|register|configure)\b.*\be-?mail\b/i;
-  var EMAIL_DELIVERY = /\b(e.?mail)\b.*\b(code|link)\b|\b(code|link)\b.*\be.?mail\b|\b(voice call|call me)\b/i;
   var SAVE_DEVICE = /^(yes,? )?(save|trust|remember)( this)? (device|browser|computer)$/i;
   // An account-type choice after sign-in (Delta); the personal account is the one MileStone reads.
   var PERSONAL = /^personal\b/i;
@@ -358,7 +353,8 @@
     return last.isConnected ? submitFrom(last) : true;
   }
 
-  // After MileStone's own sign-in: prefer a texted code over app approval, and accept "remember this device".
+  // After MileStone's own sign-in: accept "remember this device" and pick the personal account. Verification methods
+  // are chosen by the app from the reported inventory (ADR-0012), never here.
   function stepAfterSignIn(state) {
     var save = clickable(SAVE_DEVICE);
     if (save && !state.savedDevice) {
@@ -373,47 +369,68 @@
       personal.click();
       return;
     }
-    if (codeFields().length || hasVisiblePasswordField()) return;
-    var verificationPage = deepQuery('h1, h2, h3, legend, [role="heading"]').some(function (el) {
-      return isVisible(el) && /\b(verification|verify|security code|one.time code|confirm your identity|confirm (?:it['\u2019]s|this is) you|secure your account|multi[ -]?factor authentication|two[ -]step verification|receive.*code)\b/i.test(label(el));
+  }
+
+  // ---- Commands from the app's verification router (ADR-0012) -----------------------------------------------
+  // Only an allowlisted continue control is ever pressed, and never one that reports, locks or recovers the account.
+  var CONTINUE_ALLOW = /^(send( (the |my |a )?(one.time |verification |security )?code)?|continue|next|submit|verify|get (a )?code|text me( the code)?|e-?mail me( the code)?|send (text|e-?mail)( message)?|send notification)$/i;
+  var CONTROL_DENY = /\b(not me|wasn['\u2019]?t me|report|lock|freeze|recover|reset|cancel)\b/i;
+  var CHOICE_ROLES = /^(radio|option|menuitemradio|tab)$/i;
+
+  function isChoice(el) {
+    return (el.tagName === 'INPUT' && el.type === 'radio') || CHOICE_ROLES.test(attr(el, 'role')) || el.tagName === 'LABEL' || el.tagName === 'LI';
+  }
+
+  function selected(el) {
+    if (el.tagName === 'INPUT') return !!el.checked;
+    return attr(el, 'aria-checked') === 'true' || attr(el, 'aria-selected') === 'true';
+  }
+
+  function continueControl() {
+    var controls = visibleOnly(deepQuery('button, input[type="submit"], [role="button"]')).filter(function (el) {
+      return !el.disabled && attr(el, 'aria-disabled') !== 'true';
     });
-    if (!state.afterSignIn && !verificationPage) return;
-    if (state.choseText) {
-      var send = clickable(SEND_CODE);
-      if (send && !state.sentText && send !== state.textOption) {
-        state.sentText = true;
-        send.click();
-      }
-      return;
+    for (var i = 0; i < controls.length; i++) {
+      var text = label(controls[i]);
+      if (CONTINUE_ALLOW.test(text) && !CONTROL_DENY.test(text)) return controls[i];
     }
-    var controls = visibleOnly(deepQuery('input[type="radio"], button, [role="radio"], [role="button"], label, a[href]'));
-    var options = controls.filter(function (el) {
-      var text = label(el);
-      return CHOOSE_TEXT.test(text) && !/e-?mail|call|voice|alert/i.test(text);
-    }).map(function (el) { return el.control || el; }).filter(function (el, index, all) {
-      return all.indexOf(el) === index && !all.some(function (other) { return other !== el && el.contains(other); });
-    });
-    if (options.length === 1 && !state.allowTextDelivery) {
-      if (!state.verificationSent) {
-        state.verificationSent = true;
-        post({ type: 'code', nonce: state.nonce });
-      }
-      return;
-    }
-    if (options.length === 1) {
-      state.choseText = true;
-      state.textOption = options[0];
-      options[0].click();
-      // A button can request the code itself; a radio/label must be followed by an explicit send control.
-      state.sentText = options[0].tagName === 'BUTTON' || attr(options[0], 'role') === 'button';
-      return;
-    }
-    if (!state.verificationSent && (options.length > 1 || controls.some(function (el) {
-      return APP_APPROVAL.test(label(el)) || EMAIL_DELIVERY.test(label(el)) || EMAIL_SETUP.test(label(el));
-    }))) {
-      state.verificationSent = true;
-      post({ type: 'verification', nonce: state.nonce });
-    }
+    return null;
+  }
+
+  // Acts on one method of the current inventory: the control is classified again at click time, so a control that
+  // moved or changed meaning is never pressed; a stale or ambiguous command makes the page report its offer again.
+  function useMethod(message, state) {
+    if (message.inventoryId !== state.inventoryId) { state.postedSig = null; return; }
+    var found = methodControls().filter(function (f) { return f.method === message.method; });
+    if (found.length !== 1 || CONTROL_DENY.test(label(found[0].el))) { state.postedSig = null; return; }
+    var el = found[0].el;
+    state.currentMethod = message.method;
+    el.click();
+    post({ type: 'methodStarted', method: message.method, nonce: state.nonce });
+    if (!isChoice(el)) return;
+    // A choice must read as selected before anything is sent, so a pre-selected default is never what goes out.
+    if (!selected(el) && el.tagName === 'INPUT') el.checked = true;
+    if (el.tagName === 'INPUT' && !selected(el)) { state.postedSig = null; return; }
+    var go = continueControl();
+    if (!go) { post({ type: 'unknownStep', nonce: state.nonce }); return; }
+    go.click();
+  }
+
+  function anotherWay(message, state) {
+    if (message.inventoryId && message.inventoryId !== state.inventoryId) { state.postedSig = null; return; }
+    var control = clickable(ANOTHER_WAY);
+    if (!control || CONTROL_DENY.test(label(control))) { post({ type: 'anotherWayMissing', nonce: state.nonce }); return; }
+    state.postedSig = null;
+    state.inventorySig = null;
+    control.click();
+  }
+
+  // After the app entered a code: the same code box back with a new error means the site rejected it.
+  function checkCodeRejected(state) {
+    if (!state.codeEnteredAt || state.rejectionSent || Date.now() - state.codeEnteredAt < REJECTION_SETTLE_MS) return;
+    if (!codeFields().length || !hasVisibleError(state.markersBeforeCode)) return;
+    state.rejectionSent = true;
+    post({ type: 'methodResult', method: state.currentMethod || 'SMS_CODE', outcome: 'REJECTED', nonce: state.nonce });
   }
 
   // ---- Verification inventory and robot checks (v0.9.0, ADR-0012) ------------------------------------------
@@ -432,6 +449,7 @@
   var ALREADY_SENT = /\b(we (have |'ve |just )?sent|was sent|has been sent|we texted|we e-?mailed)\b/i;
   var APPROVAL_SENT = /\b(we (have |'ve |just )?sent|check your|open your|waiting for)\b.{0,40}\b(notification|push|approval|app)\b|\bapprove (the|this|your) (sign.?in|request|login)\b/i;
   var INVENTORY_SETTLE_MS = 750;
+  var REJECTION_SETTLE_MS = 1500;
   var UNKNOWN_SETTLE_MS = 2000;
 
   function methodOf(text) {
@@ -495,6 +513,10 @@
       } else if (notices.some(function (text) { return APPROVAL_SENT.test(text); })) {
         sig = 'approvalPending';
         message = { type: 'approvalPending' };
+      } else if (verificationPage && clickable(EMAIL_SETUP)) {
+        // Setting up an email address is a security change only the user makes (sign-in recovery handbook).
+        sig = 'emailSetup';
+        message = { type: 'verification' };
       } else if (verificationPage) {
         sig = 'unknownStep';
         message = { type: 'unknownStep' };
@@ -585,7 +607,7 @@
     // The error markers on screen just before the saved sign-in was typed on this page.
     var markersBeforeFill = null;
     var pressedAgain = false;
-    var afterState = { savedDevice: false, choseText: false, sentText: false, choseAccount: false, verificationSent: false, nonce: config.nonce, afterSignIn: config.afterSignIn, allowTextDelivery: config.allowTextDelivery, inventorySig: null, inventorySince: 0, postedSig: null, inventoryId: 0 };
+    var afterState = { savedDevice: false, choseText: false, sentText: false, choseAccount: false, verificationSent: false, nonce: config.nonce, afterSignIn: config.afterSignIn, allowTextDelivery: config.allowTextDelivery, inventorySig: null, inventorySince: 0, postedSig: null, inventoryId: 0, currentMethod: null, codeEnteredAt: 0, markersBeforeCode: null, rejectionSent: false };
     var startedAt = Date.now();
     var openedSignIn = false;
     var signedOutSeenAt = null;
@@ -665,7 +687,10 @@
             opener.click();
           }
         }
-        if ((config.afterSignIn || config.handleVerification) && !reportVerification(afterState, config)) stepAfterSignIn(afterState);
+        if (config.afterSignIn || config.handleVerification) {
+          checkCodeRejected(afterState);
+          if (!reportVerification(afterState, config)) stepAfterSignIn(afterState);
+        }
         if (config.reveal && !revealed && !passwordVisible && Date.now() - startedAt >= REVEAL_MS && !read()) {
           var revealer = visibleOnly(deepQuery(config.reveal))[0];
           if (revealer) {
@@ -712,7 +737,17 @@
           scheduleLoginScan();
         });
       } else if (message.command === 'code' && typeof message.code === 'string') {
+        afterState.markersBeforeCode = errorMarkers();
+        afterState.codeEnteredAt = Date.now();
+        afterState.rejectionSent = false;
         reportFilled(fillCode(message.code));
+      } else if (message.command === 'useMethod' && typeof message.method === 'string' && typeof message.inventoryId === 'number') {
+        // A new method leads to a new code box, which is reported again.
+        codeSent = false;
+        useMethod(message, afterState);
+      } else if (message.command === 'anotherWay' && typeof message.inventoryId === 'number') {
+        codeSent = false;
+        anotherWay(message, afterState);
       }
     }
 

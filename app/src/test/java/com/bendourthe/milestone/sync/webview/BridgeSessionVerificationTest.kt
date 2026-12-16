@@ -5,58 +5,130 @@ import com.bendourthe.milestone.domain.SelectorStrategy
 import com.bendourthe.milestone.domain.SyncCapability
 import com.bendourthe.milestone.domain.testProgram
 import com.bendourthe.milestone.sync.extract.BridgeEvent
+import com.bendourthe.milestone.sync.extract.BridgeProtocol
 import com.bendourthe.milestone.sync.extract.SignInStop
+import com.bendourthe.milestone.sync.mfa.CodeSource
+import com.bendourthe.milestone.sync.mfa.VerificationMethod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** v0.9.0 Phase 1: a hidden sign-in stops at a robot check; verification reports are logged, never acted on yet. */
+/**
+ * v0.9.0 Phases 1 and 2: a hidden sign-in stops at a robot check and routes verification methods with fallback;
+ * a visible sign-in only logs what pages offer (ADR-0012).
+ */
 class BridgeSessionVerificationTest {
     private val program = testProgram(
         "amex",
         capability = SyncCapability.Automatic(ExtractionSpec.Selector(SelectorStrategy.CSS, ".points", Regex("/account"), Regex("/login"))),
-    ).copy(allowedHosts = setOf("www.americanexpress.com"))
+    ).copy(allowedHosts = setOf("www.americanexpress.com"), textKeywords = setOf("amex"))
     private val origin = "https://www.americanexpress.com"
     private var nonces = 0
+    private var present = false
 
-    private fun session(headless: Boolean) =
-        BridgeSession(program, headless = headless, autoSignIn = AutoSignInPlan(canFill = true, readTexts = true)) { "nonce-${++nonces}" }
+    private fun session(headless: Boolean = true, plan: AutoSignInPlan = AutoSignInPlan(canFill = true, readTexts = true)) =
+        BridgeSession(program, headless = headless, autoSignIn = plan, approvalAllowedNow = { present }) { "nonce-${++nonces}" }
+            .apply { send("""{"type":"ready"}""") }
 
     private fun BridgeSession.send(json: String) = onMessage(json, origin, isMainFrame = true)
-    private fun BridgeSession.ready() = send("""{"type":"ready"}""")
+    private fun BridgeSession.offer(id: Int, counts: String, another: Boolean = false) =
+        send("""{"type":"methods","nonce":"nonce-$nonces","inventoryId":$id,"counts":{$counts},"anotherWay":$another}""")
+    private fun BridgeSession.codeField() = send("""{"type":"code","nonce":"nonce-$nonces"}""")
+    private fun stopped(why: SignInStop) = BridgeAction.Emit(BridgeEvent.AutoSignInStopped(why))
+    private fun use(method: VerificationMethod, inventory: Int) =
+        BridgeAction.UseMethod(method, BridgeProtocol.useMethodCommand("nonce-$nonces", method, inventory))
 
     @Test
     fun aHiddenSignInStopsAtTheFirstRobotCheck() {
-        val hidden = session(headless = true).apply { ready() }
-        assertEquals(
-            BridgeAction.Emit(BridgeEvent.AutoSignInStopped(SignInStop.CHALLENGE)),
-            hidden.send("""{"type":"challenge","nonce":"nonce-$nonces"}"""),
-        )
+        val hidden = session()
+        assertEquals(stopped(SignInStop.CHALLENGE), hidden.send("""{"type":"challenge","nonce":"nonce-$nonces"}"""))
         assertTrue(hidden.finished)
-        // Nothing after the stop, not even a second challenge report, changes the outcome.
         assertNull(hidden.send("""{"type":"challenge","nonce":"nonce-$nonces"}"""))
     }
 
     @Test
-    fun aVisibleSignInLeavesTheRobotCheckToTheUser() {
-        val visible = session(headless = false).apply { ready() }
+    fun aVisibleSignInLeavesTheRobotCheckToTheUserAndOnlyLogsOffers() {
+        val visible = session(headless = false)
         assertNull(visible.send("""{"type":"challenge","nonce":"nonce-$nonces"}"""))
+        assertEquals(BridgeAction.Log("methods=APP_APPROVAL:1,SMS_CODE:2 another=1 inventory=2"), visible.offer(2, """"SMS_CODE":2,"APP_APPROVAL":1""", another = true))
         assertFalse(visible.finished)
     }
 
     @Test
-    fun verificationReportsAreLoggedAsNamesAndCountsOnly() {
-        val hidden = session(headless = true).apply { ready() }
-        val logged = hidden.send(
-            """{"type":"methods","nonce":"nonce-$nonces","inventoryId":2,"counts":{"SMS_CODE":2,"APP_APPROVAL":1},"anotherWay":true}""",
-        )
-        assertEquals(BridgeAction.Log("methods=APP_APPROVAL:1,SMS_CODE:2 another=1 inventory=2"), logged)
-        assertEquals(BridgeAction.Log("code-sent channels=SMS_CODE,EMAIL_CODE"),
-            hidden.send("""{"type":"codeSent","nonce":"nonce-$nonces","channels":["EMAIL_CODE","SMS_CODE"]}"""))
-        assertEquals(BridgeAction.Log("approval-pending"), hidden.send("""{"type":"approvalPending","nonce":"nonce-$nonces"}"""))
-        assertEquals(BridgeAction.Log("unknown-step"), hidden.send("""{"type":"unknownStep","nonce":"nonce-$nonces"}"""))
+    fun aTextedCodeIsChosenOverApprovalAndWaitsTheFullTimeWithNoFallback() {
+        val hidden = session()
+        assertEquals(use(VerificationMethod.SMS_CODE, 1), hidden.offer(1, """"APP_APPROVAL":1,"SMS_CODE":1"""))
+        // Approval needs presence, which this run lacks, so the texted code is the last method: 120 s.
+        assertEquals(BridgeAction.AwaitCode(CodeSource.SMS, AutoSignInSupport.CODE_WAIT_MS), hidden.codeField())
+    }
+
+    @Test
+    fun aMissingTextFallsBackToEmailThenStopsWithoutRepeatingAMethod() {
+        val hidden = session(plan = AutoSignInPlan(canFill = true, readTexts = true, readMail = true))
+        assertEquals(use(VerificationMethod.SMS_CODE, 1), hidden.offer(1, """"SMS_CODE":1,"EMAIL_CODE":1"""))
+        // An emailed code remains, so the text gets the shorter window.
+        assertEquals(BridgeAction.AwaitCode(CodeSource.SMS, AutoSignInSupport.SMS_WAIT_WITH_FALLBACK_MS), hidden.codeField())
+        assertEquals(BridgeAction.Reply(BridgeProtocol.anotherWayCommand("nonce-$nonces", 0)), hidden.codeUnavailable())
+        assertEquals(use(VerificationMethod.EMAIL_CODE, 2), hidden.offer(2, """"SMS_CODE":1,"EMAIL_CODE":1"""))
+        assertEquals(BridgeAction.AwaitCode(CodeSource.MAIL, AutoSignInSupport.EMAIL_WAIT_MS),
+            hidden.send("""{"type":"verification","nonce":"nonce-$nonces"}"""))
+        assertEquals(stopped(SignInStop.NO_CODE), hidden.codeUnavailable())
+    }
+
+    @Test
+    fun approvalWithoutPresenceStopsForTheUserAndWithPresenceIsChosen() {
+        assertEquals(stopped(SignInStop.VERIFICATION_REQUIRED), session().offer(1, """"APP_APPROVAL":1"""))
+        present = true
+        val withPresence = session()
+        assertEquals(use(VerificationMethod.APP_APPROVAL, 1), withPresence.offer(1, """"APP_APPROVAL":1"""))
+    }
+
+    @Test
+    fun aFourthChoiceStopsAsUnfinished() {
+        present = true
+        val hidden = session(plan = AutoSignInPlan(canFill = true, readTexts = true, readMail = true))
+        val every = """"SMS_CODE":1,"EMAIL_CODE":1,"APP_APPROVAL":1"""
+        assertEquals(use(VerificationMethod.SMS_CODE, 1), hidden.offer(1, every))
+        assertEquals(use(VerificationMethod.EMAIL_CODE, 2), hidden.offer(2, every))
+        assertEquals(use(VerificationMethod.APP_APPROVAL, 3), hidden.offer(3, every))
+        assertEquals(stopped(SignInStop.UNFINISHED), hidden.offer(4, every))
+    }
+
+    @Test
+    fun aRejectedCodeAndAnUnknownStepStopAtOnce() {
+        assertEquals(stopped(SignInStop.CODE_REJECTED),
+            session().send("""{"type":"methodResult","nonce":"nonce-$nonces","method":"SMS_CODE","outcome":"REJECTED"}"""))
+        assertEquals(stopped(SignInStop.UNKNOWN_STEP), session().send("""{"type":"unknownStep","nonce":"nonce-$nonces"}"""))
+        assertEquals(stopped(SignInStop.UNKNOWN_STEP), session().offer(1, ""))
+    }
+
+    @Test
+    fun theLearnedMethodGoesFirstAndOnlyABalanceRecordsTheOneThatWorked() {
+        val hidden = session(plan = AutoSignInPlan(canFill = true, readTexts = true, readMail = true, preferred = VerificationMethod.EMAIL_CODE))
+        assertEquals(use(VerificationMethod.EMAIL_CODE, 1), hidden.offer(1, """"SMS_CODE":1,"EMAIL_CODE":1"""))
+        assertNull(hidden.succeededMethod)
+        hidden.send("""{"type":"balance","raw":"1,000","matchCount":1,"nonce":"nonce-$nonces"}""")
+        assertEquals(VerificationMethod.EMAIL_CODE, hidden.succeededMethod)
+    }
+
+    @Test
+    fun aCodeAlreadySentWaitsOnTheChannelMileStoneMayRead() {
+        assertEquals(BridgeAction.AwaitCode(CodeSource.SMS, AutoSignInSupport.CODE_WAIT_MS),
+            session().send("""{"type":"codeSent","nonce":"nonce-$nonces","channels":["EMAIL_CODE","SMS_CODE"]}"""))
+        assertEquals(stopped(SignInStop.NO_CODE),
+            session(plan = AutoSignInPlan(canFill = true, readTexts = false)).send("""{"type":"codeSent","nonce":"nonce-$nonces","channels":["SMS_CODE"]}"""))
+    }
+
+    @Test
+    fun aCodeSentReportThatSettlesAfterTheCodeWasEnteredIsOnlyLogged() {
+        val hidden = session()
+        assertEquals(use(VerificationMethod.SMS_CODE, 1), hidden.offer(1, """"SMS_CODE":1"""))
+        assertEquals(BridgeAction.AwaitCode(CodeSource.SMS, AutoSignInSupport.CODE_WAIT_MS), hidden.codeField())
+        hidden.codeCommand("123456")
+        assertEquals(BridgeAction.Log("code-sent channels=SMS_CODE"),
+            hidden.send("""{"type":"codeSent","nonce":"nonce-$nonces","channels":["SMS_CODE"]}"""))
         assertFalse(hidden.finished)
     }
 }

@@ -4,13 +4,15 @@ import com.bendourthe.milestone.data.credentials.CredentialVault
 import com.bendourthe.milestone.data.credentials.Credentials
 import com.bendourthe.milestone.domain.Program
 import com.bendourthe.milestone.sync.ProgramSyncState
+import com.bendourthe.milestone.sync.mfa.CodeRequest
+import com.bendourthe.milestone.sync.mfa.CodeSource
 import com.bendourthe.milestone.sync.mfa.OneTimeCodeInbox
 
 /** What a bridge needs to sign in for the user; the password is read only when a sign-in form appears. */
 class AutoSignInSupport(
     val plan: AutoSignInPlan,
     val credentials: suspend () -> Credentials?,
-    val awaitCode: suspend (sinceEpochMs: Long) -> String?,
+    val awaitCode: suspend (request: CodeRequest) -> String?,
 ) {
     /** Tells [onStep] when the saved password is typed and when a texted code is awaited, for the tile's status. */
     fun reporting(onStep: (ProgramSyncState) -> Unit): AutoSignInSupport =
@@ -20,7 +22,7 @@ class AutoSignInSupport(
             AutoSignInSupport(
                 plan,
                 credentials = { onStep(ProgramSyncState.SigningIn); credentials() },
-                awaitCode = { since -> onStep(ProgramSyncState.AwaitingCode); awaitCode(since) },
+                awaitCode = { request -> onStep(ProgramSyncState.AwaitingCode); awaitCode(request) },
             )
         }
 
@@ -33,7 +35,14 @@ class AutoSignInSupport(
 
     companion object {
         val NONE = AutoSignInSupport(AutoSignInPlan.NONE, { null }, { null })
+        /** The longest wait for a texted code: used when it is the last method left (ADR-0012). */
         const val CODE_WAIT_MS = 120_000L
+
+        /** A texted code wait when another method remains to fall back to. */
+        const val SMS_WAIT_WITH_FALLBACK_MS = 60_000L
+
+        /** An emailed code wait. */
+        const val EMAIL_WAIT_MS = 90_000L
 
         fun forProgram(program: Program, vault: CredentialVault, inbox: OneTimeCodeInbox): AutoSignInSupport {
             val status = vault.statuses.value[program.programId]
@@ -41,7 +50,11 @@ class AutoSignInSupport(
             return AutoSignInSupport(
                 AutoSignInPlan(canFill = true, readTexts = status.readTexts),
                 credentials = { vault.usable(program.programId) },
-                awaitCode = { since -> inbox.await(program.textKeywords, since, CODE_WAIT_MS) },
+                // Mail codes join in Phase 6; until then only texted codes are ever requested.
+                awaitCode = { request ->
+                    if (request.source != CodeSource.SMS) null
+                    else inbox.await(program.textKeywords, request.sinceEpochMs, request.timeoutMs, request.source)
+                },
             )
         }
     }

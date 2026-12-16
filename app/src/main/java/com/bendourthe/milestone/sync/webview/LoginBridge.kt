@@ -55,9 +55,19 @@ class LoginBridge(
     /** Read-only pending-card discovery; omitted for Capture and headless balance reads. */
     private val onChaseOffersPage: (suspend (com.bendourthe.milestone.sync.extract.ChaseOfferAccount,
         com.bendourthe.milestone.sync.extract.ChaseOfferObservation) -> Unit)? = null,
+    /** The sign-in's time budget; code waits pause it (ADR-0012). Null for visible sign-ins and session reads. */
+    private val deadline: com.bendourthe.milestone.sync.SignInDeadline? = null,
+    /** Whether app approval may be chosen right now (presence, ADR-0012). */
+    approvalAllowedNow: () -> Boolean = { false },
 ) {
     private val session = BridgeSession(program, headless, scriptTimeoutMs, autoSignIn = autoSignIn.plan,
-        startAtLogin = startAtLogin, remainingScriptTimeoutMs = remainingScriptTimeoutMs)
+        startAtLogin = startAtLogin, remainingScriptTimeoutMs = remainingScriptTimeoutMs, approvalAllowedNow = approvalAllowedNow)
+
+    /** The verification method that led to the balance, once one did. */
+    val succeededMethod get() = session.succeededMethod
+
+    /** When MileStone last chose a verification method; a code for it counts only from then. */
+    private var methodChosenAtMs: Long? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var signInSubmittedAtMs: Long? = null
     private val profileName = SessionProfiles.profileName(sessionKey)
@@ -95,6 +105,7 @@ class LoginBridge(
         }
         WebViewCompat.addWebMessageListener(webView, BridgeProtocol.JS_OBJECT_NAME, session.originRules) { _, message, sourceOrigin, isMainFrame, reply ->
             handle(session.onMessage(message.data, sourceOrigin.toString(), isMainFrame), reply)
+            session.drainLogs().forEach { DiagnosticLog.i(TAG, "${program.programId} $it") }
         }
         WebViewCompat.addDocumentStartJavaScript(webView, script, session.originRules)
         webView.webViewClient = Client()
@@ -218,11 +229,24 @@ class LoginBridge(
                     }
                 }
             }
-            BridgeAction.AwaitCode -> scope.launch {
-                val since = (signInSubmittedAtMs ?: clock()) - CODE_LOOKBACK_MS
-                val code = autoSignIn.awaitCode(since)
+            is BridgeAction.UseMethod -> {
+                methodChosenAtMs = clock()
+                DiagnosticLog.i(TAG, "${program.programId} method=${action.method} chosen")
+                reply.postMessage(action.command)
+            }
+            is BridgeAction.AwaitCode -> scope.launch {
+                // A code counts only from when its method was chosen, or from this session's own password submission.
+                // A verification page resumed with nothing submitted here keeps the short lookback for a code
+                // that was sent just before (sign-in recovery handbook, "Step Detection").
+                val since = methodChosenAtMs ?: signInSubmittedAtMs ?: (clock() - CODE_LOOKBACK_MS)
+                deadline?.beginWait(com.bendourthe.milestone.sync.SignInDeadline.Wait.CODE, action.timeoutMs)
+                val code = try {
+                    autoSignIn.awaitCode(com.bendourthe.milestone.sync.mfa.CodeRequest(action.source, action.timeoutMs, since))
+                } finally {
+                    deadline?.endWait()
+                }
                 if (code == null) {
-                    DiagnosticLog.i(TAG, "${program.programId} no verification text arrived")
+                    DiagnosticLog.i(TAG, "${program.programId} no verification code arrived source=${action.source}")
                     handle(session.codeUnavailable(), reply)
                 } else {
                     session.codeCommand(code)?.let {

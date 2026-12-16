@@ -48,6 +48,12 @@ enum class SignInStop {
 
     /** The page showed a visible robot check (CAPTCHA); MileStone never answers one. */
     CHALLENGE,
+
+    /** A verification step offered nothing MileStone recognizes: the site changed its sign-in steps. */
+    UNKNOWN_STEP,
+
+    /** The site rejected an entered code; codes are never retried, since banks lock code entry. */
+    CODE_REJECTED,
 }
 
 /** Messages posted by `assets/extract.js`. */
@@ -94,6 +100,17 @@ sealed interface BridgeMessage {
 
     /** The page shows a visible robot check (CAPTCHA). */
     data object Challenge : BridgeMessage
+
+    /** The page acted on a `useMethod` command for [method]. */
+    data class MethodStarted(val method: VerificationMethod) : BridgeMessage
+
+    /** The page showed how [method] ended: the site rejected the code, or refused the approval. */
+    data class MethodResult(val method: VerificationMethod, val outcome: MethodOutcome) : BridgeMessage
+
+    enum class MethodOutcome { REJECTED, DENIED }
+
+    /** The page had no "another way" control to press. */
+    data object AnotherWayMissing : BridgeMessage
 
     /** Benefits mode: the card switcher's cards (name and last digits only). */
     data class Cards(val list: CardList) : BridgeMessage
@@ -242,6 +259,21 @@ object BridgeProtocol {
         if (lastName.isNotEmpty()) put("lastName", lastName)
     }.toString()
 
+    /** Asks the page to act on [method] from the inventory [inventoryId]; the page re-checks the control first. */
+    fun useMethodCommand(nonce: String, method: VerificationMethod, inventoryId: Int): String = buildJsonObject {
+        put("command", "useMethod")
+        put("nonce", nonce)
+        put("method", method.name)
+        put("inventoryId", inventoryId)
+    }.toString()
+
+    /** Asks the page to press its own "Try another way" control on the verification page of [inventoryId]. */
+    fun anotherWayCommand(nonce: String, inventoryId: Int): String = buildJsonObject {
+        put("command", "anotherWay")
+        put("nonce", nonce)
+        put("inventoryId", inventoryId)
+    }.toString()
+
     fun codeCommand(nonce: String, code: String): String = buildJsonObject {
         put("command", "code")
         put("nonce", nonce)
@@ -295,6 +327,14 @@ object BridgeProtocol {
             "approvalPending" -> if (json.keys == setOf("type", "nonce")) BridgeMessage.ApprovalPending else null
             "unknownStep" -> if (json.keys == setOf("type", "nonce")) BridgeMessage.UnknownStep else null
             "challenge" -> if (json.keys == setOf("type", "nonce")) BridgeMessage.Challenge else null
+            "anotherWayMissing" -> if (json.keys == setOf("type", "nonce")) BridgeMessage.AnotherWayMissing else null
+            "methodStarted" -> if (json.keys == setOf("type", "nonce", "method"))
+                VerificationMethod.fromName(json.string("method"))?.let { BridgeMessage.MethodStarted(it) } else null
+            "methodResult" -> if (json.keys == setOf("type", "nonce", "method", "outcome")) {
+                val method = VerificationMethod.fromName(json.string("method"))
+                val outcome = BridgeMessage.MethodOutcome.entries.firstOrNull { it.name == json.string("outcome") }
+                if (method != null && outcome != null) BridgeMessage.MethodResult(method, outcome) else null
+            } else null
             "prepared" -> if (json.keys == setOf("type", "nonce", "fields"))
                 json.string("fields")?.takeIf { FILLED_FIELDS.matches(it) }?.let { BridgeMessage.Prepared(it) } else null
             "filled" -> BridgeMessage.Filled(

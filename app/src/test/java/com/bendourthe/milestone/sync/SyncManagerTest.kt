@@ -72,6 +72,7 @@ class SyncManagerTest {
         scope = backgroundScope,
         host = { if (hostRegistered) Host else null },
         clock = { base + testScheduler.currentTime },
+        elapsed = { testScheduler.currentTime },
         canSignInAutomatically = { it in autoSignIn },
         scheduledBefore = scheduledBefore,
         onResult = { id, result, reason -> results += Triple(id, result, reason) },
@@ -81,7 +82,8 @@ class SyncManagerTest {
     fun stalledIssuerDoesNotBlockAnotherProgramsSignIn() = runTest {
         for (id in listOf("p1", "p2")) { connected(id, status = AccountStatus.NEEDS_RECONNECT); autoSignIn += id }
         readBehavior = { SyncResult.NeedsReconnect }
-        behavior = { id -> if (id == "p1") delay(180_000); SyncResult.Success(5_000) }
+        // The stalled issuer would answer just after the sign-in deadline (ADR-0012), so it never gets the chance.
+        behavior = { id -> if (id == "p1") delay(180_001); SyncResult.Success(5_000) }
         manager().refreshAll(RefreshReason.ON_START).join()
         assertEquals(AccountStatus.CONNECTED, accounts.accounts.value.single { it.programId == "p2" }.status)
         assertEquals(AccountStatus.ERROR, accounts.accounts.value.single { it.programId == "p1" }.status)

@@ -624,15 +624,16 @@ class BridgeFixtureTest {
         assertEquals("code-sent channels=SMS_CODE,EMAIL_CODE", awaitLine(id, "code-sent", before))
     }
 
-    @Test fun aPushAlreadySentAndAnUnrecognizedStepAreReportedWithoutAnyClick() = runBlocking {
-        for ((page, marker, id) in listOf(
-            Triple("approval-pending-auto.html", "approval-pending", "fixture-inv-pending"),
-            Triple("unknown-verification.html", "unknown-step", "fixture-inv-unknown"),
-        )) {
-            val before = diagnostics(id).toSet()
-            open(page, headless = true, autoSignIn = saved(), scriptTimeoutMs = 8_000, programId = id)
-            assertEquals(page, marker, awaitLine(id, marker, before))
-        }
+    @Test fun aPushAlreadySentIsReportedWithoutAnyClick() = runBlocking {
+        val id = "fixture-inv-pending"
+        val before = diagnostics(id).toSet()
+        open("approval-pending-auto.html", headless = true, autoSignIn = saved(), scriptTimeoutMs = 8_000, programId = id)
+        assertEquals("approval-pending", awaitLine(id, "approval-pending", before))
+    }
+
+    @Test fun anUnrecognizedVerificationStepStopsAsChangedSteps() = runBlocking {
+        val opened = open("unknown-verification.html", headless = true, autoSignIn = saved(), scriptTimeoutMs = 8_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.UNKNOWN_STEP), withTimeout(12_000) { opened.events.first() })
     }
 
     private fun submits(bridge: LoginBridge): String {
@@ -663,6 +664,69 @@ class BridgeFixtureTest {
         val opened = open("captcha-after-password.html", headless = true, autoSignIn = saved(), serve = offline, scriptTimeoutMs = 10_000)
         assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.CHALLENGE), withTimeout(15_000) { opened.events.first() })
         assertEquals("\"1:0\"", submits(opened))
+    }
+
+    // ---- v0.9.0 Phase 2: method router with fallback -------------------------------------------------------
+
+    private fun readsCodes(mail: Boolean = false, code: (com.bendourthe.milestone.sync.mfa.CodeRequest) -> String?) = AutoSignInSupport(
+        AutoSignInPlan(canFill = true, readTexts = true, readMail = mail),
+        credentials = { error("A verification-only page must not request a password") },
+        awaitCode = { request -> code(request) },
+    )
+
+    private fun page(bridge: LoginBridge, script: String): String {
+        val result = CompletableDeferred<String>()
+        scenario.onActivity { bridge.webView.evaluateJavascript(script) { result.complete(it) } }
+        return runBlocking { withTimeout(5_000) { result.await() } }
+    }
+
+    @Test fun approvalWithoutPresenceFallsBackThroughAnotherWayToATextedCode() = runBlocking {
+        val opened = open("approval-then-another-way-sms.html", headless = true, textKeywords = setOf("fixture"),
+            autoSignIn = readsCodes { "123456" }, scriptTimeoutMs = 15_000)
+        assertEquals(BridgeEvent.Extracted(12_345), withTimeout(25_000) { opened.events.first() })
+        assertEquals("\"0:1\"", page(opened, "String(window.approvals||0)+':'+String(window.textClicks||0)"))
+        assertEquals(com.bendourthe.milestone.sync.mfa.VerificationMethod.SMS_CODE, opened.succeededMethod)
+    }
+
+    @Test fun aTextThatNeverArrivesFallsBackToAnEmailedCode() = runBlocking {
+        val sources = mutableListOf<com.bendourthe.milestone.sync.mfa.CodeSource>()
+        val opened = open("sms-no-code-then-email-list.html", headless = true, textKeywords = setOf("fixture"),
+            autoSignIn = readsCodes(mail = true) { request ->
+                sources += request.source
+                if (request.source == com.bendourthe.milestone.sync.mfa.CodeSource.MAIL) "654321" else null
+            }, scriptTimeoutMs = 15_000)
+        assertEquals(BridgeEvent.Extracted(6_789), withTimeout(25_000) { opened.events.first() })
+        assertEquals(listOf(com.bendourthe.milestone.sync.mfa.CodeSource.SMS, com.bendourthe.milestone.sync.mfa.CodeSource.MAIL), sources.toList())
+        assertEquals(com.bendourthe.milestone.sync.mfa.VerificationMethod.EMAIL_CODE, opened.succeededMethod)
+    }
+
+    @Test fun aRejectedCodeStopsWithoutEnteringASecondCode() = runBlocking {
+        val opened = open("code-rejected.html", headless = true, textKeywords = setOf("fixture"),
+            autoSignIn = readsCodes { "111111" }, scriptTimeoutMs = 15_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.CODE_REJECTED), withTimeout(25_000) { opened.events.first() })
+        assertEquals("\"1\"", page(opened, "String(window.submits||0)"))
+    }
+
+    @Test fun anAccountReportingButtonIsNeverPressed() = runBlocking {
+        val opened = open("this-wasnt-me-only-submit.html", headless = true, textKeywords = setOf("fixture"),
+            autoSignIn = readsCodes { null }, scriptTimeoutMs = 10_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.UNKNOWN_STEP), withTimeout(15_000) { opened.events.first() })
+        assertEquals("\"0\"", page(opened, "String(window.reported||0)"))
+    }
+
+    @Test fun aPreselectedApprovalIsReplacedByTheChosenTextBeforeContinuing() = runBlocking {
+        val opened = open("preselected-approval-radio.html", headless = true, textKeywords = setOf("fixture"),
+            autoSignIn = readsCodes { null }, scriptTimeoutMs = 6_000)
+        withTimeout(15_000) { opened.events.first() }
+        assertEquals("\"sms\"", page(opened, "String(window.sent)"))
+    }
+
+    @Test fun anOptionInsertedLaterIsNeverPressedInPlaceOfTheChosenOne() = runBlocking {
+        val opened = open("late-option-inserted.html", headless = true, textKeywords = setOf("fixture"),
+            autoSignIn = readsCodes { null }, scriptTimeoutMs = 8_000)
+        withTimeout(15_000) { opened.events.first() }
+        delay(1_500)
+        assertEquals(false, page(opened, "String(window.clicked||'')").contains("approval"))
     }
 
     private fun saved() = AutoSignInSupport(

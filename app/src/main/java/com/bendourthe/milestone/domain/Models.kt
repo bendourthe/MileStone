@@ -214,9 +214,15 @@ sealed class FailureReason(val code: String) {
     /** The site showed a robot check (CAPTCHA); MileStone never solves one and pauses automatic sign-in (ADR-0012). */
     data object ChallengeShown : FailureReason("challenge_shown")
 
+    /** A verification step offered nothing MileStone recognizes: the site changed its sign-in steps. */
+    data object UnknownStep : FailureReason("unknown_step")
+
+    /** The site rejected an entered code; automatic sign-in pauses so code entry is not locked. */
+    data object CodeRejected : FailureReason("code_rejected")
+
     /** A stopped automatic sign-in, as opposed to a failure reading the balance. */
     val isSignInStop: Boolean get() = this == PasswordRefused || this == CodeMissing || this == VerificationRequired ||
-        this == SignInUnfinished || this == ChallengeShown
+        this == SignInUnfinished || this == ChallengeShown || this == UnknownStep || this == CodeRejected
 
     companion object {
         /** Maps a stored code back to a reason; unknown codes become [Unexpected]. */
@@ -235,6 +241,8 @@ sealed class FailureReason(val code: String) {
             VerificationRequired.code -> VerificationRequired
             SignInUnfinished.code -> SignInUnfinished
             ChallengeShown.code -> ChallengeShown
+            UnknownStep.code -> UnknownStep
+            CodeRejected.code -> CodeRejected
             else -> Unexpected
         }
     }
@@ -261,6 +269,8 @@ data class LoyaltyAccount(
     val consecutiveUnfinished: Int = 0,
     /** Why automatic sign-in last stopped, as recorded with the stop; null when none was recorded. */
     val signInStopReason: SignInStopReason? = null,
+    /** The verification method name that last led to the balance; tried first next time (ADR-0012). */
+    val preferredMethod: String? = null,
 ) {
     /**
      * The reason a paused saved sign-in is paused. A pause recorded before v0.9.0 has no reason, so it reads as a
@@ -269,7 +279,8 @@ data class LoyaltyAccount(
      */
     val pauseReason: SignInStopReason
         get() = signInStopReason ?: when (lastError) {
-            FailureReason.SignInUnfinished, FailureReason.CodeMissing -> SignInStopReason.UNFINISHED
+            FailureReason.SignInUnfinished, FailureReason.CodeMissing, FailureReason.UnknownStep -> SignInStopReason.UNFINISHED
+            FailureReason.CodeRejected -> SignInStopReason.CODE_REJECTED
             FailureReason.ChallengeShown -> SignInStopReason.CHALLENGE
             else -> SignInStopReason.REFUSED
         }

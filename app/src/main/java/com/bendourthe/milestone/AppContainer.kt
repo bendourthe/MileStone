@@ -21,6 +21,8 @@ import com.bendourthe.milestone.sync.background.BenefitReminders
 import com.bendourthe.milestone.sync.background.PreferencesReminderSettings
 import com.bendourthe.milestone.domain.AccountStatus
 import com.bendourthe.milestone.domain.SignInStopReason
+import com.bendourthe.milestone.sync.SignInContext
+import com.bendourthe.milestone.sync.mfa.VerificationMethod
 import com.bendourthe.milestone.domain.CatalogRepository
 import com.bendourthe.milestone.domain.SettingsRepository
 import com.bendourthe.milestone.domain.usecase.ObserveDashboard
@@ -151,9 +153,12 @@ class AppContainer(context: Context) {
     @Volatile
     var scheduledRun = false
 
-    /** A saved password is used while MileStone is on screen or at the scheduled refresh, never by the keep-alive. */
-    fun autoSignIn(program: Program): AutoSignInSupport =
-        if (webViewHost == null && !scheduledRun) {
+    /**
+     * A saved password is used when a fetch's [context] carries permission (SyncManager decides which runs may sign in,
+     * ADR-0012), or, for a visible sign-in without a context, while MileStone is on screen or at the scheduled refresh.
+     */
+    fun autoSignIn(program: Program, context: SignInContext? = null): AutoSignInSupport =
+        if (context == null && webViewHost == null && !scheduledRun) {
             AutoSignInSupport.NONE
         } else {
             AutoSignInSupport.forProgram(program, vault, codeInbox).reporting { step -> syncManager.markStep(program.programId, step) }
@@ -172,7 +177,8 @@ class AppContainer(context: Context) {
         val reason = when (why) {
             SignInStop.REFUSED -> SignInStopReason.REFUSED
             SignInStop.CHALLENGE -> SignInStopReason.CHALLENGE
-            SignInStop.UNFINISHED, SignInStop.NOT_FILLED -> SignInStopReason.UNFINISHED
+            SignInStop.UNFINISHED, SignInStop.NOT_FILLED, SignInStop.UNKNOWN_STEP -> SignInStopReason.UNFINISHED
+            SignInStop.CODE_REJECTED -> SignInStopReason.CODE_REJECTED
             SignInStop.NO_CODE, SignInStop.VERIFICATION_REQUIRED -> SignInStopReason.OTHER
         }
         if (accounts.recordSignInStop(programId, reason)) vault.block(programId)
@@ -238,7 +244,13 @@ class AppContainer(context: Context) {
     val syncManager: SyncManager by lazy {
         SyncManager(
             accounts, sessions, catalog,
-            HeadlessWebViewBalanceSource(profiles, autoSignIn = ::autoSignIn, onAutoSignInStopped = ::onSignInStopped),
+            HeadlessWebViewBalanceSource(
+                profiles,
+                autoSignIn = ::autoSignIn,
+                onAutoSignInStopped = ::onSignInStopped,
+                preferredMethod = { id -> VerificationMethod.fromName(accounts.observeAccounts().first().firstOrNull { it.programId == id }?.preferredMethod) },
+                onMethodSucceeded = { id, method -> accounts.setPreferredMethod(id, method.name) },
+            ),
             scope,
             host = { webViewHost ?: backgroundHost },
             canSignInAutomatically = ::canSignInAutomatically,

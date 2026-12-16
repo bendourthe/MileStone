@@ -179,7 +179,7 @@ class BridgeSessionTest {
             autoSignIn = AutoSignInPlan(canFill = true, readTexts = true)) { "resumed" }
         resumed.onNavigated("https://www.hilton.com/verify")
         resumed.onMessage("""{"type":"ready"}""", origin, true)
-        assertEquals(BridgeAction.AwaitCode, resumed.onMessage("""{"type":"code","nonce":"resumed"}""", origin, true))
+        assertEquals(BridgeAction.AwaitCode(com.bendourthe.milestone.sync.mfa.CodeSource.SMS, AutoSignInSupport.CODE_WAIT_MS), resumed.onMessage("""{"type":"code","nonce":"resumed"}""", origin, true))
     }
 
     @Test fun resumedCodeWithoutTextPermissionReportsTheRequiredStep() {
@@ -204,7 +204,7 @@ class BridgeSessionTest {
         val resumed = BridgeSession(program.copy(textKeywords = setOf("fixture")), headless = true,
             autoSignIn = AutoSignInPlan(true, true)) { "resumed" }
         resumed.onMessage("""{"type":"ready"}""", origin, true)
-        assertEquals(BridgeAction.AwaitCode, resumed.onMessage("""{"type":"code","nonce":"resumed"}""", origin, true))
+        assertEquals(BridgeAction.AwaitCode(com.bendourthe.milestone.sync.mfa.CodeSource.SMS, AutoSignInSupport.CODE_WAIT_MS), resumed.onMessage("""{"type":"code","nonce":"resumed"}""", origin, true))
         resumed.onMessage("""{"type":"timeout","nonce":"resumed"}""", origin, true)
         assertNull(resumed.onMessage("""{"type":"code","nonce":"resumed"}""", origin, true))
         assertFalse(resumed.finished)

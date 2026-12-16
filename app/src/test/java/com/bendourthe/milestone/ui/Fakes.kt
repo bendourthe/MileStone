@@ -118,8 +118,12 @@ class FakeAccounts : AccountRepository {
         return pause
     }
 
+    override suspend fun setPreferredMethod(programId: String, method: String?) = accounts.update { list ->
+        list.map { if (it.programId == programId) it.copy(preferredMethod = method) else it }
+    }
+
     override suspend fun clearSignInState(programId: String) = accounts.update { list ->
-        list.map { if (it.programId == programId) it.copy(consecutiveUnfinished = 0, signInStopReason = null) else it }
+        list.map { if (it.programId == programId) it.copy(consecutiveUnfinished = 0, signInStopReason = null, preferredMethod = null) else it }
     }
 
     override suspend fun markNeedsReconnect(programId: String) = accounts.update { list ->

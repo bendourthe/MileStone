@@ -61,6 +61,9 @@ abstract class LoyaltyDao {
     )
     abstract suspend fun applyScraped(programId: String, balance: Long, completedEpochMs: Long): Int
 
+    @Query("UPDATE loyalty_accounts SET preferredMethod = :method WHERE programId = :programId")
+    abstract suspend fun setPreferredMethod(programId: String, method: String?): Int
+
     @Query("UPDATE loyalty_accounts SET consecutiveUnfinished = :unfinished, signInStopReason = :reason WHERE programId = :programId")
     abstract suspend fun setSignInStop(programId: String, unfinished: Int, reason: String?): Int
 

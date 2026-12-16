@@ -31,6 +31,9 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -76,6 +79,8 @@ class SyncManager(
     private val cardBindings: suspend (CardKey) -> Set<String> = { emptySet() },
     private val onCardProductRead: suspend (CardKey, String, Long) -> Unit = { _, _, _ -> },
     private val elapsed: () -> Long = android.os.SystemClock::elapsedRealtime,
+    /** Whether the user is present for a program; lets a sign-in choose app approval (ADR-0012). */
+    private val presence: PresenceGate = PresenceGate.NEVER,
 ) {
     private val _state = MutableStateFlow<Map<String, ProgramSyncState>>(emptyMap())
     val state: StateFlow<Map<String, ProgramSyncState>> = _state.asStateFlow()
@@ -168,7 +173,7 @@ class SyncManager(
             accounts.addAccount(programId, AccountStatus.NEEDS_RECONNECT, clock())
             // The user is waiting on this one, so it never queues behind background refreshes.
             val webViewHost = host() ?: return SyncResult.Failure(FailureReason.Unexpected)
-            val result = fetch(program, webViewHost, AUTO_SIGN_IN_TIMEOUT_MS, signIn = true)
+            val result = fetch(program, webViewHost, AUTO_SIGN_IN_TIMEOUT_MS, signIn = true, reason = RefreshReason.MANUAL)
             lock(programId).withLock {
                 val now = clock()
                 accounts.applySyncResult(programId, result, now, createIfMissing = result != SyncResult.Unsupported)
@@ -1006,7 +1011,7 @@ class SyncManager(
         val skipRead = signIn && (programId in sessionEnded || knownSignInRequired)
         if (skipRead) DiagnosticLog.i(TAG, "Signing $programId in without a session read: its last read did not reach the balance")
         val read = if (sessions.get(programId) != null && !skipRead) {
-            permits.withPermit { fetch(program, serviceHost ?: host() ?: throw CancellationException("No WebView host"), FETCH_TIMEOUT_MS, signIn = false) }
+            permits.withPermit { fetch(program, serviceHost ?: host() ?: throw CancellationException("No WebView host"), FETCH_TIMEOUT_MS, signIn = false, reason = reason) }
         } else {
             null
         }
@@ -1015,7 +1020,7 @@ class SyncManager(
             read != null && endsSession(read) -> { sessionEnded += programId }
         }
         return if (signIn && (read == null || needsSignIn(read))) {
-            signInPermits.withPermit { fetch(program, serviceHost ?: host() ?: throw CancellationException("No WebView host"), AUTO_SIGN_IN_TIMEOUT_MS, signIn = true) }
+            signInPermits.withPermit { fetch(program, serviceHost ?: host() ?: throw CancellationException("No WebView host"), AUTO_SIGN_IN_TIMEOUT_MS, signIn = true, reason = reason) }
         } else {
             read ?: throw CancellationException("No session")
         }
@@ -1048,14 +1053,17 @@ class SyncManager(
         }
     }
 
-    private suspend fun fetch(program: Program, webViewHost: WebViewHost, budget: Long, signIn: Boolean): SyncResult {
+    private suspend fun fetch(program: Program, webViewHost: WebViewHost, budget: Long, signIn: Boolean, reason: RefreshReason): SyncResult {
         val started = clock()
         val step = if (signIn) "sign-in" else "session-read"
         DiagnosticLog.i(TAG, "${program.programId} refresh $step started")
         val result = try {
             // This converts only this fetch's timeout; parent cancellation must propagate unchanged.
-            withTimeoutOrNull(budget) { source.fetch(program, webViewHost, budget, signIn) }
-                ?: SyncResult.Failure(FailureReason.Timeout)
+            if (signIn) {
+                signInWithinDeadline(program, webViewHost, budget, reason)
+            } else {
+                withTimeoutOrNull(budget) { source.fetch(program, webViewHost, budget, signIn) }
+            } ?: SyncResult.Failure(FailureReason.Timeout)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1070,6 +1078,32 @@ class SyncManager(
         }
         DiagnosticLog.i(TAG, "${program.programId} refresh $step finished: outcome=$outcome elapsedMs=${(clock() - started).coerceAtLeast(0)}")
         return result
+    }
+
+    private class DeadlineExpired : CancellationException("sign-in deadline")
+
+    /**
+     * A sign-in bounded by its [SignInDeadline]: active page work has [budget], and a code or approval wait pauses
+     * that clock up to the wait's own limit (ADR-0012). Returns null when the deadline expired.
+     */
+    private suspend fun signInWithinDeadline(program: Program, webViewHost: WebViewHost, budget: Long, reason: RefreshReason): SyncResult? {
+        val deadline = SignInDeadline(activeMs = budget, nowMs = elapsed)
+        val context = SignInContext(reason, program.programId, deadline) { presence.isPresent(program.programId) }
+        return coroutineScope {
+            val work = async(context) { source.fetch(program, webViewHost, budget, signIn = true) }
+            val watchdog = launch {
+                while (!deadline.expired()) delay(deadline.nextCheckMs())
+                work.cancel(DeadlineExpired())
+            }
+            try {
+                work.await()
+            } catch (e: CancellationException) {
+                // Only the watchdog's own cancellation becomes a timeout; a cancelled refresh keeps propagating.
+                if (currentCoroutineContext().isActive && deadline.expired()) null else throw e
+            } finally {
+                watchdog.cancel()
+            }
+        }
     }
 
     companion object {

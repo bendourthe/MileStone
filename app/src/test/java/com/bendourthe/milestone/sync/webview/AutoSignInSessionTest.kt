@@ -139,7 +139,7 @@ class AutoSignInSessionTest {
         session.ready()
         session.send("login")
         session.ready()
-        assertEquals(BridgeAction.AwaitCode, session.send("code"))
+        assertEquals(BridgeAction.AwaitCode(com.bendourthe.milestone.sync.mfa.CodeSource.SMS, AutoSignInSupport.CODE_WAIT_MS), session.send("code"))
         assertTrue(session.codeCommand("123456")!!.contains("123456"))
         session.ready()
         assertEquals(BridgeAction.Emit(BridgeEvent.AutoSignInStopped(SignInStop.NO_CODE)), session.send("code"))

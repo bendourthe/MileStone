@@ -1,0 +1,4 @@
+<!doctype html><html><head><title>Synthetic approval then another way</title><script>
+function codePage(){document.body.innerHTML='<h1>Enter your security code</h1><p>We sent a code to your phone.</p><form onsubmit="window.entered=document.getElementById(\'c\').value;document.body.innerHTML=\'<div class=points-balance>12,345</div>\';return false"><label for="c">Security code</label><input id="c" autocomplete="one-time-code" type="text"><button type="submit">Verify</button></form>';}
+function smsList(){document.body.innerHTML='<h1>Verify your identity</h1><button type="button" onclick="window.textClicks=(window.textClicks||0)+1;codePage()">Text me at (***) ***-0000</button>';}
+</script></head><body><h1>Verify your identity</h1><button type="button" onclick="window.approvals=(window.approvals||0)+1">Send a notification to my device</button><a href="#" onclick="smsList();return false">Try another way</a></body></html>
