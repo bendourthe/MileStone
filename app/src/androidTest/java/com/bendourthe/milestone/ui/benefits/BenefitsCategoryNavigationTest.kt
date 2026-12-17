@@ -31,6 +31,8 @@ import com.bendourthe.milestone.data.settings.DataStoreBenefitsDisplaySettings
 import com.bendourthe.milestone.domain.*
 import com.bendourthe.milestone.domain.usecase.ObserveDashboard
 import com.bendourthe.milestone.sync.ProgramSyncState
+import com.bendourthe.milestone.ui.BenefitDetails
+import com.bendourthe.milestone.ui.CardBenefits
 import com.bendourthe.milestone.ui.MileStoneApp
 import com.bendourthe.milestone.ui.catalog.CatalogViewModel
 import com.bendourthe.milestone.ui.dashboard.DashboardViewModel
@@ -407,5 +409,107 @@ class BenefitsCategoryNavigationTest {
         Log.i("MileStoneCategoryTiming", "Synthetic scale projection (25 programs, 100 cards, $expectedBenefits benefits, $expectedOffers offers): %.2f ms".format(Locale.US, elapsedMs))
         assertEquals(expectedBenefits, projected.filter { it.category != BenefitsOverviewCategory.MERCHANT_OFFERS }.sumOf { it.itemCount })
         assertEquals(expectedOffers, projected.single { it.category == BenefitsOverviewCategory.MERCHANT_OFFERS }.itemCount)
+    }
+
+    // --- v0.10.0 Phase 4: benefit details ---
+
+    private fun waitTag(tag: String) = rule.waitUntil(5_000) { rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+    private fun waitText(text: String) = rule.waitUntil(5_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun storedKey(card: CardKey, title: String) = runBlocking { cards.observeBenefits(card).first() }.first { it.title == title }.stableKey
+
+    private fun openCardPage(card: CardKey) {
+        rule.runOnIdle { nav.navigate(CardBenefits(card.programId, card.cardId)) }
+        waitTag("cardBenefitsList")
+    }
+
+    private fun openDetails(card: CardKey, key: String) {
+        rule.runOnIdle { nav.navigate(BenefitDetails(card.programId, card.cardId, key)) }
+        waitTag("benefitDetails")
+    }
+
+    @Test fun aCardPageCreditOpensDetailsWithEverythingStored() {
+        launchApp()
+        openCardPage(amexKey)
+        val list = rule.onNodeWithTag("cardBenefitsList")
+        // This card's Credits section is saved collapsed.
+        list.performScrollToNode(hasTestTag("category_CREDITS"))
+        rule.onNodeWithTag("category_CREDITS").performClick()
+        val key = storedKey(amexKey, "Airline Fee Credit")
+        list.performScrollToNode(hasTestTag("benefitRow:$key"))
+        rule.onNodeWithTag("benefitRow:$key").assert(hasClickAction()).performClick()
+        waitTag("benefitDetailsTitle")
+        rule.onNodeWithTag("benefitDetailsTitle").assertTextEquals("Airline Fee Credit")
+        rule.onNodeWithText("\u202671008", substring = true).assertExists()
+        rule.onNodeWithText("$50/$200").assertExists()
+        rule.onNodeWithText("Period: Annual").assertExists()
+        rule.onNodeWithText("Ends Dec 31, 2026").assertExists()
+        rule.onNodeWithTag("benefitReminder").assertTextEquals("No reminder for this credit")
+        rule.onNodeWithTag("benefitTerms").assertTextEquals("Terms not read yet")
+        rule.onNodeWithContentDescription("Back").performClick()
+        waitTag("cardBenefitsList")
+        assertEquals(0, refreshCount.get())
+    }
+
+    @Test fun aMergedListedCreditAndTheLocalWelcomeBonusOpenTheirDetails() {
+        runBlocking {
+            cards.applyCardBenefits(amexKey, assignBenefitKeys(amexKey, listOf(
+                BenefitDraft(BenefitSection.CREDIT_EARNED, "Airline Fee Credit", 5_000, 15_000, 20_000, "Annual", false, LocalDate.of(2026, 12, 31)),
+                BenefitDraft(BenefitSection.LISTED, "Airline Fee Credit", null, null, null, null, false, description = "Listed note", enrollment = Enrollment.ENROLLED),
+            )), now)
+        }
+        launchApp()
+        val listed = runBlocking { cards.observeBenefits(amexKey).first() }.single { it.section == BenefitSection.LISTED }.stableKey
+        openDetails(amexKey, listed)
+        waitTag("benefitDetailsTitle")
+        rule.onNodeWithTag("benefitDetailsTitle").assertTextEquals("Airline Fee Credit")
+        rule.onNodeWithText("$50/$200").assertExists()
+        rule.onNodeWithText("Listed note").assertExists()
+        rule.onNodeWithTag("benefitDetailsEnrollment").assertTextEquals("Enrolled")
+        rule.onNodeWithContentDescription("Back").performClick()
+
+        openCardPage(amexKey)
+        val list = rule.onNodeWithTag("cardBenefitsList")
+        list.performScrollToNode(hasTestTag("benefitRow:local:welcome"))
+        rule.onNodeWithTag("benefitRow:local:welcome").performClick()
+        waitTag("benefitDetailsTitle")
+        rule.onNodeWithTag("benefitDetailsTitle").assertTextEquals("Welcome bonus")
+        rule.onNodeWithTag("benefitReminder").assertTextEquals("No reminders for this kind of benefit")
+    }
+
+    @Test fun aCategoryViewBenefitOpensItsDetails() {
+        launchApp()
+        rule.onNodeWithText("Benefits").performClick()
+        waitTag("groupingMode_BY_CATEGORY")
+        rule.onNodeWithTag("groupingMode_BY_CATEGORY").performClick()
+        waitTag("benefitsCategoryList")
+        val list = rule.onNodeWithTag("benefitsCategoryList")
+        list.performScrollToNode(hasTestTag("overviewCategory_CREDITS"))
+        rule.onNodeWithTag("overviewCategory_CREDITS").performClick()
+        val key = storedKey(chasePersKey, "Travel Credit")
+        list.performScrollToNode(hasTestTag("benefitRow:$key"))
+        rule.onNodeWithTag("benefitRow:$key").performClick()
+        waitTag("benefitDetailsTitle")
+        rule.onNodeWithTag("benefitDetailsTitle").assertTextEquals("Travel Credit")
+        rule.onNodeWithContentDescription("Back").performClick()
+        waitTag("benefitsCategoryList")
+        rule.onNodeWithTag("groupingMode_BY_CATEGORY").assertIsSelected()
+    }
+
+    @Test fun aChangedPeriodStillOpensAndARemovedBenefitSaysSo() {
+        val january = assignBenefitKeys(amexKey, listOf(
+            BenefitDraft(BenefitSection.CREDIT_EARNED, "Monthly Credit", 0, 1_000, 1_000, "January", false))).single().stableKey
+        runBlocking {
+            cards.applyCardBenefits(amexKey, assignBenefitKeys(amexKey, listOf(
+                BenefitDraft(BenefitSection.CREDIT_EARNED, "Monthly Credit", 0, 1_000, 1_000, "February", false))), now)
+        }
+        launchApp()
+        openDetails(amexKey, january)
+        waitTag("benefitDetailsTitle")
+        rule.onNodeWithTag("benefitDetailsTitle").assertTextEquals("Monthly Credit")
+        rule.onNodeWithText("Period: February").assertExists()
+        runBlocking { cards.applyCardBenefits(amexKey, emptyList(), now + 1) }
+        waitTag("benefitGone")
+        rule.onNodeWithTag("benefitGone").assertTextEquals("This benefit is no longer listed")
+        rule.onNodeWithText("Back").performClick()
     }
 }

@@ -13,7 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.bendourthe.milestone.ui.offers.ExpandableOfferTile
+import com.bendourthe.milestone.ui.offers.OfferTile
 import com.bendourthe.milestone.data.RoomAccountRepository
 import com.bendourthe.milestone.data.catalog.StaticCatalogRepository
 import com.bendourthe.milestone.data.db.*
@@ -228,14 +228,18 @@ class AmexOffersImportTest {
 
             val savedCard = Card("amex", second.cardId, secondProduct, 0, 1, null)
             val program = StaticCatalogRepository().program("amex")
+            var opened = false
             activity.scenario.onActivity { owner ->
                 owner.setContent {
-                    MaterialTheme { ExpandableOfferTile(newlyAdded, program, savedCard, secondProduct) }
+                    MaterialTheme { OfferTile(newlyAdded, program, savedCard, secondProduct) { opened = true } }
                 }
             }
             compose.onNodeWithText("Example shop").assertIsDisplayed().performClick()
-            compose.onNodeWithText("Qualifying purchase").assertIsDisplayed()
-            compose.onNodeWithText("One enrollment per member.").assertIsDisplayed()
+            compose.runOnIdle { assertTrue("A tap opens the offer's details screen", opened) }
+            // The details screen shows these imported texts (OffersNavigationTest covers the screen).
+            val imported = listOfNotNull(newlyAdded.title, newlyAdded.description, newlyAdded.terms).joinToString("\n")
+            assertTrue("Qualifying purchase" in imported)
+            assertTrue("One enrollment per member." in imported)
         } finally { db.close() }
     }
 

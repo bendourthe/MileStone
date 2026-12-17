@@ -7,7 +7,9 @@ import java.time.LocalDate
 import com.bendourthe.milestone.domain.BenefitsCategory
 import java.util.Locale
 
-data class PresentedBenefit(val benefit: Benefit, val enrollmentSource: Benefit?, val sourceTitles: List<String> = listOf(benefit.title))
+data class PresentedBenefit(val benefit: Benefit, val enrollmentSource: Benefit?, val sourceTitles: List<String> = listOf(benefit.title),
+    /** Every stored row shown as this item: its own key, then any listed row folded into it. */
+    val sourceKeys: List<String> = listOf(benefit.stableKey))
 
 /** Pure display transformation. Callers keep the original rows for sync, reminders, and count verification. */
 object BenefitsPresentation {
@@ -77,12 +79,30 @@ object BenefitsPresentation {
                         description = listOfNotNull(current.description, listed.description).distinct()
                             .joinToString("\n\n").ifEmpty { null },
                     ), previous.enrollmentSource ?: listed.takeIf { it.enrollment != null },
-                        (previous.sourceTitles + listed.title).distinct())
+                        (previous.sourceTitles + listed.title).distinct(), previous.sourceKeys + listed.stableKey)
                 }
             }
         }
         return result
     }
+
+    /**
+     * The shown item a stored key opens, as the card page presents it: any source key of a merged item matches. When the
+     * period moved on (a monthly credit's new month), the same benefit under another period matches if exactly one does.
+     */
+    fun resolve(benefits: List<Benefit>, key: String): Benefit? {
+        val shown = presented(benefits)
+        shown.firstOrNull { key in it.sourceKeys }?.let { return it.benefit }
+        val wanted = key.split(KEY_SEPARATOR).takeIf { it.size == KEY_PARTS } ?: return null
+        fun samePlace(other: String) = other.split(KEY_SEPARATOR).let { parts ->
+            parts.size == KEY_PARTS && parts[0] == wanted[0] && parts[1] == wanted[1] && parts[2] == wanted[2] && parts[4] == wanted[4]
+        }
+        return shown.filter { item -> item.sourceKeys.any(::samePlace) }.singleOrNull()?.benefit
+    }
+
+    /** A stable key's parts: program, card, identity, period, position (`assignBenefitKeys`). */
+    private const val KEY_SEPARATOR = '\u001F'
+    private const val KEY_PARTS = 5
 
     fun groups(benefits: List<Benefit>, completedLast: Boolean, sort: BenefitsSort = BenefitsSort.NAME_ASC): Map<BenefitsCategory, List<Benefit>> {
         val visible = visible(benefits)

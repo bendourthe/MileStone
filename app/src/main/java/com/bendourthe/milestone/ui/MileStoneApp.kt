@@ -124,6 +124,10 @@ data object CardLibrary
 @Serializable
 data class CardBenefits(val programId: String, val cardId: String)
 
+/** One benefit's details. In-app only: no deep link, and the route (it carries the benefit key) is never logged. */
+@Serializable
+data class BenefitDetails(val programId: String, val cardId: String, val key: String)
+
 private data class TopLevel(
     val route: Any,
     val routeClass: KClass<*>,
@@ -371,6 +375,7 @@ fun MileStoneApp(
                         onRefresh = { target -> dashboardViewModel.refreshPage(RefreshPage.BENEFITS, target) }, isRefreshing = RefreshPage.BENEFITS in refreshingPages,
                         onStopRefresh = { dashboardViewModel.stopPage(RefreshPage.BENEFITS) }, refreshProgress = refreshProgress[RefreshPage.BENEFITS],
                         onOpenOffer = { offer -> navController.navigate(OfferDetails(offer.card.programId, offer.card.cardId, offer.id, offer.sourceVersion)) { launchSingleTop = true } },
+                        onOpenBenefit = { card, benefitKey -> navController.navigate(BenefitDetails(card.programId, card.cardId, benefitKey)) { launchSingleTop = true } },
                     )
                 }
             }
@@ -381,7 +386,8 @@ fun MileStoneApp(
                         snackbarHostState = snackbarHostState, programId = route.programId, onBackToPrograms = { navController.popBackStack() }, onSearch = openBenefitsSearch,
                         onRefresh = { target -> dashboardViewModel.refreshPage(RefreshPage.BENEFITS, target) }, isRefreshing = RefreshPage.BENEFITS in refreshingPages,
                         onStopRefresh = { dashboardViewModel.stopPage(RefreshPage.BENEFITS) }, refreshProgress = refreshProgress[RefreshPage.BENEFITS],
-                        connections = connections, onAddSignIn = { programId, connectionId -> signIn?.openConnection(programId, connectionId) })
+                        connections = connections, onAddSignIn = { programId, connectionId -> signIn?.openConnection(programId, connectionId) },
+                        onOpenBenefit = { card, benefitKey -> navController.navigate(BenefitDetails(card.programId, card.cardId, benefitKey)) { launchSingleTop = true } },)
                 }
             }
             composable<CardBenefits> { entry ->
@@ -418,8 +424,17 @@ fun MileStoneApp(
                             onRefresh = { dashboardViewModel.refreshPage(RefreshPage.BENEFITS, com.bendourthe.milestone.sync.RefreshTarget(key.programId, key)) },
                             onStopRefresh = { dashboardViewModel.stopPage(RefreshPage.BENEFITS) }, isRefreshing = RefreshPage.BENEFITS in refreshingPages,
                             refreshProgress = refreshProgress[RefreshPage.BENEFITS],
+                            onOpenBenefit = { benefitKey -> navController.navigate(BenefitDetails(key.programId, key.cardId, benefitKey)) { launchSingleTop = true } },
                             reveal = request, validateReveal = { visit, source -> resultSearch?.validateReveal(visit, source) ?: SearchValidation.UNAVAILABLE }, onRevealInvalid = invalid, snackbarHostState = snackbarHostState)
                     }
+                }
+            }
+            composable<BenefitDetails> { entry ->
+                DestinationInsets(bottom) {
+                    val route = entry.toRoute<BenefitDetails>()
+                    val key = remember(route) { runCatching { CardKey(route.programId, route.cardId) }.getOrNull() }
+                    if (key == null) LaunchedEffect(Unit) { navController.popBackStack() }
+                    else com.bendourthe.milestone.ui.benefits.BenefitDetailsScreen(benefits, key, route.key, onBack = { navController.popBackStack() })
                 }
             }
             composable<Search> { entry ->

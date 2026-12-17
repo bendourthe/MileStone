@@ -408,6 +408,16 @@ class BenefitsViewModel(
                 segmented = isSegmented(catalog.program(key.programId)), segment = it.segment) }
         }
 
+    /**
+     * One benefit's details, kept current while open: a refresh that replaces the card's rows updates it in place, and
+     * a benefit or card no longer stored gives [BenefitDetailsState.Gone].
+     */
+    fun benefit(key: CardKey, benefitKey: String): Flow<BenefitDetailsState> =
+        combine(cards.observeCards(key.programId), cards.observeBenefits(key), preferences(key), remindersEnabled) { list, benefits, prefs, on ->
+            list.firstOrNull { it.key == key }?.let { card -> details(card, benefits, prefs, benefitKey, on, clock(), zone, locale) }
+                ?.let { BenefitDetailsState.Shown(it) } ?: BenefitDetailsState.Gone
+        }
+
     /** The user's Personal or Business choice for one card; it wins over the sign-ins' declarations and survives refreshes. */
     fun setSegment(key: CardKey, segment: CardSegment) {
         viewModelScope.launch {
@@ -490,12 +500,7 @@ class BenefitsViewModel(
 
         fun page(card: Card, benefits: List<Benefit>, nowMs: Long, zone: ZoneId, locale: Locale,
                  preferences: BenefitsDisplayPreferences = BenefitsDisplayPreferences()): CardPageUi {
-            val welcome = preferences.welcomeBonus?.let { setup ->
-                Benefit(card.key, "local:welcome", BenefitSection.SPEND_PROGRESS, 0, "Welcome bonus",
-                    setup.spentCents, (setup.targetCents - setup.spentCents).coerceAtLeast(0), setup.targetCents,
-                    setup.deadline?.toString(), setup.deadline, null, setup.spentCents >= setup.targetCents,
-                    description = setup.rewardLabel.takeIf { it.isNotBlank() }?.let(::rewardDisplayText))
-            }
+            val welcome = welcomeBenefit(card, preferences)
             val context = missingAmountsContext(card, preferences, zone, locale)
             return CardPageUi(
             name = card.name,
@@ -509,6 +514,51 @@ class BenefitsViewModel(
             alerts = BenefitsAlerts.active(card, benefits, preferences, nowMs, zone, locale),
             listFreshnessNote = BenefitsAlerts.listFreshness(card, benefits, preferences),
         )
+        }
+
+        /** The welcome bonus the user set up on this card, shown as a benefit; stored on the phone only. */
+        fun welcomeBenefit(card: Card, preferences: BenefitsDisplayPreferences): Benefit? = preferences.welcomeBonus?.let { setup ->
+            Benefit(card.key, WELCOME_KEY, BenefitSection.SPEND_PROGRESS, 0, "Welcome bonus",
+                setup.spentCents, (setup.targetCents - setup.spentCents).coerceAtLeast(0), setup.targetCents,
+                setup.deadline?.toString(), setup.deadline, null, setup.spentCents >= setup.targetCents,
+                description = setup.rewardLabel.takeIf { it.isNotBlank() }?.let(::rewardDisplayText))
+        }
+
+        const val WELCOME_KEY = "local:welcome"
+
+        /**
+         * What the details screen says about reminders, by the same rules that post them
+         * ([com.bendourthe.milestone.sync.background.BenefitReminders.isDue]).
+         */
+        fun reminderStatus(card: Card, benefit: Benefit, remindersOn: Boolean, nowMs: Long, zone: ZoneId, locale: Locale): String {
+            if (benefit.section != BenefitSection.CREDIT_EARNED) return "No reminders for this kind of benefit"
+            if (benefit.completed) return "No reminder: completed"
+            if ((benefit.remainingCents ?: 0) <= 0) return "No reminder: nothing left to use"
+            val end = benefit.periodEnd
+            val length = benefit.periodLength
+            if (end == null || length == null) return "No reminder for this credit"
+            if (!remindersOn) return "Reminders are off in Settings"
+            val read = card.benefitsReadEpochMs
+            if (read == null || nowMs - read > STALE_AFTER_MS) return "No reminder until this card's benefits are refreshed"
+            val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+            if (today.isAfter(end)) return "No reminder: the period has ended"
+            val from = end.minusDays(com.bendourthe.milestone.sync.background.BenefitReminders.leadDays(length))
+            return "Reminder from ${from.format(DateTimeFormatter.ofPattern("MMM d", locale))}"
+        }
+
+        /** The details screen for one benefit, or null when no shown item matches [benefitKey]. */
+        fun details(card: Card, benefits: List<Benefit>, preferences: BenefitsDisplayPreferences, benefitKey: String,
+                    remindersOn: Boolean, nowMs: Long, zone: ZoneId, locale: Locale): BenefitDetailsUi? {
+            val welcome = welcomeBenefit(card, preferences)
+            val benefit = (if (benefitKey == WELCOME_KEY) welcome else BenefitsPresentation.resolve(benefits, benefitKey)) ?: return null
+            val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+            return BenefitDetailsUi(
+                item = item(benefit, locale, missingAmountsContext(card, preferences, zone, locale), today),
+                cardName = CardNames.display(card.key.programId, "", card.name),
+                digitsLabel = digitsLabel(card.lastDigits),
+                periodEnd = benefit.periodEnd?.let { "Ends ${it.format(DateTimeFormatter.ofPattern("MMM d, yyyy", locale))}" },
+                reminder = reminderStatus(card, benefit, remindersOn, nowMs, zone, locale),
+            )
         }
 
         fun missingAmountsContext(card: Card, preferences: BenefitsDisplayPreferences, zone: ZoneId, locale: Locale): MissingAmountsContext {
@@ -589,7 +639,7 @@ class BenefitsViewModel(
             val earned = if (credit && benefit.completed) target ?: benefit.earnedCents
                 else benefit.earnedCents ?: inferredEarned ?: if (untracked && target != null) 0L else null
             val left = knownLeft ?: if (credit && target != null && earned != null && earned in 0..target) target - earned else null
-            val amountLabel = if (benefit.stableKey == "local:welcome") "spent" else "earned"
+            val amountLabel = if (benefit.stableKey == WELCOME_KEY) "spent" else "earned"
             val amounts = if (credit && earned != null && target != null) "${money(earned, locale)}/${money(target, locale)}" else listOfNotNull(earned?.let { "${money(it, locale)} $amountLabel" }, left?.let { "${money(it, locale)} left" })
                 .joinToString(" · ").ifEmpty { null }
             val progress = if (credit && benefit.completed) 1f else if (earned != null && target != null && target > 0) (earned.toFloat() / target).coerceIn(0f, 1f) else null

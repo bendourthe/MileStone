@@ -113,6 +113,8 @@ fun BenefitsScreen(
     onAddSignIn: (programId: String, connectionId: String) -> Unit = { _, _ -> },
     /** Opens an exact merchant offer detail route from Category mode. */
     onOpenOffer: (MerchantOffer) -> Unit = {},
+    /** Opens one benefit's details from Category mode. */
+    onOpenBenefit: ((CardKey, String) -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val groupingMode by viewModel.groupingMode.collectAsStateWithLifecycle()
@@ -260,6 +262,7 @@ fun BenefitsScreen(
                         },
                         onOpenCard = onOpenCard,
                         onOpenOffer = onOpenOffer,
+                        onOpenBenefit = onOpenBenefit,
                         onRetry = viewModel::retryCategoryOverview,
                         padding = PaddingValues(bottom = outer.calculateBottomPadding()),
                         filterProgramId = selectedFilter,

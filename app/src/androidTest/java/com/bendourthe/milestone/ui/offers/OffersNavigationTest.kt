@@ -323,7 +323,9 @@ class OffersNavigationTest {
         waitText("Found 4 cards")
         rule.runOnIdle { refreshProgress.value = mapOf(page to refreshProgress.value.getValue(page).copy(
             detail = com.bendourthe.milestone.sync.RefreshDetail(com.bendourthe.milestone.sync.RefreshStep.READING_TRACKERS, 2, 4))) }
-        waitText("Reading spending and credit trackers (card 2 of 4)")
+        // The card's position sits on the card row since v0.10.0 Phase 3.
+        waitText("Reading spending and credit trackers")
+        rule.onNodeWithText("(card 2 of 4)").assertIsDisplayed()
         rule.onNodeWithText("Sapphire Preferred").assertIsDisplayed()
         snapshot("page-refresh-current-progress$suffix")
         rule.runOnIdle { refreshProgress.value = mapOf(page to refreshProgress.value.getValue(page).copy(
@@ -626,7 +628,7 @@ class OffersNavigationTest {
     @Test fun flatOffersSortAcrossCardsAndPlaceExpiryBesideInstitution() {
         sortingFixtures(); launchApp(); tab("Offers"); waitTag("storedOffers")
         before("Alpha merchant", "Bravo merchant")
-        val tile = hasAnyAncestor(hasTestTag("expandableOffer_${first.cardId}_alpha"))
+        val tile = hasAnyAncestor(hasTestTag("offerTile_${first.cardId}_alpha"))
         val program = rule.onNode(hasText("Chase \u00B7 Ending 1008") and tile, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val expiryText = requireNotNull(OffersBrowsing.expiryText(snapshots.value.getValue(first).offers.first()))
         val expiry = rule.onNode(hasText(expiryText) and tile, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -658,7 +660,7 @@ class OffersNavigationTest {
         waitTag("offersQuery")
         rule.onNodeWithTag("offersQuery").assertIsFocused().performTextInput("Merchant 059")
         waitText("1 stored offer")
-        rule.onNode(hasText("Merchant 059") and hasAnyAncestor(hasTestTag("expandableOffer_${first.cardId}_scroll-59")), useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        rule.onNode(hasText("Merchant 059") and hasAnyAncestor(hasTestTag("offerTile_${first.cardId}_scroll-59")), useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         rule.runOnIdle { assertTrue(nav.currentDestination!!.hasRoute(Offers::class)) }
         snapshot("whole-page-scroll-local-search")
     }
@@ -708,10 +710,13 @@ class OffersNavigationTest {
         rule.onNodeWithTag("offerProgramImage:shared-campaign", useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithTag("offerCardImage:shared-campaign", useUnmergedTree = true).assertIsDisplayed()
         rule.onNodeWithText("First card offer").assertIsDisplayed().performClick()
+        // A tap opens the offer's details (v0.10.0); Back returns to the card's offers.
+        waitTag("offerDetails")
         rule.onNodeWithText("Not added").assertDoesNotExist()
         rule.onNodeWithText("Eligible", substring = false).assertDoesNotExist()
         rule.onAllNodesWithText("Add offer").assertCountEquals(0)
         snapshot("offer")
+        rule.onNodeWithContentDescription("Back").performClick(); waitTag("cardOffers")
         rule.onNodeWithContentDescription("Search").performClick()
         rule.runOnIdle { assertTrue(nav.currentDestination!!.hasRoute(Search::class)) }
         rule.onNodeWithContentDescription("Back").performClick(); waitTag("cardOffers")
@@ -722,7 +727,9 @@ class OffersNavigationTest {
         rule.onRoot().performTouchInput { swipeRight(durationMillis = 500) }; waitTag("programOfferCards")
         openCard(second)
         rule.onNodeWithText("Second card offer").assertIsDisplayed().performClick()
+        waitTag("offerDetails")
         rule.onNodeWithText("Added", substring = false).assertDoesNotExist()
+        rule.onNodeWithContentDescription("Back").performClick(); waitTag("cardOffers")
         rule.onNodeWithText("Offers list is incomplete").assertIsDisplayed()
         tab("Programs")
         rule.runOnIdle { assertTrue(nav.currentDestination!!.hasRoute(Dashboard::class)) }
@@ -781,12 +788,9 @@ class OffersNavigationTest {
         openOfferSearch()
         rule.onNodeWithTag("offersQuery").performTextInput("first")
         rule.onNodeWithTag("storedOffers").performScrollToNode(hasText("First card offer"))
-        rule.onNodeWithText("First card offer").performClick()
-        rule.onNodeWithText("Hide details").assertExists()
         rule.runOnIdle { snapshots.value = snapshots.value + (first to OfferSnapshot(first, OfferReadStatus.PARTIAL,
             listOf(MerchantOffer(first, "shared-campaign", "Fixture merchant", "First changed version", sourceVersion = "v2", enrollment = OfferEnrollment.ADDED)))) }
         waitText("First changed version")
-        rule.onNodeWithText("Hide details").assertDoesNotExist()
         rule.onNodeWithTag("offersQuery").assertTextContains("first")
         rule.onNodeWithText("Second card offer").assertDoesNotExist()
     }
@@ -819,13 +823,25 @@ class OffersNavigationTest {
         rule.onNodeWithText("By card").assertDoesNotExist()
     }
 
-    @Test fun ownerRequestedOfferModesAndInlineExpansion() {
+    @Test fun anOffersPageTileOpensItsDetailsWithStatusAndTerms() {
+        launchApp(); tab("Offers"); waitTag("storedOffers")
+        rule.onNodeWithTag("storedOffers").performScrollToNode(hasText("First card offer"))
+        rule.onNodeWithText("First card offer").performClick()
+        waitTag("offerDetails")
+        rule.runOnIdle { assertTrue(nav.currentDestination!!.hasRoute(OfferDetails::class)) }
+        rule.onNodeWithTag("offerStatus").assertTextEquals("Added to card")
+        // The fixture offer has no terms: the screen names the issuer that did not provide them.
+        rule.onNodeWithTag("offerTerms").assertTextEquals(offerTermsMissing(catalog.program("chase")!!.displayName))
+        rule.onNodeWithContentDescription("Back").performClick()
+        waitTag("storedOffers")
+        rule.runOnIdle { assertTrue(nav.currentDestination!!.hasRoute(Offers::class)) }
+    }
+
+    @Test fun ownerRequestedOfferModes() {
         launchApp(); tab("Offers"); waitTag("storedOffers")
         rule.onNodeWithText("All states").assertDoesNotExist()
         rule.onNodeWithText("By card").assertDoesNotExist()
         rule.onNodeWithTag("storedOffers").performScrollToNode(hasText("First card offer"))
-        rule.onNodeWithText("First card offer").performClick()
-        rule.onNodeWithText("Hide details").assertExists()
         rule.runOnIdle { assertTrue(nav.currentDestination!!.hasRoute(Offers::class)) }
         snapshot("owner-offers-all")
         rule.onNodeWithContentDescription("Filter offers").performClick()
@@ -860,16 +876,13 @@ class OffersNavigationTest {
         rule.onNodeWithTag("offersCard_${unknown.programId}_${unknown.cardId}").assertIsDisplayed()
         rule.onNodeWithTag("offersSummaryToggle").performScrollTo().performClick()
         rule.onNodeWithTag("storedOffers").performScrollToNode(hasText("First card offer"))
-        rule.onNodeWithText("First card offer").performClick()
-        rule.onNodeWithTag("storedOffers").performScrollToNode(hasText("Fixture issuer terms"))
-        rule.onNodeWithText("Fixture issuer terms", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Enrollment not checked").assertDoesNotExist()
         rule.onNodeWithText("Eligibility not checked").assertDoesNotExist()
         rule.onNodeWithText("2026-12-31T05:00:00.000Z").assertDoesNotExist()
-        rule.onNodeWithTag("expandableOffer_${first.cardId}_shared-campaign").assertTextContains("Ends Dec 31, 2026", substring = true)
+        rule.onNodeWithTag("offerTile_${first.cardId}_shared-campaign").assertTextContains("Ends Dec 31, 2026", substring = true)
         snapshot("issuer-offer-$suffix")
-        val offer = snapshots.value.getValue(first).offers.single()
-        rule.runOnIdle { nav.navigate(OfferDetails(first.programId, first.cardId, offer.id, offer.sourceVersion)) }
+        // A tap on the Offers page tile opens the exact offer's details (v0.10.0).
+        rule.onNodeWithTag("offerTile_${first.cardId}_shared-campaign").performClick()
         waitTag("offerDetails")
         rule.onNodeWithTag("offerDetails").performScrollToNode(hasText("Fixture issuer terms"))
         rule.onNodeWithText("Fixture issuer terms", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
@@ -933,8 +946,7 @@ class OffersNavigationTest {
         rule.onNodeWithContentDescription("Filter offers").assertIsDisplayed()
         snapshot("all-offers-double-font")
         rule.onNodeWithTag("storedOffers").performScrollToNode(hasText("First card offer"))
-        rule.onNodeWithText("First card offer").performClick()
-        rule.onNodeWithText("Hide details").assertExists()
+        rule.onNodeWithText("First card offer").assertIsDisplayed()
         runBlocking {
             accounts.removeAccount("chase")
             accounts.removeAccount("amex")

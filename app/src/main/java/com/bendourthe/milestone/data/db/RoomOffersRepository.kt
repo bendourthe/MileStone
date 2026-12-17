@@ -63,6 +63,9 @@ class RoomOffersRepository(private val db: MileStoneDatabase) : OfferStore {
     }
 
     override suspend fun applyRead(read: OfferRead): OfferWrite = db.withTransaction {
+        // Debug builds only: how many offers in one card's read carry terms. Names the program, never the card.
+        if (com.bendourthe.milestone.BuildConfig.DEBUG) com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers",
+            "${read.card.programId} offers with terms: ${read.offers.count { !it.terms.isNullOrBlank() }} of ${read.offers.size}")
         val source = db.offerCardLinkDao().source(read.source.connectionId, read.source.kind.name, read.source.accountHash)
         if (source?.generation != read.generation || links.resolve(read.source)?.card != read.card) return@withTransaction OfferWrite.BINDING
         val key = read.card

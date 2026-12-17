@@ -385,7 +385,7 @@ fun CardOffersScreen(viewModel: OffersViewModel, key: CardKey?, onBack: () -> Un
             else if (visibleOffers.isEmpty()) item { Text("No current offers") }
             items(visibleOffers.orEmpty(), key = { it.id }) { offer ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ExpandableOfferTile(offer, (state as? OffersUiState.Ready)?.programs?.firstOrNull { it.program.programId == key?.programId }?.program, tile.card, tile.title)
+                    OfferTile(offer, (state as? OffersUiState.Ready)?.programs?.firstOrNull { it.program.programId == key?.programId }?.program, tile.card, tile.title) { onOpenOffer(offer) }
                     work.firstOrNull { it.target.key.offerId == offer.id && it.target.key.sourceVersion == offer.sourceVersion }
                         ?.let { action -> Text(actionMessage(action), style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(horizontal = 12.dp).testTag("offerActionReason")) }

@@ -48,12 +48,16 @@ fun OfferDetailsScreen(viewModel: OffersViewModel, card: CardKey?, offerId: Stri
                     }
                 }
                 item { OfferCardContext(row.offer, row.program, row.card.card, row.card.title) }
-                row.offer.description?.let { description -> item { Text(description) } }
-                row.offer.terms?.takeIf(String::isNotBlank)?.let { terms ->
-                    item { Text("Terms and conditions", style = MaterialTheme.typography.titleMedium) }
-                    item { Text(terms) }
-                }
+                // The details screen opens only an offer currently added to this card (isCurrentAdded).
+                item { Text("Added to card", style = MaterialTheme.typography.labelLarge, modifier = Modifier.testTag("offerStatus")) }
+                row.offer.description?.takeIf(String::isNotBlank)?.let { description -> item { Text(description) } }
+                item { Text("Terms and conditions", style = MaterialTheme.typography.titleMedium) }
+                // Terms are plain text: no links and no markup are rendered.
+                item { Text(row.offer.terms?.takeIf(String::isNotBlank) ?: offerTermsMissing(row.program.displayName),
+                    modifier = Modifier.testTag("offerTerms")) }
             }
         }
     }
 }
+
+internal fun offerTermsMissing(issuer: String) = "Terms not provided by ${issuer.ifBlank { "the issuer" }}"

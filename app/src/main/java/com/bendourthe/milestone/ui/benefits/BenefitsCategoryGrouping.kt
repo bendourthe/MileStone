@@ -367,6 +367,7 @@ internal fun BenefitsCategoryBody(
     onRetry: () -> Unit,
     padding: PaddingValues,
     filterProgramId: String? = null,
+    onOpenBenefit: ((CardKey, String) -> Unit)? = null,
 ) {
     when (state) {
         CategoryOverviewState.Loading -> Box(
@@ -519,7 +520,9 @@ internal fun BenefitsCategoryBody(
                                 if (!cardCollapsed) {
                                     items(cardGroup.items, key = { it.listKey }) { entry ->
                                         when (entry) {
-                                            is CategoryOverviewItem.BenefitItem -> Box(Modifier.padding(start = ITEM_INDENT)) { BenefitRow(entry.benefit) }
+                                            is CategoryOverviewItem.BenefitItem -> Box(Modifier.padding(start = ITEM_INDENT)) {
+                                                BenefitRow(entry.benefit, onOpen = onOpenBenefit?.let { open -> { open(cardGroup.key, entry.benefit.key) } })
+                                            }
                                             is CategoryOverviewItem.OfferItem -> CategoryOfferTile(
                                                 offer = entry.offer,
                                                 statusLabel = entry.statusLabel,

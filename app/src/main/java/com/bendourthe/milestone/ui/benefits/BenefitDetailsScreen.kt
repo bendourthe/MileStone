@@ -1,0 +1,92 @@
+package com.bendourthe.milestone.ui.benefits
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bendourthe.milestone.domain.CardKey
+
+/** Everything stored about one benefit, as its details screen shows it. */
+data class BenefitDetailsUi(
+    val item: BenefitUi,
+    val cardName: String,
+    val digitsLabel: String,
+    val periodEnd: String?,
+    val reminder: String,
+    /** Stored terms; Phase 5 reads them. Null shows [termsNote]. */
+    val terms: String? = null,
+    val termsNote: String = TERMS_NOT_READ,
+) {
+    companion object { const val TERMS_NOT_READ = "Terms not read yet" }
+}
+
+sealed interface BenefitDetailsState {
+    data object Loading : BenefitDetailsState
+    data object Gone : BenefitDetailsState
+    data class Shown(val details: BenefitDetailsUi) : BenefitDetailsState
+}
+
+/** One benefit's details, opened from a benefit row. Keys stay in memory; nothing here is logged. */
+@Composable
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+fun BenefitDetailsScreen(viewModel: BenefitsViewModel, card: CardKey, benefitKey: String, onBack: () -> Unit) {
+    val flow = remember(card, benefitKey) { viewModel.benefit(card, benefitKey) }
+    val state by flow.collectAsStateWithLifecycle(initialValue = BenefitDetailsState.Loading)
+    Scaffold(topBar = { BenefitsHeader("Benefit details", showMark = false, navigationIcon = {
+        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+    }) }) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("benefitDetails"), contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            when (val current = state) {
+                BenefitDetailsState.Loading -> item { Text("Loading stored benefit") }
+                BenefitDetailsState.Gone -> {
+                    item { Text("This benefit is no longer listed", Modifier.testTag("benefitGone")) }
+                    item { TextButton(onClick = onBack) { Text("Back") } }
+                }
+                is BenefitDetailsState.Shown -> details(current.details)
+            }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.details(details: BenefitDetailsUi) {
+    val item = details.item
+    item("title") {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(item.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.testTag("benefitDetailsTitle"),
+                textDecoration = if (item.completed) TextDecoration.LineThrough else null)
+            Text(listOf(details.cardName, details.digitsLabel).filter { it.isNotBlank() }.joinToString(" \u00b7 "),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    item("progress") { BenefitProgress(item.progress, item.amounts, item.inlineProgressAmounts, item.key, item.missingAmountsReason) }
+    if (item.completed) item("completed") { Text("Completed", style = MaterialTheme.typography.labelLarge) }
+    item.period?.let { item("period") { Text("Period: $it", style = MaterialTheme.typography.bodyMedium) } }
+    details.periodEnd?.let { item("periodEnd") { Text(it, style = MaterialTheme.typography.bodyMedium) } }
+    item("reminder") { Text(details.reminder, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("benefitReminder")) }
+    item.enrollment?.let { item("enrollment") { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("benefitDetailsEnrollment")) } }
+    item.description?.let { item("description") { Text(it, style = MaterialTheme.typography.bodyMedium) } }
+    item("termsHeading") { Text("Terms", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() }) }
+    // Terms are plain text: no links and no markup are rendered.
+    item("terms") { Text(details.terms ?: details.termsNote, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("benefitTerms")) }
+}
