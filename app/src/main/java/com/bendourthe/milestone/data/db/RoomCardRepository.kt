@@ -4,6 +4,7 @@ import android.database.SQLException
 import android.database.sqlite.SQLiteConstraintException
 import androidx.room.withTransaction
 import com.bendourthe.milestone.DiagnosticLog
+import com.bendourthe.milestone.domain.BenefitTerms
 import com.bendourthe.milestone.domain.Benefit
 import com.bendourthe.milestone.domain.BenefitSection
 import com.bendourthe.milestone.domain.Card
@@ -229,6 +230,20 @@ class RoomCardRepository(private val db: MileStoneDatabase) : CardRepository, Co
         ) != -1L
 
     override suspend fun pruneReminders(today: LocalDate) = dao.pruneReminders(today.toEpochDay())
+
+    override fun observeTerms(cardKey: CardKey): Flow<List<BenefitTerms>> =
+        db.benefitTermsDao().observe(cardKey.programId, cardKey.cardId).map { rows ->
+            rows.map { BenefitTerms(CardKey(it.programId, it.cardId), it.termsKey, it.terms, it.readEpochMs) }
+        }
+
+    override suspend fun applyTerms(cardKey: CardKey, terms: Map<String, String>, readEpochMs: Long) {
+        if (terms.isEmpty() || dao.card(cardKey.programId, cardKey.cardId) == null) return
+        db.benefitTermsDao().upsert(terms.map { (key, text) ->
+            BenefitTermsEntity(cardKey.programId, cardKey.cardId, key, text.take(BenefitTerms.MAX_CHARS), readEpochMs)
+        })
+    }
+
+    override suspend fun termsReadAt(cardKey: CardKey): Long? = db.benefitTermsDao().lastRead(cardKey.programId, cardKey.cardId)
 
     // ConnectionRepository
 

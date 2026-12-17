@@ -73,7 +73,7 @@ data class BenefitsSpec(
      */
     fun kindOf(url: String?): String? {
         val path = runCatching { URI(url ?: return null) }.getOrNull()?.rawPath ?: return null
-        return listOf("activity" to "activityPath", "viewAll" to "viewAllPath", "rewards" to "rewardsPath")
+        return listOf("terms" to "termsPath", "activity" to "activityPath", "viewAll" to "viewAllPath", "rewards" to "rewardsPath")
             .firstOrNull { (_, key) -> selectors[key]?.let { path.startsWith(it) } == true }?.first
     }
 
@@ -83,12 +83,16 @@ data class BenefitsSpec(
             "tracker", "trackerHeading", "trackerSpent", "trackerSpentSection", "trackerRemaining", "trackerBadge", "trackerDone",
             "trackerDescription", "listLink", "listMore", "listDescription", "activityLink", "activityPath", "viewAllLink",
             "rewardsPath", "viewAllPath",
+            // The card's benefit terms page (v0.10.0 Phase 5): its link on the view-all page, its path, its headings.
+            "termsLink", "termsPath", "termsHeading",
         )
 
         /** Chase benefits page structure (ADR-0009, from the 2026-11-15 captures and the owner's navigation path). */
         val CHASE_SELECTOR_KEYS = setOf(
             "page", "selectorButton", "sheet", "sheetOption", "group", "row", "rowTitle", "rowTag", "rowValue", "tracker",
             "moreLabel", "benefitsLabel", "homeGroup", "creditGroup", "creditDetail", "creditTracker", "creditStatus",
+            // One benefit's terms block on the Benefits page, holding its own h3 title (v0.10.0 Phase 5).
+            "terms",
         )
     }
 }

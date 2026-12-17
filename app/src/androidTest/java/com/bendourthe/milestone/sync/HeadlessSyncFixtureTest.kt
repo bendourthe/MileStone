@@ -327,6 +327,44 @@ class HeadlessSyncFixtureTest {
     }
 
     @Test
+    fun theTermsPageIsReadOnceAfterEveryCardsProgress() = runBlocking {
+        val log = java.io.File(ApplicationProvider.getApplicationContext<Context>().cacheDir, "terms-test.log").apply { delete() }
+        com.bendourthe.milestone.DiagnosticLog.init(log)
+        lateinit var host: WebViewHost
+        scenario.onActivity { host = ActivityWebViewHost(it) }
+        val spec = BenefitsSpec(entryUrl = "https://$HOST/assets/fixtures/benefits-rewards.html", host = HOST,
+            paths = setOf("/assets/fixtures", "/card-benefits/terms"), selectors = StaticCatalogRepository.AMEX_BENEFITS.selectors + mapOf(
+                "activityLink" to "a[href*='benefits-activity']", "viewAllLink" to "a[href*='benefits-view-all']",
+                "activityPath" to "/assets/fixtures/benefits-activity", "rewardsPath" to "/assets/fixtures/benefits-",
+                "viewAllPath" to "/assets/fixtures/benefits-view-all"))
+        val termsLoads = java.util.concurrent.atomic.AtomicInteger()
+        val source = HeadlessWebViewBenefitsSource(WebViewProfileBackend(), interceptor = { request ->
+            if (request.url.path == "/card-benefits/terms/fixture-product") {
+                termsLoads.incrementAndGet()
+                loader.shouldInterceptRequest(android.net.Uri.parse("https://$HOST/assets/fixtures/benefit-terms.html"))
+            } else loader.shouldInterceptRequest(request.url)
+        })
+        val read = source.read(program.copy(benefits = spec), host, com.bendourthe.milestone.sync.extract.BenefitsReadBudget.totalMs(3),
+            termsWanted = setOf("71008", "42005"))
+        assertEquals(null, read.stop)
+        assertEquals(setOf("71008", "42005", "33006"), read.benefits.keys)
+        assertEquals("Both wanted cards share the product's one terms page", setOf("71008", "42005"), read.terms.keys)
+        assertEquals(setOf("hotel", "airline fee"), read.terms.getValue("71008").keys)
+        assertFalse(read.terms.getValue("71008").values.any { "71008" in it })
+        assertEquals(1, termsLoads.get())
+        delay(1_000)
+        val lines = log.readLines()
+        val lastCard = lines.indexOfLast { " benefits card: " in it }
+        val termsPage = lines.indexOfFirst { " benefits terms page: " in it }
+        assertTrue("The terms page comes after every card's progress: $lines", lastCard in 0 until termsPage)
+        assertEquals(3, lines.count { " benefits card: " in it })
+
+        termsLoads.set(0)
+        val skipped = source.read(program.copy(benefits = spec), host, com.bendourthe.milestone.sync.extract.BenefitsReadBudget.totalMs(3))
+        assertTrue("A read that wants no terms opens no terms page", skipped.terms.isEmpty() && termsLoads.get() == 0)
+    }
+
+    @Test
     fun aSizedThreeCardReadOpensEachCardsSecondPageAndLogsCountOnlyCoverage() = runBlocking {
         val log = java.io.File(ApplicationProvider.getApplicationContext<Context>().cacheDir, "coverage-test.log").apply { delete() }
         com.bendourthe.milestone.DiagnosticLog.init(log)
@@ -501,7 +539,9 @@ class HeadlessSyncFixtureTest {
         failViewAll = true
         // The first read's job ends just after its last write; a refresh while it still runs would start no second read.
         delay(2_000)
-        withTimeout(40_000) { manager.refreshAll(RefreshReason.SCHEDULED).join() }
+        // One scheduled run per period (ADR-0013), so the second read is an explicit Benefits refresh. It signs in
+        // first, then waits on the failing view-all page until its budget ends, so it needs more than 40 s here.
+        withTimeout(90_000) { manager.refreshPage(RefreshPage.BENEFITS).join() }
         storedAfter(cards, firstRead)
         // The second read reached only the Rewards page: the trackers were replaced, the list from the first read stays.
         assertEquals(mapOf("trackers" to 4, "listed" to 4), sections(cards, "42005"))
@@ -546,9 +586,10 @@ class HeadlessSyncFixtureTest {
             assertTrue("The actual WebView read must update the stored account", saved.lastUpdatedEpochMs != null)
             assertEquals("Startup-off must not reach the Offers source", 0, offerReads.get())
             assertEquals("Startup-off must not reach the action runner", 0, actionPasses.get())
-            withTimeout(40_000) { manager.refreshPage(RefreshPage.PROGRAMS).join() }
+            // Each page refreshes only its own work (ADR-0013): the explicit Offers refresh reaches the Offers source.
+            withTimeout(40_000) { manager.refreshPage(RefreshPage.OFFERS).join() }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            assertEquals("Explicit refresh retains its Offers work", 1, offerReads.get())
+            assertEquals("An explicit Offers refresh reaches its Offers work", 1, offerReads.get())
             assertEquals(1, actionPasses.get())
             assertTrue(manager.refreshingPages.value.isEmpty())
         } finally { refreshScope.cancel() }

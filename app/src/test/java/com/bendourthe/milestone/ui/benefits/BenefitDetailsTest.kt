@@ -94,6 +94,30 @@ class BenefitDetailsTest {
             status(credit(end = LocalDate.of(2026, 12, 30), length = PeriodLength.YEARLY)))
     }
 
+    @Test fun storedTermsShowWithTheirDateAndAMissingOneSaysWhy() {
+        val rows = assignBenefitKeys(key, listOf(credit()))
+        fun open(terms: List<BenefitTerms>) = BenefitsViewModel.details(card, rows, BenefitsDisplayPreferences(), rows.single().stableKey,
+            true, now, zone, locale, terms, "American Express")!!
+        val read = open(listOf(BenefitTerms(key, "airline fee", "Synthetic terms", now - 24 * 60 * 60 * 1000L)))
+        assertEquals("Synthetic terms", read.terms)
+        assertEquals("Details read Nov 11, 2026", read.termsReadLabel)
+        assertFalse(read.canLoadTerms)
+        val other = open(listOf(BenefitTerms(key, "lounge", "Other terms", now)))
+        assertNull(other.terms)
+        assertEquals("American Express does not publish terms for this benefit", other.termsNote)
+        assertFalse("The card's terms were read: nothing to load", other.canLoadTerms)
+        val none = open(emptyList())
+        assertEquals(BenefitDetailsUi.TERMS_NOT_READ, none.termsNote)
+        assertTrue("No terms stored for the card: Load terms now", none.canLoadTerms)
+    }
+
+    @Test fun aWelcomeBonusHasNoIssuerTerms() {
+        val prefs = BenefitsDisplayPreferences(welcomeBonus = WelcomeBonusSetup(1_000, 2_000, null, ""))
+        val welcome = BenefitsViewModel.details(card, emptyList(), prefs, BenefitsViewModel.WELCOME_KEY, true, now, zone, locale)!!
+        assertEquals("No issuer terms for a welcome bonus you set up", welcome.termsNote)
+        assertFalse(welcome.canLoadTerms)
+    }
+
     @Test fun anOpenScreenUpdatesInPlaceAndSaysWhenTheBenefitIsGone() = runTest {
         val cards = FakeCards()
         cards.applyCardList("amex", CardList.from(listOf(CardDraft("Platinum Card", "71008")), true), now)

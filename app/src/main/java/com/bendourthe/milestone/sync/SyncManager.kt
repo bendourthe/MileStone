@@ -499,7 +499,7 @@ class SyncManager(
             reportRefreshPhase(card.programId, RefreshPhase.UPDATING_BENEFITS, card)
             val read = lanes.run(card.programId, SyncLanes.Kind.LONG_READ, label = "card-benefits") {
                 withTimeout(SINGLE_CARD_BENEFITS_MS + BENEFITS_MARGIN_MS) {
-                    benefitsSource?.readCard(program, webViewHost, SINGLE_CARD_BENEFITS_MS, card, cardBindings(card))
+                    benefitsSource?.readCard(program, webViewHost, SINGLE_CARD_BENEFITS_MS, card, cardBindings(card), wantsTerms(card))
                 }
             }
             if (read != null) applyBenefits(card.programId, read, refreshOffersAfterInventory = false, targetCard = card)
@@ -921,11 +921,14 @@ class SyncManager(
         val source = benefitsSource ?: return
         // Sized once, before the read, from the cards stored for the program (ADR-0008, 2026-12-12 clarification). A
         // longer read holds the long-read lane longer, so the size is capped at BenefitsReadBudget.MAX_TOTAL_MS.
-        val budgetMs = benefitsBudgetMs(cards?.observeCards(program.programId)?.first()?.size ?: 0)
+        val stored = cards?.observeCards(program.programId)?.first().orEmpty()
+        val budgetMs = benefitsBudgetMs(stored.size)
+        // Terms are read after every card's progress, for cards whose terms are missing or old (v0.10.0 Phase 5).
+        val termsWanted = stored.filter { wantsTerms(it.key) }.mapTo(mutableSetOf()) { it.cardId }
         val read = try {
             lanes.run(program.programId, SyncLanes.Kind.LONG_READ, label = "benefits") {
                 val webViewHost = serviceHost ?: host() ?: return@run null
-                withTimeout(budgetMs + BENEFITS_MARGIN_MS) { source.read(program, webViewHost, budgetMs) }
+                withTimeout(budgetMs + BENEFITS_MARGIN_MS) { source.read(program, webViewHost, budgetMs, termsWanted) }
             } ?: return
         } catch (_: TimeoutCancellationException) {
             DiagnosticLog.i(TAG, "Benefits read for ${program.programId} used its whole budget; stored benefits kept")
@@ -937,6 +940,12 @@ class SyncManager(
             return
         }
         applyBenefits(program.programId, read, refreshOffersAfterInventory = includeOffers)
+    }
+
+    /** A card wants its terms page read when none of its terms is stored, or they were read [TERMS_STALE_MS] ago. */
+    private suspend fun wantsTerms(card: CardKey): Boolean {
+        val readAt = cards?.termsReadAt(card) ?: return true
+        return clock() - readAt >= TERMS_STALE_MS
     }
 
     /** Writes one benefits read under the program's lock: the card list, then each card that was read. */
@@ -1010,6 +1019,16 @@ class SyncManager(
                             .firstOrNull { it.bindingHash == binding }?.name)
                     }
                 }
+                // Terms are only added to: a read that skipped them keeps what is stored (v0.10.0 Phase 5).
+                var termsStored = 0
+                suspend fun storeTerms(key: CardKey, terms: Map<String, String>) {
+                    if (terms.isEmpty() || key !in knownCards || targetCard != null && key != targetCard) return
+                    repository.applyTerms(key, terms, now)
+                    termsStored += terms.size
+                }
+                read.terms.forEach { (digits, terms) -> if (CardKey.isValidLastDigits(digits)) storeTerms(CardKey(programId, digits), terms) }
+                read.bindingTerms.forEach { (binding, terms) -> repository.cardKeyForBinding(programId, binding)?.let { storeTerms(it, terms) } }
+                if (termsStored > 0) DiagnosticLog.i(TAG, "Benefits for $programId: terms stored=$termsStored")
                 if (read.inventories.isNotEmpty()) {
                     DiagnosticLog.i(TAG, "Benefits for $programId: connections=${read.inventories.size} outcomes=${outcomes.joinToString(",")}")
                 }
@@ -1291,6 +1310,8 @@ class SyncManager(
         /** A one-card read or a card-list read: the budget of a single card. */
         val SINGLE_CARD_BENEFITS_MS: Long = BenefitsReadBudget.totalMs(1)
         private const val BENEFITS_MARGIN_MS = 5_000L
+        /** A card's stored terms older than this are read again by the next Benefits refresh (v0.10.0 Phase 5). */
+        const val TERMS_STALE_MS = 30L * 24 * 60 * 60 * 1000
 
         /**
          * Background session expiry and an incomplete balance read leave saved data and its existing status intact.

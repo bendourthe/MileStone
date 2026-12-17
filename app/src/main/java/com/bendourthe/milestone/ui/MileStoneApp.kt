@@ -434,7 +434,10 @@ fun MileStoneApp(
                     val route = entry.toRoute<BenefitDetails>()
                     val key = remember(route) { runCatching { CardKey(route.programId, route.cardId) }.getOrNull() }
                     if (key == null) LaunchedEffect(Unit) { navController.popBackStack() }
-                    else com.bendourthe.milestone.ui.benefits.BenefitDetailsScreen(benefits, key, route.key, onBack = { navController.popBackStack() })
+                    // "Load terms now" is a single-card Benefits refresh, which reads the card's terms while they are missing.
+                    else com.bendourthe.milestone.ui.benefits.BenefitDetailsScreen(benefits, key, route.key, onBack = { navController.popBackStack() },
+                        onLoadTerms = { dashboardViewModel.refreshPage(RefreshPage.BENEFITS, com.bendourthe.milestone.sync.RefreshTarget(key.programId, key)) },
+                        loadingTerms = RefreshPage.BENEFITS in refreshingPages && refreshProgress[RefreshPage.BENEFITS]?.target?.card == key)
                 }
             }
             composable<Search> { entry ->

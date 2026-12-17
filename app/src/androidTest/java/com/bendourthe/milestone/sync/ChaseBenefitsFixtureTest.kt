@@ -191,6 +191,13 @@ class ChaseBenefitsFixtureTest {
 
         val freedom = read.bindingBenefits.getValue(inventory.cards[1].bindingHash)
         assertEquals(listOf("Synthetic bonus category"), freedom.map { it.title })
+
+        // Each card's terms come with its Benefits page (v0.10.0 Phase 5), keyed by title, without its ending.
+        assertEquals(inventory.cards.map { it.bindingHash }.toSet(), read.bindingTerms.keys)
+        val reserveTerms = read.bindingTerms.getValue(inventory.cards[0].bindingHash)
+        assertEquals("Synthetic terms for Synthetic travel credit.", reserveTerms.getValue("synthetic travel").lines().first())
+        assertTrue(reserveTerms.values.none { it.contains("1111") || it.contains("Enroll") })
+        assertEquals(setOf("synthetic bonus category"), read.bindingTerms.getValue(inventory.cards[1].bindingHash).keys)
     }
 
     @Test

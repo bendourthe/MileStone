@@ -36,6 +36,10 @@ data class BenefitsRead(
     val inventories: List<ConnectionInventory> = emptyList(),
     /** Connection-based programs: each read card's drafts keyed by binding hash; the whole card page was read. */
     val bindingBenefits: Map<String, List<BenefitDraft>> = emptyMap(),
+    /** Benefit terms read, per card's last digits: terms key to text (v0.10.0 Phase 5). Stored terms are only added to. */
+    val terms: Map<String, Map<String, String>> = emptyMap(),
+    /** Connection-based programs: benefit terms per binding hash. */
+    val bindingTerms: Map<String, Map<String, String>> = emptyMap(),
 ) {
     fun sectionsOf(lastDigits: String): Set<BenefitSection> = sections[lastDigits] ?: ALL_SECTIONS
 
@@ -52,6 +56,15 @@ data class BenefitsRead(
 /** Reads a program's cards and their benefits in the program's own session, without ever signing in. */
 fun interface BenefitsSource {
     suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead
+    /**
+     * A read that also reads benefit terms for the cards in [termsWanted] (last digits) after every card's progress,
+     * while budget remains (v0.10.0 Phase 5). A reader whose terms come with the card page ignores [termsWanted].
+     */
+    suspend fun read(program: Program, host: WebViewHost, budgetMs: Long, termsWanted: Set<String>): BenefitsRead =
+        read(program, host, budgetMs)
+    /** One card's read that also reads its terms when [wantTerms], after its progress. */
+    suspend fun readCard(program: Program, host: WebViewHost, budgetMs: Long, card: CardKey, bindings: Set<String>, wantTerms: Boolean): BenefitsRead =
+        readCard(program, host, budgetMs, card, bindings)
     /** A reader without exact-card support must not broaden this request to every card. */
     suspend fun readCard(program: Program, host: WebViewHost, budgetMs: Long, card: CardKey, bindings: Set<String>): BenefitsRead =
         BenefitsRead(null, emptyMap(), stop = BenefitsStop.UNSUPPORTED)
@@ -61,6 +74,16 @@ fun interface BenefitsSource {
 
 /** Routes each program's benefits read to the reader for its page adapter (Amex ADR-0008, Chase ADR-0009). */
 class AdapterBenefitsSource(private val amex: BenefitsSource, private val chase: BenefitsSource) : BenefitsSource {
+    override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long, termsWanted: Set<String>): BenefitsRead =
+        when (program.benefits?.adapter) {
+            BenefitsAdapter.CHASE -> chase.read(program, host, budgetMs, termsWanted)
+            else -> amex.read(program, host, budgetMs, termsWanted)
+        }
+    override suspend fun readCard(program: Program, host: WebViewHost, budgetMs: Long, card: CardKey, bindings: Set<String>, wantTerms: Boolean): BenefitsRead =
+        when (program.benefits?.adapter) {
+            BenefitsAdapter.CHASE -> chase.readCard(program, host, budgetMs, card, bindings, wantTerms)
+            else -> amex.readCard(program, host, budgetMs, card, bindings, wantTerms)
+        }
     override suspend fun readCard(program: Program, host: WebViewHost, budgetMs: Long, card: CardKey, bindings: Set<String>): BenefitsRead =
         when (program.benefits?.adapter) {
             BenefitsAdapter.CHASE -> chase.readCard(program, host, budgetMs, card, bindings)

@@ -129,7 +129,17 @@ sealed interface BridgeMessage {
         val drafts: List<BenefitDraft>,
         val ready: PageDiagnostics? = null,
         val next: String? = null,
+        /** The page's link to the card product's terms page, as its validated slug (v0.10.0 Phase 5). */
+        val termsSlug: String? = null,
     ) : BridgeMessage
+
+    /** One benefit's terms (v0.10.0 Phase 5): its [title] and the text of its terms container only. */
+    data class BenefitTerms(val title: String, val terms: String) : BridgeMessage {
+        override fun toString() = "BenefitTerms(title=${title.length} chars, terms=${terms.length} chars)"
+    }
+
+    /** A terms page sent all its terms; [headings] is how many it found. */
+    data class TermsDone(val headings: Int) : BridgeMessage
 
     /** Benefits mode: the page could not be read; [why] is one of a fixed set of reasons, [ready] as for [Benefits]. */
     data class BenefitsUnreadable(val why: String, val ready: PageDiagnostics? = null) : BridgeMessage
@@ -240,6 +250,17 @@ object BridgeProtocol {
     }.toString()
 
     /**
+     * Benefit terms mode (v0.10.0 Phase 5): read the terms page's headings and the text after each, click nothing,
+     * and report each benefit's terms, then [BridgeMessage.TermsDone].
+     */
+    fun benefitTermsConfig(spec: BenefitsSpec, nonce: String, timeoutMs: Long): String = buildJsonObject {
+        put("mode", "benefitTerms")
+        put("nonce", nonce)
+        put("timeoutMs", timeoutMs)
+        put("selectors", buildJsonObject { spec.selectors["termsHeading"]?.let { put("termsHeading", it) } })
+    }.toString()
+
+    /**
      * Chase benefits mode (ADR-0009). [listCards] asks for the card-selector sheet's cards; [targetControl] asks the
      * script to select that card first. The control id travels only between this app and the page.
      */
@@ -284,14 +305,19 @@ object BridgeProtocol {
     }.toString()
 
     private const val MAX_BENEFITS_MESSAGE = 256 * 1024
-    private val BENEFITS_TYPES = setOf("cards", "benefits", "benefitsUnreadable")
+    private val BENEFITS_TYPES = setOf("cards", "benefits", "benefitsUnreadable", "benefitTerms", "termsDone")
     private val UNREADABLE_REASONS = setOf("timeout", "switch", "noSuchCard", "page")
     private val PAGES = setOf("activity", "rewards", "viewAll")
     private val TOP_FIELDS = mapOf(
         "cards" to setOf("type", "nonce", "cards", "complete"),
-        "benefits" to setOf("type", "nonce", "lastDigits", "page", "trackers", "listed", "ready", "next", "highlights"),
+        "benefits" to setOf("type", "nonce", "lastDigits", "page", "trackers", "listed", "ready", "next", "highlights", "termsPath"),
         "benefitsUnreadable" to setOf("type", "nonce", "why", "trackers", "switcher", "ready"),
+        "benefitTerms" to setOf("type", "nonce", "title", "terms"),
+        "termsDone" to setOf("type", "nonce", "headings"),
     )
+
+    /** The most benefits one terms page may report (the 2026-12-17 Platinum capture has 82). */
+    const val MAX_TERMS_HEADINGS = 200
 
     /**
      * Returns null for anything malformed or carrying a nonce other than [expectedNonce]. Benefits messages are
@@ -377,12 +403,22 @@ object BridgeProtocol {
             val ready = PageDiagnostics.parse(json["ready"])
             // `next` is a control field: only `viewAll`, only from a Rewards page.
             val next = json["next"]?.let { field -> (field as? JsonPrimitive)?.takeIf { it.isString && it.content == "viewAll" && page == "rewards" }?.content ?: return null }
+            // `termsPath` names the card product's terms page; a path outside the fixed terms prefix is ignored.
+            val termsSlug = json["termsPath"]?.let { field ->
+                (field as? JsonPrimitive)?.takeIf { it.isString }?.content?.let(BenefitTermsReader::productSlug)
+            }
             if (digits == null || page == null || drafts == null || listsOnRewards || ready?.kind?.let { it != pageKind } == true) {
                 null
             } else {
-                BridgeMessage.Benefits(digits, page, drafts, ready, next)
+                BridgeMessage.Benefits(digits, page, drafts, ready, next, termsSlug)
             }
         }
+        "benefitTerms" -> {
+            val title = json.string("title")?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_TEXT }
+            val terms = json.string("terms")?.takeIf { it.isNotBlank() && it.length <= com.bendourthe.milestone.domain.BenefitTerms.MAX_CHARS }
+            if (title == null || terms == null) null else BridgeMessage.BenefitTerms(title, terms)
+        }
+        "termsDone" -> (json["headings"] as? JsonPrimitive)?.intOrNull?.takeIf { it in 0..MAX_TERMS_HEADINGS }?.let { BridgeMessage.TermsDone(it) }
         else -> {
             val ready = PageDiagnostics.parse(json["ready"])
             if (ready != null && ready.kind != pageKind) null else json.string("why")?.takeIf { it in UNREADABLE_REASONS }?.let { BridgeMessage.BenefitsUnreadable(it, ready) }

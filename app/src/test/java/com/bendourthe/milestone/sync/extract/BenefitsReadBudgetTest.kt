@@ -40,6 +40,17 @@ class BenefitsReadBudgetTest {
     }
 
     @Test
+    fun aTermsPageStartsOnlyWithAWholePageLeftAndProgressBudgetsAreUnchanged() {
+        val budget = BenefitsReadBudget(100_000L)
+        assertTrue(budget.allowsTermsPage(100_000L - BenefitsReadBudget.TERMS_PAGE_RESERVE_MS))
+        assertFalse(budget.allowsTermsPage(100_000L - BenefitsReadBudget.TERMS_PAGE_RESERVE_MS + 1))
+        // The v0.8.1 sizing: the terms tier only uses what is left after every card, so these stay the same.
+        assertEquals(120_000L, BenefitsReadBudget.totalMs(1))
+        assertEquals(5 * 50_000L + 4_000L, BenefitsReadBudget.totalMs(5))
+        assertEquals(8 * 60_000L, BenefitsReadBudget.totalMs(10))
+    }
+
+    @Test
     fun aSizedFiveCardReadOpensEverySecondPageAtMeasuredSpeeds() {
         // Live diagnostics: about 6 s for the card list, at most 12.4 s per page.
         val kinds = listOf(Second.ACTIVITY, Second.VIEW_ALL, Second.ACTIVITY, Second.NONE, Second.VIEW_ALL)

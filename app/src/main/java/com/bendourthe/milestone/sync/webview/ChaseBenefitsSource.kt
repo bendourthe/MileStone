@@ -23,6 +23,7 @@ import com.bendourthe.milestone.domain.ConnectionInventory
 import com.bendourthe.milestone.domain.Program
 import com.bendourthe.milestone.domain.SourceCard
 import com.bendourthe.milestone.sync.BenefitsRead
+import com.bendourthe.milestone.sync.extract.BenefitTermsReader
 import com.bendourthe.milestone.sync.BenefitsSource
 import com.bendourthe.milestone.sync.BenefitsStop
 import com.bendourthe.milestone.sync.RefreshDetail
@@ -79,6 +80,7 @@ class ChaseBenefitsSource(
         val keys = hasher()
         val inventories = mutableListOf<ConnectionInventory>()
         val read = linkedMapOf<String, List<BenefitDraft>>()
+        val readTerms = linkedMapOf<String, Map<String, String>>()
         var stop: BenefitsStop? = null
         // Cards decided so far in this read; each connection reads only cards no earlier connection read.
         var decided = 0
@@ -107,16 +109,18 @@ class ChaseBenefitsSource(
             }
             result.inventory?.let(inventories::add)
             read.putAll(result.benefits)
+            readTerms.putAll(result.terms)
             // A stopped sign-in (page limit, renderer loss, or its own time) leaves later sign-ins to the shared
             // deadline, which the loop checks before starting each one.
             if (result.stop == BenefitsStop.BUDGET) stop = BenefitsStop.BUDGET
             if (result.stop == BenefitsStop.SIGNED_OUT) stop = stop ?: BenefitsStop.SIGNED_OUT
         }
-        return BenefitsRead(null, emptyMap(), stop = stop, inventories = inventories, bindingBenefits = read)
+        return BenefitsRead(null, emptyMap(), stop = stop, inventories = inventories, bindingBenefits = read, bindingTerms = readTerms)
     }
 
     /** What one connection's read produced. */
-    private class ConnectionResult(val inventory: ConnectionInventory?, val benefits: Map<String, List<BenefitDraft>>, val stop: BenefitsStop?)
+    private class ConnectionResult(val inventory: ConnectionInventory?, val benefits: Map<String, List<BenefitDraft>>, val stop: BenefitsStop?,
+        val terms: Map<String, Map<String, String>> = emptyMap())
 
     /** One connection's read; every method runs on the main thread. */
     private inner class Run(
@@ -142,6 +146,9 @@ class ChaseBenefitsSource(
         private var complete = false
         private var target: String? = null
         private val benefits = linkedMapOf<String, List<BenefitDraft>>()
+        /** Each read card's terms (v0.10.0 Phase 5), and the terms the current card's page sent before its result. */
+        private val terms = linkedMapOf<String, Map<String, String>>()
+        private val pendingTerms = mutableListOf<Pair<String, String>>()
         private val failed = linkedSetOf<String>()
         private var pages = 0
         private var unreadable: String? = null
@@ -200,12 +207,20 @@ class ChaseBenefitsSource(
                             onlyBindings != null && keys.hash(program.programId, shown.control) !in onlyBindings)) next()
                     else shown?.let { onCardReading(program.programId, it.name); report(it.name, null) }
                 }
+                is BridgeMessage.BenefitTerms -> if (pendingTerms.size < BridgeProtocol.MAX_TERMS_HEADINGS) pendingTerms += message.title to message.terms
                 is BridgeMessage.ChaseBenefits -> {
                     val known = cards?.any { it.control == message.control } == true &&
                         (onlyBindings == null || keys.hash(program.programId, message.control) in onlyBindings)
                     val expected = target == null || message.control == target
-                    if (known && expected) benefits[keys.hash(program.programId, message.control)] = message.drafts
+                    if (known && expected) {
+                        val hash = keys.hash(program.programId, message.control)
+                        benefits[hash] = message.drafts
+                        // The page sent this card's terms just before its result; lines with its ending are dropped.
+                        val digits = cards?.firstOrNull { it.control == message.control }?.lastDigits
+                        BenefitTermsReader.keyed(pendingTerms, digits).takeIf { it.isNotEmpty() }?.let { terms[hash] = it }
+                    }
                     else target?.let(failed::add)
+                    pendingTerms.clear()
                     report(cards?.firstOrNull { it.control == message.control }?.name, if (known && expected) "read" else "failed")
                     DiagnosticLog.i(TAG, "${program.programId} benefits card: outcome=${if (known && expected) "read" else "mismatch"} rows=${message.rows} trackers=${message.trackers} credits=${message.credits} used=${message.used} opened=${message.opened} missed=${message.missed} expanded=${message.expanded} ${message.visitFacts}")
                     cardsLogged++
@@ -247,6 +262,7 @@ class ChaseBenefitsSource(
 
         /** The next card this connection lists and nobody has read yet, or finish; past the budget the rest stay unread. */
         private fun next() {
+            pendingTerms.clear()
             val waiting = cards.orEmpty().filter { option ->
                 val hash = keys.hash(program.programId, option.control)
                 hash !in benefits && hash !in alreadyRead && option.control !in failed && (onlyBindings == null || hash in onlyBindings)
@@ -277,7 +293,7 @@ class ChaseBenefitsSource(
                     complete = complete && stop == null,
                 )
             }
-            return ConnectionResult(inventory, benefits.toMap(), stop)
+            return ConnectionResult(inventory, benefits.toMap(), stop, terms.toMap())
         }
 
         /** [cancelled] marks a read stopped from outside (MileStone left the screen, Sign out), not by its own budget. */

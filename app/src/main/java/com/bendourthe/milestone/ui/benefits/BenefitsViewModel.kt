@@ -412,11 +412,14 @@ class BenefitsViewModel(
      * One benefit's details, kept current while open: a refresh that replaces the card's rows updates it in place, and
      * a benefit or card no longer stored gives [BenefitDetailsState.Gone].
      */
-    fun benefit(key: CardKey, benefitKey: String): Flow<BenefitDetailsState> =
-        combine(cards.observeCards(key.programId), cards.observeBenefits(key), preferences(key), remindersEnabled) { list, benefits, prefs, on ->
-            list.firstOrNull { it.key == key }?.let { card -> details(card, benefits, prefs, benefitKey, on, clock(), zone, locale) }
+    fun benefit(key: CardKey, benefitKey: String): Flow<BenefitDetailsState> {
+        val issuer = catalog.program(key.programId)?.displayName.orEmpty()
+        return combine(cards.observeCards(key.programId), cards.observeBenefits(key), preferences(key), remindersEnabled,
+            cards.observeTerms(key)) { list, benefits, prefs, on, terms ->
+            list.firstOrNull { it.key == key }?.let { card -> details(card, benefits, prefs, benefitKey, on, clock(), zone, locale, terms, issuer) }
                 ?.let { BenefitDetailsState.Shown(it) } ?: BenefitDetailsState.Gone
         }
+    }
 
     /** The user's Personal or Business choice for one card; it wins over the sign-ins' declarations and survives refreshes. */
     fun setSegment(key: CardKey, segment: CardSegment) {
@@ -548,7 +551,8 @@ class BenefitsViewModel(
 
         /** The details screen for one benefit, or null when no shown item matches [benefitKey]. */
         fun details(card: Card, benefits: List<Benefit>, preferences: BenefitsDisplayPreferences, benefitKey: String,
-                    remindersOn: Boolean, nowMs: Long, zone: ZoneId, locale: Locale): BenefitDetailsUi? {
+                    remindersOn: Boolean, nowMs: Long, zone: ZoneId, locale: Locale,
+                    terms: List<com.bendourthe.milestone.domain.BenefitTerms> = emptyList(), issuer: String = ""): BenefitDetailsUi? {
             val welcome = welcomeBenefit(card, preferences)
             val benefit = (if (benefitKey == WELCOME_KEY) welcome else BenefitsPresentation.resolve(benefits, benefitKey)) ?: return null
             val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
@@ -558,7 +562,23 @@ class BenefitsViewModel(
                 digitsLabel = digitsLabel(card.lastDigits),
                 periodEnd = benefit.periodEnd?.let { "Ends ${it.format(DateTimeFormatter.ofPattern("MMM d, yyyy", locale))}" },
                 reminder = reminderStatus(card, benefit, remindersOn, nowMs, zone, locale),
-            )
+            ).withTerms(benefit, terms, issuer, zone, locale)
+        }
+
+        /**
+         * The details' terms area (v0.10.0 Phase 5): the stored terms and when they were read, else why there are
+         * none. "Load terms now" is offered only while the card has no stored terms at all.
+         */
+        private fun BenefitDetailsUi.withTerms(benefit: Benefit, terms: List<com.bendourthe.milestone.domain.BenefitTerms>,
+                                                issuer: String, zone: ZoneId, locale: Locale): BenefitDetailsUi {
+            if (benefit.stableKey == WELCOME_KEY) return copy(termsNote = "No issuer terms for a welcome bonus you set up")
+            val found = com.bendourthe.milestone.domain.BenefitTerms.find(terms, benefit.title)
+            return when {
+                found != null -> copy(terms = found.terms, termsReadLabel = "Details read " +
+                    Instant.ofEpochMilli(found.readEpochMs).atZone(zone).toLocalDate().format(DateTimeFormatter.ofPattern("MMM d, yyyy", locale)))
+                terms.isEmpty() -> copy(canLoadTerms = true)
+                else -> copy(termsNote = "${issuer.ifBlank { "The issuer" }} does not publish terms for this benefit")
+            }
         }
 
         fun missingAmountsContext(card: Card, preferences: BenefitsDisplayPreferences, zone: ZoneId, locale: Locale): MissingAmountsContext {

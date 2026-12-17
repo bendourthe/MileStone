@@ -255,6 +255,18 @@ interface CardRepository {
 
     /** Deletes reminder records whose period ended before [today]. */
     suspend fun pruneReminders(today: LocalDate)
+
+    /** One card's stored terms; only the benefit details screen and the terms tier read them (v0.10.0 Phase 5). */
+    fun observeTerms(cardKey: CardKey): Flow<List<BenefitTerms>> = kotlinx.coroutines.flow.flowOf(emptyList())
+
+    /**
+     * Stores [terms] (terms key to text) for one card. Terms are only added or replaced, never deleted by a read, so
+     * a read that skipped terms keeps what is stored; removing the card removes its terms.
+     */
+    suspend fun applyTerms(cardKey: CardKey, terms: Map<String, String>, readEpochMs: Long) {}
+
+    /** When the card's terms were last stored, or null when none are. */
+    suspend fun termsReadAt(cardKey: CardKey): Long? = null
 }
 
 /** Display groups are independent of issuer sections, which remain the storage/replacement boundary. */

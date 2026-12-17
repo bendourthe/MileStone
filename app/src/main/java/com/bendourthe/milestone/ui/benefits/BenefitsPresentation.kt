@@ -13,22 +13,13 @@ data class PresentedBenefit(val benefit: Benefit, val enrollmentSource: Benefit?
 
 /** Pure display transformation. Callers keep the original rows for sync, reminders, and count verification. */
 object BenefitsPresentation {
-    /** Bracketed asides such as "(formerly known as the Hotel Credit)" never decide a match. */
-    private val aside = Regex("\\([^)]*\\)")
-    private val amount = Regex("\\$\\s*\\d[\\d,]*(?:\\.\\d{1,2})?")
-    private val punctuation = Regex("[^\\p{L}\\p{N}]+")
-    private val descriptor = Regex("\\b(?:the|statement|credits?|benefits?)\\b")
-    /** Enrollment wording some pages add to a title ("Enrollment Required", "Enroll now", "Enrolled"). */
-    private val enrollment = Regex("\\b(?:enrollment required|enrollment|enroll now|enrolled|enroll)\\b")
-    private val spaces = Regex("\\s+")
     private val creditWord = Regex("\\bcredits?\\b")
 
     /**
      * The key a listed credit and its tracker share: case, punctuation, bracketed asides, dollar amounts, "statement
      * credit" and "benefit" wording, and enrollment wording are ignored. Diagnostics use the same key so they cannot disagree.
      */
-    internal fun matchTitle(title: String): String = title.lowercase(Locale.ROOT)
-        .replace(aside, " ").replace(amount, " ").replace(punctuation, " ").replace(enrollment, " ").replace(descriptor, " ").replace(spaces, " ").trim()
+    internal fun matchTitle(title: String): String = com.bendourthe.milestone.domain.BenefitTitleKey.of(title)
 
     fun category(benefit: Benefit): BenefitsCategory {
         val title = benefit.title.lowercase(Locale.ROOT)

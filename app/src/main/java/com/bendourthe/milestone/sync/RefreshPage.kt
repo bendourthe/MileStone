@@ -50,7 +50,7 @@ enum class RefreshPhase {
     QUEUED, CONNECTING, SIGNING_IN, WAITING_FOR_CODE, UPDATING_CARDS, UPDATING_BENEFITS, CHECKING_OFFERS, ADDING_OFFERS
 }
 
-enum class RefreshStep { DETECTING_CARDS, CARDS_FOUND, READING_CARD, READING_TRACKERS, READING_DETAILS, CARD_READ, CARD_PARTIAL, CARD_NOT_READ, OFFERS_FOUND, CHECKING_OFFER, ADDING_OFFER, PROCESSING_OFFER, REMOVING_OFFERS }
+enum class RefreshStep { DETECTING_CARDS, CARDS_FOUND, READING_CARD, READING_TRACKERS, READING_DETAILS, CARD_READ, CARD_PARTIAL, CARD_NOT_READ, READING_TERMS, OFFERS_FOUND, CHECKING_OFFER, ADDING_OFFER, PROCESSING_OFFER, REMOVING_OFFERS }
 
 /** Counts are supplied by completed discovery or the actual current reader, never by elapsed time. */
 data class RefreshDetail(val step: RefreshStep, val current: Int? = null, val total: Int? = null,
@@ -81,6 +81,7 @@ data class RefreshDetail(val step: RefreshStep, val current: Int? = null, val to
             RefreshStep.CARD_READ -> "Read benefits"
             RefreshStep.CARD_PARTIAL -> "Some benefits could not be read"
             RefreshStep.CARD_NOT_READ -> "Could not update card benefits"
+            RefreshStep.READING_TERMS -> "Reading benefit terms"
             RefreshStep.OFFERS_FOUND -> "Found $current offers to add${total?.let { " ($it offers checked)" }.orEmpty()}"
             RefreshStep.REMOVING_OFFERS -> "Removing outdated offers$offer"
             RefreshStep.CHECKING_OFFER -> "Checking offer$offer"

@@ -27,6 +27,7 @@ import com.bendourthe.milestone.sync.extract.BridgeEvent
 import com.bendourthe.milestone.sync.extract.BridgeMessage
 import com.bendourthe.milestone.sync.extract.BridgeProtocol
 import com.bendourthe.milestone.sync.extract.PageDiagnostics
+import com.bendourthe.milestone.sync.extract.BenefitTermsReader
 import com.bendourthe.milestone.sync.extract.SecondPageKind
 import com.bendourthe.milestone.sync.extract.SecondPageOutcome
 import kotlinx.coroutines.CompletableDeferred
@@ -48,6 +49,14 @@ class HeadlessWebViewBenefitsSource(
 ) : BenefitsSource {
     override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead = readSelected(program, host, budgetMs, null)
 
+    override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long, termsWanted: Set<String>): BenefitsRead =
+        readSelected(program, host, budgetMs, null, termsWanted = termsWanted)
+
+    override suspend fun readCard(program: Program, host: WebViewHost, budgetMs: Long, card: CardKey, bindings: Set<String>, wantTerms: Boolean): BenefitsRead =
+        if (card.programId == program.programId && CardKey.isValidLastDigits(card.cardId))
+            readSelected(program, host, budgetMs, card.cardId, termsWanted = if (wantTerms) setOf(card.cardId) else emptySet())
+        else BenefitsRead(null, emptyMap(), stop = BenefitsStop.UNSUPPORTED)
+
     override suspend fun readInventory(program: Program, host: WebViewHost, budgetMs: Long): BenefitsRead =
         readSelected(program, host, budgetMs, null, inventoryOnly = true)
 
@@ -55,7 +64,8 @@ class HeadlessWebViewBenefitsSource(
         if (card.programId == program.programId && CardKey.isValidLastDigits(card.cardId)) readSelected(program, host, budgetMs, card.cardId)
         else BenefitsRead(null, emptyMap(), stop = BenefitsStop.UNSUPPORTED)
 
-    private suspend fun readSelected(program: Program, host: WebViewHost, budgetMs: Long, onlyDigits: String?, inventoryOnly: Boolean = false): BenefitsRead {
+    private suspend fun readSelected(program: Program, host: WebViewHost, budgetMs: Long, onlyDigits: String?, inventoryOnly: Boolean = false,
+        termsWanted: Set<String> = emptySet()): BenefitsRead {
         val spec = program.benefits ?: return BenefitsRead(null, emptyMap(), stop = BenefitsStop.UNSUPPORTED)
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
@@ -63,7 +73,8 @@ class HeadlessWebViewBenefitsSource(
             return BenefitsRead(null, emptyMap(), stop = BenefitsStop.UNSUPPORTED)
         }
         return host.withAttachedWebView { webView ->
-            val run = Run(webView, program, spec, BenefitsReadBudget(SystemClock.elapsedRealtime() + budgetMs - SCRIPT_MARGIN_MS), onlyDigits, inventoryOnly)
+            val run = Run(webView, program, spec, BenefitsReadBudget(SystemClock.elapsedRealtime() + budgetMs - SCRIPT_MARGIN_MS), onlyDigits, inventoryOnly,
+                termsWanted.filterTo(mutableSetOf()) { onlyDigits == null || it == onlyDigits })
             try {
                 run.start()
                 withTimeoutOrNull((budgetMs - SCRIPT_MARGIN_MS).coerceAtLeast(1_000)) { run.done.await() } ?: run.result(BenefitsStop.BUDGET)
@@ -82,8 +93,18 @@ class HeadlessWebViewBenefitsSource(
         private val budget: BenefitsReadBudget,
         private val onlyDigits: String?,
         private val inventoryOnly: Boolean,
+        /** Cards (last digits) whose terms page is read after every card's progress (v0.10.0 Phase 5). */
+        private val termsWanted: Set<String>,
     ) {
         val done = CompletableDeferred<BenefitsRead>()
+        /** Each read card's terms page slug, from its view-all page's terms link. */
+        private val termsSlugs = mutableMapOf<String, String>()
+        private val termsTried = mutableSetOf<String>()
+        private val termsByCard = mutableMapOf<String, Map<String, String>>()
+        /** The terms page being read now, and what it has reported so far. */
+        private var termsSlug: String? = null
+        private val termsBuffer = mutableListOf<Pair<String, String>>()
+        private var termsWatch = 0
         private val profileName = SessionProfiles.profileName(program.programId)
         private val script = webView.context.assets.open(SCRIPT_ASSET).bufferedReader().use { it.readText() }
         private val origins = program.allowedHosts.map { "https://$it" }.toSet()
@@ -129,6 +150,11 @@ class HeadlessWebViewBenefitsSource(
                     nonce = fresh
                     val kind = spec.kindOf(view.url)
                     currentPageKind = kind
+                    if (kind == "terms") {
+                        if (termsSlug != null) reply.postMessage(BridgeProtocol.benefitTermsConfig(spec, fresh,
+                            budget.pageTimeoutMs(SystemClock.elapsedRealtime())))
+                        return@addWebMessageListener
+                    }
                     progress(if (kind == "rewards" || kind == "activity") com.bendourthe.milestone.sync.RefreshStep.READING_TRACKERS
                         else com.bendourthe.milestone.sync.RefreshStep.READING_DETAILS,
                         totalCards()?.let { (cardsDone + 1).coerceAtMost(it) }, totalCards())
@@ -170,8 +196,12 @@ class HeadlessWebViewBenefitsSource(
                     progress(com.bendourthe.milestone.sync.RefreshStep.CARDS_FOUND, current = totalCards())
                     if (inventoryOnly) finish(null)
                 }
+                is BridgeMessage.BenefitTerms -> if (termsSlug != null && termsBuffer.size < BridgeProtocol.MAX_TERMS_HEADINGS)
+                    termsBuffer += message.title to message.terms
+                is BridgeMessage.TermsDone -> termsPageDone(message.headings)
                 is BridgeMessage.Benefits -> {
                     if (inventoryOnly) return
+                    message.termsSlug?.let { termsSlugs[message.lastDigits] = it }
                     if (target != null && message.lastDigits != target) {
                         reads.onViewAllFailed()
                         failed += target!!
@@ -209,6 +239,7 @@ class HeadlessWebViewBenefitsSource(
                     }
                 }
                 is BridgeMessage.BenefitsUnreadable -> {
+                    if (termsSlug != null) return termsPageDone(null)
                     DiagnosticLog.i(TAG, "${program.programId} benefits page unreadable (${message.why}) on ${HostPolicy.httpsHost(webView.url.orEmpty())}")
                     logPage(message.ready, message.why)
                     if (revisitingTrackers != null) {
@@ -228,9 +259,57 @@ class HeadlessWebViewBenefitsSource(
                     if (current != null || cards != null) logCard("failed")
                     if (current == null && cards == null) finish(null) else next()
                 }
-                is BridgeMessage.Event -> if (message.event == BridgeEvent.LoginRequired) finish(BenefitsStop.SIGNED_OUT)
+                // Every card's progress was read before a terms page, so a sign-in form there only ends the terms tier.
+                is BridgeMessage.Event -> if (message.event == BridgeEvent.LoginRequired) {
+                    if (termsSlug != null) finish(null) else finish(BenefitsStop.SIGNED_OUT)
+                }
                 else -> Unit
             }
+        }
+
+        /**
+         * The terms tier (v0.10.0 Phase 5): after every card's progress pages, each wanted card's product terms page
+         * while a whole page's time is left. Cards sharing a product share one page. Ends the read when none is left.
+         */
+        private fun readTermsOrFinish() {
+            if (inventoryOnly) return finish(null)
+            val next = termsWanted.filter { it in termsSlugs && reads.contains(it) }.map { termsSlugs.getValue(it) }
+                .firstOrNull { it !in termsTried } ?: return finish(null)
+            val now = SystemClock.elapsedRealtime()
+            if (!budget.allowsTermsPage(now)) {
+                DiagnosticLog.i(TAG, "${program.programId} benefits terms cut: left=${budget.timeLeftMs(now)}")
+                return finish(null)
+            }
+            val path = BenefitTermsReader.pathOf(next) ?: run { termsTried += next; return readTermsOrFinish() }
+            termsSlug = next
+            termsBuffer.clear()
+            nonce = null
+            progress(com.bendourthe.milestone.sync.RefreshStep.READING_TERMS)
+            val token = ++termsWatch
+            webView.postDelayed({
+                if (token == termsWatch && termsSlug == next && !done.isCompleted) {
+                    DiagnosticLog.i(TAG, "${program.programId} benefits terms page timed out")
+                    termsPageDone(null)
+                }
+            }, budget.pageTimeoutMs(now) + VIEW_ALL_GRACE_MS)
+            webView.loadUrl("https://${spec.host}$path")
+        }
+
+        /** Stores what the current terms page reported for every card of its product; [headings] null means it failed. */
+        private fun termsPageDone(headings: Int?) {
+            val slug = termsSlug ?: return
+            termsWatch++
+            termsSlug = null
+            termsTried += slug
+            var stored = 0
+            if (headings != null) termsWanted.filter { termsSlugs[it] == slug }.forEach { digits ->
+                val keyed = BenefitTermsReader.keyed(termsBuffer, digits)
+                if (keyed.isNotEmpty()) termsByCard[digits] = keyed
+                stored = keyed.size
+            }
+            DiagnosticLog.i(TAG, "${program.programId} benefits terms page: headings=${headings ?: "failed"} stored=$stored elapsed=${elapsedMs()}")
+            termsBuffer.clear()
+            readTermsOrFinish()
         }
 
         /** Updates this card's second-page record from one page message; a later page never undoes a read page. */
@@ -331,7 +410,7 @@ class HeadlessWebViewBenefitsSource(
         /** Moves to the next listed card not yet read or failed, or finishes; past the deadline's last cut the rest stay unread. */
         private fun next() {
             val waiting = cards?.cards?.map { it.lastDigits }?.filter { (onlyDigits == null || it == onlyDigits) && !reads.contains(it) && it !in failed }.orEmpty()
-            if (waiting.isEmpty()) return finish(null)
+            if (waiting.isEmpty()) return readTermsOrFinish()
             val now = SystemClock.elapsedRealtime()
             if (!budget.allowsNewCard(now)) {
                 DiagnosticLog.i(TAG, "${program.programId} benefits cut: cards unread=${waiting.size} left=${budget.timeLeftMs(now)}")
@@ -355,7 +434,8 @@ class HeadlessWebViewBenefitsSource(
                 if (onlyDigits == null) list else list.copy(cards = list.cards.filter { it.lastDigits == onlyDigits })
             }
             return BenefitsRead(selectedList, reads.benefits.filterKeys { onlyDigits == null || it == onlyDigits },
-                (failed + unread).filterTo(mutableSetOf()) { onlyDigits == null || it == onlyDigits }, stop, reads.sectionsRead)
+                (failed + unread).filterTo(mutableSetOf()) { onlyDigits == null || it == onlyDigits }, stop, reads.sectionsRead,
+                terms = termsByCard.filterKeys { onlyDigits == null || it == onlyDigits })
         }
 
         fun summary(): String =
