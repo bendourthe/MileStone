@@ -150,54 +150,6 @@ class SyncManagerOffersTest {
         assertEquals("The skipped pending Offers read must remain available", offersBeforeReturn + 1, events.count { it == "offers" })
     }
 
-    @Test fun manualBenefitsJoiningStartupBalanceRetainsItsBroaderOffersScope() = runTest {
-        verifyManualRefreshJoiningStartupOff(RefreshPage.BENEFITS, afterBalance = false)
-    }
-
-    @Test fun manualProgramsJoiningLaterStartupBenefitsReadsOffersAfterInventory() = runTest {
-        verifyManualRefreshJoiningStartupOff(RefreshPage.PROGRAMS, afterBalance = true)
-    }
-
-    private suspend fun TestScope.verifyManualRefreshJoiningStartupOff(page: RefreshPage, afterBalance: Boolean) {
-        connected(); completeCardInventory = true; sessionDelayMs = if (afterBalance) 0 else 1000
-        benefitsRelease = CompletableDeferred(); offersRelease = CompletableDeferred()
-        val manager = manager(cardRepository = acceptedInventoryRepository())
-        val opening = manager.refreshAll(RefreshReason.SCHEDULED, includeOffers = false); runCurrent()
-        // A scheduled run keeps running until its Benefits read ends (ADR-0013): wait for that read to start instead.
-        if (afterBalance) { runCurrent(); assertTrue("benefits" in events) }
-        val manual = manager.refreshPage(page); runCurrent()
-        if (!afterBalance) { advanceTimeBy(1000); runCurrent() }
-        assertTrue(manual.isActive)
-        assertTrue(page in manager.refreshingPages.value)
-        assertEquals("The startup request must not create a second Benefits pass", 1, events.count { it == "benefits" })
-        if (afterBalance) {
-            assertEquals("Manual work may read Offers while slow Benefits runs", 1, events.count { it == "offers" })
-            offersRelease!!.complete(Unit); runCurrent()
-            assertTrue("The full request must still await its card inventory", manual.isActive)
-        } else assertEquals(0, events.count { it == "offers" })
-        benefitsRelease!!.complete(Unit); runCurrent()
-        assertTrue("The confirmed request includes its final Offers read", "offers" in events)
-        if (!afterBalance) {
-            assertTrue("The indicator must include the Offers read", manual.isActive)
-            offersRelease!!.complete(Unit)
-        }
-        manual.join(); opening.join(); runCurrent()
-        assertEquals(if (afterBalance) 2 else 1, events.count { it == "offers" })
-        assertTrue(manager.refreshingPages.value.isEmpty())
-    }
-
-    @Test fun startupOffersOffJoiningManualWorkDoesNotNarrowTheManualRequest() = runTest {
-        connected(); sessionDelayMs = 1000; offersRelease = CompletableDeferred()
-        val manager = manager()
-        val manual = manager.refreshPage(RefreshPage.PROGRAMS); runCurrent()
-        val opening = manager.refreshAll(RefreshReason.SCHEDULED, includeOffers = false); runCurrent()
-        advanceTimeBy(1000); runCurrent()
-        assertTrue("Manual Offers must remain active", "offers" in events)
-        assertTrue(manual.isActive)
-        offersRelease!!.complete(Unit); manual.join(); opening.join()
-        assertTrue(manager.refreshingPages.value.isEmpty())
-    }
-
     @Test fun explicitOffersAndCardMatchRefreshRemainAvailableAfterStartupOffersOff() = runTest {
         connected()
         val manager = manager()
@@ -208,17 +160,6 @@ class SyncManagerOffersTest {
         assertTrue(afterManual > 0)
         manager.refreshOffers("chase", afterCurrent = true).join(); runCurrent()
         assertEquals(afterManual + 1, events.count { it == "offers" })
-    }
-
-    @Test fun cancellingStartupOffersOffDoesNotEraseTheNextManualJobsScope() = runTest {
-        connected(); sessionDelayMs = 1000
-        val manager = manager()
-        val opening = manager.refreshAll(RefreshReason.SCHEDULED, includeOffers = false); runCurrent()
-        manager.cancelHeadless(); runCurrent(); opening.join()
-        sessionDelayMs = 0
-        manager.refreshPage(RefreshPage.PROGRAMS).join(); runCurrent()
-        assertEquals(1, events.count { it == "offers" })
-        assertTrue(manager.refreshingPages.value.isEmpty())
     }
 
     @Test fun inventoryProducerAwaitsQueuedOffersOutsideTheProgramLock() = runTest {
@@ -409,7 +350,7 @@ class SyncManagerOffersTest {
         val automatic = manager.refreshOffers("chase")
         runCurrent()
         assertEquals(listOf("offers"), events)
-        manager.cancelServiceOffers()
+        manager.cancelServiceWork(object : WebViewHost by Host {})
         runCurrent()
         assertTrue(automatic.isActive)
         assertEquals(listOf("offers"), events)
@@ -585,10 +526,6 @@ class SyncManagerOffersTest {
         assertEquals(listOf("offers"), events)
     }
 
-    @Test fun broaderProgramsRefreshKeepsTrackersWhenJoiningOffersSignIn() = runTest {
-        verifyBroaderRefreshJoiningOffersSignIn(RefreshPage.PROGRAMS)
-    }
-
     @Test fun broaderBenefitsRefreshKeepsTrackersWhenJoiningOffersSignIn() = runTest {
         verifyBroaderRefreshJoiningOffersSignIn(RefreshPage.BENEFITS)
     }
@@ -649,7 +586,8 @@ class SyncManagerOffersTest {
             runCurrent()
             assertTrue("Offers must complete without waiting for Benefits", manual.isCompleted)
             assertTrue("The separately requested Benefits read must continue", benefits.isActive)
-            assertEquals(listOf("earlier offers", "manual offers"), events)
+            // The Benefits page reads benefits only, so the only Offers read is the manual one (ADR-0013 page scope).
+            assertEquals(listOf("manual offers"), events)
             releaseBenefits.complete(Unit)
             benefits.join()
         } finally {
@@ -660,11 +598,12 @@ class SyncManagerOffersTest {
     @Test fun pageRefreshStaysBusyThroughDownstreamReadsAndSharesRepeatedRequests() = runTest {
         connected(); waitBenefits = true; waitOffers = true
         val manager = manager()
-        val request = manager.refreshPage(RefreshPage.PROGRAMS); runCurrent()
+        // The Benefits page stays busy through its own downstream read (Programs reads the balance only).
+        val request = manager.refreshPage(RefreshPage.BENEFITS); runCurrent()
         assertTrue(manager.state.value.isEmpty())
         assertTrue(request.isActive)
-        assertEquals(setOf(RefreshPage.PROGRAMS), manager.refreshingPages.value)
-        assertSame(request, manager.refreshPage(RefreshPage.PROGRAMS))
+        assertEquals(setOf(RefreshPage.BENEFITS), manager.refreshingPages.value)
+        assertSame(request, manager.refreshPage(RefreshPage.BENEFITS))
         manager.stop("chase"); request.join()
         assertTrue(manager.refreshingPages.value.isEmpty())
     }

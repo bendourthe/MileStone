@@ -45,6 +45,9 @@ Chosen: option 1.
   - Its balance and Benefits work runs on the service's display, so leaving the app does not cancel it.
   - An automatic run never starts a second Offers pass beside the user's own Offers refresh.
 - **Page scope (D2, Phase 2 of the plan)**: a manual page refresh updates only that page's data and keeps running after the user leaves the app. After a forced stop, the next open asks whether to continue or start over, and connects only after the user chooses.
+  - Two pages share one sign-in per program; Stop on a page cancels that sign-in only when no other running page holds it.
+  - A refresh continues from the first unfinished program: a Benefits or Offers read covers all of a program's cards at once.
+  - Each service owns the jobs it keeps through an activity stop, so ending a page refresh never cancels the catch-up's work.
 - **Balances during Benefits or Offers (D3)**: a balance read by such a refresh's sign-in is saved, and a failed sign-in may set the Programs tile to an error.
 - **Safety**: a scheduled run or catch-up never signs in to a program whose saved sign-in is paused after a refused password. Benefits and Offers refreshes never lift such a pause.
 - **Retired**: the `ON_START` refresh reason, the app-open Offers pass, the open-time selection rules, and the "recovering on open" state.

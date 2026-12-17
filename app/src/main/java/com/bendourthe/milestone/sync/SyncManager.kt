@@ -103,7 +103,8 @@ class SyncManager(
     private val _state = MutableStateFlow<Map<String, ProgramSyncState>>(emptyMap())
     val state: StateFlow<Map<String, ProgramSyncState>> = _state.asStateFlow()
     private val pageJobs = mutableMapOf<RefreshPage, Job>()
-    private val serviceJobs = mutableSetOf<Job>()
+    /** Jobs a service keeps through an activity stop, each with the host of the service that owns it. */
+    private val serviceJobs = mutableMapOf<Job, WebViewHost>()
     private val _refreshingPages = MutableStateFlow<Set<RefreshPage>>(emptySet())
     val refreshingPages: StateFlow<Set<RefreshPage>> = _refreshingPages.asStateFlow()
     private val pagePrograms = mutableMapOf<RefreshPage, List<String>>()
@@ -119,18 +120,17 @@ class SyncManager(
     private val locks = ConcurrentHashMap<String, Mutex>()
     private val inFlight = mutableMapOf<String, Job>()
     private val inFlightReason = mutableMapOf<String, RefreshReason>()
-    private val inFlightIncludesBenefits = mutableMapOf<String, Boolean>()
-    private val inFlightIncludesOffers = mutableMapOf<String, Boolean>()
+    /** The kinds of work each program's running balance refresh started (ADR-0013 page scope). */
+    private val inFlightScope = mutableMapOf<String, RefreshScope>()
     private val connecting = mutableMapOf<String, Job>()
 
     /** At most one benefits read per program; guarded by the same lock as [inFlight]. */
     private val benefitsJobs = mutableMapOf<String, Job>()
-    private val benefitsIncludeOffers = mutableMapOf<String, Boolean>()
     private val offersJobs = mutableMapOf<String, Job>()
     private val refreshPasses = mutableSetOf<Job>()
     private val programRequests = mutableMapOf<String, MutableSet<Job>>()
     private val offersInterrupted: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
-    private val lastManualRequest = mutableMapOf<String, Long>()
+    private val lastManualRequest = mutableMapOf<String, Pair<Long, RefreshScope>>()
     /** Session reads, sign-ins and long reads each have their own lane, so none waits for another kind (DF-40). */
     private val lanes = SyncLanes(elapsed)
 
@@ -205,7 +205,7 @@ class SyncManager(
         val self = currentCoroutineContext()[Job]
         if (self != null) synchronized(inFlight) { connecting[programId] = self }
         // A sign-in owned by a service keeps running while the user is in the issuer's app (ADR-0012).
-        if (self != null && serviceHost != null) retainDuringActivityStop(self)
+        if (self != null && serviceHost != null) retainDuringActivityStop(self, serviceHost)
         _state.update { it + (programId to ProgramSyncState.Syncing) }
         try {
             accounts.addAccount(programId, AccountStatus.NEEDS_RECONNECT, clock())
@@ -247,7 +247,7 @@ class SyncManager(
     fun refreshAll(reason: RefreshReason, includeOffers: Boolean = true, serviceHost: WebViewHost? = null,
         started: (List<String>) -> Unit = {}): Job = scope.launch {
       // A run a service owns (keep-alive, alarm, app-open catch-up) keeps going when MileStone leaves the screen.
-      if (serviceHost != null) currentCoroutineContext()[Job]?.let { retainDuringActivityStop(it) }
+      if (serviceHost != null) currentCoroutineContext()[Job]?.let { retainDuringActivityStop(it, serviceHost) }
       ownedRefresh(null) {
         val now = clock()
         val accountsNow = accounts.observeAccounts().first()
@@ -290,35 +290,52 @@ class SyncManager(
     }
 
     /** One explicit page request owns its full downstream work, including queued post-inventory Offers reads. */
-    fun refreshPage(page: RefreshPage, target: RefreshTarget = RefreshTarget()): Job = refreshPage(page, target, null)
+    fun refreshPage(page: RefreshPage, target: RefreshTarget = RefreshTarget(), skip: Set<String> = emptySet(),
+        only: Set<String>? = null): Job = refreshPage(page, target, null, skip = skip, only = only)
 
     internal fun refreshServiceOffers(serviceHost: WebViewHost, target: RefreshTarget = RefreshTarget(),
         skipCardInventory: Boolean = false): Job = refreshPage(RefreshPage.OFFERS, target, serviceHost, skipCardInventory)
 
+    /**
+     * Runs a page refresh on a service's window, so leaving MileStone does not stop it (ADR-0013, D2). [skip] names
+     * programs the page leaves out (a refused-password pause); [onProgramDone] hears each program the page finished.
+     */
+    internal fun refreshServicePage(page: RefreshPage, serviceHost: WebViewHost, target: RefreshTarget = RefreshTarget(),
+        skip: Set<String> = emptySet(), only: Set<String>? = null, skipCardInventory: Boolean = false,
+        onProgramDone: suspend (String) -> Unit = {}): Job =
+        refreshPage(page, target, serviceHost, skipCardInventory, skip, only, onProgramDone)
+
     private fun refreshPage(page: RefreshPage, target: RefreshTarget, serviceHost: WebViewHost?,
-        skipCardInventory: Boolean = false): Job = synchronized(inFlight) {
+        skipCardInventory: Boolean = false, skip: Set<String> = emptySet(), only: Set<String>? = null,
+        onProgramDone: suspend (String) -> Unit = {}): Job = synchronized(inFlight) {
         pageJobs[page]?.takeIf { it.isActive }?.let { return it }
         val job = scope.launch(start = CoroutineStart.LAZY) {
             ownedRefresh(null) {
-                val ids = refreshProgramIds(page, target)
-                if (serviceHost != null) manualOfferResults.clear()
+                val ids = refreshProgramIds(page, target).filter { it !in skip && (only == null || it in only) }
+                // Only the Offers service page waits for its stage and reports an Offers summary at its end.
+                val serviceOffers = serviceHost != null && page == RefreshPage.OFFERS
+                if (serviceOffers) manualOfferResults.clear()
                 synchronized(inFlight) { pagePrograms[page] = ids }
-                val phase = if (serviceHost != null) RefreshPhase.QUEUED else RefreshPhase.CONNECTING
+                val phase = if (serviceOffers) RefreshPhase.QUEUED else RefreshPhase.CONNECTING
                 _refreshProgress.update { it + (page to RefreshProgress(target, 0, ids.size, phase = phase)) }
                 coroutineScope {
                     ids.map { id -> launch {
-                        if (serviceHost == null) reportRefreshPhase(id, RefreshPhase.CONNECTING, target.card, onlyPage = page)
-                        if (target.card != null) refreshCard(target.card, page)
-                        else if (page == RefreshPage.OFFERS) refreshOffers(id, afterCurrent = skipCardInventory,
-                            reason = RefreshReason.MANUAL, serviceHost = serviceHost).join()
-                        else refresh(id, RefreshReason.MANUAL).join()
-                        if (target.card == null && page != RefreshPage.OFFERS) awaitProgramWork(id)
+                        // Each program's request runs in this page's job; a service page keeps it through an activity stop.
+                        if (serviceHost != null) currentCoroutineContext()[Job]?.let { retainDuringActivityStop(it, serviceHost) }
+                        if (!serviceOffers) reportRefreshPhase(id, RefreshPhase.CONNECTING, target.card, onlyPage = page)
+                        // The page's own requests run inside its job, so Stop on this page cancels them (ADR-0013).
+                        if (target.card != null) refreshCard(target.card, page, serviceHost)
+                        else if (page == RefreshPage.OFFERS) refreshOffersBody(id, afterCurrent = skipCardInventory,
+                            reason = RefreshReason.MANUAL, serviceHost = serviceHost)
+                        else refreshBody(id, RefreshReason.MANUAL, RefreshScopes.of(page), serviceHost)
+                        if (target.card == null && page != RefreshPage.OFFERS) awaitProgramWork(id, scope = RefreshScopes.of(page))
+                        onProgramDone(id)
                         _refreshProgress.update { progress -> progress[page]?.let { current ->
                             progress + (page to current.copy(completedPrograms = (current.completedPrograms + 1).coerceAtMost(current.totalPrograms)))
                         } ?: progress }
                     } }.joinAll()
                 }
-                if (serviceHost != null) {
+                if (serviceOffers) {
                     val results = ids.mapNotNull { manualOfferResults[it] }
                     _offersRefreshResult.value = OffersRefreshResult(results.sumOf { it.found },
                         results.sumOf { it.alreadyAdded }, results.sumOf { it.removed }, results.sumOf { it.added },
@@ -327,7 +344,7 @@ class SyncManager(
                 }
             }
         }
-        if (serviceHost != null) retainDuringActivityStop(job)
+        if (serviceHost != null) retainDuringActivityStop(job, serviceHost)
         pageJobs[page] = job
         _refreshingPages.update { it + page }
         job.invokeOnCompletion { synchronized(inFlight) {
@@ -340,12 +357,14 @@ class SyncManager(
         job
     }
 
-    private suspend fun awaitProgramWork(programId: String, includeRequests: Boolean = true, includeBenefits: Boolean = true) {
+    /** Waits for the program's sign-in and balance work and, of its downstream work, only the kinds in [scope]. */
+    private suspend fun awaitProgramWork(programId: String, includeRequests: Boolean = true, includeBenefits: Boolean = true,
+        scope: RefreshScope = RefreshScopes.ALL) {
         val self = currentCoroutineContext()[Job]
         while (true) {
             val pending = synchronized(inFlight) {
-                (listOfNotNull(inFlight[programId], connecting[programId], offersJobs[programId],
-                    benefitsJobs[programId].takeIf { includeBenefits }) +
+                (listOfNotNull(inFlight[programId], connecting[programId], offersJobs[programId].takeIf { WorkKind.OFFERS in scope },
+                    benefitsJobs[programId].takeIf { includeBenefits && WorkKind.BENEFITS in scope }) +
                     (if (includeRequests) programRequests[programId].orEmpty() else emptySet())).filter { it !== self && it.isActive }.distinct()
             }
             if (pending.isEmpty()) return
@@ -357,10 +376,6 @@ class SyncManager(
     fun cancelPage(page: RefreshPage) {
         val (job, ids) = synchronized(inFlight) {
             val selected = pageJobs[page]
-            if (selected != null && selected in serviceJobs) {
-                cancelServiceOffers()
-                return
-            }
             selected to (pagePrograms[page] ?: if (selected != null) emptyList() else
                 (inFlight.keys + benefitsJobs.keys + offersJobs.keys + programRequests.keys).filter { id ->
                     when (page) {
@@ -374,7 +389,18 @@ class SyncManager(
         job?.cancel()
         if (!selectedCard) ids.forEach { id ->
             benefitsInterrupted -= id; offersInterrupted -= id
-            cancel(id)
+            // A program another running page still holds keeps its shared sign-in and that page's kinds; only the
+            // kinds this page alone asked for stop (ADR-0013 page scope).
+            val heldByOthers = synchronized(inFlight) {
+                pageJobs.filter { (other, otherJob) -> other != page && otherJob.isActive && id in pagePrograms[other].orEmpty() }
+                    .keys.flatMap { RefreshScopes.of(it) }.toSet()
+            }
+            if (heldByOthers.isEmpty()) cancel(id)
+            else synchronized(inFlight) {
+                val own = RefreshScopes.of(page) - heldByOthers
+                if (WorkKind.BENEFITS in own) benefitsJobs.remove(id)?.cancel()
+                if (WorkKind.OFFERS in own) offersJobs.remove(id)?.cancel()
+            }
         }
     }
 
@@ -422,7 +448,7 @@ class SyncManager(
         } }
     }
 
-    private suspend fun refreshCard(card: CardKey, page: RefreshPage) = ownedRefresh(card.programId) {
+    private suspend fun refreshCard(card: CardKey, page: RefreshPage, serviceHost: WebViewHost? = null) = ownedRefresh(card.programId) {
       val lane = cardRefreshLocks.getOrPut(card.programId) { Mutex() }
       if (lane.isLocked) reportRefreshPhase(card.programId, RefreshPhase.QUEUED, card)
       lane.withLock {
@@ -434,7 +460,7 @@ class SyncManager(
         awaitProgramWork(card.programId, includeRequests = false, includeBenefits = page != RefreshPage.OFFERS)
         val (authentication, created) = synchronized(inFlight) {
             val previous = inFlight[card.programId]
-            val next = start(card.programId, RefreshReason.MANUAL, includeBenefits = false, includeOffers = false)
+            val next = start(card.programId, RefreshReason.MANUAL, includeBenefits = false, includeOffers = false, serviceHost = serviceHost)
             next to (next != null && next !== previous)
         }
         if (authentication == null) return@ownedRefresh
@@ -453,7 +479,8 @@ class SyncManager(
             }
             if (read != null) applyBenefits(card.programId, read, refreshOffersAfterInventory = false, targetCard = card)
         }
-        if (offersSource != null && offersSource.supports(program.programId)) lanes.run<Unit>(card.programId, SyncLanes.Kind.LONG_READ, label = "card-offers") {
+        // A card refresh from the Benefits page reads that card's benefits only (ADR-0013 page scope).
+        if (page == RefreshPage.OFFERS && offersSource != null && offersSource.supports(program.programId)) lanes.run<Unit>(card.programId, SyncLanes.Kind.LONG_READ, label = "card-offers") {
             reportRefreshPhase(card.programId, RefreshPhase.CHECKING_OFFERS, card)
             withTimeout(120_000) {
                 val started = elapsed()
@@ -474,6 +501,11 @@ class SyncManager(
 
     private fun refreshOffers(programId: String, afterCurrent: Boolean,
         reason: RefreshReason, serviceHost: WebViewHost?): Job = launchSync(serviceHost) {
+        refreshOffersBody(programId, afterCurrent, reason, serviceHost)
+    }
+
+    private suspend fun refreshOffersBody(programId: String, afterCurrent: Boolean,
+        reason: RefreshReason, serviceHost: WebViewHost?) {
       ownedRefresh(programId) {
         if (offersSource == null || !offersSource.supports(programId) || (serviceHost ?: host()) == null) return@ownedRefresh
         // An automatic run (scheduled, keep-alive) never starts a second Offers pass beside the user's own.
@@ -487,7 +519,7 @@ class SyncManager(
         synchronized(inFlight) { connecting[programId] }?.join()
         val (programWork, programReason, programIncludesOffers) = synchronized(inFlight) {
             val work = inFlight[programId]?.takeIf { it.isActive }
-            Triple(work, inFlightReason[programId].takeIf { work != null }, work != null && inFlightIncludesOffers[programId] != false)
+            Triple(work, inFlightReason[programId].takeIf { work != null }, work != null && WorkKind.OFFERS in (inFlightScope[programId] ?: RefreshScopes.ALL))
         }
         programWork?.join()
         val existingOffers = synchronized(inFlight) { offersJobs[programId]?.takeIf { it.isActive } }
@@ -566,38 +598,47 @@ class SyncManager(
         }
     }
 
-    fun refresh(programId: String, reason: RefreshReason): Job = scope.launch {
+    /**
+     * Refreshes one program for [scope]: a Programs tile or page asks for the balance only, the Benefits page for its
+     * benefits, and the scheduled run for everything. Work already running for the program is joined; after it, only
+     * this request's kinds that the joined work lacked are started. A page awaits its own kinds through awaitProgramWork.
+     */
+    fun refresh(programId: String, reason: RefreshReason, scope: RefreshScope = RefreshScopes.ALL): Job = this.scope.launch {
+        refreshBody(programId, reason, scope, null)
+    }
+
+    private suspend fun refreshBody(programId: String, reason: RefreshReason, scope: RefreshScope, serviceHost: WebViewHost?) {
       ownedRefresh(programId) {
         val now = clock()
         if (reason == RefreshReason.MANUAL) {
+            // A repeated tap is dropped only when an earlier tap in the window already asked for every kind it wants,
+            // so a Benefits page right after a tile's balance refresh still reads benefits.
             val dropped = synchronized(inFlight) {
-                val last = lastManualRequest[programId]
-                (last != null && now >= last && now - last < MANUAL_REPEAT_WINDOW_MS).also { if (!it) lastManualRequest[programId] = now }
+                val last = lastManualRequest[programId]?.takeIf { (at, _) -> now >= at && now - at < MANUAL_REPEAT_WINDOW_MS }
+                (last != null && scope.all { it in last.second }).also {
+                    if (!it) lastManualRequest[programId] = now to (scope + last?.second.orEmpty())
+                }
             }
             if (dropped) return@ownedRefresh
         }
         val account = accounts.observeAccounts().first().firstOrNull { it.programId == programId } ?: return@ownedRefresh
         if (!isEligible(account, reason, now)) return@ownedRefresh
-        val (work, joinedOffersOnly, joinedWithoutOffers) = synchronized(inFlight) {
-            val narrowerBenefits = benefitsJobs[programId]?.isActive == true && benefitsIncludeOffers[programId] == false
-            val work = start(programId, reason)
-            Triple(work, work != null && inFlight[programId] === work && inFlightIncludesBenefits[programId] == false,
-                work != null && (inFlightIncludesOffers[programId] == false || narrowerBenefits))
+        val wantsBenefits = WorkKind.BENEFITS in scope
+        val wantsOffers = WorkKind.OFFERS in scope
+        val (work, covered) = synchronized(inFlight) {
+            val work = start(programId, reason, includeBenefits = wantsBenefits, includeOffers = wantsOffers, serviceHost = serviceHost)
+            // The running work is this request's own, or wider or narrower work it joined.
+            work to (if (work != null) inFlightScope[programId] ?: scope else emptySet())
         }
         work?.join()
-        if (joinedOffersOnly && reason != RefreshReason.KEEP_ALIVE && accounts.observeAccounts().first()
-                .firstOrNull { it.programId == programId }?.status == AccountStatus.CONNECTED) {
-            catalog.program(programId)?.let { startBenefits(it, reason) }
-        }
-        if (joinedWithoutOffers && reason != RefreshReason.KEEP_ALIVE) {
-            // This request retains its broader scope after joining startup work that excluded Offers.
-            synchronized(inFlight) { benefitsJobs[programId] }?.join()
-            synchronized(inFlight) { offersJobs[programId] }?.join()
-            catalog.program(programId)?.let { startOffers(it)?.join() }
-        } else if (reason != RefreshReason.KEEP_ALIVE && accounts.observeAccounts().first()
-                .firstOrNull { it.programId == programId }?.status != AccountStatus.CONNECTED) {
-            catalog.program(programId)?.let { startOffers(it) }
-        }
+        if (reason == RefreshReason.KEEP_ALIVE) return@ownedRefresh
+        val program = catalog.program(programId) ?: return@ownedRefresh
+        val connected = accounts.observeAccounts().first().firstOrNull { it.programId == programId }?.status == AccountStatus.CONNECTED
+        // Start only what this request asked for and the joined work did not include.
+        if (wantsBenefits && WorkKind.BENEFITS !in covered && connected) startBenefits(program, reason, includeOffers = wantsOffers, serviceHost = serviceHost)
+        else if (wantsOffers && WorkKind.OFFERS !in covered && connected) startOffers(program, serviceHost)
+        // Offers keep their own session check, so they run even when this balance read did not connect.
+        if (wantsOffers && !connected) startOffers(program, serviceHost)
       }
     }
 
@@ -656,20 +697,22 @@ class SyncManager(
     private fun hasServiceOffersRefresh(): Boolean =
         pageJobs[RefreshPage.OFFERS]?.let { it.isActive && it in serviceJobs } == true
 
-    private fun retainDuringActivityStop(job: Job) = synchronized(inFlight) {
-        serviceJobs += job
+    private fun retainDuringActivityStop(job: Job, owner: WebViewHost) = synchronized(inFlight) {
+        serviceJobs[job] = owner
         job.invokeOnCompletion { synchronized(inFlight) { serviceJobs.remove(job) } }
         Unit
     }
 
-    internal fun cancelServiceOffers() {
-        val jobs = synchronized(inFlight) { serviceJobs.toList() }
+    /** Cancels the work kept by the service that owns [owner]; another service's work (the catch-up) keeps running. */
+    internal fun cancelServiceWork(owner: WebViewHost) {
+        val jobs = synchronized(inFlight) { serviceJobs.filterValues { it === owner }.keys.toList() }
         jobs.forEach { it.cancel() }
     }
 
-    internal suspend fun awaitServiceOffersCleanup() {
+    /** Waits until the work kept by [owner]'s service has released its WebViews, before the service closes its window. */
+    internal suspend fun awaitServiceWork(owner: WebViewHost) {
         while (true) {
-            val jobs = synchronized(inFlight) { serviceJobs.toList() }
+            val jobs = synchronized(inFlight) { serviceJobs.filterValues { it === owner }.keys.toList() }
             if (jobs.isEmpty()) return
             jobs.joinAll()
         }
@@ -677,7 +720,7 @@ class SyncManager(
 
     private fun launchSync(serviceHost: WebViewHost?, block: suspend () -> Unit): Job =
         scope.launch(start = CoroutineStart.LAZY) { block() }.also { job ->
-            if (serviceHost != null) retainDuringActivityStop(job)
+            if (serviceHost != null) retainDuringActivityStop(job, serviceHost)
             job.start()
         }
 
@@ -700,11 +743,10 @@ class SyncManager(
             val job = scope.launch(start = CoroutineStart.LAZY) {
                 runBenefits(program, refreshOffersAfterInventory, serviceHost)
             }
-            if (serviceHost != null) retainDuringActivityStop(job)
+            if (serviceHost != null) retainDuringActivityStop(job, serviceHost)
             benefitsJobs[program.programId] = job
-            benefitsIncludeOffers[program.programId] = refreshOffersAfterInventory
             job.invokeOnCompletion { synchronized(inFlight) { if (benefitsJobs[program.programId] === job) {
-                benefitsJobs.remove(program.programId); benefitsIncludeOffers.remove(program.programId)
+                benefitsJobs.remove(program.programId)
             } } }
             job.start()
             }
@@ -719,7 +761,7 @@ class SyncManager(
         offersJobs[program.programId]?.takeIf { it.isActive }?.let { return it }
         offersInterrupted -= program.programId
         val job = scope.launch(start = CoroutineStart.LAZY) { runOffers(program, serviceHost) }
-        if (serviceHost != null) retainDuringActivityStop(job)
+        if (serviceHost != null) retainDuringActivityStop(job, serviceHost)
         offersJobs[program.programId] = job
         job.invokeOnCompletion { synchronized(inFlight) { if (offersJobs[program.programId] === job) offersJobs.remove(program.programId) } }
         job.start()
@@ -845,7 +887,8 @@ class SyncManager(
             if (BuildConfig.DEBUG) DiagnosticLog.i(TAG,
                 "Offers card inventory for ${program.programId}: elapsedMs=${elapsed() - started}")
         }
-        applyBenefits(program.programId, read, refreshOffersAfterInventory = false)
+        // The Offers page refreshes the card list only; benefit rows belong to the Benefits page (ADR-0013 page scope).
+        applyBenefits(program.programId, read.copy(benefits = emptyMap(), bindingBenefits = emptyMap()), refreshOffersAfterInventory = false)
     }
 
     private suspend fun runBenefits(program: Program, includeOffers: Boolean, serviceHost: WebViewHost? = null) {
@@ -1031,15 +1074,18 @@ class SyncManager(
         }
         _state.update { it + (programId to ProgramSyncState.Syncing) }
         val job = scope.launch(start = CoroutineStart.LAZY) { runFetch(programId, reason, includeBenefits, includeOffers, serviceHost, mayType) }
-        if (serviceHost != null) retainDuringActivityStop(job)
+        if (serviceHost != null) retainDuringActivityStop(job, serviceHost)
         inFlight[programId] = job
         inFlightReason[programId] = reason
         passwordSent -= programId
         joinedByUser -= programId
         joinedVisibly -= programId
         backgroundResults.remove(programId)
-        inFlightIncludesBenefits[programId] = includeBenefits
-        inFlightIncludesOffers[programId] = includeOffers
+        inFlightScope[programId] = buildSet {
+            add(WorkKind.BALANCE)
+            if (includeBenefits) add(WorkKind.BENEFITS)
+            if (includeOffers) add(WorkKind.OFFERS)
+        }
         job.invokeOnCompletion {
             synchronized(inFlight) {
                 val current = inFlight[programId]
@@ -1051,8 +1097,7 @@ class SyncManager(
                     joinedVisibly -= programId
                 }
                 if (current == null || current === job) {
-                    inFlightIncludesBenefits.remove(programId)
-                    inFlightIncludesOffers.remove(programId)
+                    inFlightScope.remove(programId)
                     _state.update { it - programId }
                 }
             }

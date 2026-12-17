@@ -100,18 +100,25 @@ internal fun PageRefreshProgress(progress: RefreshProgress?, programLabel: Strin
     }
 }
 
+/** What a page refresh updates: only that page's own work (ADR-0013 page scope). */
+internal fun pageRefreshUpdates(page: RefreshPage): List<String> = when (page) {
+    RefreshPage.PROGRAMS -> listOf("Points, miles and cash back")
+    RefreshPage.BENEFITS -> listOf("Cards, benefits and credit trackers", "Benefit terms not read yet")
+    RefreshPage.OFFERS -> listOf("Cards and current offers", "New and expired offers")
+}
+
+internal const val PAGE_REFRESH_SIGN_IN_NOTE = "May sign in with your saved password"
+
 @Composable
 internal fun PageRefreshConfirmation(page: RefreshPage, workload: PageRefreshWorkload, onConfirm: () -> Unit, onDismiss: () -> Unit,
     scopeLabel: String = workload.summary) {
-    val updates = when (page) {
-        RefreshPage.PROGRAMS -> listOf("Points and cards", "Benefits and trackers", "New and expired offers")
-        RefreshPage.BENEFITS -> listOf("Cards, benefits and trackers", "New and expired offers")
-        RefreshPage.OFFERS -> listOf("Cards and current offers", "New and expired offers")
-    }
+    val updates = pageRefreshUpdates(page)
     AlertDialog(onDismissRequest = onDismiss, modifier = Modifier.testTag("pageRefreshConfirmation"),
         title = { Text("Refresh ${page.pageLabel()}?") },
-        text = { if (page == RefreshPage.OFFERS) {
+        text = { if (page == RefreshPage.OFFERS) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Check supported programs for cards, add new offers if enabled, and remove expired offers.")
+            updates.forEach { Text("\u2022 $it", style = MaterialTheme.typography.bodyMedium) }
+            Text(PAGE_REFRESH_SIGN_IN_NOTE, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Scope", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -125,12 +132,31 @@ internal fun PageRefreshConfirmation(page: RefreshPage, workload: PageRefreshWor
             Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.medium) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(workload.expectedTime(page), style = MaterialTheme.typography.labelLarge)
-                    Text("Verification or offer additions may take longer.", style = MaterialTheme.typography.bodySmall)
+                    Text("Verification may take longer.", style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Text("Automatic adding follows Settings. Saved data is kept if a connection fails.",
+            Text(PAGE_REFRESH_SIGN_IN_NOTE, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Saved data is kept if a connection fails.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } },
         confirmButton = { TextButton(onClick = onConfirm, modifier = Modifier.testTag("confirmPageRefresh")) { Text("Refresh") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+/** The user's answer to an unfinished page refresh (ADR-0013, D2). */
+enum class UnfinishedRefreshChoice { CONTINUE, START_OVER, NOT_NOW }
+
+/** Offers to continue a page refresh MileStone's process ended during; nothing contacts an issuer before a choice. */
+@Composable
+internal fun UnfinishedRefreshDialog(record: com.bendourthe.milestone.sync.PendingPageRefresh, onChoice: (UnfinishedRefreshChoice) -> Unit) {
+    AlertDialog(onDismissRequest = { onChoice(UnfinishedRefreshChoice.NOT_NOW) }, modifier = Modifier.testTag("unfinishedRefresh"),
+        title = { Text("Refresh did not finish") },
+        text = { Text(record.message) },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { onChoice(UnfinishedRefreshChoice.START_OVER) }) { Text("Start over") }
+                TextButton(onClick = { onChoice(UnfinishedRefreshChoice.CONTINUE) }, modifier = Modifier.testTag("continueRefresh")) { Text("Continue") }
+            }
+        },
+        dismissButton = { TextButton(onClick = { onChoice(UnfinishedRefreshChoice.NOT_NOW) }) { Text("Not now") } })
 }

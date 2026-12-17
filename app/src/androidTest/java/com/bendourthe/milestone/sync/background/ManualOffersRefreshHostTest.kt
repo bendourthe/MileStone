@@ -16,6 +16,7 @@ import com.bendourthe.milestone.sync.RefreshPage
 import com.bendourthe.milestone.sync.RefreshPhase
 import com.bendourthe.milestone.sync.RefreshProgress
 import com.bendourthe.milestone.sync.RefreshTarget
+import com.bendourthe.milestone.sync.stageLabel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -36,14 +37,14 @@ import kotlin.coroutines.resume
 class ManualOffersRefreshHostTest {
     @Test fun ongoingNotificationShowsProgressAndAnAppOwnedStopAction() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val progress = "Processing offer 3 of 5 (2 confirmed, 0 pending)"
-        val notification = Notifications.refreshingOffers(context, "manual-refresh-test", progress,
-            card = "Chase Sapphire Reserve", program = "Chase")
+        val progress = RefreshProgress(RefreshTarget(), 0, 1, programId = "chase", phase = RefreshPhase.CHECKING_OFFERS,
+            cardLabel = "Chase Sapphire Reserve")
+        val notification = Notifications.refreshingPage(context, RefreshPage.OFFERS, "manual-refresh-test", progress)
         val stop = notification.actions.single()
         assertEquals("MileStone is refreshing offers", notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
         assertEquals("Chase \u00B7 Sapphire Reserve", notification.extras.getCharSequence(Notification.EXTRA_TITLE_BIG)?.toString())
         assertEquals(null, notification.extras.getCharSequence(Notification.EXTRA_TEXT))
-        assertEquals(progress, notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString())
+        assertEquals(progress.stageLabel(RefreshPage.OFFERS), notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString())
         assertEquals(Notification.VISIBILITY_PRIVATE, notification.visibility)
         val dismiss = requireNotNull(notification.deleteIntent)
         assertEquals(context.packageName, dismiss.creatorPackage)
@@ -52,6 +53,17 @@ class ManualOffersRefreshHostTest {
         assertEquals(Notification.FLAG_ONGOING_EVENT, notification.flags and Notification.FLAG_ONGOING_EVENT)
         assertEquals("Stop", stop.title.toString())
         assertEquals(context.packageName, stop.actionIntent.creatorPackage)
+        assertTrue(stop.actionIntent.isImmutable)
+    }
+
+    @Test fun benefitsRefreshInTheServiceShowsAnOngoingNotificationWithStop() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val notification = Notifications.refreshingPage(context, RefreshPage.BENEFITS, "page-refresh-test", null)
+        assertEquals("MileStone is refreshing benefits", notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+        assertEquals("Starting refresh", notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+        assertEquals(Notification.FLAG_ONGOING_EVENT, notification.flags and Notification.FLAG_ONGOING_EVENT)
+        val stop = notification.actions.single()
+        assertEquals("Stop", stop.title.toString())
         assertTrue(stop.actionIntent.isImmutable)
     }
 

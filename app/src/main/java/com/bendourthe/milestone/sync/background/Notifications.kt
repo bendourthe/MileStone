@@ -71,35 +71,48 @@ object Notifications {
         progress.programId?.let { CardProducts.match(it, name)?.name }
     }
 
-    internal fun refreshingOffers(context: Context, token: String, progress: String?, card: String? = null,
-        fraction: Float? = null, program: String? = null): Notification {
-        val stop = PendingIntent.getService(context, token.hashCode(), ManualOffersRefreshService.stopIntent(context, token),
+    /** The notification id of a page refresh; the Offers page keeps its earlier id. */
+    internal fun pageNotificationId(page: RefreshPage): Int = when (page) {
+        RefreshPage.PROGRAMS -> 3
+        RefreshPage.BENEFITS -> 4
+        RefreshPage.OFFERS -> MANUAL_OFFERS_ID
+    }
+
+    /** The ongoing notification of a page refresh the page refresh service owns, with its Stop action (ADR-0013, D2). */
+    internal fun refreshingPage(context: Context, page: RefreshPage, stopId: String, progress: RefreshProgress?): Notification {
+        val id = pageNotificationId(page)
+        val stop = PendingIntent.getService(context, stopId.hashCode(), ManualPageRefreshService.stopIntent(context, page, stopId),
             PendingIntent.FLAG_IMMUTABLE)
-        val dismiss = PendingIntent.getService(context, token.hashCode(),
-            ManualOffersRefreshService.dismissIntent(context, token), PendingIntent.FLAG_IMMUTABLE)
-        val open = PendingIntent.getActivity(context, MANUAL_OFFERS_ID, Intent(context, MainActivity::class.java)
+        val dismiss = PendingIntent.getService(context, stopId.hashCode() + 1,
+            ManualPageRefreshService.dismissIntent(context, page, stopId), PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(context, id, Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(context, MANUAL_OFFERS_CHANNEL)
+        val stage = progress?.stageLabel(page) ?: "Starting refresh"
+        val builder = Notification.Builder(context, if (page == RefreshPage.OFFERS) MANUAL_OFFERS_CHANNEL else PAGE_REFRESH_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("MileStone is refreshing offers")
-            .setStyle(Notification.BigTextStyle()
-                .setBigContentTitle(listOfNotNull(program, card?.removePrefix("$program ")).distinct().joinToString(" \u00B7 ").ifEmpty { null })
-                .bigText(progress ?: "Starting refresh"))
             .setDeleteIntent(dismiss)
             .setShowWhen(false)
             .setContentIntent(open)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
-            .setProgress(if (fraction == null) 0 else 100, ((fraction ?: 0f) * 100).toInt(), fraction == null)
             .addAction(Notification.Action.Builder(null, "Stop", stop).build())
+        if (page != RefreshPage.OFFERS) return builder
+            .setContentTitle(if (page == RefreshPage.PROGRAMS) "MileStone is refreshing programs" else "MileStone is refreshing benefits")
+            .setContentText(stage)
+            .setStyle(Notification.BigTextStyle().bigText(stage))
+            .setProgress(0, 0, true)
             .build()
-    }
-
-    internal fun updateRefreshingOffers(context: Context, token: String, progress: RefreshProgress?) {
-        context.getSystemService(NotificationManager::class.java).notify(MANUAL_OFFERS_ID,
-            refreshingOffers(context, token, progress.stageLabel(RefreshPage.OFFERS), offerProgressCard(progress), progress.offerCompletionFraction(),
-                program = if (progress?.programId == "chase") "Chase" else null))
+        val program = if (progress?.programId == "chase") "Chase" else null
+        val card = offerProgressCard(progress)
+        val fraction = progress.offerCompletionFraction()
+        return builder
+            .setContentTitle("MileStone is refreshing offers")
+            .setStyle(Notification.BigTextStyle()
+                .setBigContentTitle(listOfNotNull(program, card?.removePrefix("$program ")).distinct().joinToString(" \u00B7 ").ifEmpty { null })
+                .bigText(stage))
+            .setProgress(if (fraction == null) 0 else 100, ((fraction ?: 0f) * 100).toInt(), fraction == null)
+            .build()
     }
 
     internal suspend fun trackPageRefresh(
@@ -120,11 +133,7 @@ object Notifications {
             RefreshPage.BENEFITS -> "Benefits refresh"
             RefreshPage.OFFERS -> error("Offers has a service notification")
         }
-        val id = when (page) {
-            RefreshPage.PROGRAMS -> 3
-            RefreshPage.BENEFITS -> 4
-            RefreshPage.OFFERS -> error("Offers has a service notification")
-        }
+        val id = pageNotificationId(page)
         val action = "${context.packageName}.REFRESH_NOTICE.${UUID.randomUUID()}"
         val dismissAction = "$action.DISMISS"
         var dismissed = false

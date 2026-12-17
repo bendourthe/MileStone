@@ -160,8 +160,17 @@ fun MileStoneApp(
     /** Purchase comparison and card library (ADR-0011); built from the container when not given. */
     createPurchaseViewModel: (() -> com.bendourthe.milestone.ui.purchase.PurchaseViewModel)? = null,
     createCardLibraryViewModel: (() -> com.bendourthe.milestone.ui.cards.CardLibraryViewModel)? = null,
+    /** Short notices from page refreshes, such as a program skipped after a refused password. */
+    pageNotices: kotlinx.coroutines.flow.Flow<String> = kotlinx.coroutines.flow.emptyFlow(),
+    /** Page refreshes MileStone's process ended during, offered on their own page (ADR-0013, D2). */
+    unfinishedRefreshes: kotlinx.coroutines.flow.StateFlow<Map<RefreshPage, com.bendourthe.milestone.sync.PendingPageRefresh>> =
+        kotlinx.coroutines.flow.MutableStateFlow(emptyMap()),
+    onUnfinishedRefresh: (com.bendourthe.milestone.sync.PendingPageRefresh, com.bendourthe.milestone.ui.components.UnfinishedRefreshChoice) -> Unit = { _, _ -> },
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(pageNotices) {
+        pageNotices.collect { snackbarHostState.showSnackbar(it, withDismissAction = true, duration = androidx.compose.material3.SnackbarDuration.Long) }
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val showBar = listOf(Catalog::class, Search::class, Purchase::class, CardLibrary::class).none { destination?.hasRoute(it) == true }
@@ -183,6 +192,17 @@ fun MileStoneApp(
     val openBenefitsSearch: () -> Unit = { openSearchFor(com.bendourthe.milestone.domain.SearchTab.BENEFITS) }
     val openOffersSearch: () -> Unit = { openSearchFor(com.bendourthe.milestone.domain.SearchTab.OFFERS) }
     val activity = LocalActivity.current
+    val unfinished by unfinishedRefreshes.collectAsStateWithLifecycle()
+    val currentPage = when (topLevels.firstOrNull { top ->
+        destination?.hierarchy?.any { d -> (listOf(top.routeClass) + top.children).any { d.hasRoute(it) } } == true }?.route) {
+        Dashboard -> RefreshPage.PROGRAMS
+        Benefits -> RefreshPage.BENEFITS
+        Offers -> RefreshPage.OFFERS
+        else -> null
+    }
+    unfinished[currentPage]?.let { record ->
+        com.bendourthe.milestone.ui.components.UnfinishedRefreshDialog(record) { choice -> onUnfinishedRefresh(record, choice) }
+    }
 
     Scaffold(
         bottomBar = {
@@ -513,8 +533,8 @@ private fun appOffersViewModel(): com.bendourthe.milestone.ui.offers.OffersViewM
             offers = container.offers, cardLinks = container.offerCardLinks, actions = container.offerActions,
             amexChoices = container.amexOfferChoices,
             resumeAmexEnrollment = {
-                if (!com.bendourthe.milestone.sync.background.ManualOffersRefreshService.start(appContext,
-                        programId = "amex", skipCardInventory = true)) {
+                if (!com.bendourthe.milestone.sync.background.ManualPageRefreshService.start(appContext, RefreshPage.OFFERS,
+                        com.bendourthe.milestone.sync.RefreshTarget(programId = "amex"), skipCardInventory = true)) {
                     container.syncManager.refreshPage(RefreshPage.OFFERS,
                         com.bendourthe.milestone.sync.RefreshTarget(programId = "amex"))
                 }

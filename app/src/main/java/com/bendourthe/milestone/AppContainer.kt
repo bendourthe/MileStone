@@ -67,6 +67,7 @@ import java.io.File
 
 private val Context.settingsStore by preferencesDataStore(DataStoreSettingsRepository.STORE_NAME)
 private val Context.syncRunLogStore by preferencesDataStore(com.bendourthe.milestone.sync.DataStoreSyncRunLog.STORE_NAME)
+private val Context.pendingRefreshStore by preferencesDataStore(com.bendourthe.milestone.sync.PendingPageRefreshStore.STORE_NAME)
 
 /** Builds the app's data and sync objects once; created in [MileStoneApplication.onCreate]. */
 class AppContainer(context: Context) {
@@ -220,6 +221,59 @@ class AppContainer(context: Context) {
         summarizeCatchUp = false
     }
 
+    /** Page refreshes the process ended during, offered as Continue / Start over / Not now (ADR-0013, D2). */
+    val pendingRefreshes: com.bendourthe.milestone.sync.PendingPageRefreshStore by lazy {
+        com.bendourthe.milestone.sync.PendingPageRefreshStore(appContext.pendingRefreshStore)
+    }
+
+    /**
+     * Unfinished page refreshes from before this process started, offered once as Continue / Start over / Not now. A
+     * record the running service writes belongs to a live refresh and is never offered in the same process.
+     */
+    val offeredRefreshes = kotlinx.coroutines.flow.MutableStateFlow<Map<com.bendourthe.milestone.sync.RefreshPage,
+        com.bendourthe.milestone.sync.PendingPageRefresh>>(emptyMap())
+    private val unfinishedChecked = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** Reads the records left by a process that ended mid-refresh; contacts no issuer. Runs once per process. */
+    private suspend fun checkUnfinishedRefreshes() {
+        if (!unfinishedChecked.compareAndSet(false, true)) return
+        val programs = accounts.observeAccounts().first().map { it.programId }.toSet()
+        val refreshing = syncManager.refreshingPages.value
+        val offered = pendingRefreshes.pending.first().mapNotNull { (page, record) ->
+            val kept = record.resolve(programs, page in refreshing)
+            if (kept == null) pendingRefreshes.clear(page)
+            kept?.let { page to it }
+        }.toMap()
+        if (offered.isNotEmpty()) DiagnosticLog.i("MileStoneSync", "Unfinished refresh offered: ${offered.keys.joinToString { it.name }}")
+        offeredRefreshes.value = offered
+    }
+
+    /** Clears an offered unfinished refresh after the user's choice; Not now also forgets its record. */
+    internal suspend fun answerUnfinishedRefresh(page: com.bendourthe.milestone.sync.RefreshPage, forget: Boolean) {
+        offeredRefreshes.value = offeredRefreshes.value - page
+        if (forget) pendingRefreshes.clear(page)
+    }
+
+    /** Short notices for the visible page, such as a program a page refresh skipped. */
+    val pageNotices = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 4)
+
+    /**
+     * Applies the page's sign-in pause rule before a page refresh (ADR-0013): resumes the pauses the page may lift and
+     * returns the programs it skips, after telling the user why.
+     */
+    internal suspend fun preparePageRefresh(page: com.bendourthe.milestone.sync.RefreshPage,
+        target: com.bendourthe.milestone.sync.RefreshTarget): Set<String> {
+        vaultReady()
+        val pauses = com.bendourthe.milestone.sync.PagePauses.of(page, syncManager.refreshProgramIds(page, target),
+            vault.statuses.value.filterValues { it.blocked }.keys, accounts.observeAccounts().first())
+        pauses.lift.forEach { vault.unblock(it) }
+        if (pauses.skip.isNotEmpty()) {
+            pauses.skip.forEach { DiagnosticLog.i("MileStoneSync", "$it skipped by the ${page.name} refresh: password refused") }
+            pageNotices.tryEmit(com.bendourthe.milestone.sync.PagePauses.REFUSED_NOTICE)
+        }
+        return pauses.skip
+    }
+
     /** One scheduled refresh per schedule period: the alarm or the app-open catch-up, whichever comes first. */
     val syncRunLog: com.bendourthe.milestone.sync.SyncRunLog by lazy {
         com.bendourthe.milestone.sync.DataStoreSyncRunLog(appContext.syncRunLogStore)
@@ -231,6 +285,7 @@ class AppContainer(context: Context) {
      * it (ADR-0013).
      */
     suspend fun refreshOnOpen(summarize: Boolean) {
+        checkUnfinishedRefreshes()
         // Catches up a reminder check the phone missed; records keep it from repeating one already posted.
         benefitReminders.check()
         vaultReady()
