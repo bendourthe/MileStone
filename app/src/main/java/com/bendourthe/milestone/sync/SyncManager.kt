@@ -317,7 +317,8 @@ class SyncManager(
                 if (serviceOffers) manualOfferResults.clear()
                 synchronized(inFlight) { pagePrograms[page] = ids }
                 val phase = if (serviceOffers) RefreshPhase.QUEUED else RefreshPhase.CONNECTING
-                _refreshProgress.update { it + (page to RefreshProgress(target, 0, ids.size, phase = phase)) }
+                val tally = if (page == RefreshPage.BENEFITS) seedCardTally(ids, target) else emptyMap()
+                _refreshProgress.update { it + (page to RefreshProgress(target, 0, ids.size, phase = phase, cards = tally)) }
                 coroutineScope {
                     ids.map { id -> launch {
                         // Each program's request runs in this page's job; a service page keeps it through an activity stop.
@@ -331,7 +332,8 @@ class SyncManager(
                         if (target.card == null && page != RefreshPage.OFFERS) awaitProgramWork(id, scope = RefreshScopes.of(page))
                         onProgramDone(id)
                         _refreshProgress.update { progress -> progress[page]?.let { current ->
-                            progress + (page to current.copy(completedPrograms = (current.completedPrograms + 1).coerceAtMost(current.totalPrograms)))
+                            progress + (page to current.copy(completedPrograms = (current.completedPrograms + 1).coerceAtMost(current.totalPrograms),
+                                cards = current.cards[id]?.let { current.cards + (id to it.ended()) } ?: current.cards))
                         } ?: progress }
                     } }.joinAll()
                 }
@@ -355,6 +357,29 @@ class SyncManager(
         } }
         job.start()
         job
+    }
+
+    /** Each program's stored card count (one for a single-card request); a program with none waits for discovery. */
+    private suspend fun seedCardTally(ids: List<String>, target: RefreshTarget): Map<String, CardTally> =
+        ids.associateWith { id ->
+            CardTally(if (target.card != null) 1 else cards?.observeCards(id)?.first()?.size?.takeIf { it > 0 })
+        }
+
+    /**
+     * A Benefits reader's card news: a discovered count or one card's outcome. Every page tallying [programId] counts
+     * it, whichever program its banner shows, and an outcome repeated for the same card counts once.
+     */
+    fun reportCardOutcome(programId: String, detail: RefreshDetail) {
+        val (position, discovered) = when (detail.step) {
+            RefreshStep.CARDS_FOUND -> 0 to detail.current
+            in RefreshDetail.OUTCOME_STEPS -> (detail.current ?: return) to detail.total
+            else -> return
+        }
+        _refreshProgress.update { progress -> progress.mapValues { (_, current) ->
+            current.cards[programId]?.let { tally ->
+                current.copy(cards = current.cards + (programId to tally.withOutcome(position, discovered)))
+            } ?: current
+        } }
     }
 
     /** Waits for the program's sign-in and balance work and, of its downstream work, only the kinds in [scope]. */

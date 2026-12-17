@@ -59,24 +59,28 @@ data class RefreshDetail(val step: RefreshStep, val current: Int? = null, val to
         require(current == null || total == null || current <= total)
         require(confirmed >= 0 && pending >= 0) }
     companion object {
+        private val CARD_STEPS = setOf(RefreshStep.READING_CARD, RefreshStep.READING_TRACKERS, RefreshStep.READING_DETAILS,
+            RefreshStep.CARD_READ, RefreshStep.CARD_PARTIAL, RefreshStep.CARD_NOT_READ)
+        /** A card step that ends a card: the tally counts it once. */
+        val OUTCOME_STEPS = setOf(RefreshStep.CARD_READ, RefreshStep.CARD_PARTIAL, RefreshStep.CARD_NOT_READ)
         fun cardOutcome(outcome: String, current: Int, total: Int?) = RefreshDetail(when (outcome) {
             "read" -> RefreshStep.CARD_READ
             "listUnread" -> RefreshStep.CARD_PARTIAL
             else -> RefreshStep.CARD_NOT_READ
         }, current, total)
     }
-    fun label(): String {
-        val card = if (current != null && total != null) " (card $current of $total)" else ""
+    /** The step alone; a card step's position is [position], shown on the card row (Phase 3 banner). */
+    fun stage(): String {
         val offer = current?.let { " $it" + total?.let { count -> " of $count" }.orEmpty() }.orEmpty()
         return when (step) {
             RefreshStep.DETECTING_CARDS -> "Detecting cards"
             RefreshStep.CARDS_FOUND -> "Found $current ${if (current == 1) "card" else "cards"}"
-            RefreshStep.READING_CARD -> "Opening card$card"
-            RefreshStep.READING_TRACKERS -> "Reading spending and credit trackers$card"
-            RefreshStep.READING_DETAILS -> "Reading benefit details$card"
-            RefreshStep.CARD_READ -> "Read benefits$card"
-            RefreshStep.CARD_PARTIAL -> "Some benefits could not be read$card"
-            RefreshStep.CARD_NOT_READ -> "Could not update card benefits$card"
+            RefreshStep.READING_CARD -> "Opening card"
+            RefreshStep.READING_TRACKERS -> "Reading spending and credit trackers"
+            RefreshStep.READING_DETAILS -> "Reading benefit details"
+            RefreshStep.CARD_READ -> "Read benefits"
+            RefreshStep.CARD_PARTIAL -> "Some benefits could not be read"
+            RefreshStep.CARD_NOT_READ -> "Could not update card benefits"
             RefreshStep.OFFERS_FOUND -> "Found $current offers to add${total?.let { " ($it offers checked)" }.orEmpty()}"
             RefreshStep.REMOVING_OFFERS -> "Removing outdated offers$offer"
             RefreshStep.CHECKING_OFFER -> "Checking offer$offer"
@@ -84,11 +88,46 @@ data class RefreshDetail(val step: RefreshStep, val current: Int? = null, val to
             RefreshStep.PROCESSING_OFFER -> "Processing offer$offer ($confirmed confirmed, $pending pending)"
         }
     }
+
+    /** "card 2 of 5" for a card step whose position and total are both known; [knownTotal] fills a missing total. */
+    fun position(knownTotal: Int? = null): String? {
+        val of = total ?: knownTotal
+        return if (step in CARD_STEPS && current != null && of != null && current in 1..of) "card $current of $of" else null
+    }
+
+    /** One line, as the notification shows it. */
+    fun label(): String = stage() + position()?.let { " ($it)" }.orEmpty()
+}
+
+/**
+ * One program's cards during a Benefits page refresh. [total] is the stored or discovered count (null when neither is
+ * known yet); [finished] holds card positions with an outcome, so a repeated outcome counts once.
+ */
+data class CardTally(val total: Int?, val finished: Set<Int> = emptySet()) {
+    /** The program's part of the page total: 1 while its count is unknown, never below its finished cards. */
+    val share: Int get() = maxOf(total ?: 1, finished.size)
+
+    fun withOutcome(position: Int, discovered: Int? = null): CardTally =
+        copy(total = discovered ?: total, finished = if (position >= 1) finished + position else finished)
+
+    /** A program that ended has no card left to check. */
+    fun ended(): CardTally = copy(finished = finished + (1..share))
 }
 
 data class RefreshProgress(val target: RefreshTarget, val completedPrograms: Int, val totalPrograms: Int,
-    val programId: String? = null, val card: CardKey? = null, val phase: RefreshPhase = RefreshPhase.CONNECTING, val cardLabel: String? = null, val detail: RefreshDetail? = null) {
+    val programId: String? = null, val card: CardKey? = null, val phase: RefreshPhase = RefreshPhase.CONNECTING, val cardLabel: String? = null, val detail: RefreshDetail? = null,
+    /** Benefits page only: each program's card tally, so the bar advances per card across programs. */
+    val cards: Map<String, CardTally> = emptyMap()) {
     override fun toString() = "RefreshProgress(phase=$phase, completedPrograms=$completedPrograms, totalPrograms=$totalPrograms)"
+
+    /** Cards checked and cards in all, or null when the page keeps no tally or the total is 0. */
+    fun cardCounts(): Pair<Int, Int>? {
+        val total = cards.values.sumOf { it.share }
+        return if (total < 1) null else cards.values.sumOf { it.finished.size } to total
+    }
+
+    /** The shown card's position; a reader that knows no total takes it from the program's tally. */
+    fun cardPosition(): String? = detail?.position(programId?.let { cards[it]?.total })
 }
 
 internal fun RefreshProgress?.offerCountsLabel(): String? = this?.detail
@@ -104,14 +143,14 @@ internal fun RefreshProgress?.offerCompletionFraction(): Float? = this?.detail
     ?.let { val done = if (it.step == RefreshStep.REMOVING_OFFERS) it.current ?: 0 else it.confirmed + it.pending
         (done.toFloat() / requireNotNull(it.total)).coerceIn(0f, 1f) }
 
-internal fun RefreshProgress?.stageLabel(page: RefreshPage? = null): String {
+internal fun RefreshProgress?.stageLabel(page: RefreshPage? = null, withPosition: Boolean = true): String {
     val detail = this?.detail
     if (detail?.step == RefreshStep.PROCESSING_OFFER) {
         val position = detail.current?.let { " $it" + detail.total?.let { total -> " of $total" }.orEmpty() }.orEmpty()
         return "Adding offers$position"
     }
     if (detail?.step == RefreshStep.OFFERS_FOUND) return "Detecting offers"
-    return detail?.label() ?: when (this?.phase) {
+    return detail?.let { if (withPosition) it.label() else it.stage() } ?: when (this?.phase) {
     RefreshPhase.QUEUED -> when {
         page == RefreshPage.OFFERS -> "Preparing offers refresh"
         this?.target?.card == null -> "Waiting for an earlier refresh"

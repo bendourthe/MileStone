@@ -96,7 +96,8 @@ fun CardBenefitsScreen(viewModel: BenefitsViewModel, key: CardKey, onBack: () ->
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Benefits") }
         }
         if (isRefreshing) com.bendourthe.milestone.ui.components.PageRefreshProgress(refreshProgress,
-            cardLabel = page?.displayName?.takeIf { refreshProgress?.card == key })
+            cardLabel = page?.displayName?.takeIf { refreshProgress?.card == key },
+            page = com.bendourthe.milestone.sync.RefreshPage.BENEFITS)
     } }, snackbarHost = { snackbarHostState?.let { androidx.compose.material3.SnackbarHost(it) } }) { padding ->
         val current = page
         if (current == null || current === LOADING) {

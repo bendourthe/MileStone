@@ -206,7 +206,8 @@ fun BenefitsScreen(
     }
         if (isRefreshing) com.bendourthe.milestone.ui.components.PageRefreshProgress(refreshProgress,
             cardsState?.programs?.firstOrNull { it.programId == refreshProgress?.programId }?.name,
-            cardsState?.tiles?.firstOrNull { it.key == refreshProgress?.card }?.displayName)
+            cardsState?.tiles?.firstOrNull { it.key == refreshProgress?.card }?.displayName,
+            page = com.bendourthe.milestone.sync.RefreshPage.BENEFITS)
     } }, snackbarHost = { SnackbarHost(snackbarHostState) }) { outer ->
         val showBanner = remindersOn && !allowed && (state as? BenefitsUiState.Cards)?.tiles?.isNotEmpty() == true
         Column(Modifier.fillMaxSize().padding(top = outer.calculateTopPadding())) {

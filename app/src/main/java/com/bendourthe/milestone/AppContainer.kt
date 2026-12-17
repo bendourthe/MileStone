@@ -357,6 +357,7 @@ class AppContainer(context: Context) {
                     syncManager.markCardActivity(key.programId, com.bendourthe.milestone.sync.RefreshPhase.UPDATING_BENEFITS, name, key)
                 }, onReadProgress = { id, key, name, detail ->
                     syncManager.markCardActivity(id, com.bendourthe.milestone.sync.RefreshPhase.UPDATING_BENEFITS, name, key, detail)
+                    syncManager.reportCardOutcome(id, detail)
                 }),
                 ChaseBenefitsSource(
                     profiles, sessions,
@@ -365,7 +366,10 @@ class AppContainer(context: Context) {
                         connections.connections(program.programId)
                     },
                     hasher = { bindingHasher },
-                    onCardReading = { id, name -> syncManager.markCardActivity(id, com.bendourthe.milestone.sync.RefreshPhase.UPDATING_BENEFITS, name) },
+                    onReadProgress = { id, name, detail ->
+                        syncManager.markCardActivity(id, com.bendourthe.milestone.sync.RefreshPhase.UPDATING_BENEFITS, name, detail = detail)
+                        syncManager.reportCardOutcome(id, detail)
+                    },
                 ),
             ),
             cards = cards,

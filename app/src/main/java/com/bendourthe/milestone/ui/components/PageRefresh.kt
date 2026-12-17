@@ -70,29 +70,33 @@ internal fun PageRefreshProgress(progress: RefreshProgress?, programLabel: Strin
         }
     }
     val counts = progress.offerCountsLabel()
-    val stage = if (counts != null) "Adding offers" else progress.stageLabel(page)
+    // Off the Offers page, a card's position moves to the card row, so the stage row never wraps (Phase 3 banner).
+    val position = if (page == RefreshPage.OFFERS || counts != null) null else progress?.cardPosition()
+    val stage = if (counts != null) "Adding offers" else progress.stageLabel(page, withPosition = position == null)
+    val end = counts ?: position?.let { "($it)" }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("pageRefreshProgress"),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (program == null) {
-            Text(stage, style = MaterialTheme.typography.labelLarge)
-        } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(program, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                Text(stage, Modifier.weight(2f), style = MaterialTheme.typography.labelLarge,
-                    textAlign = TextAlign.End)
-            }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            program?.let { Text(it, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+            Text(stage, Modifier.weight(1f).testTag("refreshStage"), style = MaterialTheme.typography.labelLarge,
+                textAlign = if (program == null) TextAlign.Start else TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (card != null || counts != null) {
+        if (card != null || end != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(card.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                Text(card.orEmpty(), Modifier.weight(1f).testTag("refreshCard"), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                counts?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End) }
+                end?.let { Text(it, Modifier.testTag("refreshPosition"), style = MaterialTheme.typography.bodyMedium, maxLines = 1,
+                    softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
         val offerFraction = progress.offerCompletionFraction()
+        val cardCounts = if (page == RefreshPage.BENEFITS) progress?.cardCounts() else null
         if (offerFraction != null) {
             LinearProgressIndicator(progress = { offerFraction }, modifier = Modifier.fillMaxWidth())
+        } else if (cardCounts != null) {
+            val (checked, total) = cardCounts
+            LinearProgressIndicator(progress = { (checked.toFloat() / total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().testTag("cardProgressBar"))
+            Text("$checked of $total ${if (total == 1) "card" else "cards"} checked", style = MaterialTheme.typography.bodySmall)
         } else if (progress != null && progress.totalPrograms > 1) {
             LinearProgressIndicator(progress = { progress.completedPrograms.toFloat() / progress.totalPrograms }, modifier = Modifier.fillMaxWidth())
             Text("${progress.completedPrograms} of ${progress.totalPrograms} programs checked", style = MaterialTheme.typography.bodySmall)
