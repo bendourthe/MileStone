@@ -41,6 +41,7 @@ class SyncManagerBackgroundSignInTest {
     private val signIns = mutableListOf<SignInContext?>()
     private val joins = mutableListOf<String>()
     private var usable = true
+    private var paused = false
     private var present = true
     private var time = LocalDateTime.of(2026, 12, 16, 10, 0)
     private lateinit var manager: SyncManager
@@ -64,6 +65,7 @@ class SyncManagerBackgroundSignInTest {
         presence = PresenceGate { present },
         backgroundSignIn = BackgroundSignInPolicy(sessions, accounts, { usable }, { time }),
         onUserJoinedSignIn = { joins += it },
+        signInPaused = { paused },
     ).also { manager = it }
 
     private suspend fun connected() {
@@ -111,6 +113,52 @@ class SyncManagerBackgroundSignInTest {
         assertTrue(signIns.isEmpty())
     }
 
+    // Owner decision 2026-12-18: a tile shows only a refresh the user asked for, the scheduled refresh, or a pause.
+    private suspend fun TestScope.assertKeepAliveLeavesTheTile(miss: SyncResult, stop: SyncResult? = null) {
+        read = { miss }
+        stop?.let { signIn = { it } }
+        build().refreshAll(RefreshReason.KEEP_ALIVE).join()
+        assertEquals(if (stop == null) 0 else 1, signIns.size)
+        assertTrue(accounts.syncWrites.isEmpty())
+        assertEquals(AccountStatus.CONNECTED, account().status)
+    }
+
+    @Test
+    fun aBackgroundPageThatFailsToLoadLeavesTheTileUnchanged() = runTest {
+        connected()
+        assertKeepAliveLeavesTheTile(SyncResult.Failure(FailureReason.Network(null)))
+    }
+
+    @Test
+    fun aBackgroundSignInThatStopsUnfinishedLeavesTheTileUnchanged() = runTest {
+        connected()
+        assertKeepAliveLeavesTheTile(SyncResult.NeedsReconnect, SyncResult.Failure(FailureReason.SignInUnfinished))
+    }
+
+    @Test
+    fun aBackgroundSignInThatNeedsAnApprovalLeavesTheTileUnchanged() = runTest {
+        connected()
+        assertKeepAliveLeavesTheTile(SyncResult.NeedsReconnect, SyncResult.Failure(FailureReason.ApprovalNeeded))
+    }
+
+    @Test
+    fun aBackgroundStopThatPausedTheSavedSignInShowsOnTheTile() = runTest {
+        connected()
+        signIn = { paused = true; SyncResult.Failure(FailureReason.PasswordRefused) }
+        build().refreshAll(RefreshReason.KEEP_ALIVE).join()
+        assertEquals(AccountStatus.ERROR, account().status)
+        assertEquals(FailureReason.PasswordRefused, account().lastError)
+    }
+
+    @Test
+    fun aPageMissOfAnAlreadyPausedProgramStaysQuiet() = runTest {
+        connected()
+        paused = true
+        read = { SyncResult.Failure(FailureReason.Network(null)) }
+        build().refreshAll(RefreshReason.KEEP_ALIVE).join()
+        assertTrue(accounts.syncWrites.isEmpty())
+    }
+
     @Test
     fun aPausedProgramIsSkipped() = runTest {
         connected()
@@ -139,7 +187,7 @@ class SyncManagerBackgroundSignInTest {
     }
 
     @Test
-    fun anAutoPushThatExpiresLeavesApprovalNeededOnTheTileWithoutANotification() = runTest {
+    fun anAutoPushThatExpiresLeavesTheTileUnchangedWithoutANotification() = runTest {
         connected()
         signIn = { delay(120_000); SyncResult.Failure(FailureReason.ApprovalNeeded) }
         val results = mutableListOf<SyncResult>()
@@ -155,19 +203,20 @@ class SyncManagerBackgroundSignInTest {
             backgroundSignIn = BackgroundSignInPolicy(sessions, accounts, { usable }, { time }),
             onResult = { _, result, _ -> results += result },
         ).also { manager = it }.refreshAll(RefreshReason.KEEP_ALIVE).join()
-        assertEquals(FailureReason.ApprovalNeeded, account().lastError)
-        // AppContainer posts a notification only for a signed-out program without a usable saved sign-in.
-        assertEquals(listOf<SyncResult>(SyncResult.Failure(FailureReason.ApprovalNeeded)), results)
+        // Owner decision 2026-12-18: a background stop that does not pause the saved sign-in stays off the tile;
+        // the next refresh the user starts asks for the approval with the user present.
+        assertEquals(null, account().lastError)
+        assertTrue(results.isEmpty())
     }
 
     @Test
-    fun anAttemptCutOffByProcessDeathShowsInterruptedOnTheNextKeepAlive() = runTest {
+    fun anAttemptCutOffByProcessDeathIsNotRetriedAndStaysOffTheTile() = runTest {
         connected()
         // A previous process claimed this session end and died before recording an outcome.
         sessions.claimReSignIn("p1")
         build().refreshAll(RefreshReason.KEEP_ALIVE).join()
         assertTrue(signIns.isEmpty())
-        assertEquals(FailureReason.Interrupted, account().lastError)
+        assertEquals(null, account().lastError)
     }
 
     @Test

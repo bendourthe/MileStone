@@ -281,6 +281,7 @@ class AppContainer(context: Context) {
                 },
             ),
             onUserJoinedSignIn = { approvalPresence.recordTap(it) },
+            signInPaused = { id -> vault.statuses.value[id]?.let { it.saved && it.blocked } == true },
             onResult = ::onSyncResult,
             scheduledBefore = { now -> settings.refreshInterval.first().lastAt(now) },
             benefitsSource = AdapterBenefitsSource(

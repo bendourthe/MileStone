@@ -81,7 +81,7 @@ A program is present for 2 minutes after the user taps Approve sign-in on its ti
 
 ## Background Re-Sign-In
 
-The 15-minute keep-alive signs a program in again when its own read lands on the sign-in page, once per session end, at most 3 times per program per local day, never between 22:00 and 07:00, and only in the first 20 minutes of a run. It never chooses app approval and never lifts a pause; a site that pushes an approval by itself is waited for quietly, then the tile shows Approve sign-in. An attempt cut off by the system shows "Interrupted" instead of a second attempt. A user Refresh, Approve sign-in or app open during a background sign-in that already sent the password joins it, so the password is sent once.
+The 15-minute keep-alive signs a program in again when its own read lands on the sign-in page, once per session end, at most 3 times per program per local day, never between 22:00 and 07:00, and only in the first 20 minutes of a run. It never chooses app approval and never lifts a pause; a site that pushes an approval by itself is waited for quietly. An attempt cut off by the system is not tried again for that session end. Keep-alive results stay off the tiles (they are written to the diagnostics file only), except the sign-in stop that paused automatic sign-in, which only the user can lift ([ADR-0012](../decisions/0012-background-sign-in-and-method-fallback.md), 2026-12-18). A sign-in error shown after the submit got HTTP 403 or 429 counts as unfinished, not as a refused password. A user Refresh, Approve sign-in or app open during a background sign-in that already sent the password joins it, so the password is sent once.
 
 ## Sign-In Lanes
 

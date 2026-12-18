@@ -83,6 +83,8 @@ class SyncManager(
     private val backgroundSignIn: com.bendourthe.milestone.sync.background.BackgroundSignInPolicy? = null,
     /** A user tap joined a background sign-in that already sent the password; records presence for that program. */
     private val onUserJoinedSignIn: (programId: String) -> Unit = {},
+    /** True while a saved sign-in is paused until the user acts (refused password, robot check, repeated stops). */
+    private val signInPaused: (programId: String) -> Boolean = { false },
 ) {
     /** Programs whose running sign-in has read the saved password; a user run then joins it instead of replacing it. */
     private val passwordSent: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
@@ -1131,7 +1133,7 @@ class SyncManager(
                 val checked = checkPlausible(result, account?.balance, interactive = false)
                 if (reason in BACKGROUND_REASONS) backgroundResults[programId] = checked
                 // A miss stays quiet only while nobody joined: a user waiting on this run sees its outcome.
-                if (account != null && isQuietMiss(reason, checked) && programId !in joinedVisibly) {
+                if (account != null && isQuietMiss(reason, checked, signInPaused(programId)) && programId !in joinedVisibly) {
                     DiagnosticLog.i(TAG, "Keep-alive miss for $programId (${if (checked == SyncResult.NeedsReconnect) "signed-out" else (checked as SyncResult.Failure).reason.code}) left the tile unchanged")
                     return@withLock
                 }
@@ -1234,12 +1236,16 @@ class SyncManager(
          * Background session expiry and an incomplete balance read leave saved data and its existing status intact.
          * A due, explicit or genuinely failed data refresh still follows the normal recovery policy.
          */
-        fun isQuietMiss(reason: RefreshReason, result: SyncResult): Boolean =
-            reason == RefreshReason.KEEP_ALIVE && (result == SyncResult.NeedsReconnect ||
-                result is SyncResult.Failure && isQuietReason(result.reason))
-
-        fun isQuietReason(reason: FailureReason): Boolean = reason == FailureReason.Timeout ||
-            reason == FailureReason.Unparseable || reason == FailureReason.NeedsAttention
+        /**
+         * A keep-alive result nobody asked for leaves the tile as it was (owner decision 2026-12-18), except the
+         * sign-in stop that paused automatic sign-in [paused]: that one needs the user, so it shows.
+         */
+        fun isQuietMiss(reason: RefreshReason, result: SyncResult, paused: Boolean = false): Boolean =
+            reason == RefreshReason.KEEP_ALIVE && when (result) {
+                SyncResult.NeedsReconnect -> true
+                is SyncResult.Failure -> !(paused && result.reason.isSignInStop)
+                else -> false
+            }
 
         /** Only an observed signed-out page establishes that the session ended. */
         fun endsSession(read: SyncResult): Boolean = read == SyncResult.NeedsReconnect
