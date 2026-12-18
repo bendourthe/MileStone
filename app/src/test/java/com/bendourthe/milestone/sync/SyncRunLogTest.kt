@@ -66,4 +66,16 @@ class SyncRunLogTest {
         assertFalse(log.claimPeriod(earlier, earlier + 1))
         assertTrue(log.isClaimed(earlier, earlier + 1))
     }
+
+    @Test
+    fun aClaimMadeUnderAClockMonthsAheadDoesNotBlockLaterPeriods() = runTest(UnconfinedTestDispatcher()) {
+        val log = log(this)
+        val ahead = period + 90 * 86_400_000L
+        assertTrue(log.claimPeriod(ahead, ahead + 1))
+        // The clock is corrected: the stored claim is beyond any period, so it came from the wrong clock.
+        assertFalse(log.isClaimed(period, now))
+        assertTrue(log.claimPeriod(period, now))
+        assertTrue(log.isClaimed(period, now))
+        assertFalse(log.claimPeriod(period, now))
+    }
 }

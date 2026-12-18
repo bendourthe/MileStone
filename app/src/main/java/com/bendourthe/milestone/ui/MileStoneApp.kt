@@ -437,7 +437,10 @@ fun MileStoneApp(
                     // "Load terms now" is a single-card Benefits refresh, which reads the card's terms while they are missing.
                     else com.bendourthe.milestone.ui.benefits.BenefitDetailsScreen(benefits, key, route.key, onBack = { navController.popBackStack() },
                         onLoadTerms = { dashboardViewModel.refreshPage(RefreshPage.BENEFITS, com.bendourthe.milestone.sync.RefreshTarget(key.programId, key)) },
-                        loadingTerms = RefreshPage.BENEFITS in refreshingPages && refreshProgress[RefreshPage.BENEFITS]?.target?.card == key)
+                        // Any running Benefits refresh that covers this card reads its missing terms, so the screen shows it loading.
+                        loadingTerms = RefreshPage.BENEFITS in refreshingPages && refreshProgress[RefreshPage.BENEFITS]?.target.let { target ->
+                            target == null || target.card == key || target.card == null && (target.programId == null || target.programId == key.programId)
+                        })
                 }
             }
             composable<Search> { entry ->

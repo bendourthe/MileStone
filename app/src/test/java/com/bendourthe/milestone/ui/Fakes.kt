@@ -265,7 +265,8 @@ class FakeCards : CardRepository {
     override suspend fun applyTerms(cardKey: CardKey, terms: Map<String, String>, readEpochMs: Long) {
         if (terms.isEmpty() || cards.value.none { it.key == cardKey }) return
         this.terms.update { stored ->
-            stored + (cardKey to stored[cardKey].orEmpty() + terms.mapValues { (key, text) ->
+            // One terms read is the card's whole set, as in RoomCardRepository.
+            stored + (cardKey to terms.mapValues { (key, text) ->
                 com.bendourthe.milestone.domain.BenefitTerms(cardKey, key, text.take(com.bendourthe.milestone.domain.BenefitTerms.MAX_CHARS), readEpochMs)
             })
         }

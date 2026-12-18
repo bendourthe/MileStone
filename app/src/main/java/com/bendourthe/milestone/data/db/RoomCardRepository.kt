@@ -237,10 +237,15 @@ class RoomCardRepository(private val db: MileStoneDatabase) : CardRepository, Co
         }
 
     override suspend fun applyTerms(cardKey: CardKey, terms: Map<String, String>, readEpochMs: Long) {
-        if (terms.isEmpty() || dao.card(cardKey.programId, cardKey.cardId) == null) return
-        db.benefitTermsDao().upsert(terms.map { (key, text) ->
-            BenefitTermsEntity(cardKey.programId, cardKey.cardId, key, text.take(BenefitTerms.MAX_CHARS), readEpochMs)
-        })
+        if (terms.isEmpty()) return
+        // One terms read is the card's whole set: titles the issuer dropped or renamed leave with the old set.
+        db.withTransaction {
+            if (dao.card(cardKey.programId, cardKey.cardId) == null) return@withTransaction
+            db.benefitTermsDao().deleteForCard(cardKey.programId, cardKey.cardId)
+            db.benefitTermsDao().upsert(terms.map { (key, text) ->
+                BenefitTermsEntity(cardKey.programId, cardKey.cardId, key, text.take(BenefitTerms.MAX_CHARS), readEpochMs)
+            })
+        }
     }
 
     override suspend fun termsReadAt(cardKey: CardKey): Long? = db.benefitTermsDao().lastRead(cardKey.programId, cardKey.cardId)

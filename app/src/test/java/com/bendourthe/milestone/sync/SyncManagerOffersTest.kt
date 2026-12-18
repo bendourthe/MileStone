@@ -368,7 +368,7 @@ class SyncManagerOffersTest {
             offersSource = { _, host, _ -> hosts += host })
         val startup = manager.refreshAll(RefreshReason.SCHEDULED)
         runCurrent()
-        val manual = manager.refreshServiceOffers(serviceHost)
+        val manual = manager.refreshServicePage(RefreshPage.OFFERS, serviceHost)
         runCurrent()
         assertTrue(manual.isActive)
         releaseBalance.complete(Unit)
@@ -400,7 +400,7 @@ class SyncManagerOffersTest {
             scope = backgroundScope, host = { Host }, cards = cards, offersSource = offersSource)
         val startup = automaticOffers(manager)
         runCurrent()
-        val manual = manager.refreshServiceOffers(serviceHost)
+        val manual = manager.refreshServicePage(RefreshPage.OFFERS, serviceHost)
         runCurrent()
         assertTrue(manual.isActive)
         releaseSignIn.complete(Unit)
@@ -429,9 +429,9 @@ class SyncManagerOffersTest {
                 reading.complete(Unit)
                 try { release.await() } finally { events += "released" }
             })
-        val refresh = manager.refreshServiceOffers(serviceHost)
+        val refresh = manager.refreshServicePage(RefreshPage.OFFERS, serviceHost)
         reading.await()
-        assertSame(refresh, manager.refreshServiceOffers(serviceHost))
+        assertSame(refresh, manager.refreshServicePage(RefreshPage.OFFERS, serviceHost))
         manager.cancelHeadless()
         activityHost = null
         runCurrent()
@@ -582,7 +582,7 @@ class SyncManagerOffersTest {
             val benefits = manager.refreshPage(RefreshPage.BENEFITS)
             benefitsStarted.await()
             runCurrent()
-            val manual = manager.refreshServiceOffers(serviceHost)
+            val manual = manager.refreshServicePage(RefreshPage.OFFERS, serviceHost)
             runCurrent()
             assertTrue("Offers must complete without waiting for Benefits", manual.isCompleted)
             assertTrue("The separately requested Benefits read must continue", benefits.isActive)
@@ -728,7 +728,7 @@ class SyncManagerOffersTest {
         val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program, amex)),
             BalanceSource { _, _, _, _ -> SyncResult.Success(10) }, backgroundScope, host = { Host },
             benefitsSource = benefitsSource, cards = cards, offersSource = offersSource)
-        val refresh = manager.refreshServiceOffers(serviceHost, RefreshTarget(programId = "amex"), skipCardInventory = true)
+        val refresh = manager.refreshServicePage(RefreshPage.OFFERS, serviceHost, RefreshTarget(programId = "amex"), skipCardInventory = true)
         runCurrent()
         refresh.join()
         assertEquals(listOf("amex"), readPrograms)
@@ -791,7 +791,7 @@ class SyncManagerOffersTest {
         val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(amex)),
             BalanceSource { _, _, _, _ -> SyncResult.Success(10) }, backgroundScope, host = { Host },
             cards = cardRepo, offersSource = offersSource, offersAutomation = automation)
-        val refresh = manager.refreshServiceOffers(object : WebViewHost by Host {}, RefreshTarget(programId = "amex"), skipCardInventory = true)
+        val refresh = manager.refreshServicePage(RefreshPage.OFFERS, object : WebViewHost by Host {}, RefreshTarget(programId = "amex"), skipCardInventory = true)
         runCurrent()
         refresh.join()
         val result = requireNotNull(manager.offersRefreshResult.value)

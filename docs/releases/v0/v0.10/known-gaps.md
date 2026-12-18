@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-17
-**Open items**: 6
+**Open items**: 10
 
 ## v0.10.0
 
@@ -14,10 +14,10 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 0 | 0 |
-| Deferred (DF) | 2 | 0 |
+| Deferred (DF) | 4 | 2 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
-| Missing tests / coverage gaps (MT) | 0 | 0 |
+| Missing tests / coverage gaps (MT) | 2 | 0 |
 | Quality-gate gaps (QG) | 4 | 0 |
 
 ### Open Items
@@ -57,9 +57,55 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Reason**: The scheduled run's Offers read still uses the activity's host, because passing the service host to `runOffers` switches it to the manual Offers flow. A cut-off automatic Offers read is marked interrupted and resumes at the next run. Phase 2 moved user page refreshes, Offers included, to the page refresh service, but not automatic runs.
 - **Suggested next step**: Give `runOffers` an explicit "automatic on a service host" mode, then pass the keep-alive host from `refreshAll`.
 
+#### DF-3 - A scheduled refresh claimed just before the process ends is lost for its period
+
+- **Source phase**: v0.10.0 Phase 6 (Tier 3 hostile review)
+- **Plan reference**: docs/decisions/0013-refresh-on-schedule-or-request.md, One run per period
+- **Reason**: `SyncRunLog` stores the claim before the run starts. If Android ends the keep-alive process right after the claim, every later open in that period sees the period as claimed, so neither the alarm retry nor the catch-up runs it; the next period refreshes normally. Not seen on a device.
+- **Suggested next step**: Store the claim as started, mark it done when `refreshAll(SCHEDULED)` returns, and let a catch-up take over a started claim older than the longest run (about 30 minutes). Record it as an ADR-0013 clarification.
+
+#### DF-5 - Chase terms are taken from the whole page, and an old product's terms stay until the next terms read
+
+- **Source phase**: v0.10.0 Phase 6 (Tier 3 hostile review)
+- **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 5
+- **Reason**: The Chase script reads every `div.termsAndConditions` block in the document. In the owner's captures all blocks sit in one panel for the selected card, but if Chase kept an earlier card's panel in the page after a card switch, that card's terms could be stored under the next card. Separately, a card whose product changed with the same last digits keeps the old product's terms until its next terms read (at most 30 days, or at once with "Load terms now"); a terms read now replaces the card's whole set (fixed in Phase 6).
+- **Suggested next step**: In the owner's live Benefits refresh (QG-4), compare each Chase card's `terms stored=` count with its benefit count; if counts look shared between cards, limit the query to the selected card's panel.
+
+#### DF-6 - Terms freshness is per card, and "does not publish terms" is inferred from a title match
+
+- **Source phase**: v0.10.0 Phase 6 (Goal review)
+- **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5
+- **Reason**: D5 says terms are read for benefits with none stored. The Amex terms page holds a whole product's terms, so the tier asks per card: a card with any terms younger than 30 days is not asked again, and a benefit whose title matches no heading (18 of 100 in the captures) shows "<Issuer> does not publish terms for this benefit" although the issuer may publish them under another heading. "Load terms now" appears only on a card with no terms at all.
+- **Suggested next step**: After QG-4 measures the live match share, either widen the title match (for example on the benefit's description words) or change the wording to "No terms found for this benefit on <Issuer>'s terms page" and offer "Load terms now" on that benefit too.
+
+#### MT-1 - No automated end-to-end test that opening the app contacts no issuer
+
+- **Source phase**: v0.10.0 Phase 6 (Goal review)
+- **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Goal clause 1
+- **Reason**: `SyncRunLogTest` and `SyncManagerTest` prove one scheduled run per period, and `ForegroundSyncObserverTest` proves the observer's call, but no test drives `AppContainer.refreshOnOpen` and counts issuer fetches; nor does a test assert that `refreshAll(SCHEDULED)` returns only after Benefits and Offers end without `advanceUntilIdle`. The Phase 6 run of the real app on the emulator showed one catch-up on the first open and no contact on the next two opens.
+- **Suggested next step**: Make `refreshOnOpen` testable without Android (inject its dependencies) and add a test that two opens in one period start at most one fetch pass; add a scheduled-run test with a suspended Benefits read that asserts `refreshAll(SCHEDULED)` is still active.
+
+#### MT-2 - A details navigation test fails rarely with a Compose threading check
+
+- **Source phase**: v0.10.0 Phase 6 (device profile run 2)
+- **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 4 Stability Gate
+- **Reason**: `BenefitsCategoryNavigationTest.aChangedPeriodStillOpensAndARemovedBenefitSaysSo` failed once in a 377-test run with `Detected multithreaded access to SnapshotStateObserver`, then passed in 3 class runs (27 of 27) and in every earlier run. The test changes the database from the test thread while `waitUntil` reads semantics from the test thread and the screen recomposes; the app code drives every UI change on the main thread.
+- **Suggested next step**: Make the test write through `rule.runOnIdle` and wait with `waitUntilExactlyOneExists`; if it recurs, capture its full stack from the device report.
+
+### Resolved Items
+
+#### DF-4 - A Search benefit result opens the card page, not the benefit's details
+
+- **Source phase**: v0.10.0 Phase 4 (plan delta), confirmed by the Phase 6 Goal review
+- **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Goal ("tapping any benefit or offer opens a details screen") and Phase 4 Stability Gate
+- **Reason**: Phase 4 kept Search's exact-result path: a benefit result opens its card page with the benefit revealed and outlined, and a second tap opens its details. Every other entry point (card page, category view, welcome bonus, every Offers list) opens details directly. The Phase 4 history recorded this as a choice the owner may overrule.
+- **Suggested next step**: Owner decision in the last phase's testing: keep the card page (benefit shown in context) or open details directly from a Search result.
+- **Resolution**: Owner decision, 2026-12-17: "keep the card page from Search". A Search benefit result keeps opening the card page with the benefit revealed; details open from there. The Goal's "tapping any benefit opens a details screen" is read with this exception.
+
 #### DF-2 - Dead recoveringOnOpen handling in the dashboard
 
 - **Source phase**: v0.10.0 Phase 1 (carried through Phase 2)
 - **Plan reference**: docs/releases/v0/v0.10/development/history/v0.10.0-phase-1-history.md, Plan delta
 - **Reason**: `SyncManager.recoveringOnOpen` was removed in Phase 1; `DashboardViewModel` still takes a `recoveringOnOpen` flow that is never fed and always reads false.
 - **Suggested next step**: Remove the parameter and its tile handling in Phase 6 with the other dashboard cleanups.
+- **Resolution**: Removed in Phase 6 (6.1): the `recoveringOnOpen` parameter, its slot in the tile flow, and both tile conditions that read it. With the flow always false, the conditions already reduced to their other parts, so no tile changes. The test of the removed hiding was deleted; the refused-password and missing-code test stays without the dead argument (`DashboardViewModelTest.refusedPasswordAndMissingCodeShowOnTheirTiles`).

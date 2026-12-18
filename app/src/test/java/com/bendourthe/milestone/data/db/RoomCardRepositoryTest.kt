@@ -363,4 +363,17 @@ class RoomCardRepositoryTest {
         assertFalse(cards.reminderSent(key, periodEnd))
         assertTrue(cards.reminderSent(key, periodEnd.plusMonths(6)))
     }
+
+    @Test
+    fun aTermsReadReplacesTheCardsWholeSetAndLeavesOtherCardsAlone() = runTest {
+        cards.applyTerms(gold, mapOf("dining" to "Old dining terms", "retired" to "Terms of a retired benefit"), 20)
+        cards.applyTerms(platinum, mapOf("hotel" to "Platinum hotel terms"), 20)
+        cards.applyTerms(gold, mapOf("dining" to "New dining terms"), 30)
+        assertEquals(listOf("dining" to "New dining terms"), cards.observeTerms(gold).first().map { it.termsKey to it.terms })
+        assertEquals(30L, cards.termsReadAt(gold))
+        assertEquals(listOf("hotel"), cards.observeTerms(platinum).first().map { it.termsKey })
+        // An empty read stores nothing and keeps the set.
+        cards.applyTerms(gold, emptyMap(), 40)
+        assertEquals(30L, cards.termsReadAt(gold))
+    }
 }

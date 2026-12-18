@@ -101,7 +101,6 @@ class DashboardViewModel(
     private val requestReadAgain: (programId: String) -> Unit = {},
     /** Records the user's tap for a program, so the sign-in it starts may choose app approval (ADR-0012, D5). */
     private val recordPresence: (programId: String) -> Unit = {},
-    recoveringOnOpen: Flow<Boolean> = flowOf(false),
     private val requestPageRefresh: ((RefreshPage) -> Unit)? = null,
     val refreshingPages: StateFlow<Set<RefreshPage>> = MutableStateFlow(emptySet()),
     private val requestScopedPageRefresh: ((RefreshPage, RefreshTarget) -> Unit)? = null,
@@ -130,8 +129,8 @@ class DashboardViewModel(
     val messages: Flow<String> = messageChannel.receiveAsFlow()
 
     private val live: Flow<DashboardUiState> = settings.sortMode.flatMapLatest { mode ->
-        combine(observeDashboard(mode), syncState, savedSignIns, recoveringOnOpen, textReadingOn) { entries, sync, saved, recovering, texts ->
-            DashboardUiState(isLoading = false, sortMode = mode, tiles = entries.map { it.toTile(sync[it.program.programId], it.program.programId in saved, recovering, it.program.programId in texts) })
+        combine(observeDashboard(mode), syncState, savedSignIns, textReadingOn) { entries, sync, saved, texts ->
+            DashboardUiState(isLoading = false, sortMode = mode, tiles = entries.map { it.toTile(sync[it.program.programId], it.program.programId in saved, it.program.programId in texts) })
         }
     }
 
@@ -179,7 +178,7 @@ class DashboardViewModel(
         }
     }
 
-    private fun DashboardEntry.toTile(sync: ProgramSyncState?, hasSavedSignIn: Boolean, recovering: Boolean, readsTexts: Boolean = false) = TileUiState(
+    private fun DashboardEntry.toTile(sync: ProgramSyncState?, hasSavedSignIn: Boolean, readsTexts: Boolean = false) = TileUiState(
         programId = program.programId,
         displayName = program.displayName,
         monogram = program.monogram,
@@ -200,10 +199,9 @@ class DashboardViewModel(
         // The inventory of offered methods is not stored, so a program that can text codes stands in for one that offered a text.
         suggestTextReading = hasSavedSignIn && !readsTexts && program.textKeywords.isNotEmpty() &&
             account.lastError in setOf(FailureReason.CodeMissing, FailureReason.VerificationRequired, FailureReason.SignInUnfinished),
-        needsReconnect = account.status == AccountStatus.NEEDS_RECONNECT && !hasSavedSignIn && !recovering && (sync == null || sync == ProgramSyncState.Idle),
+        needsReconnect = account.status == AccountStatus.NEEDS_RECONNECT && !hasSavedSignIn && (sync == null || sync == ProgramSyncState.Idle),
         hasSavedSignIn = hasSavedSignIn,
-        errorReason = account.lastError.takeIf { account.status == AccountStatus.ERROR && (sync == null || sync == ProgramSyncState.Idle) &&
-            (!recovering || it == FailureReason.PasswordRefused || it == FailureReason.CodeMissing || it == FailureReason.VerificationRequired) },
+        errorReason = account.lastError.takeIf { account.status == AccountStatus.ERROR && (sync == null || sync == ProgramSyncState.Idle) },
         canSync = program.canSync,
         isConnected = account.status == AccountStatus.CONNECTED,
         typeLabel = program.balanceUnit.typeLabel,

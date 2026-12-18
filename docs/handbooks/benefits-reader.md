@@ -1,6 +1,6 @@
 # Benefits Reader
 
-The Amex sections below describe the American Express read; the Chase sections describe the Chase read ([ADR-0009](../decisions/0009-chase-benefits.md)). The Amex benefits read starts after a saved American Express balance, in the same program profile. It reads cards and benefit sections from the site's existing controls. It never signs in, composes an account-key URL, or fetches account data from another service.
+The Amex sections below describe the American Express read; the Chase sections describe the Chase read ([ADR-0009](../decisions/0009-chase-benefits.md)). The Amex benefits read runs in a Benefits refresh or the scheduled refresh, once the American Express session is confirmed, in the same program profile ([ADR-0013](../decisions/0013-refresh-on-schedule-or-request.md)). It reads cards and benefit sections from the site's existing controls. It never signs in, composes an account-key URL, or fetches account data from another service.
 
 ## Page Kinds
 
@@ -62,7 +62,7 @@ On the Benefits overview, a labeled `By category` / `By program` selector (categ
 
 ## Chase Path
 
-The Chase read starts after a saved Chase balance and visits each Chase sign-in in its own WebView profile, within the shared benefits deadline (sized by card count, as above). A sign-in starts only with 20 seconds left, and a card only with 8 seconds left. The page script is re-entrant on every page of the path:
+The Chase read runs in a Benefits refresh or the scheduled refresh and visits each Chase sign-in in its own WebView profile, within the shared benefits deadline (sized by card count, as above). A sign-in starts only with 20 seconds left, and a card only with 8 seconds left. The page script is re-entrant on every page of the path:
 
 - Dashboard: note how the home page groups the cards (under "Personal" or under a business name) and post only each ending with a true/false business flag, then press the first card entry, skipping forms, dialogs, and payment or transfer controls.
 - Card page: press More, then "Card benefits" in the menu sheet that opens in place. Labels are matched against the element's own text and its label attributes, and a component is pressed through the button inside its shadow root. A step waits for a visible change, including more visible controls for the next step, for up to 15 seconds (25 seconds for the Benefits page itself). A missing control (`noControl`) or no change (`navigation`) before the card list restarts the path once from the dashboard; a second failure ends the sign-in as unreadable with no card list, with count-only diagnostics.
@@ -101,3 +101,12 @@ Instrumented tests run on the emulator only. Running them on the owner's phone u
 ## Limits
 
 The site can change or load too slowly for the budget. The read preserves sections explicitly left unread, while a capped page can contain only the content loaded before its cap. Card freshness alone is not proof of completeness. Background continuation and automatic retry policy remain separate work. The Benefits display supports card-specific sorting, grouping and collapse, conservative duplicate presentation, local welcome-bonus setup, and yellow acknowledgeable alerts; these do not extend the extraction deadline. The Chase path, its timing, and the stability of selector options are proven on fixtures and private captures, not yet on the live site. The architecture decisions are [ADR-0008](../decisions/0008-amex-benefits-card-navigation.md) and [ADR-0009](../decisions/0009-chase-benefits.md).
+
+## Benefit Terms
+
+A Benefits refresh or the scheduled refresh reads terms for each card with no stored terms or terms older than 30 days. A card refresh from a benefit's "Load terms now" asks for that card's terms while it has none. The reader clicks nothing on any terms page: no Enroll, Activate or expander control. It takes text only from the terms container, one line per block, drops any line holding the card's last digits, and keeps at most 16,384 characters per benefit. Terms are stored per card and normalized benefit title in `benefit_terms` (Room version 12), and a benefit finds its terms by exact title, or by the one stored title that contains its own or is contained in it.
+
+- **American Express**: each card product has one terms page, `/card-benefits/terms/<product>`, linked from the card's Activity and View all pages (not from Rewards). Any benefits message can carry that link's path; native code accepts it only on the same origin and only when the product part matches `^[a-z0-9-]{1,80}$`, then loads the fixed path itself. The page opens once per product, after every card's progress, and only while 20 seconds of the read budget are left (`BenefitsReadBudget.TERMS_PAGE_RESERVE_MS`), so terms never take time from trackers or lists. The script waits until the page's benefit headings (`div.font-weight-bold`) stop changing for 1.5 seconds, posts each heading's text without footnote marks with the text up to the next heading, then reports the heading count. A sign-in page or an unreadable page ends the terms page without storing anything.
+- **Chase**: each benefit's terms are a `div.termsAndConditions` block, with its own `h3` title, in the panel of the Benefits page the read already visits. The script posts them before it finishes the card, and they are stored under that card's binding. No extra page opens.
+
+Count-only diagnostics log `benefits terms page: headings=N stored=M elapsed=T` and `Benefits for <program>: terms stored=N`.

@@ -1,0 +1,205 @@
+# Last-Phase Evidence: Refresh Scope, Refresh Banner, and Details
+
+Plan: `docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md`, Phase 6 (T024 to T033).
+
+Branch `feat/v0.10.0-refresh-and-benefits-fixes`, worktree `C:/Users/BEDOURTHE/.worktrees/milestone/2026-12-16-v0.10.0-refresh-and-benefits-fixes`, built on the v0.9.0 branch head `3f736b1` (v0.9.0 is not merged yet, so this branch publishes after it).
+
+## Architecture refactor
+
+Scope: this plan's write paths (`git diff --name-only 3f736b1..HEAD`, 44 changed Kotlin files under `app/src/main`).
+
+Named candidates from the plan, counted with `grep -rlw <name> app/src/main`:
+
+| Name | Files in `app/src/main` | Disposition |
+|---|---|---|
+| `refreshOffersAll` | 0 | Removed in Phase 1 |
+| `ON_START` | 0 | Removed in Phase 1 (`RefreshReason` is `MANUAL`, `KEEP_ALIVE`, `SCHEDULED`) |
+| `ExpandableOfferTile` | 0 | Renamed to `OfferTile` in Phase 4 |
+| `refreshOffersOnOpen` | 1 (a comment in `DataStoreSettingsRepository.kt`) | Kept: the comment explains why the old key stays unread in existing stores |
+| `benefitsInterrupted`, `offersInterrupted`, `resumeBenefits` | 1 (`SyncManager.kt`) | Kept: still live. A Benefits read started on the activity's window (after a sign-in the user watched) is cancelled by `cancelHeadless` when MileStone leaves the screen, and `refreshAll` starts it again |
+
+Unreferenced-member scan: a script listed every `private` or `internal` `fun`/`val`/`var` in the 44 files and counted references (private: same file; internal: all of `app/src/main`). Output: `UNUSED? SyncManager.kt internal fun refreshServiceOffers`. Its only callers were 7 calls in `SyncManagerOffersTest`; Phase 2 routed production page refreshes through `refreshServicePage`. Removed, and the 7 calls now use `refreshServicePage(RefreshPage.OFFERS, ...)`, which runs the same `refreshPage` code. `SyncManagerOffersTest` passes.
+
+Dead dashboard parameter (gap DF-2): `DashboardViewModel.recoveringOnOpen` was never fed and always read false. Removed with its slot in the tile flow and both tile conditions; with the flow always false those conditions already reduced to their other parts, so tiles do not change. Dashboard unit tests pass.
+
+Docs tree: `find . -type d -empty` (outside `.git`) lists only ignored build output (`.kotlin/sessions`, `reports/coverage`, `reports/junit`, `searchBenchmark/build/...`; `git check-ignore` matches `.gitignore` lines 24, 30 and 39). The v0.10 tree holds only the plan, the gap ledger, five phase histories and the phase evidence files.
+
+## Known-gaps reconciliation
+
+`docs/releases/v0/v0.10/known-gaps.md` after this phase: 10 open, 2 resolved.
+
+| Item | Disposition |
+|---|---|
+| QG-1 to QG-4 (device checks of Phases 2 to 5) | Open; closed by the owner testing in 6.9 (`## Human testing`) |
+| DF-1 (automatic Offers reads keep the activity host) | Open, deferred: giving `runOffers` an automatic mode on a service host changes how scheduled Offers reads run and needs its own plan. A cut-off automatic Offers read already resumes at the next run |
+| DF-2 (dead `recoveringOnOpen`) | Resolved in 6.1 (above) |
+| DF-4 (Search opens the card page) | Resolved by owner decision, 2026-12-17: keep the card page |
+| DF-3, DF-5, DF-6, MT-1, MT-2 | Opened by the Tier 3 deep pass, the Goal review and the device runs (below): findings not fixed in this phase, each with a reason and next step |
+
+Issuers without terms: Amex and Chase, the only programs with Benefits, both publish benefit terms, so no gap is needed for benefit terms. The share of Amex and Chase offers with terms is measured in QG-3.
+
+The v0.9 ledger (`docs/releases/v0/v0.9/known-gaps.md`, 44 open) stays in the v0.9.0 branch until v0.9.0 is released; this branch does not edit it, so the two releases do not conflict. Its open items are carried forward when v0.9 closes.
+
+## Living docs architecture
+
+Changed:
+
+- `docs/handbooks/overview.md`: Room version 12 and the `benefit_terms` table; refresh reasons without `ON_START`; app open does only local work except one catch-up per schedule period (`SyncRunLog`); page scopes; `ManualPageRefreshService`; the Continue / Start over / Not now prompt; pause lifting by page; Offers read only by an Offers refresh, a card-match refresh and the scheduled refresh (the "Refresh offers when app opens" paragraph is gone); when Amex and Chase Benefits reads run; the two-row banner with its exact stage wording; the details screens; the terms tier; `BenefitTermsReader`; instrumented test coverage.
+- `docs/handbooks/sign-in-recovery.md`: "Startup Selection" replaced by "Opening the App" (no sign-in or retry on open, one catch-up); flow-update release applied to the next scheduled or manual run; who lifts a pause.
+- `docs/handbooks/benefits-reader.md`: when the reads run; a new "Benefit Terms" section (per-product Amex page, Chase panels, read rules, log lines).
+- `docs/handbooks/_sources/overview/model.json`: the new section mapped to the "Read Deadline" slide with one point; the "Program Refresh" slide's points replaced (they said the keep-alive never types passwords, untrue since v0.9.0); the deadline lede now gives the card-count sizing.
+
+Checks:
+
+| Check | Command | Result |
+|---|---|---|
+| HTML build | `python scripts/build_handbooks.py` | first run: `Handbook build failed: Source/slide coverage differs: ['benefits-benefit-terms']`; after the slide mapping: `Built docs/handbooks/html/overview.html` |
+| Rendered handbook | `python scripts/check_handbook_render.py --out <scratch>` | `"status": "pass", "checks": 2663, "finding_count": 0`; slides 2 and 5 viewed at 1000x900 |
+| Links and repository boundaries | `python scripts/validate.py --profile fast --quiet` | `fast: PASS` |
+
+ADR-0013 links in the handbooks resolve (the fast profile checks Markdown links).
+
+## Git-tree hygiene
+
+`python ~/.nexus-hub/scripts/check_release_preconditions.py --branches --repo-settings`, reporting only:
+
+```text
+  18 item(s) would be removed by cleanup_merged.py --apply; the rest are kept
+  Reporting only -- nothing was deleted.
+Repository settings
+  NOTE: delete_branch_on_merge is DISABLED, so merged branches accumulate.
+  Description drift: SKIPPED (no README declaration to compare against)
+```
+
+35 items kept (worktrees with no merged pull request, dirty or checked-out branches, `main` and `develop`), 18 removable merged branches. Nothing was removed; removal needs `cleanup_merged.py --apply` under an approval, and enabling `delete_branch_on_merge` is the owner's GitHub setting.
+
+## CI/CD coverage
+
+Pipeline files changed by this plan: none (`git diff --stat 3f736b1..HEAD -- .github scripts` is empty).
+
+| Field | `.github/workflows/ci.yml` | Result |
+|---|---|---|
+| Trigger | `pull_request` only | Matches the plan lifecycle: no CI per phase, the integration pull request is the first remote run and tests the merge result |
+| Concurrency | `ci-<workflow>-<pr>`, `cancel-in-progress: true` | A re-push cancels the stale run |
+| Permissions | `contents: read`; checkout with `persist-credentials: false` | Least privilege |
+| Action pinning | Actions pinned by commit SHA | Pinned |
+| Path scope | `scope` job skips the Android job when only history, plan, DEVLOG or todos files change | This plan changes code, so the Android job runs |
+| Local parity | Jobs call `scripts/validate.py --profile fast`, `full` and `platform`, the same profiles run locally in 6.8 | Same commands |
+| New tests | Unit tests run in `testDebugUnitTest`; instrumented tests (including `BenefitTermsFixtureTest`) in `connectedDebugAndroidTest` (platform profile) | Covered by existing tasks |
+| New schema | `app/schemas/.../12.json`; the full profile's `@schema` step fails when `app/schemas` differs from the committed files after a build | Covered |
+| Search timing | Platform profile excludes the debug `SearchLatencyTest` and measures the optimized build (`@optimized-search`) | Unchanged |
+| Timeouts | Android job 120 min; platform step 7,200 s | Unchanged; the local device-profile time is under `## Full-suite testing and stabilization` |
+| Caching | Gradle cache, read-only for forks | Unchanged |
+
+Installer parity: MileStone ships one installer (the APK), so the cross-installer parity gate is a no-op.
+
+## Tier 3 deep pass
+
+Procedure: `functional-verification` `references/deep-pass.md`. Revision under review: the branch head after the Phase 5 commit `dae7983` plus the Phase 6 changes in this commit. Integration base: `3f736b1` (v0.9.0 branch head).
+
+**Blast-radius verdict**: run. Positive triggers: user-facing UI (`ui/benefits`, `ui/offers`, `ui/components/PageRefresh.kt`, `ui/settings`), schema and migration (`MileStoneDatabase` version 12, `app/schemas/.../12.json`), persistence (`SyncRunLog`, `PendingPageRefresh`), the page script (`app/src/main/assets/extract.js`) and the bridge validation boundary (`BridgeProtocol.kt`), and generated HTML (`docs/handbooks/html/overview.html`).
+
+### Feature inventory
+
+| Feature | Source | Real boundary | Observed result | Evidence |
+|---|---|---|---|---|
+| Open contacts no issuer except one catch-up per period | Phase 1 | Debug APK installed on `emulator-5554`, launched three times | Open 1 (fresh install, no claim): `Refresh SCHEDULED: none`; open 2 after Home and open 3 after `am force-stop`: no `MileStoneSync`, `MileStoneBenefits`, `MileStoneSignIn` or `MileStoneOffers` line | logcat in the session scratch folder |
+| "Refresh offers on open" setting removed | Phase 1 | Settings screen on the emulator | Offers group shows only "Automatically add offers" | screenshot `settings.png` |
+| Automatic refresh description | Phase 1 | Settings screen on the emulator | **Finding**: it said "A program that failed tries again each time you open MileStone." Fixed (below) | screenshot `settings.png` |
+| One scheduled run per period, clock rules | Phase 1 | `SyncRunLogTest` (JVM) | pass, including the new far-future claim case | unit XML |
+| Page scope, shared sign-in, Stop | Phase 2 | `ScopedPageRefreshTest`, `PagePausesTest` (JVM) | pass | unit XML |
+| Page refresh continues after leaving; resume prompt | Phase 2 | `ScopedPageRefreshTest`, `PendingPageRefreshTest` (JVM), `ManualOffersRefreshHostTest` (device) | pass; live leave and force-stop are QG-1 | unit and device XML |
+| Two-row banner, per-card bar | Phase 3 | `PageRefreshBannerTest` (device, 360 dp), `CardTallyTest`, `BenefitsCardTallyTest` | pass; live Amex and Chase are QG-2 | device XML |
+| Benefit and offer details from every entry point | Phase 4 | `BenefitsCategoryNavigationTest`, `OffersNavigationTest` (device) | pass; Search opens the card page (DF-4) | device XML |
+| Terms read, stored, shown; Load terms now | Phase 5 | `BenefitTermsFixtureTest`, `ChaseBenefitsFixtureTest`, `HeadlessSyncFixtureTest` (device, real `extract.js` in WebView), `BenefitDetailsScreenTest`, `MigrationTest` | pass; live issuer pages are QG-4 | device and unit XML |
+| Handbook HTML | Phase 6 | `check_handbook_render.py` (headless browser) | `pass`, 2,663 checks, 0 findings; slides 2 and 5 viewed | render report |
+
+Inventory: 10 rows, 10 exercised, 4 live-issuer parts not covered on a device (QG-1 to QG-4: the emulator has no signed-in program and the owner's phone is in the v0.9.0 test).
+
+Rendered-surface delegates: the Android screens are not HTML, so `browser-testing-with-devtools` and the HTML defect detector are not applicable to them; screenshots from the emulator were inspected instead. The handbook HTML ran through the repository's own render check above.
+
+### Adversarial pass
+
+`adversarial-reviewer` on `git diff 3f736b1..HEAD`: 8 findings (2 P2, 6 P3). It also checked these surfaces and found nothing: off-origin terms URLs, clicks on Enroll or Activate, nonces, message bounds, card numbers in stored terms, logs, the migration and cascade, the resume record, and the service's exported state.
+
+| Finding | Severity | Disposition |
+|---|---|---|
+| A claim made under a clock months ahead blocks scheduled refreshes until real time catches up (`SyncRunLog.kt`) | P2 | Fixed: a claim more than 32 days ahead is treated as a wrong clock and replaced. Test `SyncRunLogTest.aClaimMadeUnderAClockMonthsAheadDoesNotBlockLaterPeriods` |
+| A terms address redirected to a benefits page restarts the benefits script and reloads the terms page in a loop (`HeadlessWebViewBenefitsSource.kt`) | P2 | Fixed: a benefits page reached while a terms page is expected ends that terms page, and a slug counts as tried when its load starts. Device test `HeadlessSyncFixtureTest.aTermsAddressThatLandsOnABenefitsPageEndsTheTermsTierWithoutReadingAgain` |
+| Refresh tapped again within 10 s of Stop is dropped but reported finished (`SyncManager.cancelPage`) | P3 | Fixed: Stop clears the repeated-tap window for its programs. Test `ScopedPageRefreshTest.aRefreshAskedRightAfterStopRunsAgain` |
+| A throw while reading the terms page makes the script post again every 400 ms (`extract.js`) | P3 | Fixed: the script stops scanning before posting, and a throw reports the page as unreadable, so a partial set is never stored. Covered by code reading only |
+| Terms rows are never removed, so dropped or renamed titles stay | P3 | Fixed: a terms read replaces the card's whole set in one transaction. Test `RoomCardRepositoryTest.aTermsReadReplacesTheCardsWholeSetAndLeavesOtherCardsAlone`. The product-change part is DF-5 |
+| "Load terms now" shows nothing while a page-wide Benefits refresh runs | P3 | Fixed: the screen shows loading while any running Benefits refresh covers the card. Covered by code reading only |
+| Chase terms are taken from the whole document | P3 | DF-5 |
+| A claim made right before the process ends loses that period's scheduled refresh | P3 | DF-3 |
+
+### Code-vs-plan convergence and Goal sufficiency
+
+`implementation-convergence` was not invoked as a separate skill. The independent Goal-vs-codebase review below traced each Goal clause and decision to code and tests, which covers the code-vs-plan question for this plan. Recorded as a scope note, not a gap.
+
+| Question | Answer | Evidence | Change needed now | Owner |
+|---|---|---|---|---|
+| What did implementing teach that the plan did not know? | Amex publishes terms per card product on one page, linked from Activity and View all pages; Chase puts them on the Benefits page already read | Phase 5 evidence, 5.1 table | None; recorded as Phase 5 plan delta | done |
+| What did the plan assume that turned out false? | That terms could be keyed per benefit with a stored terms key; matching is by normalized title, and freshness is per card | Phase 5 history; Goal review risk 3 | None now | DF-6 |
+| What would a reader of the Goal expect that no phase delivered? | A single-card refresh that finishes after leaving the app (fixed in this phase); details directly from a Search result | Goal review risks 1 and 2 | Card refresh fixed; Search left for the owner | DF-4 |
+| What did the maintainer ask for that no task captured? | A simpler notification icon (asked during Phase 5) | Commit `0161ca3` | None | done |
+
+### Fix-and-rerun cycles
+
+`fix_rerun_cycles_used`: 2 of 3. Cycle 1 applied the six fixes above, the single-card service-window fix from the Goal review, and the Settings wording fix. The two new `ScopedPageRefreshTest` cases were checked against the code without the fixes: both failed (`aRefreshAskedRightAfterStopRunsAgain FAILED`, `aCardRefreshInTheServiceKeepsReadingAfterMileStoneLeavesTheScreen FAILED`), then passed with them. The full and device profiles were rerun after the cycle (`## Full-suite testing and stabilization`).
+
+Cycle 2 came from that rerun: the device run stalled for 23 minutes in `theTermsPageIsReadOnceAfterEveryCardsProgress` and ended in an app-not-responding error. A later run of `HeadlessSyncFixtureTest` showed the mechanism: a Benefits read that ended at its deadline returned its result without completing the run, so its page listener and watchdogs stayed live and opened a terms page in the same window afterwards (`benefits terms page timed out` logged 6 s after `benefits read: ... stop=budget`). Fixes in `HeadlessWebViewBenefitsSource`: `destroy()` now completes the run, which closes the listener and every watchdog, and the terms tier skips a terms address that the catalog's paths do not accept (`BenefitsSpec.accepts`). After the fix, `HeadlessSyncFixtureTest` (23), `BenefitTermsFixtureTest` (1) and `ChaseBenefitsFixtureTest` (20) all pass with no stall.
+
+**Not covered**: live issuer pages and the owner's phone (QG-1 to QG-4); no automated test for `refreshOnOpen` (MT-1).
+
+## Goal-vs-codebase review
+
+An independent reviewer (a separate agent given only the plan, ADR-0013, the diff and the gap ledger) traced each clause from its entry point.
+
+| Goal clause or decision | Verdict | Evidence |
+|---|---|---|
+| Opening contacts no issuer except one catch-up per missed period (D1) | Met | `AppContainer.refreshOnOpen` does local work, then `isClaimed`, then `KeepAliveService.startCatchUp`; `SyncManager.refreshAll` claims atomically; the emulator run above. No test drives `refreshOnOpen` (MT-1) |
+| Each page's refresh updates only its data | Met | `RefreshScopes.of`, `SyncManager.refreshBody`; `ScopedPageRefreshTest` |
+| A page refresh finishes after the user leaves (D2) | Met after this phase's fix | Whole-page refreshes already ran in `ManualPageRefreshService`; a single-card refresh read through `host()` and stopped when MileStone left the screen. It now reads through the service window (`serviceHost ?: host()`), tested by `aCardRefreshInTheServiceKeepsReadingAfterMileStoneLeavesTheScreen`. Single-card refreshes keep no resume record (by design: the user taps once more) |
+| Banner card name with "(card X of Y)" and a bar over all cards | Met | `PageRefresh.kt`, `RefreshPage.kt`, `SyncManager.reportCardOutcome`; `PageRefreshBannerTest`, `CardTallyTest` |
+| Tapping any benefit or offer opens details with terms or a reason | Met | Card page, category view, welcome bonus and every Offers list open details; a Search benefit result opens the card page, kept by owner decision on 2026-12-17 (DF-4, resolved) |
+| D3 balance saved during Benefits or Offers refresh | Met | `runFetch` always applies its result; no dedicated test |
+| D5 terms read on every Benefits refresh; Load terms now | Met with a per-card freshness rule | `SyncManager.wantsTerms`, the terms tier; DF-6 |
+| Refused-password pauses not lifted by Benefits or Offers | Met | `PagePauses`; `PagePausesTest` |
+
+No miss is left without a fix or a recorded gap.
+
+## Full-suite testing and stabilization
+
+All implementation tasks T001 to T023 are complete. Commands run from the worktree root on Windows. `scripts/validate.py` runs Gradle through `cmd.exe /c gradlew.bat`; this agent session sets `NoDefaultCurrentDirectoryInExePath=1`, which stops `cmd.exe` from finding `gradlew.bat` in the current folder (`'gradlew.bat' is not recognized`), so that variable was removed for the validation process only. A normal PowerShell session does not set it.
+
+| Check | Command | Result |
+|---|---|---|
+| Full profile (unit tests, lint, debug and capture builds, instrumented-test compile, coverage, schema, handbook freshness and render, security scan) | `python scripts/validate.py --profile full --quiet` | `full: PASS`, all 7 groups; 1,181 unit tests, 0 failures, 0 errors, 18 skipped (optional private captures) |
+| Unit coverage | (in the full profile) | lines 71.8% (v0.9.0: 71.9%), branches 53.4% (53.3%), instructions 61.7% (61.7%): flat |
+| Security scan | (in the full profile) | First run: 26 `generic-api-key` findings, all the source-file SHA-256 of `CredentialVault.kt` in handbook build receipts. `CredentialVault.kt` changed in v0.9.0 (`1293c00`), and its new digest (`f934459173d5...`, equal to the file at `dae7983`) was not on the exact-digest allowlist. Added that one exact digest to `.gitleaks.toml`, as the two earlier digests were. Then `security: PASS`. The v0.9.0 branch needs the same line at its own publication |
+| Device profile, whole instrumented suite on `emulator-5554` | `$env:ANDROID_SERIAL="emulator-5554"; python scripts/validate.py --profile platform --quiet` | Run 1: stalled (cycle 2 above). Run 2: 377 tests, 1 failure, `BenefitsCategoryNavigationTest.aChangedPeriodStillOpensAndARemovedBenefitSaysSo` with `Detected multithreaded access to SnapshotStateObserver`; the class then passed 3 times in a row (27 of 27), recorded as MT-2. Run 3: 377 tests, 0 failures, 0 errors (45 min); the group reported `Run full then platform with the same reports directory to pair coverage` because it used a new reports folder. Run 4, into the full run's folder: `android-emulator-runtime` PASS, 379 tests (with the profile's own runtime checks), 0 failures, 0 errors; combined unit and device line coverage 18,773 of 20,692 (90.7%) |
+| Optimized search timing | (in the device profile, after the instrumented suite) | `optimized-search-performance` FAIL with `Benchmark identity, completion, preservation, workload or viewport mismatch`. `metadata/search-latency.json`: p95 37.6 ms (limit 200 ms), 30 samples, 25 programs, 100 cards, preservation passed, contract `query-to-visible-v1`; only the viewport differs, 1080x2400 on this machine's `milestone_api36` emulator against the 1080x2340 the contract fixes (the CI emulator's Pixel 5 profile). The timing passes; the exact viewport check runs on the integration pull request's CI emulator |
+
+## Human testing
+
+Owner acceptance on the phone (6.9) waits for the end of the v0.9.0 72-hour test (about 2026-12-19 13:00): the phone keeps the v0.9.0 build until then, and the v0.10.0 debug build is installed only after it. Steps, from QG-1 to QG-4:
+
+1. Reinstall the v0.10.0 debug build and sign in again where asked.
+2. Open MileStone several times within one schedule period: no program shows "Connecting" or "Syncing" on open (at most one catch-up if the scheduled refresh did not run).
+3. Refresh each page and check the scope: Programs updates balances only, Benefits only benefits, Offers only offers.
+4. Start a Benefits refresh, switch to another app for a minute, return: the refresh has continued or finished.
+5. Start a Benefits refresh, force-stop MileStone in Android settings, reopen: the "Continue", "Start over", "Not now" prompt appears, and nothing connects before a choice.
+6. During a Benefits refresh with Amex and Chase: row 1 shows the program and stage, row 2 the card name with "(card X of Y)"; the bar moves after each card of either program.
+7. Open a credit's details, an Amex offer and a Chase offer: terms with "Details read <date>", or the reason they are missing.
+8. On a card with no terms, tap "Load terms now": "Loading terms", then the terms.
+9. For a program in an error state: what the Programs page shows, and that Refresh from Programs retries it.
+
+Owner decision already recorded: DF-4, keep the card page from Search (2026-12-17).
+
+Result: pending.
+
+## Publication and integration
+
+Pending. This branch is built on the unmerged v0.9.0 branch (`3f736b1`), so it publishes after v0.9.0 merges into `develop`: refresh onto the new `develop`, rerun the affected checks, then push once and open the pull request into `develop` with explicit approval. CI on that pull request runs the fast, full and platform profiles, including the optimized search viewport check.
+

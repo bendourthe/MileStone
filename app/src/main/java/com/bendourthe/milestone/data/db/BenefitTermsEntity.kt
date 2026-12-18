@@ -41,6 +41,9 @@ interface BenefitTermsDao {
     @Upsert
     suspend fun upsert(rows: List<BenefitTermsEntity>)
 
+    @Query("DELETE FROM benefit_terms WHERE programId = :programId AND cardId = :cardId")
+    suspend fun deleteForCard(programId: String, cardId: String)
+
     @Query("SELECT MAX(readEpochMs) FROM benefit_terms WHERE programId = :programId AND cardId = :cardId")
     suspend fun lastRead(programId: String, cardId: String): Long?
 }

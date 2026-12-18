@@ -155,6 +155,12 @@ class HeadlessWebViewBenefitsSource(
                             budget.pageTimeoutMs(SystemClock.elapsedRealtime())))
                         return@addWebMessageListener
                     }
+                    // A terms address that lands on a benefits page (a redirect) ends that terms page; the card read
+                    // already done is not repeated.
+                    if (termsSlug != null && kind != null) {
+                        termsPageDone(null)
+                        return@addWebMessageListener
+                    }
                     progress(if (kind == "rewards" || kind == "activity") com.bendourthe.milestone.sync.RefreshStep.READING_TRACKERS
                         else com.bendourthe.milestone.sync.RefreshStep.READING_DETAILS,
                         totalCards()?.let { (cardsDone + 1).coerceAtMost(it) }, totalCards())
@@ -280,8 +286,11 @@ class HeadlessWebViewBenefitsSource(
                 DiagnosticLog.i(TAG, "${program.programId} benefits terms cut: left=${budget.timeLeftMs(now)}")
                 return finish(null)
             }
-            val path = BenefitTermsReader.pathOf(next) ?: run { termsTried += next; return readTermsOrFinish() }
+            val path = BenefitTermsReader.pathOf(next)?.takeIf { spec.accepts("https://${spec.host}$it") }
+                ?: run { termsTried += next; return readTermsOrFinish() }
             termsSlug = next
+            // Tried once its load starts, so no page reached from it can open it again.
+            termsTried += next
             termsBuffer.clear()
             nonce = null
             progress(com.bendourthe.milestone.sync.RefreshStep.READING_TERMS)
@@ -446,6 +455,8 @@ class HeadlessWebViewBenefitsSource(
         fun destroy() {
             if (destroyed) return
             destroyed = true
+            // A read that returned at its deadline is over: its listener and watchdogs must not load another page.
+            if (!done.isCompleted) done.complete(result(BenefitsStop.BUDGET))
             profiles.unregister(profileName, webView)
             webView.stopLoading()
         }

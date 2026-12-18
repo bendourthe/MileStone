@@ -42,6 +42,8 @@ class DataStoreSyncRunLog(private val store: DataStore<Preferences>) : SyncRunLo
                 val claimed = prefs[CLAIMED]
                 val taken = when {
                     claimed == null -> covered
+                    // A claim more than the longest period ahead was made under a wrong clock: it is replaced.
+                    claimed > now + MAX_CLOCK_BACK_MS -> false
                     // A claim later than now means the clock moved back: the period counts as claimed.
                     claimed > now -> true
                     else -> claimed >= periodStart
@@ -61,12 +63,15 @@ class DataStoreSyncRunLog(private val store: DataStore<Preferences>) : SyncRunLo
 
     override suspend fun isClaimed(periodStart: Long, now: Long): Boolean {
         val claimed = try { store.data.first()[CLAIMED] } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
-        return claimed != null && (claimed > now || claimed >= periodStart)
+        return claimed != null && claimed <= now + MAX_CLOCK_BACK_MS && (claimed > now || claimed >= periodStart)
     }
 
     companion object {
         const val STORE_NAME = "sync_run_log"
         private const val TAG = "MileStoneSync"
         private val CLAIMED = longPreferencesKey("scheduled_period_claimed")
+
+        /** Longer than the longest schedule period (a month): a claim further ahead than this came from a wrong clock. */
+        const val MAX_CLOCK_BACK_MS = 32L * 24 * 60 * 60 * 1000
     }
 }

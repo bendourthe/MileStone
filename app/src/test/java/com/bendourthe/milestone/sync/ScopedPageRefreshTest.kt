@@ -46,9 +46,11 @@ class ScopedPageRefreshTest {
         var onBenefits: suspend (String) -> BenefitsRead = { BenefitsRead(null, emptyMap()) }
         var onCard: suspend (CardKey) -> BenefitsRead = { BenefitsRead(null, emptyMap()) }
         var onOfferCard: suspend (CardKey) -> Unit = {}
+        /** The activity's window; null once MileStone has left the screen. */
+        var activityHost: WebViewHost? = Host
         val manager = SyncManager(accounts, sessions, StaticCatalogRepository(),
             source = { p, _, _, signIn -> fetches += p.programId; onFetch(p.programId, signIn) },
-            scope = scope.backgroundScope, host = { Host }, clock = { 1000 + scope.testScheduler.currentTime },
+            scope = scope.backgroundScope, host = { activityHost }, clock = { 1000 + scope.testScheduler.currentTime },
             canSignInAutomatically = { true }, cards = cards,
             cardBindings = { setOf("a".repeat(64)) },
             onCardProductRead = { key, name, _ -> products += key to name },
@@ -110,6 +112,26 @@ class ScopedPageRefreshTest {
         assertFalse(closed)
         f.manager.cancelPage(RefreshPage.BENEFITS); first.join(); runCurrent()
         assertTrue(closed)
+    }
+
+    @Test fun aRefreshAskedRightAfterStopRunsAgain() = runTest {
+        val f = Fixture(this); f.connect()
+        f.onBenefits = { awaitCancellation() }
+        val stopped = f.manager.refreshPage(RefreshPage.BENEFITS); runCurrent()
+        val before = f.fetches.size
+        assertTrue(before > 0)
+        f.manager.cancelPage(RefreshPage.BENEFITS); stopped.join(); runCurrent()
+        f.onBenefits = { BenefitsRead(null, emptyMap()) }
+        // Within the repeated-tap window: the stopped request must not count as work already asked for.
+        f.manager.refreshPage(RefreshPage.BENEFITS).join()
+        assertTrue("The refresh after Stop signs in again", f.fetches.size > before)
+    }
+
+    @Test fun aCardRefreshInTheServiceKeepsReadingAfterMileStoneLeavesTheScreen() = runTest {
+        val f = Fixture(this); f.connect()
+        f.activityHost = null
+        f.manager.refreshServicePage(RefreshPage.BENEFITS, Host, RefreshTarget("chase", f.first)).join()
+        assertEquals("The card is read through the service's window (ADR-0013, D2)", listOf(f.first), f.cardReads)
     }
 
     @Test fun stoppingSelectedCardAlsoReleasesTheSignInItStarted() = runTest {

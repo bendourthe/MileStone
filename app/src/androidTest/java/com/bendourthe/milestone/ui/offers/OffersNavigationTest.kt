@@ -988,6 +988,10 @@ class OffersNavigationTest {
         launchApp(automation = true); tab("Offers"); waitTag("storedOffers")
         rule.onNodeWithTag("offersAutomationGlobal").assertDoesNotExist()
         tab("Settings"); waitText("Automatically add offers")
+        // Opening MileStone neither refreshes Offers nor retries a failed program (ADR-0013).
+        rule.onNodeWithText("Refresh offers when", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("never retries a program that failed", substring = true).assertExists()
+        rule.onNodeWithText("tries again each time you open", substring = true).assertDoesNotExist()
         rule.onNodeWithTag("offersAutomationGlobal").performScrollTo()
         rule.waitUntil(10_000) { rule.onNodeWithTag("offersAutomationGlobal").isOn() }
         rule.onNodeWithTag("offersAutomationGlobal").performClick()

@@ -57,9 +57,9 @@
       "theme": "light",
       "lede": "A refresh reuses the program's own profile and saved session.",
       "points": [
-        "Scheduled and attended refreshes may use a saved sign-in.",
-        "The 15-minute keep-alive does not type passwords.",
-        "A visible refusal pauses automatic sign-in; an unfinished form remains a distinct stop."
+        "Opening the app contacts no issuer, except one catch-up per schedule period.",
+        "Each page refresh does only its own page's work and keeps running in the background.", "The 15-minute keep-alive signs in once per session end, within its daily and night limits.",
+        "A visible refusal pauses automatic sign-in until the user refreshes from Programs."
       ],
       "units": [
         "overview-toolchain",
@@ -102,14 +102,14 @@
       "id": "budget",
       "title": "Read Deadline",
       "theme": "dark",
-      "lede": "The complete benefits read shares one 120-second deadline.",
+      "lede": "The complete benefits read shares one deadline, sized by card count from 120 seconds to 8 minutes.",
       "points": [
         "A page gets at most 20 seconds within the remaining budget.",
         "Reserve the full first-page maximum before allowing a second page.",
-        "Cut second pages before leaving later cards unread; once cut, later second pages stay cut."
+        "Cut second pages before leaving later cards unread; once cut, later second pages stay cut.", "The Amex terms page opens once per product, only with a whole page of budget left; Chase terms cost no extra page."
       ],
       "units": [
-        "benefits-run-budget"
+        "benefits-run-budget", "benefits-benefit-terms"
       ]
     },
     {

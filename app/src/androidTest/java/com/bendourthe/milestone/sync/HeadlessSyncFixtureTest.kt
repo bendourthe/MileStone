@@ -365,6 +365,31 @@ class HeadlessSyncFixtureTest {
     }
 
     @Test
+    fun aTermsAddressThatLandsOnABenefitsPageEndsTheTermsTierWithoutReadingAgain() = runBlocking {
+        lateinit var host: WebViewHost
+        scenario.onActivity { host = ActivityWebViewHost(it) }
+        val spec = BenefitsSpec(entryUrl = "https://$HOST/assets/fixtures/benefits-rewards.html", host = HOST,
+            paths = setOf("/assets/fixtures", "/card-benefits/terms"), selectors = StaticCatalogRepository.AMEX_BENEFITS.selectors + mapOf(
+                "activityLink" to "a[href*='benefits-activity']", "viewAllLink" to "a[href*='benefits-view-all']",
+                "activityPath" to "/assets/fixtures/benefits-activity", "rewardsPath" to "/assets/fixtures/benefits-",
+                "viewAllPath" to "/assets/fixtures/benefits-view-all"))
+        val termsLoads = java.util.concurrent.atomic.AtomicInteger()
+        val source = HeadlessWebViewBenefitsSource(WebViewProfileBackend(), interceptor = { request ->
+            if (request.url.path == "/card-benefits/terms/fixture-product") {
+                termsLoads.incrementAndGet()
+                // The terms address serves a benefits list, as a redirect to View all would.
+                loader.shouldInterceptRequest(android.net.Uri.parse("https://$HOST/assets/fixtures/benefits-view-all.html"))
+            } else loader.shouldInterceptRequest(request.url)
+        })
+        val read = source.read(program.copy(benefits = spec), host, com.bendourthe.milestone.sync.extract.BenefitsReadBudget.totalMs(3),
+            termsWanted = setOf("71008", "42005"))
+        assertEquals(null, read.stop)
+        assertEquals(setOf("71008", "42005", "33006"), read.benefits.keys)
+        assertTrue("No terms come from a benefits page", read.terms.isEmpty())
+        assertEquals("The terms address is opened once, never again from the page it led to", 1, termsLoads.get())
+    }
+
+    @Test
     fun aSizedThreeCardReadOpensEachCardsSecondPageAndLogsCountOnlyCoverage() = runBlocking {
         val log = java.io.File(ApplicationProvider.getApplicationContext<Context>().cacheDir, "coverage-test.log").apply { delete() }
         com.bendourthe.milestone.DiagnosticLog.init(log)

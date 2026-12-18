@@ -293,9 +293,6 @@ class SyncManager(
     fun refreshPage(page: RefreshPage, target: RefreshTarget = RefreshTarget(), skip: Set<String> = emptySet(),
         only: Set<String>? = null): Job = refreshPage(page, target, null, skip = skip, only = only)
 
-    internal fun refreshServiceOffers(serviceHost: WebViewHost, target: RefreshTarget = RefreshTarget(),
-        skipCardInventory: Boolean = false): Job = refreshPage(RefreshPage.OFFERS, target, serviceHost, skipCardInventory)
-
     /**
      * Runs a page refresh on a service's window, so leaving MileStone does not stop it (ADR-0013, D2). [skip] names
      * programs the page leaves out (a refused-password pause); [onProgramDone] hears each program the page finished.
@@ -412,6 +409,8 @@ class SyncManager(
         }
         val selectedCard = _refreshProgress.value[page]?.target?.card != null
         job?.cancel()
+        // A refresh asked again right after Stop runs: the repeated-tap window counts only work that was not stopped.
+        synchronized(inFlight) { ids.forEach { lastManualRequest.remove(it) } }
         if (!selectedCard) ids.forEach { id ->
             benefitsInterrupted -= id; offersInterrupted -= id
             // A program another running page still holds keeps its shared sign-in and that page's kinds; only the
@@ -494,7 +493,8 @@ class SyncManager(
             throw cancelled
         }
         if (accounts.observeAccounts().first().none { it.programId == card.programId && it.status == AccountStatus.CONNECTED }) return@ownedRefresh
-        val webViewHost = host() ?: return@ownedRefresh
+        // A page refresh service's window keeps the read going when MileStone leaves the screen (ADR-0013, D2).
+        val webViewHost = serviceHost ?: host() ?: return@ownedRefresh
         if (page != RefreshPage.OFFERS) {
             reportRefreshPhase(card.programId, RefreshPhase.UPDATING_BENEFITS, card)
             val read = lanes.run(card.programId, SyncLanes.Kind.LONG_READ, label = "card-benefits") {

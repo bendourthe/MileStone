@@ -937,17 +937,28 @@
     }
     function report() {
       if (done) return;
-      var heads = headings().slice(0, MAX_TERMS_HEADINGS);
-      heads.forEach(function (head, i) {
-        var nextHead = heads[i + 1] || null;
-        var nodes = [];
-        for (var node = head.nextSibling; node && node !== nextHead; node = node.nextSibling) {
-          if (nextHead && node.nodeType === 1 && node.contains(nextHead)) break;
-          nodes.push(node);
-        }
-        postTerms(titleWithoutNotes(head), termsText(nodes), config.nonce);
-      });
-      finish({ type: 'termsDone', headings: heads.length, nonce: config.nonce });
+      // Stop scanning before posting, so a page that makes reading throw is never reported twice.
+      done = true;
+      clearInterval(timer);
+      clearTimeout(cap);
+      var heads = [];
+      try {
+        heads = headings().slice(0, MAX_TERMS_HEADINGS);
+        heads.forEach(function (head, i) {
+          var nextHead = heads[i + 1] || null;
+          var nodes = [];
+          for (var node = head.nextSibling; node && node !== nextHead; node = node.nextSibling) {
+            if (nextHead && node.nodeType === 1 && node.contains(nextHead)) break;
+            nodes.push(node);
+          }
+          postTerms(titleWithoutNotes(head), termsText(nodes), config.nonce);
+        });
+      } catch (e) {
+        // A page that could not be read fails as a whole, so a partial set never replaces the stored terms.
+        post({ type: 'benefitsUnreadable', why: 'page', nonce: config.nonce });
+        return;
+      }
+      post({ type: 'termsDone', headings: heads.length, nonce: config.nonce });
     }
     function scan() {
       var count = headings().length;
