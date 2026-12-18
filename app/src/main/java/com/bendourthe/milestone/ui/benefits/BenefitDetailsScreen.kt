@@ -1,5 +1,6 @@
 package com.bendourthe.milestone.ui.benefits
 
+import com.bendourthe.milestone.ui.components.compactTerms
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -110,7 +111,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.details(details: Bene
     item.description?.let { item("description") { Text(it, style = MaterialTheme.typography.bodyMedium) } }
     item("termsHeading") { Text("Terms", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() }) }
     // Terms are plain text: no links and no markup are rendered.
-    item("terms") { Text(details.terms ?: details.termsNote, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("benefitTerms")) }
+    item("terms") { Text(details.terms?.let(::compactTerms) ?: details.termsNote, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("benefitTerms")) }
     details.termsReadLabel?.takeIf { details.terms != null }?.let { label ->
         item("termsRead") { Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag("benefitTermsRead")) }

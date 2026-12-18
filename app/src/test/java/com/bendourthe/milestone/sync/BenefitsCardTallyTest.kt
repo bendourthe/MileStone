@@ -61,9 +61,12 @@ class BenefitsCardTallyTest {
         val page = manager.refreshPage(RefreshPage.BENEFITS)
         runCurrent()
         assertEquals("Both programs read at once", setOf("amex", "chase"), started)
-        assertEquals("Amex has no stored cards yet, so it counts as one", 0 to 3, manager.counts())
+        assertNull("No count before this refresh found every program's cards", manager.counts())
+        assertEquals(0 to 2, manager.refreshProgress.value[RefreshPage.BENEFITS]?.countingPrograms())
 
         manager.reportCardOutcome("amex", RefreshDetail(RefreshStep.CARDS_FOUND, 3))
+        assertNull("Chase has not reported its cards yet", manager.counts())
+        manager.reportCardOutcome("chase", RefreshDetail(RefreshStep.CARDS_FOUND, 2))
         assertEquals(0 to 5, manager.counts())
         // Chase reports positions without a total; the banner shows any program's card, whichever it is showing.
         manager.reportCardOutcome("chase", RefreshDetail.cardOutcome("read", 1, null))

@@ -96,8 +96,12 @@ class ChaseBenefitsSource(
                 stop = BenefitsStop.BUDGET
                 break
             }
+            // Cards earlier connections decided, so this connection's list adds to the program's found count.
+            val before = decided
             val result = host.withAttachedWebView { webView ->
-                val run = Run(webView, program, spec, connection, keys, read.keys.toSet(), SystemClock.elapsedRealtime() + left, inventoryOnly, onlyBindings, report)
+                val run = Run(webView, program, spec, connection, keys, read.keys.toSet(), SystemClock.elapsedRealtime() + left, inventoryOnly, onlyBindings, report) { count ->
+                    onReadProgress(program.programId, null, RefreshDetail(RefreshStep.CARDS_FOUND, before + count))
+                }
                 try {
                     run.start()
                     withTimeoutOrNull(left.coerceAtLeast(1_000)) { run.done.await() } ?: run.result(BenefitsStop.BUDGET)
@@ -135,6 +139,8 @@ class ChaseBenefitsSource(
         private val onlyBindings: Set<String>?,
         /** Card name and outcome ("read" or "failed"); a null outcome means the card is being read. */
         private val report: (String?, String?) -> Unit,
+        /** How many cards this connection will read, once its card list arrived. */
+        private val found: (Int) -> Unit = {},
     ) {
         val done = CompletableDeferred<ConnectionResult>()
         private val profileName = ConnectionSessions.profileName(connection.connectionId)
@@ -200,6 +206,10 @@ class ChaseBenefitsSource(
                     cards = message.cards
                     complete = message.complete
                     if (inventoryOnly) { finish(null); return }
+                    found(message.cards.count { option ->
+                        val hash = keys.hash(program.programId, option.control)
+                        hash !in alreadyRead && (onlyBindings == null || hash in onlyBindings)
+                    })
                     // The page goes on to read the card it shows; when an earlier connection already read that card,
                     // move straight to the next card instead (a new config replaces the page's current run).
                     val shown = message.cards.firstOrNull { it.selected }

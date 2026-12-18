@@ -12,6 +12,11 @@ class PageRefreshTextTest {
         assertEquals(listOf("Cards and current offers", "New and expired offers"), pageRefreshUpdates(RefreshPage.OFFERS))
     }
 
+    @Test fun theCountingLineNamesProgramsNotCards() {
+        assertEquals("Counting cards: 1 of 2 programs done", countingCardsLabel(1, 2))
+        assertEquals("Counting cards: 0 of 1 program done", countingCardsLabel(0, 1))
+    }
+
     @Test fun everyPageSaysItMaySignIn() {
         assertEquals("May sign in with your saved password", PAGE_REFRESH_SIGN_IN_NOTE)
     }

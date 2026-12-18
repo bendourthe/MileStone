@@ -110,7 +110,10 @@ class ChaseBenefitsFixtureTest {
         WebViewProfileBackend(), sessions, connections = { connections }, hasher = { hasher },
         interceptor = { request -> intercept(request.url.path.orEmpty()) },
         onCardReading = { _, name -> readingCards += name },
+        onReadProgress = { _, _, detail -> progress += detail },
     )
+
+    private val progress = java.util.Collections.synchronizedList(mutableListOf<RefreshDetail>())
 
     private suspend fun read(connections: List<Connection>, inventoryOnly: Boolean = false): BenefitsRead {
         connections.forEach { sessions.markConnected(it.connectionId, 1) }
@@ -121,6 +124,19 @@ class ChaseBenefitsFixtureTest {
 
     private val personal = Connection("chase", "chase", CardSegment.PERSONAL, 0, 1)
     private val business = Connection("chase_2", "chase", CardSegment.BUSINESS, 1, 2)
+
+    @Test
+    fun aFullReadReportsItsCardCountBeforeAnyCardOutcome() = runBlocking {
+        // Owner report 2026-12-18: the Benefits banner counted cards before Chase said how many it has.
+        variants += "two"
+        read(listOf(personal))
+        val reports = progress.toList()
+        val found = reports.indexOfFirst { it.step == RefreshStep.CARDS_FOUND }
+        val firstOutcome = reports.indexOfFirst { it.step in RefreshDetail.OUTCOME_STEPS }
+        assertTrue("Chase reports its card count", found >= 0)
+        assertEquals(2, reports[found].current)
+        assertTrue("The count comes before the first card outcome", firstOutcome < 0 || found < firstOutcome)
+    }
 
     @Test
     fun inventoryOnlyStopsWithTheValidatedCardListAndNoTrackerRead() = runBlocking {

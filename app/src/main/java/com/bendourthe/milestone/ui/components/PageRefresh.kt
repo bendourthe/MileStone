@@ -91,8 +91,13 @@ internal fun PageRefreshProgress(progress: RefreshProgress?, programLabel: Strin
         }
         val offerFraction = progress.offerCompletionFraction()
         val cardCounts = if (page == RefreshPage.BENEFITS) progress?.cardCounts() else null
+        val counting = if (page == RefreshPage.BENEFITS) progress?.countingPrograms() else null
         if (offerFraction != null) {
             LinearProgressIndicator(progress = { offerFraction }, modifier = Modifier.fillMaxWidth())
+        } else if (counting != null) {
+            // No card count until every program's cards were found in this refresh, so a new card is never missed.
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().testTag("cardCountingBar"))
+            Text(countingCardsLabel(counting.first, counting.second), style = MaterialTheme.typography.bodySmall)
         } else if (cardCounts != null) {
             val (checked, total) = cardCounts
             LinearProgressIndicator(progress = { (checked.toFloat() / total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().testTag("cardProgressBar"))
@@ -103,6 +108,10 @@ internal fun PageRefreshProgress(progress: RefreshProgress?, programLabel: Strin
         } else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
     }
 }
+
+/** The Benefits banner before every program's cards were found. */
+internal fun countingCardsLabel(counted: Int, programs: Int) =
+    "Counting cards: $counted of $programs ${if (programs == 1) "program" else "programs"} done"
 
 /** What a page refresh updates: only that page's own work (ADR-0013 page scope). */
 internal fun pageRefreshUpdates(page: RefreshPage): List<String> = when (page) {

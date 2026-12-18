@@ -16,6 +16,7 @@ import com.bendourthe.milestone.domain.*
 import com.bendourthe.milestone.ui.search.SearchReveal
 import com.bendourthe.milestone.ui.search.SearchValidation
 import com.bendourthe.milestone.ui.benefits.BenefitsHeader
+import com.bendourthe.milestone.ui.components.compactTerms
 
 @Composable
 fun OfferDetailsScreen(viewModel: OffersViewModel, card: CardKey?, offerId: String, sourceVersion: String?, onBack: () -> Unit,
@@ -53,11 +54,13 @@ fun OfferDetailsScreen(viewModel: OffersViewModel, card: CardKey?, offerId: Stri
                 row.offer.description?.takeIf(String::isNotBlank)?.let { description -> item { Text(description) } }
                 item { Text("Terms and conditions", style = MaterialTheme.typography.titleMedium) }
                 // Terms are plain text: no links and no markup are rendered.
-                item { Text(row.offer.terms?.takeIf(String::isNotBlank) ?: offerTermsMissing(row.program.displayName),
+                item { Text(row.offer.terms?.takeIf(String::isNotBlank)?.let(::compactTerms) ?: offerTermsMissing(row.program.displayName),
                     modifier = Modifier.testTag("offerTerms")) }
             }
         }
     }
 }
 
-internal fun offerTermsMissing(issuer: String) = "Terms not provided by ${issuer.ifBlank { "the issuer" }}"
+/** The reader found no terms in the offer it read; the issuer may still show them with the offer. */
+internal fun offerTermsMissing(issuer: String) =
+    "MileStone could not read this offer's terms. See the offer on the ${issuer.ifBlank { "issuer's" }} site."

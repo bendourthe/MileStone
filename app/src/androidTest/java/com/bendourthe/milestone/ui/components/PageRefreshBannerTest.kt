@@ -47,7 +47,7 @@ class PageRefreshBannerTest {
         assertEquals("The fixture card name has 30 characters", 30, cardName.length)
         val progress = RefreshProgress(RefreshTarget(), 0, 2, programId = "amex", card = CardKey("amex", "12345"),
             phase = RefreshPhase.UPDATING_BENEFITS, cardLabel = cardName, detail = RefreshDetail(RefreshStep.READING_TRACKERS, 2, 5),
-            cards = mapOf("amex" to CardTally(5, setOf(1)), "chase" to CardTally(2, setOf(1, 2))))
+            cards = mapOf("amex" to CardTally(5, setOf(1), counted = true), "chase" to CardTally(2, setOf(1, 2), counted = true)))
         rule.setContent {
             MileStoneTheme { Box(Modifier.width(360.dp)) {
                 PageRefreshProgress(progress, "American Express", page = RefreshPage.BENEFITS)

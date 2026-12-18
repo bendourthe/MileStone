@@ -2,8 +2,8 @@
 
 **Project**: MileStone
 **Status**: in-progress
-**Last updated**: 2026-12-17
-**Open items**: 7
+**Last updated**: 2026-12-18
+**Open items**: 8
 
 ## v0.10.0
 
@@ -14,7 +14,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 0 | 0 |
-| Deferred (DF) | 2 | 4 |
+| Deferred (DF) | 3 | 4 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 1 | 1 |
@@ -63,6 +63,13 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5
 - **Reason**: D5 says terms are read for benefits with none stored. The Amex terms page holds a whole product's terms, so the tier asks per card: a card with any terms younger than 30 days is not asked again, and a benefit whose title matches no heading (18 of 100 in the captures) shows "<Issuer> does not publish terms for this benefit" although the issuer may publish them under another heading. "Load terms now" appears only on a card with no terms at all.
 - **Suggested next step**: After QG-4 measures the live match share, either widen the title match (for example on the benefit's description words) or change the wording to "No terms found for this benefit on <Issuer>'s terms page" and offer "Load terms now" on that benefit too.
+
+#### DF-7 - Offer terms are not read for most offers
+
+- **Source phase**: v0.10.0 owner phone test (2026-12-18)
+- **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5
+- **Reason**: The owner's Offers refresh stored terms for 0 of 87, 0 of 102, 0 of 318 and 0 of 18 Amex offers and 63 of 172 Chase offers (`offers with terms` lines). The Amex reader takes terms only from a `terms` field of the page's offer list, which Amex's list most likely does not carry; Chase's `termsAndConditionsText` is present for about a third of its offers. The details screen said "Terms not provided by <Issuer>", which blamed the issuer; it now says "MileStone could not read this offer's terms. See the offer on the <Issuer> site."
+- **Suggested next step**: After the owner's next Offers refresh, read the `amex offer fields without terms:` line (field names only) to find where Amex keeps an offer's terms; if no row field holds them, capture one Amex offer's details view with the Capture build and read terms from there. For Chase, compare offers with and without terms in the next capture.
 
 #### MT-2 - A details navigation test fails rarely with a Compose threading check
 

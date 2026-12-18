@@ -102,17 +102,19 @@ data class RefreshDetail(val step: RefreshStep, val current: Int? = null, val to
 
 /**
  * One program's cards during a Benefits page refresh. [total] is the stored or discovered count (null when neither is
- * known yet); [finished] holds card positions with an outcome, so a repeated outcome counts once.
+ * known yet); [finished] holds card positions with an outcome, so a repeated outcome counts once. [counted] is true once
+ * this refresh found the program's cards (or the program ended): a stored count may miss a new card.
  */
-data class CardTally(val total: Int?, val finished: Set<Int> = emptySet()) {
+data class CardTally(val total: Int?, val finished: Set<Int> = emptySet(), val counted: Boolean = false) {
     /** The program's part of the page total: 1 while its count is unknown, never below its finished cards. */
     val share: Int get() = maxOf(total ?: 1, finished.size)
 
     fun withOutcome(position: Int, discovered: Int? = null): CardTally =
-        copy(total = discovered ?: total, finished = if (position >= 1) finished + position else finished)
+        copy(total = discovered ?: total, finished = if (position >= 1) finished + position else finished,
+            counted = counted || discovered != null)
 
     /** A program that ended has no card left to check. */
-    fun ended(): CardTally = copy(finished = finished + (1..share))
+    fun ended(): CardTally = copy(finished = finished + (1..share), counted = true)
 }
 
 data class RefreshProgress(val target: RefreshTarget, val completedPrograms: Int, val totalPrograms: Int,
@@ -121,11 +123,19 @@ data class RefreshProgress(val target: RefreshTarget, val completedPrograms: Int
     val cards: Map<String, CardTally> = emptyMap()) {
     override fun toString() = "RefreshProgress(phase=$phase, completedPrograms=$completedPrograms, totalPrograms=$totalPrograms)"
 
-    /** Cards checked and cards in all, or null when the page keeps no tally or the total is 0. */
+    /**
+     * Cards checked and cards in all, or null when the page keeps no tally, the total is 0, or a program has not been
+     * counted yet in this refresh (owner report 2026-12-18: "0 of 7 cards" before any program was checked).
+     */
     fun cardCounts(): Pair<Int, Int>? {
+        if (countingPrograms() != null) return null
         val total = cards.values.sumOf { it.share }
         return if (total < 1) null else cards.values.sumOf { it.finished.size } to total
     }
+
+    /** Programs whose cards this refresh has counted, and programs in all, while any program is still uncounted. */
+    fun countingPrograms(): Pair<Int, Int>? =
+        cards.values.count { it.counted }.takeIf { it < cards.size }?.let { it to cards.size }
 
     /** The shown card's position; a reader that knows no total takes it from the program's tally. */
     fun cardPosition(): String? = detail?.position(programId?.let { cards[it]?.total })

@@ -7,14 +7,28 @@ class CardTallyTest {
     private fun progress(vararg tallies: Pair<String, CardTally>) =
         RefreshProgress(RefreshTarget(), 0, tallies.size, cards = mapOf(*tallies))
 
-    @Test fun aProgramWithNoStoredCardsCountsAsOneUntilDiscovery() {
-        assertEquals(0 to 3, progress("amex" to CardTally(null), "chase" to CardTally(2)).cardCounts())
-        assertEquals(0 to 6, progress("amex" to CardTally(null).withOutcome(0, 4), "chase" to CardTally(2)).cardCounts())
+    @Test fun noCardCountUntilEveryProgramWasCountedInThisRefresh() {
+        // Owner report 2026-12-18: "0 of 7 cards checked" showed from stored counts before any program was checked.
+        val stored = progress("amex" to CardTally(5), "chase" to CardTally(2))
+        assertNull(stored.cardCounts())
+        assertEquals(0 to 2, stored.countingPrograms())
+        val amexFound = progress("amex" to CardTally(5).withOutcome(0, 6), "chase" to CardTally(2))
+        assertNull("A new Amex card was found; Chase is still uncounted", amexFound.cardCounts())
+        assertEquals(1 to 2, amexFound.countingPrograms())
+        val both = progress("amex" to CardTally(5).withOutcome(0, 6), "chase" to CardTally(null).withOutcome(0, 2))
+        assertNull(both.countingPrograms())
+        assertEquals(0 to 8, both.cardCounts())
+    }
+
+    @Test fun anOutcomeWithoutATotalDoesNotCountAProgramButItsEndDoes() {
+        assertFalse(CardTally(3).withOutcome(1).counted)
+        assertTrue(CardTally(3).withOutcome(1, 3).counted)
+        assertTrue(CardTally(null).ended().counted)
     }
 
     @Test fun aProgramStillSigningInKeepsItsShare() {
         val chaseDone = CardTally(2).ended()
-        assertEquals(2 to 5, progress("amex" to CardTally(3), "chase" to chaseDone).cardCounts())
+        assertEquals(2 to 5, progress("amex" to CardTally(3, counted = true), "chase" to chaseDone).cardCounts())
     }
 
     @Test fun aDiscoveredCountReplacesTheShareButNeverDropsBelowFinishedCards() {

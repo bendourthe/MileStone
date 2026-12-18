@@ -69,6 +69,24 @@
         };
     }
 
+    // Names only, never values: where an offer row keeps its terms when none of the known fields has them.
+    function fieldNames(list) {
+        const name = /^[a-z][A-Za-z]{0,39}$/;
+        const names = new Set();
+        for (const row of list.slice(0, 20)) {
+            if (!row || typeof row !== 'object') continue;
+            for (const key of Object.getOwnPropertyNames(row)) {
+                if (!name.test(key)) continue;
+                names.add(key);
+                const value = own(row, key);
+                if (value && typeof value === 'object' && !Array.isArray(value)) {
+                    for (const inner of Object.getOwnPropertyNames(value)) if (name.test(inner)) names.add(key + '.' + inner);
+                }
+            }
+        }
+        return [...names].sort().slice(0, 120);
+    }
+
     function matchesCard(expectedCardLabel, route) {
         const path = location.pathname.replace(/\/$/, '');
         const routeMatches = route === '/offers' ? (path === '/offers' || path === '/offers/eligible') : path === route;
@@ -264,7 +282,9 @@
             if (!marker || seenSuccess.has(marker)) return null;
             seenSuccess.add(marker);
         }
-        return { rows: [...rows.values()], countedAll: first.countedAll, partial: first.partial };
+        const read = [...rows.values()];
+        return { rows: read, countedAll: first.countedAll, partial: first.partial,
+            fields: read.length && !read.some(row => row.terms) ? fieldNames(first.list) : [] };
     }
 
     const prevSymbol = Symbol.for('ms.amex.switchPrev');

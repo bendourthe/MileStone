@@ -389,10 +389,11 @@ class SyncManager(
         job
     }
 
-    /** Each program's stored card count (one for a single-card request); a program with none waits for discovery. */
+    /** Each program's stored card count (one, already counted, for a single-card request); this refresh counts the rest. */
     private suspend fun seedCardTally(ids: List<String>, target: RefreshTarget): Map<String, CardTally> =
         ids.associateWith { id ->
-            CardTally(if (target.card != null) 1 else cards?.observeCards(id)?.first()?.size?.takeIf { it > 0 })
+            if (target.card != null) CardTally(1, counted = true)
+            else CardTally(cards?.observeCards(id)?.first()?.size?.takeIf { it > 0 })
         }
 
     /**
