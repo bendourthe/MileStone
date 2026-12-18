@@ -506,6 +506,12 @@ class BridgeSession(
                 redirectedToDashboard = true
                 return BridgeAction.NavigateToDashboard
             }
+            // The balance page right after the password can load before its signed-in parts (Marriott, whose search
+            // fields count as input), so it is loaded once more before the sign-in reports a timeout.
+            if (passwordSubmitted && state == PageState.DASHBOARD && !redirectedToDashboard && HostPolicy.isAllowed(url, program.allowedHosts)) {
+                redirectedToDashboard = true
+                return BridgeAction.NavigateToDashboard
+            }
             // Navigation and code waiting have their own observable transitions. An unchanged page does not
             // receive repeated full windows merely because a password was submitted earlier.
             return finish(

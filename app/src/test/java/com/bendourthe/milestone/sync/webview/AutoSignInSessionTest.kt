@@ -233,6 +233,29 @@ class AutoSignInSessionTest {
     }
 
     @Test
+    fun aBalancePageWithoutABalanceAfterThePasswordIsLoadedOnceMore() {
+        // Marriott on 2026-12-18: its balance page (with search fields) showed no balance after the sign-in, and the
+        // user's Retry read it 5 seconds later from a fresh load.
+        val session = session()
+        session.ready()
+        session.send("login")
+        session.filled("username,password")
+        session.onNavigated("https://secure.chase.com/dashboard")
+        session.ready()
+        assertEquals(BridgeAction.NavigateToDashboard, session.send("timeout", ""","awaitingInput":true"""))
+        session.ready()
+        assertEquals(BridgeAction.Emit(BridgeEvent.Failed(FailureReason.Timeout)), session.send("timeout", ""","awaitingInput":true"""))
+    }
+
+    @Test
+    fun aBalancePageWithoutABalanceBeforeAnySignInIsNotReloaded() {
+        val session = session(plan = AutoSignInPlan(canFill = false, readTexts = false))
+        session.onNavigated("https://secure.chase.com/dashboard")
+        session.ready()
+        assertEquals(BridgeAction.Emit(BridgeEvent.Failed(FailureReason.Timeout)), session.send("timeout"))
+    }
+
+    @Test
     fun aPageAfterTheSignInThatWaitsForInputStopsAtOnce() {
         val session = session()
         session.ready()

@@ -211,13 +211,17 @@ class BridgeSessionTest {
         assertTrue(resumed.codeCommand("123456") != null)
     }
 
-    @Test fun anUnchangedPostPasswordPageDoesNotReceiveRepeatedBlindWaits() {
+    @Test fun anUnchangedPostPasswordBalancePageIsLoadedOnceMoreThenTimesOut() {
         val bridge = BridgeSession(program, headless = true, autoSignIn = AutoSignInPlan(true, false)) { "stalled" }
         bridge.onNavigated("https://www.hilton.com/login")
         bridge.onMessage("""{"type":"ready"}""", origin, true)
         assertEquals(BridgeAction.FillCredentials, bridge.onMessage("""{"type":"login","nonce":"stalled"}""", origin, true))
         bridge.onMessage("""{"type":"filled","submitted":true,"fields":"username,password","nonce":"stalled"}""", origin, true)
         bridge.onNavigated("https://www.hilton.com/account")
+        bridge.onMessage("""{"type":"ready"}""", origin, true)
+        // One fresh load (owner's Marriott report, 2026-12-18), never repeated waits on the same page.
+        assertEquals(BridgeAction.NavigateToDashboard,
+            bridge.onMessage("""{"type":"timeout","awaitingInput":false,"nonce":"stalled"}""", origin, true))
         bridge.onMessage("""{"type":"ready"}""", origin, true)
         assertEquals(BridgeAction.Emit(BridgeEvent.Failed(FailureReason.Timeout)),
             bridge.onMessage("""{"type":"timeout","awaitingInput":false,"nonce":"stalled"}""", origin, true))
