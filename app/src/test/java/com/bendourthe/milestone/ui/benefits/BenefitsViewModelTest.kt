@@ -98,8 +98,11 @@ class BenefitsViewModelTest {
         val spend = assignBenefitKeys(key, listOf(BenefitDraft(BenefitSection.SPEND_PROGRESS, "Lounge", 477_000, 7_023_000, 7_500_000, null, completed = false))).single()
         val item = BenefitsViewModel.item(spend, locale)
         assertEquals(0.0636f, item.progress!!, 0.0001f)
-        assertEquals("\$4,770 earned · \$70,230 left", item.amounts)
+        assertEquals("\$4,770 spent · \$70,230 left", item.amounts)
         assertFalse(item.noReminder)
+        // A finished spend goal filed under Completed (or Other) still counts spending, not earnings.
+        val doneSpend = spend.copy(section = BenefitSection.COMPLETED, completed = true)
+        assertEquals("\$4,770 spent · \$70,230 left", BenefitsViewModel.item(doneSpend, locale).amounts)
 
         val noAmounts = assignBenefitKeys(key, listOf(BenefitDraft(BenefitSection.OTHER, "Mystery", null, null, null, null, completed = false))).single()
         BenefitsViewModel.item(noAmounts, locale).let {

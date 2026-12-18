@@ -659,7 +659,8 @@ class BenefitsViewModel(
             val earned = if (credit && benefit.completed) target ?: benefit.earnedCents
                 else benefit.earnedCents ?: inferredEarned ?: if (untracked && target != null) 0L else null
             val left = knownLeft ?: if (credit && target != null && earned != null && earned in 0..target) target - earned else null
-            val amountLabel = if (benefit.stableKey == WELCOME_KEY) "spent" else "earned"
+            // The reader files every amount the issuer calls "earned" as a credit, so any other tracker's amount is spending.
+            val amountLabel = if (credit || benefit.section == BenefitSection.CREDIT_EARNED) "earned" else "spent"
             val amounts = if (credit && earned != null && target != null) "${money(earned, locale)}/${money(target, locale)}" else listOfNotNull(earned?.let { "${money(it, locale)} $amountLabel" }, left?.let { "${money(it, locale)} left" })
                 .joinToString(" · ").ifEmpty { null }
             val progress = if (credit && benefit.completed) 1f else if (earned != null && target != null && target > 0) (earned.toFloat() / target).coerceIn(0f, 1f) else null

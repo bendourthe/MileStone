@@ -191,6 +191,7 @@ While the owner's v0.9.0 phone test runs, the open gaps that need no phone were 
 | DF-1 (automatic Offers reads keep the activity window) | A scheduled run on a service window starts its Offers reads, the Offers pass after a card inventory, and the restart of interrupted Benefits and Offers reads on that window. An explicit `page` flag, not the presence of a service window, now marks the user's Offers page pass, so an Offers refresh asked during an automatic read runs its own pass and summary | `SyncManagerOffersTest.aScheduledRunInTheServiceKeepsItsOffersReadWhenMileStoneLeavesTheScreen` (fails when the read starts without the window) and `aUserOffersRefreshDuringAnAutomaticServiceReadRunsItsOwnPassAfterIt` |
 | MT-1 (no test that opening contacts no issuer) | The open decision is `SyncManager.scheduledRunDue()`, now driven by unit tests; `SyncManagerBenefitsTest.aScheduledRunStaysActiveUntilItsBenefitsReadEnds` holds a Benefits read open | Tests above; the keep-alive start stays covered by the emulator check |
 | MT-2 (rare Compose threading failure) | Not changed. The details screen collects its state on the main thread, no stack trace survived (later runs overwrote run 2's report), and a search found no documented cause, so a test change would be a guess | The entry now asks to keep the next failing run's report |
+| Owner finding 2026-12-18 (a spending goal read "$28,635 earned - $1,365 left") | `BenefitsViewModel.item` labeled every amount "earned" except the manual welcome bonus. The reader files every amount the issuer calls "earned" as a credit, so the label is now "earned" for credits and "spent" for every other tracker | `BenefitsViewModelTest.itemsShowProgressAmountsPeriodAndNotes` (spend goal, also when completed) and `BenefitsScreenTest.cardPageShowsSectionsInOrderWithNotesAndTheList` (rendered card page); both asserted "earned" before. Benefits unit tests: 91, 0 failures |
 
 Correction to a first reading: with MileStone closed, `host()` already falls back to the keep-alive window (`webViewHost ?: backgroundHost`), so automatic Offers reads were not skipped in the background; they ran on the activity's window only while MileStone was open, and were cut off when the user left.
 
@@ -212,6 +213,7 @@ Owner acceptance on the phone (6.9) waits for the end of the v0.9.0 72-hour test
 7. Open a credit's details, an Amex offer and a Chase offer: terms with "Details read <date>", or the reason they are missing.
 8. On a card with no terms, tap "Load terms now": "Loading terms", then the terms.
 9. For a program in an error state: what the Programs page shows, and that Refresh from Programs retries it.
+10. On a card with a spending goal: its amount reads "spent" (for example "$28,635 spent" beside "$1,365 left"); credits still read "earned" or "$X/$Y".
 
 Owner decision already recorded: DF-4, keep the card page from Search (2026-12-17).
 
