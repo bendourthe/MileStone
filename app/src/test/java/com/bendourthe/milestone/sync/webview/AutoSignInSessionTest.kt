@@ -50,6 +50,42 @@ class AutoSignInSessionTest {
     }
 
     @Test
+    fun anErrorAfterABotCheckRejectedTheSubmitIsUnfinishedNotRefused() {
+        // Hilton on 2026-12-18: the submit got HTTP 403 and the form came back with an alert, while the same saved
+        // password had signed in 48 minutes earlier.
+        for (status in listOf(403, 429)) {
+            val session = session()
+            session.ready()
+            session.send("login")
+            session.filled("username,password")
+            session.onSignInHttpStatus(status, "POST")
+            session.ready()
+            assertEquals(BridgeAction.Emit(BridgeEvent.AutoSignInStopped(SignInStop.UNFINISHED)), session.send("refused"))
+        }
+        // A 401 is the site judging the password, so the refusal stands.
+        val session = session()
+        session.ready()
+        session.send("login")
+        session.filled("username,password")
+        session.onSignInHttpStatus(401, "POST")
+        session.ready()
+        assertEquals(BridgeAction.Emit(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED)), session.send("refused"))
+    }
+
+    @Test
+    fun aBlockBeforeTheSubmitOrOnAGetDoesNotExcuseALaterRefusal() {
+        val session = session()
+        session.ready()
+        session.onSignInHttpStatus(403, "POST")
+        session.send("login")
+        session.filled("username,password")
+        // A blocked image or tracker after the submit says nothing about the sign-in either.
+        session.onSignInHttpStatus(403, "GET")
+        session.ready()
+        assertEquals(BridgeAction.Emit(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED)), session.send("refused"))
+    }
+
+    @Test
     fun theFormBackWithoutAnErrorIsUnfinishedSoItMayBeTriedAgain() {
         val session = session()
         session.ready()

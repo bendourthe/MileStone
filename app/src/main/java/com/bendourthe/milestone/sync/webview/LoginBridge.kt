@@ -403,9 +403,12 @@ class LoginBridge(
                 } else if (response.statusCode != HTTP_TOO_MANY_REQUESTS) {
                     fail(FailureReason.Network(response.statusCode))
                 }
-            } else if (session.signInSubmitted && response.statusCode >= 400 && loggedSignInErrors++ < MAX_SIGN_IN_ERROR_LOGS) {
+            } else if (session.signInSubmitted && response.statusCode >= 400) {
                 // Tells a refused password (401) from a bot check that rejected the submit (403, 429).
-                DiagnosticLog.i(TAG, "${program.programId} HTTP ${response.statusCode} ${request.method} on ${HostPolicy.httpsHost(url)} after sign-in")
+                session.onSignInHttpStatus(response.statusCode, request.method)
+                if (loggedSignInErrors++ < MAX_SIGN_IN_ERROR_LOGS) {
+                    DiagnosticLog.i(TAG, "${program.programId} HTTP ${response.statusCode} ${request.method} on ${HostPolicy.httpsHost(url)} after sign-in")
+                }
             }
         }
 

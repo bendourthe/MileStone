@@ -101,6 +101,19 @@ class BridgeSession(
 
     /** True once a submitted page carried the password; before that, a username-only step may be answered once more. */
     private var passwordSubmitted = false
+
+    /** A POST after the submit got 403 or 429: a bot check rejected it, so the site never judged the password. */
+    private var submitBlocked = false
+
+    /**
+     * Hears the HTTP error status of a request made after the saved sign-in was submitted. Only a POST counts: a
+     * blocked image or tracker says nothing about the sign-in.
+     */
+    fun onSignInHttpStatus(status: Int, method: String) {
+        if (signInSubmitted && method.equals("POST", ignoreCase = true) &&
+            (status == HTTP_FORBIDDEN || status == HTTP_TOO_MANY_REQUESTS)
+        ) submitBlocked = true
+    }
     private var fills = 0
 
     /** Which sign-in fields each page filled, such as "username,lastName then password", for the stop log; never their values. */
@@ -135,6 +148,7 @@ class BridgeSession(
     fun onHistoryMove() {
         signInSubmitted = false
         passwordSubmitted = false
+        submitBlocked = false
         fills = 0
         awaitingCode = false
         awaitingApproval = false
@@ -208,8 +222,16 @@ class BridgeSession(
                 headless -> finish(BridgeEvent.AutoSignInStopped(SignInStop.VERIFICATION_REQUIRED))
                 else -> null
             }
-            BridgeMessage.Refused ->
-                if (headless && passwordSubmitted) finish(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED)) else onEvent(BridgeEvent.LoginRequired)
+            BridgeMessage.Refused -> when {
+                !headless || !passwordSubmitted -> onEvent(BridgeEvent.LoginRequired)
+                // The page shows its error after a bot check rejected the submit too; a refusal would pause the saved
+                // sign-in at once, so this counts as unfinished and pauses only after repeats (ADR-0012).
+                submitBlocked -> {
+                    pendingLogs += "error shown after a blocked submit: counted as unfinished"
+                    finish(BridgeEvent.AutoSignInStopped(SignInStop.UNFINISHED))
+                }
+                else -> finish(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED))
+            }
             is BridgeMessage.MethodsOffered -> onMethodsOffered(message)
             is BridgeMessage.CodeSent -> onCodeSent(message)
             // The site already sent a push: wait for the approval without pressing anything (ADR-0012, D4).
@@ -513,6 +535,8 @@ class BridgeSession(
     private companion object {
         /** A username-only step, then the password step. */
         const val MAX_FILLS = 2
+        const val HTTP_FORBIDDEN = 403
+        const val HTTP_TOO_MANY_REQUESTS = 429
         val random = SecureRandom()
 
         fun randomNonce(): String = ByteArray(16).also(random::nextBytes).joinToString("") { "%02x".format(it) }
