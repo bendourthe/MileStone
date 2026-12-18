@@ -34,7 +34,8 @@ class AmexOffersPageReaderTest {
                   if (depth === 5) cursor.key = 'fixture-id';
                   if (depth === 7) cursor.memoizedProps = {offersList: [{
                       offerId: 'fixture-id', offerType: 'MERCHANT', title: 'Fixture merchant',
-                      enrollmentDetails: {status: 'ENROLLED'}
+                      enrollmentDetails: {status: 'ENROLLED'},
+                      terms: {expandLabel: 'Terms', details: ['Use the card <b>once</b>.', 'Offer ends 1/31.']}
                   }]};
               }
             </script>
@@ -58,6 +59,8 @@ class AmexOffersPageReaderTest {
             val enrolled = requireNotNull(reader.added(card)).single()
             assertEquals("fixture-id", enrolled.id)
             assertEquals("Fixture merchant", enrolled.title)
+            // Amex keeps terms in terms.details (owner's log, 2026-12-18); markup becomes plain text.
+            assertEquals("Use the card once.\nOffer ends 1/31.", enrolled.terms)
             activity.scenario.onActivity { view.evaluateJavascript("document.querySelector('section').replaceChildren()", null) }
             assertNull(reader.added(card))
             activity.scenario.onActivity {

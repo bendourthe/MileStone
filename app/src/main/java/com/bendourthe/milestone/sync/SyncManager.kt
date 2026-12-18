@@ -167,7 +167,9 @@ class SyncManager(
                 if (result is SyncResult.Success) {
                     sessions.markConnected(programId, now)
                     sessionEnded -= programId
-                    catalog.program(programId)?.let { startBenefits(it, null) }
+                    // Adding a program reads balance and benefits; offers wait for the Offers page or the scheduled
+                    // refresh (owner decision 2026-12-18).
+                    catalog.program(programId)?.let { startBenefits(it, null, includeOffers = false) }
                 }
                 onResult(programId, result, null)
                 result
@@ -220,7 +222,7 @@ class SyncManager(
                 if (result is SyncResult.Success) {
                     sessions.markConnected(programId, now)
                     sessionEnded -= programId
-                    startBenefits(program, null)
+                    startBenefits(program, null, includeOffers = false)
                 }
                 onResult(programId, result, null)
             }

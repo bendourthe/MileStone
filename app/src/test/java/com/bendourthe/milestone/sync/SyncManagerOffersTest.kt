@@ -138,7 +138,7 @@ class SyncManagerOffersTest {
     @Test fun startupOffersOffResumesBenefitsButRetainsInterruptedOffersForALaterPermittedPass() = runTest {
         connected(); waitBenefits = true; waitOffers = true
         val manager = manager(cardRepository = acceptedInventoryRepository())
-        manager.applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        manager.refresh("chase", RefreshReason.MANUAL); runCurrent()
         manager.cancelHeadless(); runCurrent()
         val offersBeforeReturn = events.count { it == "offers" }
         val benefitsBeforeReturn = events.count { it == "benefits" }
@@ -264,12 +264,12 @@ class SyncManagerOffersTest {
 
     @Test fun slowBenefitsDoesNotDelayOffers() = runTest {
         connected(); waitBenefits = true
-        val manager = manager(); manager.applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        val manager = manager(); manager.refresh("chase", RefreshReason.MANUAL); runCurrent()
         assertEquals(listOf("benefits", "offers"), events)
         manager.stop("chase")
     }
     @Test fun offersDoNotRequireABenefitsAdapter() = runTest {
-        connected(); manager(benefitsEnabled = false).applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        connected(); manager(benefitsEnabled = false).refresh("chase", RefreshReason.MANUAL); runCurrent()
         assertEquals(listOf("offers"), events)
     }
     @Test fun offersCanRefreshWhileTheBalanceIsNotDue() = runTest {
@@ -289,13 +289,24 @@ class SyncManagerOffersTest {
         assertTrue(first.isCancelled); assertTrue(queued.isCancelled)
         assertEquals(listOf("offers", "cancelled"), events)
     }
-    @Test fun interactiveSuccessReadsBenefitsThenOffersWithIndependentBudgets() = runTest {
-        connected(); manager().applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+    @Test fun aFullManualRefreshReadsBenefitsThenOffersWithIndependentBudgets() = runTest {
+        connected(); manager().refresh("chase", RefreshReason.MANUAL); runCurrent()
         assertEquals(listOf("benefits", "offers"), events)
+    }
+    // Owner decision 2026-12-18: adding a program reads its balance and benefits; offers wait for the Offers page or
+    // the scheduled refresh.
+    @Test fun aProgramAddedThroughTheSignInBrowserReadsBenefitsButNoOffers() = runTest {
+        manager().applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        assertEquals(listOf("benefits"), events)
+    }
+    @Test fun aProgramAddedWithItsSavedSignInReadsBenefitsButNoOffers() = runTest {
+        assertEquals(SyncResult.Success(10), manager().connect("chase"))
+        runCurrent()
+        assertEquals(listOf("benefits"), events)
     }
     @Test fun normalBenefitsFailureStillAttemptsOffers() = runTest {
         connected(); failBenefits = true
-        manager().applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        manager().refresh("chase", RefreshReason.MANUAL); runCurrent()
         assertEquals(listOf("benefits", "offers"), events)
     }
     @Test fun keepAliveNeverStartsAnOffersRead() = runTest {
@@ -304,13 +315,13 @@ class SyncManagerOffersTest {
     }
     @Test fun programStopWaitsForOffersCancellation() = runTest {
         connected(); waitOffers = true
-        val manager = manager(); manager.applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        val manager = manager(); manager.refresh("chase", RefreshReason.MANUAL); runCurrent()
         manager.stop("chase")
         assertEquals(listOf("benefits", "offers", "cancelled"), events)
     }
     @Test fun leavingTheScreenCancelsAndReturnResumesTheRead() = runTest {
         connected(); waitOffers = true
-        val manager = manager(); manager.applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        val manager = manager(); manager.refresh("chase", RefreshReason.MANUAL); runCurrent()
         manager.cancelHeadless(); runCurrent()
         assertEquals("cancelled", events.last())
         manager.refreshAll(RefreshReason.SCHEDULED).join(); runCurrent()
@@ -328,8 +339,10 @@ class SyncManagerOffersTest {
     private suspend fun TestScope.verifyInterruptedOffersSessionRecovery(benefitsEnabled: Boolean) {
         connected(); waitOffers = true; waitBenefits = true
         val manager = manager(benefitsEnabled = benefitsEnabled, automaticSignIn = true)
-        manager.applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        manager.refresh("chase", RefreshReason.MANUAL); runCurrent()
         manager.cancelHeadless(); runCurrent()
+        // Only the resume's steps matter; the first refresh's own session read is not part of the check.
+        fetchSteps.clear()
         sessionRead = SyncResult.NeedsReconnect
         manager.refreshAll(RefreshReason.SCHEDULED).join(); runCurrent()
         val opening = automaticOffers(manager)
@@ -675,7 +688,7 @@ class SyncManagerOffersTest {
             override suspend fun run(program: Program, host: WebViewHost, budgetMs: Long) { budgets += budgetMs }
         }
         val manager = manager(action, benefitsEnabled = false)
-        manager.applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        manager.refresh("chase", RefreshReason.MANUAL); runCurrent()
         assertTrue(budgets.isEmpty())
         advanceTimeBy(25_001); runCurrent()
         assertEquals(listOf(95_000L), budgets)
@@ -684,36 +697,36 @@ class SyncManagerOffersTest {
 
     @Test fun foregroundAutomationFollowsReadWithinTheExistingOffersCeiling() = runTest {
         connected(); automationEnabled=true
-        manager(automation()).applyInteractive("chase",SyncResult.Success(10));runCurrent()
+        manager(automation()).refresh("chase",RefreshReason.MANUAL);runCurrent()
         assertEquals(listOf("benefits","offers","automation"),events)
         assertEquals(listOf(90000L),readBudgets)
     }
     @Test fun disabledAutomationKeepsTheFullReadOnlyBudget() = runTest {
-        connected();manager(automation()).applyInteractive("chase",SyncResult.Success(10));runCurrent()
+        connected();manager(automation()).refresh("chase",RefreshReason.MANUAL);runCurrent()
         assertEquals(listOf("benefits","offers"),events)
         assertEquals(listOf(120000L),readBudgets)
     }
     @Test fun foregroundLossAfterDiscoveryPreventsAutomation() = runTest {
         connected();automationEnabled=true;loseForegroundAfterRead=true
-        manager(automation()).applyInteractive("chase",SyncResult.Success(10));runCurrent()
+        manager(automation()).refresh("chase",RefreshReason.MANUAL);runCurrent()
         assertEquals(listOf("benefits","offers"),events)
     }
     @Test fun discoveryTimeoutStillLeavesTheReservedAutomationTurn() = runTest {
         connected();automationEnabled=true;waitOffers=true
-        val manager=manager(automation());manager.applyInteractive("chase",SyncResult.Success(10));runCurrent()
+        val manager=manager(automation());manager.refresh("chase",RefreshReason.MANUAL);runCurrent()
         advanceTimeBy(90001);runCurrent()
         assertEquals(listOf("benefits","offers","cancelled","automation"),events)
         manager.stop("chase")
     }
     @Test fun totalOffersDeadlineCancelsLongRunningAutomation() = runTest {
         connected();automationEnabled=true;waitOffers=true;waitAutomation=true
-        manager(automation()).applyInteractive("chase",SyncResult.Success(10));runCurrent()
+        manager(automation()).refresh("chase",RefreshReason.MANUAL);runCurrent()
         advanceTimeBy(120001);runCurrent()
         assertEquals(listOf("benefits","offers","cancelled","automation","automation cancelled"),events)
     }
     @Test fun programStopWaitsForAutomationCleanup() = runTest {
         connected();automationEnabled=true;waitAutomation=true
-        val manager=manager(automation());manager.applyInteractive("chase",SyncResult.Success(10));runCurrent()
+        val manager=manager(automation());manager.refresh("chase",RefreshReason.MANUAL);runCurrent()
         manager.stop("chase")
         assertEquals(listOf("benefits","offers","automation","automation cancelled"),events)
     }
@@ -724,7 +737,7 @@ class SyncManagerOffersTest {
     }
     @Test fun failedDiscoveryDoesNotProceedToIssuerActions() = runTest {
         connected();automationEnabled=true;failOffers=true
-        manager(automation()).applyInteractive("chase",SyncResult.Success(10));runCurrent()
+        manager(automation()).refresh("chase",RefreshReason.MANUAL);runCurrent()
         assertEquals(listOf("benefits","offers"),events)
     }
 
@@ -734,7 +747,7 @@ class SyncManagerOffersTest {
             override suspend fun applyConnectionInventory(inventory: ConnectionInventory, readEpochMs: Long) = InventoryOutcome.APPLIED
         }
         val manager = manager(cardRepository = repository)
-        manager.applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        manager.refresh("chase", RefreshReason.MANUAL); runCurrent()
         assertEquals(2, events.count { it == "offers" })
         runCurrent(); assertEquals(2, events.count { it == "offers" })
         manager.stop("chase")
@@ -746,7 +759,7 @@ class SyncManagerOffersTest {
             override suspend fun applyConnectionInventory(inventory: ConnectionInventory, readEpochMs: Long) = InventoryOutcome.UNMATCHED
         }
         val manager = manager(cardRepository = repository)
-        manager.applyInteractive("chase", SyncResult.Success(10)); runCurrent()
+        manager.refresh("chase", RefreshReason.MANUAL); runCurrent()
         assertEquals(1, events.count { it == "offers" })
         manager.stop("chase")
     }

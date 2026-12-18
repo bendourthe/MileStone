@@ -202,7 +202,7 @@ class BenefitsCategoryNavigationTest {
             requestScopedPageRefresh = { _, _ -> refreshCount.incrementAndGet() },
         )
         val benefits = BenefitsViewModel(cards, catalog, accounts, { now }, ZoneOffset.UTC, Locale.US,
-            displaySettings = prefs, offers = offers)
+            displaySettings = prefs)
         val offersVm = OffersViewModel(cards, catalog, accounts, offers = offers, cardLinks = links)
         val add = CatalogViewModel(catalog, accounts, debounceMs = 0)
         val settingsVm = SettingsViewModel(settingsRepo)
@@ -266,22 +266,8 @@ class BenefitsCategoryNavigationTest {
         rule.onNodeWithTag("categoryCardToggle_CREDITS_amex_71008")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
 
-        // Expand Merchant offers (cards open with it), open the Chase Business shared offer -> verify OfferDetails -> press Back.
-        list.performScrollToNode(hasTestTag("overviewCategory_MERCHANT_OFFERS"))
-        rule.onNodeWithTag("overviewCategory_MERCHANT_OFFERS").performClick()
-        list.performScrollToNode(hasTestTag("categoryOffer_chase_${chaseBizKey.cardId}_shared-coffee"))
-        rule.onNodeWithTag("categoryOffer_chase_${chaseBizKey.cardId}_shared-coffee").performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithTag("offerDetails").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Coffee Roasters").assertExists()
-        rule.onNodeWithText("Ink Business Preferred").assertExists()
-        rule.onNodeWithContentDescription("Back").performClick()
-
-        // Back restores By category with Merchant offers still expanded.
-        rule.waitUntil(5_000) { rule.onAllNodesWithTag("benefitsCategoryList").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithTag("groupingMode_BY_CATEGORY").assertIsSelected()
-        list.performScrollToNode(hasTestTag("overviewCategory_MERCHANT_OFFERS"))
-        rule.onNodeWithTag("overviewCategory_MERCHANT_OFFERS")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
+        // Offers live on the Offers page only (owner decision 2026-12-18).
+        rule.onNodeWithTag("overviewCategory_MERCHANT_OFFERS").assertDoesNotExist()
 
         // Card-detail collapse preference in DataStore was never overwritten, and zero refreshes fired.
         val storedCardPrefs = runBlocking { prefs.observe(amexKey).first() }
@@ -364,7 +350,6 @@ class BenefitsCategoryNavigationTest {
     @Test fun syntheticScaleCorpus25Programs100Cards2000BenefitsTimingObservation() {
         val sources = mutableListOf<CategoryCardSource>()
         var expectedBenefits = 0
-        var expectedOffers = 0
         val template = catalog.program("amex")!!
         for (p in 0 until 25) {
             val program = template.copy(
@@ -394,21 +379,15 @@ class BenefitsCategoryNavigationTest {
                     welcomeBonus = if (idx % 5 == 0) WelcomeBonusSetup(10_000, 100_000, today.plusDays(30), "Bonus") else null,
                 )
                 expectedBenefits += BenefitsViewModel.page(card, rows, now, ZoneOffset.UTC, Locale.US, pPrefs).sections.sumOf { it.items.size }
-                val offer = MerchantOffer(card.key, "shared", "Merchant ${idx % 10}", "5% back",
-                    enrollment = if (idx % 3 == 0) OfferEnrollment.ADDED else OfferEnrollment.NOT_ADDED,
-                    presence = OfferPresence.LISTED, sourceFresh = true, expiryEpochDay = todayEpochDay + 14)
-                if (OffersBrowsing.isCurrent(offer, todayEpochDay)) expectedOffers++
-                sources += CategoryCardSource(program, card, rows, pPrefs,
-                    OfferSnapshot(card.key, OfferReadStatus.COMPLETE, listOf(offer), now))
+                sources += CategoryCardSource(program, card, rows, pPrefs)
             }
         }
         assertTrue(expectedBenefits >= 2000)
         val startNs = SystemClock.elapsedRealtimeNanos()
-        val projected = BenefitsCategoryProjection.project(sources, now, ZoneOffset.UTC, Locale.US, hasOfferSource = true)
+        val projected = BenefitsCategoryProjection.project(sources, now, ZoneOffset.UTC, Locale.US)
         val elapsedMs = (SystemClock.elapsedRealtimeNanos() - startNs) / 1_000_000.0
-        Log.i("MileStoneCategoryTiming", "Synthetic scale projection (25 programs, 100 cards, $expectedBenefits benefits, $expectedOffers offers): %.2f ms".format(Locale.US, elapsedMs))
-        assertEquals(expectedBenefits, projected.filter { it.category != BenefitsOverviewCategory.MERCHANT_OFFERS }.sumOf { it.itemCount })
-        assertEquals(expectedOffers, projected.single { it.category == BenefitsOverviewCategory.MERCHANT_OFFERS }.itemCount)
+        Log.i("MileStoneCategoryTiming", "Synthetic scale projection (25 programs, 100 cards, $expectedBenefits benefits): %.2f ms".format(Locale.US, elapsedMs))
+        assertEquals(expectedBenefits, projected.sumOf { it.itemCount })
     }
 
     // --- v0.10.0 Phase 4: benefit details ---

@@ -75,3 +75,7 @@ Chosen: option 1.
 - **Automatic Offers work keeps the run's window**: a scheduled run on a service window starts its Offers reads, the Offers pass after a card inventory, and the restart of interrupted Benefits and Offers reads on that window. Leaving MileStone no longer cuts them off, so the second negative consequence above no longer applies.
   - Only the user's Offers page pass shows the Offers summary; an Offers refresh asked during an automatic read runs its own pass after it.
 
+### 2026-12-18: Offers Only on the Offers Page
+
+- **Owner decision**: offers appear on the Offers page only; the Benefits page drops its `Merchant offers` category.
+- **What reads offers**: an Offers page refresh, a card-match refresh and the scheduled refresh. Adding a program (a sign-in through Add program or the sign-in browser) now reads the balance and the benefits only, so a new program is ready sooner; its offers arrive with the next Offers refresh or the scheduled refresh. A Benefits refresh already read no offers.

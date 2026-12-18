@@ -374,7 +374,6 @@ fun MileStoneApp(
                         onSearch = openBenefitsSearch,
                         onRefresh = { target -> dashboardViewModel.refreshPage(RefreshPage.BENEFITS, target) }, isRefreshing = RefreshPage.BENEFITS in refreshingPages,
                         onStopRefresh = { dashboardViewModel.stopPage(RefreshPage.BENEFITS) }, refreshProgress = refreshProgress[RefreshPage.BENEFITS],
-                        onOpenOffer = { offer -> navController.navigate(OfferDetails(offer.card.programId, offer.card.cardId, offer.id, offer.sourceVersion)) { launchSingleTop = true } },
                         onOpenBenefit = { card, benefitKey -> navController.navigate(BenefitDetails(card.programId, card.cardId, benefitKey)) { launchSingleTop = true } },
                     )
                 }
@@ -538,7 +537,6 @@ private fun appBenefitsViewModel(): BenefitsViewModel {
             container.accounts,
             reminders = container.reminderSettings,
             displaySettings = container.benefitsDisplaySettings,
-            offers = container.offers,
         )
     }
 }

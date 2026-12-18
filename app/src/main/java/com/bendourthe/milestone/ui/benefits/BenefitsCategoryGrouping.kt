@@ -65,12 +65,7 @@ import com.bendourthe.milestone.domain.Card
 import com.bendourthe.milestone.domain.CardKey
 import com.bendourthe.milestone.domain.CardNames
 import com.bendourthe.milestone.domain.CardSegment
-import com.bendourthe.milestone.domain.MerchantOffer
-import com.bendourthe.milestone.domain.OfferReadStatus
-import com.bendourthe.milestone.domain.OfferSnapshot
 import com.bendourthe.milestone.domain.Program
-import com.bendourthe.milestone.ui.offers.CategoryOfferTile
-import com.bendourthe.milestone.ui.offers.OffersBrowsing
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
@@ -84,7 +79,6 @@ enum class BenefitsOverviewCategory(
     WELCOME_BONUS("Welcome bonus", defaultCollapsed = true, emptyMessage = "No welcome bonuses across your cards yet"),
     SPEND_TRACKERS("Spending goals", defaultCollapsed = true, emptyMessage = "No spending goals across your cards yet"),
     CREDITS("Credits", defaultCollapsed = true, emptyMessage = "No credits across your cards yet"),
-    MERCHANT_OFFERS("Merchant offers", defaultCollapsed = true, emptyMessage = "No merchant offers across your cards yet"),
     OTHER_BENEFITS("Other benefits", defaultCollapsed = true, emptyMessage = "No other benefits across your cards yet");
 
     companion object {
@@ -112,7 +106,6 @@ data class CategoryOverviewSection(
     val category: BenefitsOverviewCategory,
     val cards: List<CategoryCardGroup>,
     val itemCount: Int,
-    val statusNote: String? = null,
 )
 
 data class CategoryCardGroup(
@@ -151,13 +144,6 @@ sealed interface CategoryOverviewItem {
         val benefit: BenefitUi,
     ) : CategoryOverviewItem
 
-    data class OfferItem(
-        override val listKey: String,
-        val cardKey: CardKey,
-        val offer: MerchantOffer,
-        val statusLabel: String,
-        val expiryText: String?,
-    ) : CategoryOverviewItem
 }
 
 /** Input tuple for one card's canonical aggregate projection. */
@@ -166,13 +152,11 @@ data class CategoryCardSource(
     val card: Card,
     val benefits: List<Benefit>,
     val preferences: BenefitsDisplayPreferences,
-    val offers: OfferSnapshot?,
 )
 
 /**
- * Pure read-only projection from canonical card pages and v0.6 offer snapshots.
- * Reuses [BenefitsViewModel.page] and [OffersBrowsing] without introducing a second classifier,
- * cross-card deduplication, global sort, or offer mutation policy.
+ * Pure read-only projection from canonical card pages. Reuses [BenefitsViewModel.page] without introducing a second
+ * classifier, cross-card deduplication or global sort. Offers live on the Offers page only (owner decision 2026-12-18).
  */
 object BenefitsCategoryProjection {
     private fun segmentRank(segment: CardSegment?): Int = when (segment) {
@@ -187,32 +171,18 @@ object BenefitsCategoryProjection {
         .thenBy { it.key.programId }
         .thenBy { it.key.cardId }
 
-    private fun offerOrder(): Comparator<MerchantOffer> =
-        compareBy<MerchantOffer> { OffersBrowsing.normalized(it.merchant) }
-            .thenBy { OffersBrowsing.normalized(it.title) }
-            .thenBy { it.expiryEpochDay ?: Long.MAX_VALUE }
-            .thenBy { it.id }
-            .thenBy { it.sourceVersion.orEmpty() }
-
     fun benefitListKey(category: BenefitsOverviewCategory, card: CardKey, benefitKey: String): String =
         "cat:${category.name}:card:${card.programId}:${card.cardId}:benefit:$benefitKey"
-
-    fun offerListKey(card: CardKey, offer: MerchantOffer): String =
-        "cat:${BenefitsOverviewCategory.MERCHANT_OFFERS.name}:card:${card.programId}:${card.cardId}:offer:${offer.id}:${offer.sourceVersion ?: "-"}"
 
     fun project(
         sources: List<CategoryCardSource>,
         nowMs: Long,
         zone: ZoneId,
         locale: Locale,
-        hasOfferSource: Boolean,
         checkActive: () -> Unit = {},
     ): List<CategoryOverviewSection> {
         val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate().toEpochDay()
         val buckets = BenefitsOverviewCategory.entries.associateWith { mutableListOf<CategoryCardGroup>() }
-        var anyFailedOffers = false
-        var anyPartialOffers = false
-        var checkedOfferCards = 0
 
         for (source in sources) {
             checkActive()
@@ -248,61 +218,6 @@ object BenefitsCategoryProjection {
                     items = projectedItems,
                 )
             }
-
-            val snapshot = source.offers
-            if (hasOfferSource && snapshot != null) {
-                when (snapshot.status) {
-                    OfferReadStatus.FAILED -> {
-                        anyFailedOffers = true
-                        checkedOfferCards++
-                    }
-                    OfferReadStatus.PARTIAL -> {
-                        anyPartialOffers = true
-                        checkedOfferCards++
-                    }
-                    OfferReadStatus.COMPLETE -> checkedOfferCards++
-                    OfferReadStatus.NOT_CHECKED -> Unit
-                }
-                val visibleOffers = snapshot.offers
-                    .filter { offer -> checkActive(); OffersBrowsing.isCurrent(offer, today) }
-                    .sortedWith(offerOrder())
-                if (visibleOffers.isNotEmpty()) {
-                    val offerNote = when (snapshot.status) {
-                        OfferReadStatus.FAILED -> "Offers update unavailable. Showing saved offers."
-                        OfferReadStatus.PARTIAL -> "Offers list is incomplete."
-                        OfferReadStatus.COMPLETE, OfferReadStatus.NOT_CHECKED -> null
-                    }
-                    buckets.getValue(BenefitsOverviewCategory.MERCHANT_OFFERS) += CategoryCardGroup(
-                        category = BenefitsOverviewCategory.MERCHANT_OFFERS,
-                        key = card.key,
-                        programName = program.displayName,
-                        segment = effectiveSegment,
-                        cardName = card.name,
-                        displayName = displayName,
-                        lastDigits = card.lastDigits,
-                        digitsLabel = BenefitsViewModel.digitsLabel(card.lastDigits),
-                        brandColorArgb = program.brandColorArgb,
-                        staleNote = offerNote,
-                        items = visibleOffers.map { offer ->
-                            CategoryOverviewItem.OfferItem(
-                                listKey = offerListKey(card.key, offer),
-                                cardKey = card.key,
-                                offer = offer,
-                                statusLabel = OffersBrowsing.stateLabel(offer, today),
-                                expiryText = OffersBrowsing.expiryText(offer, locale),
-                            )
-                        },
-                    )
-                }
-            }
-        }
-
-        val offersStatusNote = when {
-            !hasOfferSource -> null
-            anyFailedOffers -> "Some card offers could not be updated."
-            anyPartialOffers -> "Some card offer lists are incomplete."
-            sources.isNotEmpty() && checkedOfferCards == 0 -> "Offers have not been checked yet."
-            else -> null
         }
 
         return BenefitsOverviewCategory.entries.map { category ->
@@ -312,7 +227,6 @@ object BenefitsCategoryProjection {
                 category = category,
                 cards = sortedCards,
                 itemCount = sortedCards.sumOf { it.items.size },
-                statusNote = if (category == BenefitsOverviewCategory.MERCHANT_OFFERS) offersStatusNote else null,
             )
         }
     }
@@ -363,7 +277,6 @@ internal fun BenefitsCategoryBody(
     onToggleCategory: (BenefitsOverviewCategory) -> Unit,
     onToggleCard: (CategoryCardGroup) -> Unit,
     onOpenCard: (CardKey) -> Unit,
-    onOpenOffer: (MerchantOffer) -> Unit,
     onRetry: () -> Unit,
     padding: PaddingValues,
     filterProgramId: String? = null,
@@ -394,7 +307,6 @@ internal fun BenefitsCategoryBody(
                     sections.forEach { section ->
                         add("catHeader:${section.category.name}")
                         if (section.category.name !in collapsedCategories) {
-                            if (section.statusNote != null) add("catStatus:${section.category.name}")
                             if (section.cards.isEmpty()) {
                                 add("catEmpty:${section.category.name}")
                             } else {
@@ -483,18 +395,6 @@ internal fun BenefitsCategoryBody(
                         )
                     }
                     if (!categoryCollapsed) {
-                        section.statusNote?.let { note ->
-                            item(key = "catStatus:${section.category.name}") {
-                                Text(
-                                    note,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier
-                                        .padding(horizontal = 4.dp)
-                                        .testTag("categoryStatus_${section.category.name}"),
-                                )
-                            }
-                        }
                         if (section.cards.isEmpty()) {
                             item(key = "catEmpty:${section.category.name}") {
                                 Text(
@@ -523,13 +423,6 @@ internal fun BenefitsCategoryBody(
                                             is CategoryOverviewItem.BenefitItem -> Box(Modifier.padding(start = ITEM_INDENT)) {
                                                 BenefitRow(entry.benefit, onOpen = onOpenBenefit?.let { open -> { open(cardGroup.key, entry.benefit.key) } })
                                             }
-                                            is CategoryOverviewItem.OfferItem -> CategoryOfferTile(
-                                                offer = entry.offer,
-                                                statusLabel = entry.statusLabel,
-                                                expiryText = entry.expiryText,
-                                                onOpen = { onOpenOffer(entry.offer) },
-                                                modifier = Modifier.padding(start = ITEM_INDENT),
-                                            )
                                         }
                                     }
                                 }
@@ -551,11 +444,7 @@ private fun OverviewCategoryHeader(
     collapsed: Boolean,
     onToggle: () -> Unit,
 ) {
-    val unit = if (section.category == BenefitsOverviewCategory.MERCHANT_OFFERS) {
-        if (section.itemCount == 1) "offer" else "offers"
-    } else {
-        if (section.itemCount == 1) "benefit" else "benefits"
-    }
+    val unit = if (section.itemCount == 1) "benefit" else "benefits"
     Surface(
         onClick = onToggle,
         shape = MaterialTheme.shapes.medium,

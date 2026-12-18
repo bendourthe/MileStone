@@ -69,13 +69,14 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Source phase**: v0.10.0 owner phone test (2026-12-18)
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5
 - **Reason**: The owner's Offers refresh stored terms for 0 of 87, 0 of 102, 0 of 318 and 0 of 18 Amex offers and 63 of 172 Chase offers (`offers with terms` lines). The Amex reader takes terms only from a `terms` field of the page's offer list, which Amex's list most likely does not carry; Chase's `termsAndConditionsText` is present for about a third of its offers. The details screen said "Terms not provided by <Issuer>", which blamed the issuer; it now says "MileStone could not read this offer's terms. See the offer on the <Issuer> site."
-- **Suggested next step**: After the owner's next Offers refresh, read the `amex offer fields without terms:` line (field names only) to find where Amex keeps an offer's terms; if no row field holds them, capture one Amex offer's details view with the Capture build and read terms from there. For Chase, compare offers with and without terms in the next capture.
+- **Suggested next step**: Amex: the field-name line of 2026-12-18 showed `terms.details`, which the reader now takes; confirm `amex offers with terms:` counts on the owner's next Offers refresh. Chase: about a third of offers carry `termsAndConditionsText` in the list data; find where the others keep theirs (a names-only log in the Chase reader needs a change to its strict message format, or a capture of one offer's details view).
 
 #### MT-2 - A details navigation test fails rarely with a Compose threading check
 
 - **Source phase**: v0.10.0 Phase 6 (device profile run 2)
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 4 Stability Gate
 - **Reason**: `BenefitsCategoryNavigationTest.aChangedPeriodStillOpensAndARemovedBenefitSaysSo` failed once in a 377-test run with `Detected multithreaded access to SnapshotStateObserver`, then passed in 3 class runs (27 of 27) and in every earlier run. The test changes the database from the test thread while `waitUntil` reads semantics from the test thread and the screen recomposes; the app code drives every UI change on the main thread.
+- **Seen again 2026-12-18**: a run of `BenefitsCategoryNavigationTest` and `AmexOffersPageReaderTest` on `emulator-5554` failed 2 of 11 with the same `Detected multithreaded access to SnapshotStateObserver` error (main thread against thread 55); the rerun passed 11 of 11. The run printed no test names, so the next attempt should run with `-r` and keep the names.
 - **Suggested next step**: Keep the report folder of the next device run that fails this test (later runs overwrote run 2's report, so its stack trace is lost), then fix the cause the stack shows. The app collects the details state on the main thread, and a search found no documented Compose test pattern for this error, so a test change without the stack would be a guess.
 
 ### Resolved Items

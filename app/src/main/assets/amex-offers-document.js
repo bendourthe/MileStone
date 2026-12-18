@@ -59,13 +59,32 @@
         return value.trim() || null;
     }
 
+    // Amex keeps an offer's terms in terms.details (owner's log, 2026-12-18), as text or a list; markup becomes plain text.
+    function plainText(value, limit) {
+        const parts = [];
+        const add = (item, depth) => {
+            if (depth > 3 || parts.length >= 200) return;
+            if (typeof item === 'string') parts.push(item);
+            else if (Array.isArray(item)) item.slice(0, 200).forEach(entry => add(entry, depth + 1));
+            else if (item && typeof item === 'object') {
+                for (const key of ['text', 'description', 'value', 'content']) add(own(item, key), depth + 1);
+            }
+        };
+        add(value, 0);
+        const text = parts.map(part => part
+            .replace(/<(?:br|\/p|\/li|\/div|\/h[1-6])\b[^>]*>/gi, '\n').replace(/<[^>]*>/g, '')
+            .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>').replace(/&amp;/g, '&')).join('\n').trim();
+        return text && text.length <= limit ? text : null;
+    }
+
     function displayFields(row) {
         const terms = own(row, 'terms');
         return {
             merchant: displayText(own(row, 'merchantName'), 256),
             description: displayText(own(row, 'description'), 8192) || displayText(own(row, 'shortDescription'), 8192),
             terms: displayText(terms, 16384) || displayText(own(terms, 'text'), 16384) ||
-                displayText(own(terms, 'description'), 16384),
+                displayText(own(terms, 'description'), 16384) || plainText(own(terms, 'details'), 16384),
         };
     }
 

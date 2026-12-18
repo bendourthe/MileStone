@@ -8,9 +8,6 @@ import com.bendourthe.milestone.domain.BenefitSection
 import com.bendourthe.milestone.domain.CardNames
 import com.bendourthe.milestone.domain.BenefitsDisplaySettings
 import com.bendourthe.milestone.domain.BenefitsGroupingMode
-import com.bendourthe.milestone.domain.OfferReadStatus
-import com.bendourthe.milestone.domain.OfferSnapshot
-import com.bendourthe.milestone.domain.OffersRepository
 import com.bendourthe.milestone.domain.WelcomeBonusSetup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -170,7 +167,6 @@ class BenefitsViewModel(
     private val locale: Locale = Locale.getDefault(),
     private val reminders: ReminderSettings? = null,
     private val displaySettings: BenefitsDisplaySettings? = null,
-    private val offers: OffersRepository? = null,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val programs = catalog.programs.filter { it.benefits != null }
@@ -331,19 +327,17 @@ class BenefitsViewModel(
                     if (added.isEmpty()) {
                         return@flatMapLatest flowOf<CategoryOverviewState>(
                             CategoryOverviewState.Ready(
-                                BenefitsCategoryProjection.project(emptyList(), clock(), zone, locale, hasOfferSource = offers != null),
+                                BenefitsCategoryProjection.project(emptyList(), clock(), zone, locale),
                             ),
                         )
                     }
                     combine(added.map { id -> cardsWithBenefits(id) }) { perProgram ->
                         perProgram.flatMap { it }
-                    }.flatMapLatest { entries ->
-                        val cardKeys = entries.mapTo(mutableSetOf()) { it.first.key }
-                        observeOfferSnapshots(cardKeys).mapLatest { snapshots ->
+                    }.mapLatest { entries ->
                             val seq = projectionSeq.incrementAndGet()
                             val sources = entries.mapNotNull { (card, benefits, prefs) ->
                                 catalog.program(card.programId)?.let { program ->
-                                    CategoryCardSource(program, card, benefits, prefs, snapshots[card.key])
+                                    CategoryCardSource(program, card, benefits, prefs)
                                 }
                             }
                             val sections = withContext(worker) {
@@ -353,7 +347,6 @@ class BenefitsViewModel(
                                     nowMs = clock(),
                                     zone = zone,
                                     locale = locale,
-                                    hasOfferSource = offers != null,
                                     checkActive = { ctx.ensureActive() },
                                 )
                             }
@@ -363,7 +356,6 @@ class BenefitsViewModel(
                             } else {
                                 CategoryOverviewState.Ready(lastGoodCategories ?: sections)
                             }
-                        }
                     }
                 }
                 .catch { error ->
@@ -371,35 +363,13 @@ class BenefitsViewModel(
                     val retained = lastGoodCategories
                     emit(
                         CategoryOverviewState.Ready(
-                            sections = retained ?: BenefitsCategoryProjection.project(emptyList(), clock(), zone, locale, hasOfferSource = false),
+                            sections = retained ?: BenefitsCategoryProjection.project(emptyList(), clock(), zone, locale),
                             readError = "Could not load categorized benefits. Showing last available content.",
                         ),
                     )
                 }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoryOverviewState.Loading)
-
-    private fun observeOfferSnapshots(cardKeys: Set<CardKey>): Flow<Map<CardKey, OfferSnapshot>> {
-        val repository = offers ?: return flowOf(emptyMap())
-        if (cardKeys.isEmpty()) return flowOf(emptyMap())
-        return repository.observeOffers(cardKeys).map { snapshots ->
-            cardKeys.associateWith { key ->
-                snapshots[key]?.takeIf { it.card == key } ?: OfferSnapshot(key, OfferReadStatus.FAILED)
-            }
-        }.catch { error ->
-            if (error is CancellationException) throw error
-            emitAll(
-                combine(cardKeys.map { key ->
-                    repository.observeOffers(key).map { snapshot ->
-                        key to (snapshot.takeIf { it.card == key } ?: OfferSnapshot(key, OfferReadStatus.FAILED))
-                    }.catch { cardError ->
-                        if (cardError is CancellationException) throw cardError
-                        emit(key to OfferSnapshot(key, OfferReadStatus.FAILED))
-                    }
-                }) { it.toMap() },
-            )
-        }
-    }
 
     /** One card's page, or null once the card is no longer stored (removed from the account or signed out). */
     fun card(key: CardKey): Flow<CardPageUi?> =
