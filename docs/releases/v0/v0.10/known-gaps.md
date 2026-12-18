@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-17
-**Open items**: 10
+**Open items**: 7
 
 ## v0.10.0
 
@@ -14,10 +14,10 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 0 | 0 |
-| Deferred (DF) | 4 | 2 |
+| Deferred (DF) | 2 | 4 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
-| Missing tests / coverage gaps (MT) | 2 | 0 |
+| Missing tests / coverage gaps (MT) | 1 | 1 |
 | Quality-gate gaps (QG) | 4 | 0 |
 
 ### Open Items
@@ -50,20 +50,6 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Reason**: The terms reader was built from the owner's 2026-12-17 captures and proven on synthetic fixtures; no live Benefits refresh ran, because the emulator has no signed-in program and the owner's phone is in the v0.9.0 test. The Amex terms page's load time and the share of benefits whose title matches a terms heading (82 of 100 headings in the captures) are not yet measured live.
 - **Suggested next step**: In the last phase's human testing on the phone: run a Benefits refresh with Amex and Chase; read the `benefits terms page: headings=N stored=M elapsed=` and `terms stored=` log lines; open several credits and check their terms and "Details read <date>"; on a card with no terms, tap "Load terms now" and check the terms arrive.
 
-#### DF-1 - Automatic Offers reads keep the activity host
-
-- **Source phase**: v0.10.0 Phase 1 (carried through Phase 2)
-- **Plan reference**: docs/releases/v0/v0.10/development/history/v0.10.0-phase-1-history.md, Plan delta
-- **Reason**: The scheduled run's Offers read still uses the activity's host, because passing the service host to `runOffers` switches it to the manual Offers flow. A cut-off automatic Offers read is marked interrupted and resumes at the next run. Phase 2 moved user page refreshes, Offers included, to the page refresh service, but not automatic runs.
-- **Suggested next step**: Give `runOffers` an explicit "automatic on a service host" mode, then pass the keep-alive host from `refreshAll`.
-
-#### DF-3 - A scheduled refresh claimed just before the process ends is lost for its period
-
-- **Source phase**: v0.10.0 Phase 6 (Tier 3 hostile review)
-- **Plan reference**: docs/decisions/0013-refresh-on-schedule-or-request.md, One run per period
-- **Reason**: `SyncRunLog` stores the claim before the run starts. If Android ends the keep-alive process right after the claim, every later open in that period sees the period as claimed, so neither the alarm retry nor the catch-up runs it; the next period refreshes normally. Not seen on a device.
-- **Suggested next step**: Store the claim as started, mark it done when `refreshAll(SCHEDULED)` returns, and let a catch-up take over a started claim older than the longest run (about 30 minutes). Record it as an ADR-0013 clarification.
-
 #### DF-5 - Chase terms are taken from the whole page, and an old product's terms stay until the next terms read
 
 - **Source phase**: v0.10.0 Phase 6 (Tier 3 hostile review)
@@ -78,21 +64,38 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Reason**: D5 says terms are read for benefits with none stored. The Amex terms page holds a whole product's terms, so the tier asks per card: a card with any terms younger than 30 days is not asked again, and a benefit whose title matches no heading (18 of 100 in the captures) shows "<Issuer> does not publish terms for this benefit" although the issuer may publish them under another heading. "Load terms now" appears only on a card with no terms at all.
 - **Suggested next step**: After QG-4 measures the live match share, either widen the title match (for example on the benefit's description words) or change the wording to "No terms found for this benefit on <Issuer>'s terms page" and offer "Load terms now" on that benefit too.
 
+#### MT-2 - A details navigation test fails rarely with a Compose threading check
+
+- **Source phase**: v0.10.0 Phase 6 (device profile run 2)
+- **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 4 Stability Gate
+- **Reason**: `BenefitsCategoryNavigationTest.aChangedPeriodStillOpensAndARemovedBenefitSaysSo` failed once in a 377-test run with `Detected multithreaded access to SnapshotStateObserver`, then passed in 3 class runs (27 of 27) and in every earlier run. The test changes the database from the test thread while `waitUntil` reads semantics from the test thread and the screen recomposes; the app code drives every UI change on the main thread.
+- **Suggested next step**: Keep the report folder of the next device run that fails this test (later runs overwrote run 2's report, so its stack trace is lost), then fix the cause the stack shows. The app collects the details state on the main thread, and a search found no documented Compose test pattern for this error, so a test change without the stack would be a guess.
+
+### Resolved Items
+
 #### MT-1 - No automated end-to-end test that opening the app contacts no issuer
 
 - **Source phase**: v0.10.0 Phase 6 (Goal review)
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Goal clause 1
 - **Reason**: `SyncRunLogTest` and `SyncManagerTest` prove one scheduled run per period, and `ForegroundSyncObserverTest` proves the observer's call, but no test drives `AppContainer.refreshOnOpen` and counts issuer fetches; nor does a test assert that `refreshAll(SCHEDULED)` returns only after Benefits and Offers end without `advanceUntilIdle`. The Phase 6 run of the real app on the emulator showed one catch-up on the first open and no contact on the next two opens.
 - **Suggested next step**: Make `refreshOnOpen` testable without Android (inject its dependencies) and add a test that two opens in one period start at most one fetch pass; add a scheduled-run test with a suspended Benefits read that asserts `refreshAll(SCHEDULED)` is still active.
+- **Resolution**: Closed after Phase 6 (2026-12-17). `AppContainer.refreshOnOpen` now asks `SyncManager.scheduledRunDue()`, which the unit tests drive: two runs in one period fetch once, and a later open in a period whose run ended starts nothing (`SyncManagerTest` tests listed under DF-3). `SyncManagerBenefitsTest.aScheduledRunStaysActiveUntilItsBenefitsReadEnds` holds a Benefits read open and asserts the scheduled run is still active until it ends. The keep-alive service start itself stays covered by the emulator check under DF-3.
 
-#### MT-2 - A details navigation test fails rarely with a Compose threading check
+#### DF-3 - A scheduled refresh claimed just before the process ends is lost for its period
 
-- **Source phase**: v0.10.0 Phase 6 (device profile run 2)
-- **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 4 Stability Gate
-- **Reason**: `BenefitsCategoryNavigationTest.aChangedPeriodStillOpensAndARemovedBenefitSaysSo` failed once in a 377-test run with `Detected multithreaded access to SnapshotStateObserver`, then passed in 3 class runs (27 of 27) and in every earlier run. The test changes the database from the test thread while `waitUntil` reads semantics from the test thread and the screen recomposes; the app code drives every UI change on the main thread.
-- **Suggested next step**: Make the test write through `rule.runOnIdle` and wait with `waitUntilExactlyOneExists`; if it recurs, capture its full stack from the device report.
+- **Source phase**: v0.10.0 Phase 6 (Tier 3 hostile review)
+- **Plan reference**: docs/decisions/0013-refresh-on-schedule-or-request.md, One run per period
+- **Reason**: `SyncRunLog` stores the claim before the run starts. If Android ends the keep-alive process right after the claim, every later open in that period sees the period as claimed, so neither the alarm retry nor the catch-up runs it; the next period refreshes normally. Not seen on a device.
+- **Suggested next step**: Store the claim as started, mark it done when `refreshAll(SCHEDULED)` returns, and let a catch-up take over a started claim older than the longest run (about 30 minutes). Record it as an ADR-0013 clarification.
+- **Resolution**: Fixed after Phase 6 (2026-12-17), without a time limit. The run log stores the claim at the start and its end when the run ends, a cancelled end included; a claim with no end and no scheduled run active in the process came from a process Android ended, so the next caller runs the period once. The app-open check moved to `SyncManager.scheduledRunDue`. Tests: `SyncRunLogTest.aClaimWhoseRunNeverFinishedGoesToTheNextCaller`, `anEarlierPeriodsEndDoesNotFinishTheCurrentClaim`, `callersAfterAFinishedRunStartNothingEvenTogether`, `SyncManagerTest.aPeriodWhoseProcessEndedMidRunIsDueAgainAndRunsOnce`, `twoScheduledRunsStartedTogetherInOneProcessFetchOnce` and `aStoppedScheduledRunStillFinishesItsPeriod`; removing the in-process guard, the end record or the unfinished-claim takeover each fails a test. Emulator check of the real app: first open one catch-up, second open none; with the stored end removed (a process ended mid-run), the next open one catch-up and the open after it none. Recorded as an ADR-0013 clarification.
 
-### Resolved Items
+#### DF-1 - Automatic Offers reads keep the activity host
+
+- **Source phase**: v0.10.0 Phase 1 (carried through Phase 2)
+- **Plan reference**: docs/releases/v0/v0.10/development/history/v0.10.0-phase-1-history.md, Plan delta
+- **Reason**: The scheduled run's Offers read still uses the activity's host, because passing the service host to `runOffers` switches it to the manual Offers flow. A cut-off automatic Offers read is marked interrupted and resumes at the next run. Phase 2 moved user page refreshes, Offers included, to the page refresh service, but not automatic runs.
+- **Suggested next step**: Give `runOffers` an explicit "automatic on a service host" mode, then pass the keep-alive host from `refreshAll`.
+- **Resolution**: Fixed after Phase 6 (2026-12-17). A scheduled run on a service window starts its Offers reads, the Offers pass after a card inventory, and the restart of interrupted Benefits and Offers reads on that window; an explicit page flag, not the presence of a service window, marks the user's Offers page pass, so a user's Offers refresh during an automatic read still runs its own pass and summary. Tests: `SyncManagerOffersTest.aScheduledRunInTheServiceKeepsItsOffersReadWhenMileStoneLeavesTheScreen` (fails when the Offers read is started without the window) and `aUserOffersRefreshDuringAnAutomaticServiceReadRunsItsOwnPassAfterIt`. Recorded as an ADR-0013 clarification.
 
 #### DF-4 - A Search benefit result opens the card page, not the benefit's details
 

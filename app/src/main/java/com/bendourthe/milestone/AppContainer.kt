@@ -303,8 +303,7 @@ class AppContainer(context: Context) {
                 DiagnosticLog.i("MileStoneBenefits", "$programId stored benefit coverage: cards=${entries.size} rows=${rows.size} trackers=$trackers numeric=$numeric listed=${rows.size - trackers}")
             }
         }
-        val now = System.currentTimeMillis()
-        if (syncRunLog.isClaimed(settings.refreshInterval.first().lastAt(now), now)) return
+        if (!syncManager.scheduledRunDue()) return
         summarizeCatchUp = summarize
         if (!com.bendourthe.milestone.sync.background.KeepAliveService.startCatchUp(appContext)) summarizeCatchUp = false
     }

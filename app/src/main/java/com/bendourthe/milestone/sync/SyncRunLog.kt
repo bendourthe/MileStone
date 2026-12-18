@@ -16,10 +16,15 @@ interface SyncRunLog {
     /**
      * Claims the period starting at [periodStart]. [coveredWithoutClaim] answers, for a first run after an upgrade
      * with no stored claim, whether every account was already tried in this period; then the period counts as claimed.
+     * A claim whose run never finished is given to the next caller: the process that held it ended mid-run. The
+     * caller makes sure no scheduled run of its own process is still active.
      */
     suspend fun claimPeriod(periodStart: Long, now: Long, coveredWithoutClaim: suspend () -> Boolean = { false }): Boolean
 
-    /** Whether the period starting at [periodStart] was already claimed; reading never claims. */
+    /** Records that the run holding the claim for [periodStart] ended, so no later caller in the period runs it again. */
+    suspend fun finishPeriod(periodStart: Long) {}
+
+    /** Whether the period starting at [periodStart] was claimed by a run that finished; reading never claims. */
     suspend fun isClaimed(periodStart: Long, now: Long): Boolean
 
     companion object {
@@ -46,9 +51,18 @@ class DataStoreSyncRunLog(private val store: DataStore<Preferences>) : SyncRunLo
                     claimed > now + MAX_CLOCK_BACK_MS -> false
                     // A claim later than now means the clock moved back: the period counts as claimed.
                     claimed > now -> true
-                    else -> claimed >= periodStart
+                    claimed < periodStart -> false
+                    // Claimed but never finished: Android ended the process that ran it, so this caller runs it.
+                    else -> prefs[FINISHED] == claimed
                 }
-                prefs[CLAIMED] = if (taken) maxOf(claimed ?: periodStart, periodStart) else periodStart
+                if (!taken) {
+                    prefs[CLAIMED] = periodStart
+                    prefs.remove(FINISHED)
+                } else if (claimed == null) {
+                    // Every account was tried this period before the log existed: the period counts as run.
+                    prefs[CLAIMED] = periodStart
+                    prefs[FINISHED] = periodStart
+                }
                 won = !taken
             }
             won
@@ -61,15 +75,28 @@ class DataStoreSyncRunLog(private val store: DataStore<Preferences>) : SyncRunLo
         }
     }
 
+    override suspend fun finishPeriod(periodStart: Long) {
+        try {
+            store.edit { prefs -> if (prefs[CLAIMED] == periodStart) prefs[FINISHED] = periodStart }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The claim stays unfinished, so the next app open runs the period once more.
+            DiagnosticLog.w(TAG, "Scheduled refresh end not recorded: ${e.javaClass.simpleName}")
+        }
+    }
+
     override suspend fun isClaimed(periodStart: Long, now: Long): Boolean {
-        val claimed = try { store.data.first()[CLAIMED] } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
-        return claimed != null && claimed <= now + MAX_CLOCK_BACK_MS && (claimed > now || claimed >= periodStart)
+        val prefs = try { store.data.first() } catch (e: CancellationException) { throw e } catch (_: Exception) { return false }
+        val claimed = prefs[CLAIMED] ?: return false
+        return claimed <= now + MAX_CLOCK_BACK_MS && (claimed > now || (claimed >= periodStart && prefs[FINISHED] == claimed))
     }
 
     companion object {
         const val STORE_NAME = "sync_run_log"
         private const val TAG = "MileStoneSync"
         private val CLAIMED = longPreferencesKey("scheduled_period_claimed")
+        private val FINISHED = longPreferencesKey("scheduled_period_finished")
 
         /** Longer than the longest schedule period (a month): a claim further ahead than this came from a wrong clock. */
         const val MAX_CLOCK_BACK_MS = 32L * 24 * 60 * 60 * 1000

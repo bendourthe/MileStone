@@ -27,10 +27,11 @@ class SyncRunLogTest {
         DataStoreSyncRunLog(PreferenceDataStoreFactory.create(scope = scope.backgroundScope) { tmp.root.resolve("run.preferences_pb") })
 
     @Test
-    fun onlyTheFirstClaimOfAPeriodWinsAndTheNextPeriodCanBeClaimed() = runTest(UnconfinedTestDispatcher()) {
+    fun aFinishedRunBlocksItsPeriodAndTheNextPeriodCanBeClaimed() = runTest(UnconfinedTestDispatcher()) {
         val log = log(this)
         assertFalse(log.isClaimed(period, now))
         assertTrue(log.claimPeriod(period, now))
+        log.finishPeriod(period)
         assertFalse(log.claimPeriod(period, now + 60_000))
         assertTrue(log.isClaimed(period, now))
         val next = period + 86_400_000L
@@ -38,11 +39,38 @@ class SyncRunLogTest {
     }
 
     @Test
-    fun twoCallersClaimingAtOnceGetOneSuccess() = runTest(UnconfinedTestDispatcher()) {
+    fun aClaimWhoseRunNeverFinishedGoesToTheNextCaller() = runTest(UnconfinedTestDispatcher()) {
         val log = log(this)
-        // The alarm and an app-open catch-up asking in the same moment.
+        assertTrue(log.claimPeriod(period, now))
+        // Android ended the process mid-run: nothing recorded the end, so the period still counts as not run.
+        assertFalse(log.isClaimed(period, now))
+        assertTrue(log.claimPeriod(period, now + 60_000))
+        log.finishPeriod(period)
+        assertTrue(log.isClaimed(period, now))
+        assertFalse(log.claimPeriod(period, now + 120_000))
+    }
+
+    @Test
+    fun anEarlierPeriodsEndDoesNotFinishTheCurrentClaim() = runTest(UnconfinedTestDispatcher()) {
+        val log = log(this)
+        val next = period + 86_400_000L
+        assertTrue(log.claimPeriod(period, now))
+        assertTrue(log.claimPeriod(next, next + 1))
+        // The earlier run ends late, after the next period's run claimed it.
+        log.finishPeriod(period)
+        assertFalse(log.isClaimed(next, next + 1))
+        log.finishPeriod(next)
+        assertTrue(log.isClaimed(next, next + 1))
+    }
+
+    @Test
+    fun callersAfterAFinishedRunStartNothingEvenTogether() = runTest(UnconfinedTestDispatcher()) {
+        val log = log(this)
+        assertTrue(log.claimPeriod(period, now))
+        log.finishPeriod(period)
+        // The alarm's retry and an app-open catch-up asking in the same moment.
         val results = (1..2).map { async { log.claimPeriod(period, now) } }.awaitAll()
-        assertEquals(1, results.count { it })
+        assertEquals(0, results.count { it })
     }
 
     @Test
@@ -75,6 +103,7 @@ class SyncRunLogTest {
         // The clock is corrected: the stored claim is beyond any period, so it came from the wrong clock.
         assertFalse(log.isClaimed(period, now))
         assertTrue(log.claimPeriod(period, now))
+        log.finishPeriod(period)
         assertTrue(log.isClaimed(period, now))
         assertFalse(log.claimPeriod(period, now))
     }

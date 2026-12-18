@@ -63,3 +63,15 @@ Chosen: option 1.
 
 - A balance can be up to one schedule period old (a day, a week or a month, by the setting) until the user refreshes.
 - An Offers read started by a catch-up that the user then leaves can be cut off; it is marked interrupted and resumes at the next run.
+
+## Clarifications
+
+### 2026-12-17: Finished Runs and Automatic Offers
+
+- **A period counts as run when its run ends**: the claim is stored when the run starts, and the run records its end, including a cancelled end, while the app process lives.
+  - A claim with no recorded end means Android ended the process mid-run. The next caller (the alarm's retry or the app-open catch-up) runs the period once.
+  - While a scheduled run is active in the process, every other caller starts nothing; MileStone runs in one process, so this check is in memory.
+  - This replaces a time limit: a run's length varies with card count, and only a lost process leaves an unfinished claim.
+- **Automatic Offers work keeps the run's window**: a scheduled run on a service window starts its Offers reads, the Offers pass after a card inventory, and the restart of interrupted Benefits and Offers reads on that window. Leaving MileStone no longer cuts them off, so the second negative consequence above no longer applies.
+  - Only the user's Offers page pass shows the Offers summary; an Offers refresh asked during an automatic read runs its own pass after it.
+

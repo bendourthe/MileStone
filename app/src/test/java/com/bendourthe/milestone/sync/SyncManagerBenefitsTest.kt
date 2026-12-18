@@ -103,6 +103,21 @@ class SyncManagerBenefitsTest {
     private suspend fun titles(key: CardKey) = cards.observeBenefits(key).first().map { it.title }
 
     @Test
+    fun aScheduledRunStaysActiveUntilItsBenefitsReadEnds() = runTest {
+        connected("amex")
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        benefits = { release.await(); read(complete = true, "71008", "42005") }
+        val run = manager().refreshAll(RefreshReason.SCHEDULED)
+        runCurrent()
+        // The balance is saved and the Benefits read is under way: the run keeps its window until the read ends.
+        assertEquals(listOf("balance:amex", "benefits:amex:balance=5000"), events)
+        assertTrue(run.isActive)
+        release.complete(Unit)
+        run.join()
+        assertEquals(listOf("Credit 71008"), titles(gold))
+    }
+
+    @Test
     fun benefitsReadRunsAfterTheSavedBalanceAndStoresEveryCard() = runTest {
         connected("amex")
         manager().refreshAll(RefreshReason.SCHEDULED).join()

@@ -26,15 +26,15 @@ Docs tree: `find . -type d -empty` (outside `.git`) lists only ignored build out
 
 ## Known-gaps reconciliation
 
-`docs/releases/v0/v0.10/known-gaps.md` after this phase: 10 open, 2 resolved.
+`docs/releases/v0/v0.10/known-gaps.md` after this phase: 10 open, 2 resolved. After the gap closures of 2026-12-17 (`## Gap closures after review`): 7 open, 5 resolved.
 
 | Item | Disposition |
 |---|---|
 | QG-1 to QG-4 (device checks of Phases 2 to 5) | Open; closed by the owner testing in 6.9 (`## Human testing`) |
-| DF-1 (automatic Offers reads keep the activity host) | Open, deferred: giving `runOffers` an automatic mode on a service host changes how scheduled Offers reads run and needs its own plan. A cut-off automatic Offers read already resumes at the next run |
+| DF-1 (automatic Offers reads keep the activity host) | Deferred at this phase (giving `runOffers` an automatic mode on a service host changes how scheduled Offers reads run). Resolved after it, 2026-12-17 (`## Gap closures after review`) |
 | DF-2 (dead `recoveringOnOpen`) | Resolved in 6.1 (above) |
 | DF-4 (Search opens the card page) | Resolved by owner decision, 2026-12-17: keep the card page |
-| DF-3, DF-5, DF-6, MT-1, MT-2 | Opened by the Tier 3 deep pass, the Goal review and the device runs (below): findings not fixed in this phase, each with a reason and next step |
+| DF-3, DF-5, DF-6, MT-1, MT-2 | Opened by the Tier 3 deep pass, the Goal review and the device runs (below): findings not fixed in this phase, each with a reason and next step. DF-3 and MT-1 resolved 2026-12-17; DF-5 and DF-6 wait for the owner's live Benefits refresh (QG-4); MT-2 waits for a stack trace |
 
 Issuers without terms: Amex and Chase, the only programs with Benefits, both publish benefit terms, so no gap is needed for benefit terms. The share of Amex and Chase offers with terms is measured in QG-3.
 
@@ -150,7 +150,7 @@ Rendered-surface delegates: the Android screens are not HTML, so `browser-testin
 
 Cycle 2 came from that rerun: the device run stalled for 23 minutes in `theTermsPageIsReadOnceAfterEveryCardsProgress` and ended in an app-not-responding error. A later run of `HeadlessSyncFixtureTest` showed the mechanism: a Benefits read that ended at its deadline returned its result without completing the run, so its page listener and watchdogs stayed live and opened a terms page in the same window afterwards (`benefits terms page timed out` logged 6 s after `benefits read: ... stop=budget`). Fixes in `HeadlessWebViewBenefitsSource`: `destroy()` now completes the run, which closes the listener and every watchdog, and the terms tier skips a terms address that the catalog's paths do not accept (`BenefitsSpec.accepts`). After the fix, `HeadlessSyncFixtureTest` (23), `BenefitTermsFixtureTest` (1) and `ChaseBenefitsFixtureTest` (20) all pass with no stall.
 
-**Not covered**: live issuer pages and the owner's phone (QG-1 to QG-4); no automated test for `refreshOnOpen` (MT-1).
+**Not covered**: live issuer pages and the owner's phone (QG-1 to QG-4); no automated test for `refreshOnOpen` (MT-1, closed 2026-12-17).
 
 ## Goal-vs-codebase review
 
@@ -158,7 +158,7 @@ An independent reviewer (a separate agent given only the plan, ADR-0013, the dif
 
 | Goal clause or decision | Verdict | Evidence |
 |---|---|---|
-| Opening contacts no issuer except one catch-up per missed period (D1) | Met | `AppContainer.refreshOnOpen` does local work, then `isClaimed`, then `KeepAliveService.startCatchUp`; `SyncManager.refreshAll` claims atomically; the emulator run above. No test drives `refreshOnOpen` (MT-1) |
+| Opening contacts no issuer except one catch-up per missed period (D1) | Met | `AppContainer.refreshOnOpen` does local work, then `SyncManager.scheduledRunDue`, then `KeepAliveService.startCatchUp`; `SyncManager.refreshAll` claims once per process and records the run's end; the emulator runs above and in `## Gap closures after review`. The open decision is unit-tested since 2026-12-17 (MT-1 resolved) |
 | Each page's refresh updates only its data | Met | `RefreshScopes.of`, `SyncManager.refreshBody`; `ScopedPageRefreshTest` |
 | A page refresh finishes after the user leaves (D2) | Met after this phase's fix | Whole-page refreshes already ran in `ManualPageRefreshService`; a single-card refresh read through `host()` and stopped when MileStone left the screen. It now reads through the service window (`serviceHost ?: host()`), tested by `aCardRefreshInTheServiceKeepsReadingAfterMileStoneLeavesTheScreen`. Single-card refreshes keep no resume record (by design: the user taps once more) |
 | Banner card name with "(card X of Y)" and a bar over all cards | Met | `PageRefresh.kt`, `RefreshPage.kt`, `SyncManager.reportCardOutcome`; `PageRefreshBannerTest`, `CardTallyTest` |
@@ -180,6 +180,24 @@ All implementation tasks T001 to T023 are complete. Commands run from the worktr
 | Security scan | (in the full profile) | First run: 26 `generic-api-key` findings, all the source-file SHA-256 of `CredentialVault.kt` in handbook build receipts. `CredentialVault.kt` changed in v0.9.0 (`1293c00`), and its new digest (`f934459173d5...`, equal to the file at `dae7983`) was not on the exact-digest allowlist. Added that one exact digest to `.gitleaks.toml`, as the two earlier digests were. Then `security: PASS`. The v0.9.0 branch needs the same line at its own publication |
 | Device profile, whole instrumented suite on `emulator-5554` | `$env:ANDROID_SERIAL="emulator-5554"; python scripts/validate.py --profile platform --quiet` | Run 1: stalled (cycle 2 above). Run 2: 377 tests, 1 failure, `BenefitsCategoryNavigationTest.aChangedPeriodStillOpensAndARemovedBenefitSaysSo` with `Detected multithreaded access to SnapshotStateObserver`; the class then passed 3 times in a row (27 of 27), recorded as MT-2. Run 3: 377 tests, 0 failures, 0 errors (45 min); the group reported `Run full then platform with the same reports directory to pair coverage` because it used a new reports folder. Run 4, into the full run's folder: `android-emulator-runtime` PASS, 379 tests (with the profile's own runtime checks), 0 failures, 0 errors; combined unit and device line coverage 18,773 of 20,692 (90.7%) |
 | Optimized search timing | (in the device profile, after the instrumented suite) | `optimized-search-performance` FAIL with `Benchmark identity, completion, preservation, workload or viewport mismatch`. `metadata/search-latency.json`: p95 37.6 ms (limit 200 ms), 30 samples, 25 programs, 100 cards, preservation passed, contract `query-to-visible-v1`; only the viewport differs, 1080x2400 on this machine's `milestone_api36` emulator against the 1080x2340 the contract fixes (the CI emulator's Pixel 5 profile). The timing passes; the exact viewport check runs on the integration pull request's CI emulator |
+
+## Gap closures after review
+
+While the owner's v0.9.0 phone test runs, the open gaps that need no phone were worked on 2026-12-17. ADR-0013 gained a dated clarification for both code changes.
+
+| Gap | Change | Proof |
+|---|---|---|
+| DF-3 (a claimed scheduled run lost for its period when the process ends) | `SyncRunLog` stores the run's end (`finishPeriod`) beside its claim. A claim with no end and no scheduled run active in the process came from a process Android ended, so the next caller runs the period once. `SyncManager` holds an in-process flag (one app process; the manifest declares no other), and the app-open check moved to `SyncManager.scheduledRunDue()`. No time limit is needed | 6 new unit tests; removing any of the three rules fails a test (mutants: no in-process guard, no end record, no unfinished-claim takeover). Emulator, real app: first open one catch-up, second open none; with the stored end removed (process ended mid-run), next open one catch-up, the open after it none |
+| DF-1 (automatic Offers reads keep the activity window) | A scheduled run on a service window starts its Offers reads, the Offers pass after a card inventory, and the restart of interrupted Benefits and Offers reads on that window. An explicit `page` flag, not the presence of a service window, now marks the user's Offers page pass, so an Offers refresh asked during an automatic read runs its own pass and summary | `SyncManagerOffersTest.aScheduledRunInTheServiceKeepsItsOffersReadWhenMileStoneLeavesTheScreen` (fails when the read starts without the window) and `aUserOffersRefreshDuringAnAutomaticServiceReadRunsItsOwnPassAfterIt` |
+| MT-1 (no test that opening contacts no issuer) | The open decision is `SyncManager.scheduledRunDue()`, now driven by unit tests; `SyncManagerBenefitsTest.aScheduledRunStaysActiveUntilItsBenefitsReadEnds` holds a Benefits read open | Tests above; the keep-alive start stays covered by the emulator check |
+| MT-2 (rare Compose threading failure) | Not changed. The details screen collects its state on the main thread, no stack trace survived (later runs overwrote run 2's report), and a search found no documented cause, so a test change would be a guess | The entry now asks to keep the next failing run's report |
+
+Correction to a first reading: with MileStone closed, `host()` already falls back to the keep-alive window (`webViewHost ?: backgroundHost`), so automatic Offers reads were not skipped in the background; they ran on the activity's window only while MileStone was open, and were cut off when the user left.
+
+| Check | Command | Result |
+|---|---|---|
+| Full profile after the changes | `python scripts/validate.py --profile full --platform windows --reports-dir build/validate4/full --quiet` | `full: PASS`, all 7 groups; 1,189 tests, 0 failures, 0 errors, 18 skipped; lines 71.78% (14,882 of 20,733), branches 53.5%; security findings 0 |
+| Device classes that drive scheduled runs and service refreshes, on `emulator-5554` only (APKs installed with `adb -s emulator-5554`, run with `am instrument`, because the owner's phone was connected) | `adb -s emulator-5554 shell am instrument -w -e class <BridgeFixtureTest,HeadlessSyncFixtureTest,ChaseOfferActionPortTest> com.bendourthe.milestone.test/androidx.test.runner.AndroidJUnitRunner` | `OK (131 tests)`, 0 failures, 1,894 s |
 
 ## Human testing
 

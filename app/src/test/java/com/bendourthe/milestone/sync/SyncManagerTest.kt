@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -890,6 +891,71 @@ class SyncManagerTest {
         manager.refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(first, fetches.size)
         assertEquals(setOf(base - 3_600_000), log.claimed)
+    }
+
+    /** The stored-claim rules of the DataStore log: an unfinished claim goes to the next caller. */
+    private class ClaimsWithEnds : SyncRunLog {
+        val claimed = mutableSetOf<Long>()
+        val finished = mutableSetOf<Long>()
+        var asks = 0
+        override suspend fun claimPeriod(periodStart: Long, now: Long, coveredWithoutClaim: suspend () -> Boolean): Boolean {
+            asks++
+            return periodStart !in finished && claimed.add(periodStart).let { true }
+        }
+        override suspend fun finishPeriod(periodStart: Long) { if (periodStart in claimed) finished += periodStart }
+        override suspend fun isClaimed(periodStart: Long, now: Long) = periodStart in finished
+    }
+
+    @Test fun twoScheduledRunsStartedTogetherInOneProcessFetchOnce() = runTest {
+        connected("p1", status = AccountStatus.ERROR)
+        autoSignIn += "p1"
+        behavior = { delay(1_000); SyncResult.Success(5_000) }
+        val log = ClaimsWithEnds()
+        val manager = manager(scheduledBefore = { base - 3_600_000 }, runLog = log)
+        // The alarm and an app-open catch-up in the same moment; the log alone would let both run.
+        val alarm = manager.refreshAll(RefreshReason.SCHEDULED)
+        runCurrent()
+        assertFalse(manager.scheduledRunDue())
+        val open = manager.refreshAll(RefreshReason.SCHEDULED)
+        alarm.join()
+        open.join()
+        // The second run asked nothing of the log: the live run in this process holds the period.
+        assertEquals(1, log.asks)
+        assertEquals(listOf("p1"), fetches)
+        assertEquals(setOf(base - 3_600_000), log.finished)
+        assertFalse(manager.scheduledRunDue())
+    }
+
+    @Test fun aPeriodWhoseProcessEndedMidRunIsDueAgainAndRunsOnce() = runTest {
+        connected("p1", status = AccountStatus.ERROR)
+        autoSignIn += "p1"
+        val log = ClaimsWithEnds()
+        val period = base - 3_600_000
+        // A process claimed the period and Android ended it before the run recorded its end.
+        assertTrue(log.claimPeriod(period, base))
+        val manager = manager(scheduledBefore = { period }, runLog = log)
+        assertTrue(manager.scheduledRunDue())
+        manager.refreshAll(RefreshReason.SCHEDULED).join()
+        assertEquals(listOf("p1"), fetches)
+        // Every later open in the period contacts no issuer.
+        assertFalse(manager.scheduledRunDue())
+        manager.refreshAll(RefreshReason.SCHEDULED).join()
+        assertEquals(listOf("p1"), fetches)
+    }
+
+    @Test fun aStoppedScheduledRunStillFinishesItsPeriod() = runTest {
+        connected("p1", status = AccountStatus.ERROR)
+        autoSignIn += "p1"
+        behavior = { delay(10_000); SyncResult.Success(5_000) }
+        val log = ClaimsWithEnds()
+        val manager = manager(scheduledBefore = { base - 3_600_000 }, runLog = log)
+        val run = manager.refreshAll(RefreshReason.SCHEDULED)
+        advanceTimeBy(1_000)
+        // The run ends while the process lives (here cancelled): only a process Android ends leaves a claim open.
+        run.cancel()
+        run.join()
+        assertEquals(setOf(base - 3_600_000), log.finished)
+        assertFalse(manager.scheduledRunDue())
     }
 
 }

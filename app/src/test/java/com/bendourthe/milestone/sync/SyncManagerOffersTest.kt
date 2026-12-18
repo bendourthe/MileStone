@@ -357,6 +357,53 @@ class SyncManagerOffersTest {
         manager.stop("chase")
     }
 
+    @Test fun aScheduledRunInTheServiceKeepsItsOffersReadWhenMileStoneLeavesTheScreen() = runTest {
+        connected()
+        val serviceHost = object : WebViewHost by Host {}
+        val hosts = mutableListOf<WebViewHost>()
+        val release = CompletableDeferred<Unit>()
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
+            source = { _, _, _, _ -> SyncResult.Success(10) },
+            scope = backgroundScope, host = { Host }, cards = cards,
+            offersSource = { _, host, _ -> hosts += host; release.await() })
+        val run = manager.refreshAll(RefreshReason.SCHEDULED, serviceHost = serviceHost)
+        runCurrent()
+        // MileStone is on screen, but the automatic Offers read uses the run's service window (ADR-0013).
+        assertEquals(listOf<WebViewHost>(serviceHost), hosts)
+        manager.cancelHeadless()
+        runCurrent()
+        assertTrue(run.isActive)
+        release.complete(Unit)
+        run.join()
+        assertEquals(listOf<WebViewHost>(serviceHost), hosts)
+    }
+
+    @Test fun aUserOffersRefreshDuringAnAutomaticServiceReadRunsItsOwnPassAfterIt() = runTest {
+        connected()
+        val runHost = object : WebViewHost by Host {}
+        val pageHost = object : WebViewHost by Host {}
+        val calls = mutableListOf<String>()
+        val release = CompletableDeferred<Unit>()
+        val source = object : OffersSource {
+            override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long) { calls += "automatic"; release.await() }
+            override suspend fun readWithStoredResults(program: Program, host: WebViewHost, budgetMs: Long,
+                onStored: (com.bendourthe.milestone.domain.OfferRead) -> Unit) { calls += "page" }
+        }
+        val manager = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
+            source = { _, _, _, _ -> SyncResult.Success(10) },
+            scope = backgroundScope, host = { Host }, cards = cards, offersSource = source)
+        val run = manager.refreshAll(RefreshReason.SCHEDULED, serviceHost = runHost)
+        runCurrent()
+        val page = manager.refreshServicePage(RefreshPage.OFFERS, pageHost)
+        runCurrent()
+        assertEquals(listOf("automatic"), calls)
+        release.complete(Unit)
+        run.join()
+        page.join()
+        // The tap is not absorbed by the automatic read: its own pass produces the Offers summary.
+        assertEquals(listOf("automatic", "page"), calls)
+    }
+
     @Test fun appOpenBalanceFinishingDuringManualOffersDoesNotStartAnotherOffersScan() = runTest {
         connected()
         val releaseBalance = CompletableDeferred<Unit>()

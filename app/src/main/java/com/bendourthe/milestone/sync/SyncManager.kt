@@ -252,30 +252,63 @@ class SyncManager(
         val now = clock()
         val accountsNow = accounts.observeAccounts().first()
         // One scheduled refresh per period, whichever asks first: the alarm, its retry, or the app-open catch-up.
-        if (reason == RefreshReason.SCHEDULED) {
+        val period = if (reason == RefreshReason.SCHEDULED) {
+            claimScheduled(now, accountsNow) ?: run { started(emptyList()); return@ownedRefresh }
+        } else null
+        try {
+            val eligible = accountsNow.filter { isEligible(it, reason, now) }.map { it.programId }
+            DiagnosticLog.i(TAG, "Refresh ${reason.name}: ${eligible.ifEmpty { listOf("none") }.joinToString()}")
+            val jobs = eligible.mapNotNull { start(it, reason, includeOffers = includeOffers, serviceHost = serviceHost) }
+            started(eligible)
+            resumeBenefits(reason, except = eligible, includeOffers = includeOffers, serviceHost = serviceHost)
+            if (includeOffers && reason != RefreshReason.KEEP_ALIVE) {
+                for (id in offersInterrupted.toList()) refreshOffers(id, false, reason, serviceHost, page = false)
+            }
+            jobs.joinAll()
+            // The scheduled run keeps its WebView until every program's Benefits and Offers work has finished; each
+            // read is bounded by its own budget (ADR-0013).
+            if (reason == RefreshReason.SCHEDULED) for (id in eligible) awaitProgramWork(id, includeRequests = false)
+        } finally {
+            // Any end while the process lives finishes the period; only a process Android ends leaves it unfinished.
+            if (period != null) {
+                withContext(NonCancellable) { runLog.finishPeriod(period) }
+                scheduledRunning.set(false)
+            }
+        }
+      }
+    }
+
+    /** Set while a scheduled run of this process holds its period; a stored claim without one has no live run. */
+    private val scheduledRunning = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** Claims this period's scheduled run for this process, or returns null when another run has it or had it. */
+    private suspend fun claimScheduled(now: Long, accountsNow: List<LoyaltyAccount>): Long? {
+        if (!scheduledRunning.compareAndSet(false, true)) {
+            DiagnosticLog.i(TAG, "Refresh SCHEDULED skipped: a scheduled refresh is already running")
+            return null
+        }
+        var period: Long? = null
+        try {
             val periodStart = scheduledBefore(now)
             val claimed = runLog.claimPeriod(periodStart, now) {
                 accountsNow.isNotEmpty() && accountsNow.all { (it.lastAttemptEpochMs ?: Long.MIN_VALUE) >= periodStart }
             }
-            if (!claimed) {
-                DiagnosticLog.i(TAG, "Refresh SCHEDULED skipped: this period's scheduled refresh already ran")
-                started(emptyList())
-                return@ownedRefresh
-            }
+            if (claimed) period = periodStart
+            else DiagnosticLog.i(TAG, "Refresh SCHEDULED skipped: this period's scheduled refresh already ran")
+        } finally {
+            if (period == null) scheduledRunning.set(false)
         }
-        val eligible = accountsNow.filter { isEligible(it, reason, now) }.map { it.programId }
-        DiagnosticLog.i(TAG, "Refresh ${reason.name}: ${eligible.ifEmpty { listOf("none") }.joinToString()}")
-        val jobs = eligible.mapNotNull { start(it, reason, includeOffers = includeOffers, serviceHost = serviceHost) }
-        started(eligible)
-        resumeBenefits(reason, except = eligible, includeOffers = includeOffers)
-        if (includeOffers && reason != RefreshReason.KEEP_ALIVE) {
-            for (id in offersInterrupted.toList()) refreshOffers(id, reason = reason)
-        }
-        jobs.joinAll()
-        // The scheduled run keeps its WebView until every program's Benefits and Offers work has finished; each
-        // read is bounded by its own budget (ADR-0013).
-        if (reason == RefreshReason.SCHEDULED) for (id in eligible) awaitProgramWork(id, includeRequests = false)
-      }
+        return period
+    }
+
+    /**
+     * Whether opening MileStone should start the catch-up: no scheduled run is active in this process and this
+     * period's run has not finished (ADR-0013). Reading never claims; [refreshAll] decides when the run starts.
+     */
+    suspend fun scheduledRunDue(): Boolean {
+        if (scheduledRunning.get()) return false
+        val now = clock()
+        return !runLog.isClaimed(scheduledBefore(now), now)
     }
 
     suspend fun refreshProgramIds(page: RefreshPage, target: RefreshTarget = RefreshTarget()): List<String> = accounts.observeAccounts().first().mapNotNull { account ->
@@ -524,21 +557,22 @@ class SyncManager(
     fun refreshOffers(programId: String, afterCurrent: Boolean = false, reason: RefreshReason = RefreshReason.MANUAL): Job =
         refreshOffers(programId, afterCurrent, reason, null)
 
+    /** [page] marks the user's Offers page pass; an automatic pass on a service window is not one (ADR-0013). */
     private fun refreshOffers(programId: String, afterCurrent: Boolean,
-        reason: RefreshReason, serviceHost: WebViewHost?): Job = launchSync(serviceHost) {
-        refreshOffersBody(programId, afterCurrent, reason, serviceHost)
+        reason: RefreshReason, serviceHost: WebViewHost?, page: Boolean = serviceHost != null): Job = launchSync(serviceHost) {
+        refreshOffersBody(programId, afterCurrent, reason, serviceHost, page)
     }
 
     private suspend fun refreshOffersBody(programId: String, afterCurrent: Boolean,
-        reason: RefreshReason, serviceHost: WebViewHost?) {
+        reason: RefreshReason, serviceHost: WebViewHost?, page: Boolean = serviceHost != null) {
       ownedRefresh(programId) {
         if (offersSource == null || !offersSource.supports(programId) || (serviceHost ?: host()) == null) return@ownedRefresh
         // An automatic run (scheduled, keep-alive) never starts a second Offers pass beside the user's own.
-        if (serviceHost == null && reason != RefreshReason.MANUAL && !afterCurrent &&
+        if (!page && reason != RefreshReason.MANUAL && !afterCurrent &&
             synchronized(inFlight) { hasServiceOffersRefresh() }) return@ownedRefresh
         val program = catalog.program(programId) ?: return@ownedRefresh
         fun reportServiceStage(phase: RefreshPhase) {
-            if (serviceHost != null) reportRefreshPhase(programId, phase, onlyPage = RefreshPage.OFFERS)
+            if (page) reportRefreshPhase(programId, phase, onlyPage = RefreshPage.OFFERS)
         }
         // Join existing work without replacing the stage already reached by this refresh.
         synchronized(inFlight) { connecting[programId] }?.join()
@@ -576,14 +610,15 @@ class SyncManager(
         if (programId == "amex" && reason == RefreshReason.MANUAL && !afterCurrent && (serviceHost ?: host()) != null) {
             runCardInventory(program, serviceHost)
         }
-        if (serviceHost != null) {
+        if (page && serviceHost != null) {
+            // The user's pass waits for any other Offers read, automatic ones on a service window included.
             while (true) {
-                val earlier = synchronized(inFlight) { offersJobs[programId]?.takeIf { it.isActive && it !in serviceJobs } }
+                val earlier = synchronized(inFlight) { offersJobs[programId]?.takeIf { it.isActive && it !in pageOfferJobs } }
                 if (earlier != null) earlier.join() else break
             }
             startOffers(program, serviceHost)?.join()
-        } else if (host() != null) {
-            startOffers(program, null, automatic = reason != RefreshReason.MANUAL && !afterCurrent)?.join()
+        } else if ((serviceHost ?: host()) != null) {
+            startOffers(program, serviceHost, automatic = reason != RefreshReason.MANUAL && !afterCurrent, page = false)?.join()
         }
       }
     }
@@ -609,8 +644,9 @@ class SyncManager(
      * Starts again each benefits read that leaving the screen cancelled, for a program still signed in that this
      * refresh does not read; a program it reads starts its benefits after a saved balance as usual.
      */
-    private suspend fun resumeBenefits(reason: RefreshReason, except: List<String>, includeOffers: Boolean) {
-        if (reason == RefreshReason.KEEP_ALIVE || host() == null) return
+    private suspend fun resumeBenefits(reason: RefreshReason, except: List<String>, includeOffers: Boolean,
+        serviceHost: WebViewHost? = null) {
+        if (reason == RefreshReason.KEEP_ALIVE || (serviceHost ?: host()) == null) return
         for (programId in benefitsInterrupted.toList()) {
             if (programId in except) continue
             val program = catalog.program(programId)
@@ -618,8 +654,8 @@ class SyncManager(
                 benefitsInterrupted -= programId
                 continue
             }
-            DiagnosticLog.i(TAG, "Benefits read for $programId started again after MileStone returned to the screen")
-            startBenefits(program, reason, includeOffers = false, refreshOffersAfterInventory = includeOffers)
+            DiagnosticLog.i(TAG, "Benefits read for $programId started again by the ${reason.name} refresh")
+            startBenefits(program, reason, includeOffers = false, refreshOffersAfterInventory = includeOffers, serviceHost = serviceHost)
         }
     }
 
@@ -776,31 +812,40 @@ class SyncManager(
             job.start()
             }
         }
-        if (includeOffers) startOffers(program, automatic = reason != null && reason != RefreshReason.MANUAL)
+        // A scheduled run on a service window keeps its Offers read on that window when MileStone leaves the screen.
+        if (includeOffers) startOffers(program, serviceHost, automatic = reason != null && reason != RefreshReason.MANUAL, page = false)
     }
 
-    private fun startOffers(program: Program, serviceHost: WebViewHost? = null, automatic: Boolean = false): Job? = synchronized(inFlight) {
+    /** Offers jobs that are the user's Offers page pass; every other Offers job is automatic or activity work. */
+    private val pageOfferJobs = mutableSetOf<Job>()
+
+    private fun startOffers(program: Program, serviceHost: WebViewHost? = null, automatic: Boolean = false,
+        page: Boolean = serviceHost != null && !automatic): Job? = synchronized(inFlight) {
         if (offersSource == null || !offersSource.supports(program.programId) || (serviceHost ?: host()) == null) return null
         // A balance from an automatic run can finish while the user's Offers refresh is running.
         if (automatic && hasServiceOffersRefresh()) return null
         offersJobs[program.programId]?.takeIf { it.isActive }?.let { return it }
         offersInterrupted -= program.programId
-        val job = scope.launch(start = CoroutineStart.LAZY) { runOffers(program, serviceHost) }
+        val job = scope.launch(start = CoroutineStart.LAZY) { runOffers(program, serviceHost, page && serviceHost != null) }
         if (serviceHost != null) retainDuringActivityStop(job, serviceHost)
         offersJobs[program.programId] = job
-        job.invokeOnCompletion { synchronized(inFlight) { if (offersJobs[program.programId] === job) offersJobs.remove(program.programId) } }
+        if (page) pageOfferJobs += job
+        job.invokeOnCompletion { synchronized(inFlight) {
+            pageOfferJobs -= job
+            if (offersJobs[program.programId] === job) offersJobs.remove(program.programId)
+        } }
         job.start()
         job
     }
 
-    private suspend fun runOffers(program: Program, serviceHost: WebViewHost?) {
+    private suspend fun runOffers(program: Program, serviceHost: WebViewHost?, page: Boolean) {
         val source = offersSource ?: return
         if (!source.supports(program.programId)) return
         try {
             lanes.run<Unit>(program.programId, SyncLanes.Kind.LONG_READ, label = "offers") {
                 val webViewHost = serviceHost ?: host() ?: return@run
                 val automation = offersAutomation?.takeIf { it.enabled(program, webViewHost) }
-                if (serviceHost != null) {
+                if (page && serviceHost != null) {
                     val reads = mutableListOf<com.bendourthe.milestone.domain.OfferRead>()
                     reportRefreshPhase(program.programId, RefreshPhase.UPDATING_CARDS, serviceOffers = true)
                     val discovered = withTimeoutOrNull(90_000) {
@@ -864,7 +909,7 @@ class SyncManager(
                     return@run
                 }
                 withTimeout(120_000) {
-                    reportRefreshPhase(program.programId, RefreshPhase.CHECKING_OFFERS, serviceOffers = serviceHost != null)
+                    reportRefreshPhase(program.programId, RefreshPhase.CHECKING_OFFERS, serviceOffers = false)
                     if (automation == null) source.read(program, webViewHost, 120_000)
                     else {
                         // Keep the total ceiling and use the actual time left after discovery.
@@ -872,7 +917,7 @@ class SyncManager(
                         withTimeoutOrNull(90_000) { source.read(program, webViewHost, 90_000) }
                         val remaining = 120_000L - (elapsed() - started).coerceAtLeast(0)
                         if (remaining > 0 && automation.enabled(program, webViewHost)) {
-                            reportRefreshPhase(program.programId, RefreshPhase.ADDING_OFFERS, serviceOffers = serviceHost != null)
+                            reportRefreshPhase(program.programId, RefreshPhase.ADDING_OFFERS, serviceOffers = false)
                             withTimeout(remaining) { automation.run(program, webViewHost, remaining) }
                         }
                     }
@@ -939,7 +984,7 @@ class SyncManager(
             DiagnosticLog.w(TAG, "Benefits read for ${program.programId} failed: ${e.javaClass.simpleName}")
             return
         }
-        applyBenefits(program.programId, read, refreshOffersAfterInventory = includeOffers)
+        applyBenefits(program.programId, read, refreshOffersAfterInventory = includeOffers, offersHost = serviceHost)
     }
 
     /** A card wants its terms page read when none of its terms is stored, or they were read [TERMS_STALE_MS] ago. */
@@ -949,7 +994,8 @@ class SyncManager(
     }
 
     /** Writes one benefits read under the program's lock: the card list, then each card that was read. */
-    internal suspend fun applyBenefits(programId: String, read: BenefitsRead, refreshOffersAfterInventory: Boolean = true, targetCard: CardKey? = null) {
+    internal suspend fun applyBenefits(programId: String, read: BenefitsRead, refreshOffersAfterInventory: Boolean = true,
+        targetCard: CardKey? = null, offersHost: WebViewHost? = null) {
         val repository = cards ?: return
         var postInventoryOffers: Job? = null
         lock(programId).withLock {
@@ -1045,7 +1091,8 @@ class SyncManager(
                     else -> false
                 }
                 if (refreshOffersAfterInventory && offersInventoryReady && offersSource?.supports(programId) == true) {
-                    postInventoryOffers = refreshOffers(programId, afterCurrent = true)
+                    // Automatic work: on the run's service window when it has one, never as the user's Offers page pass.
+                    postInventoryOffers = refreshOffers(programId, true, RefreshReason.MANUAL, offersHost, page = false)
                 }
             } catch (e: CancellationException) {
                 throw e
