@@ -240,4 +240,12 @@ Started 2026-12-16 about 13:00 on the owner's phone (Pixel, Android 17, by USB),
   - all compared with the baseline and the plan's Success paragraph.
   - G12 (Capital One), G14 (Air Canada) and G16 (Hyatt) also need their lines from this window.
 
+- **Interim report, 2026-12-17 about 10:00** (owner, plus the log copied at 09:58 to `C:/Users/BEDOURTHE/.worktrees/milestone/phone-diagnostics/2026-12-17-0958.log`, outside the repository):
+  - **Refresh on open**: opening the app at 09:53 ran `Refresh ON_START: united` and signed in United, Chase and Amex (all `outcome=success`). This is the v0.8.1 open-time catch-up that v0.9.0 keeps; v0.10.0 Phase 1 removes it (ADR-0013). Not a v0.9.0 regression.
+  - **Capital One (G17)**: paused before v0.9.0 (`blocked=true`, shown as Retry). The owner's Retry ran a headless sign-in that filled the username and password and stopped `UNFINISHED` after 25 s with error markers `0,0,0,0,0,1` (one non-password box marked invalid) and the form still up. Typing the same sign-in in the visible browser connected at once. Capital One still does not accept the typed username; the cause is unknown.
+  - **Hilton**: paused before v0.9.0 and shown as "Password refused". A tap signed it in with no manual step (09:57, `outcome=success`). The pause had no recorded reason, and `LoyaltyAccount.pauseReason` reads such a legacy pause as REFUSED by design (plan 1.3, "legacy blocks read as refused"), so the tile showed a refusal that was never observed. The cautious behavior (no automatic retype) is right; the label is not. Candidate for T034: label a reason-less legacy pause "Sign-in paused" instead of "Password refused". It occurs once per program after the upgrade, and Hilton's is now cleared.
+  - **Notification icon**: the owner finds it unreadable; replaced by a plain stone in v0.10.0 (`0161ca3`).
+  - **Log window**: `diagnostics.log` keeps only its newest 512 KB, about 7 hours here (03:12 to 09:58), so the 72-hour collection needs a copy at each USB connection, not one at the end. Earlier lines, including the stops that paused Capital One and Hilton, are already gone.
+- **Interim report, 2026-12-17 evening** (owner, no log copy): opening the app still started the open-time refresh (expected on the v0.9.0 build; v0.10.0 removes it under ADR-0013). Amex signed in by itself. No program showed "Password refused" or Retry.
+
 Result: pending (window ends about 2026-12-19 13:00).
