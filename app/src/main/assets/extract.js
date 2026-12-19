@@ -100,6 +100,10 @@
   var CHOOSE_TEXT = /\b(text( message)?|sms)\b/i;
   var EMAIL_SETUP = /\b(set[ -]?up|add|register|configure)\b.*\be-?mail\b/i;
   var SAVE_DEVICE = /^(yes,? )?(save|trust|remember)( this)? (device|browser|computer)$/i;
+  // A save-device prompt MileStone cannot answer with a plain save (Amex wants a device name first) is declined, as the
+  // owner does by hand (2026-12-18); only on a page whose text offers to save, remember or trust this device.
+  var NOT_NOW = /^(not now|skip( for now)?|maybe later|remind me later|no,? thanks|not this time|don.t save|do not save)$/i;
+  var DEVICE_PROMPT = /\b(save|remember|trust|recogni[sz]e)\b[^.?!]{0,40}\b(device|browser|computer)\b/i;
   // An account-type choice after sign-in (Delta); the personal account is the one MileStone reads.
   var PERSONAL = /^personal\b/i;
   var BUSINESS = /^business\b/i;
@@ -384,6 +388,12 @@
       state.savedDevice = true;
       tickRememberBoxes();
       save.click();
+      return;
+    }
+    var later = clickable(NOT_NOW);
+    if (later && !state.declinedDevice && DEVICE_PROMPT.test((document.body && document.body.innerText) || '')) {
+      state.declinedDevice = true;
+      later.click();
       return;
     }
     var personal = clickable(PERSONAL);

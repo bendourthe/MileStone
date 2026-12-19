@@ -16,6 +16,8 @@ internal class ChaseOffersEnvelope private constructor(
     val accounts: List<String>,
     val ids: List<String>,
     private val rows: List<Row>,
+    /** Debug-only counts: Chase status names and failed detail checks; never offer content. */
+    val facts: Map<String, Int> = emptyMap(),
 ) {
     private class Row(val fields: Map<String, String?>, val add: Boolean, val check: Boolean) {
         override fun toString() = "ChaseOfferRow(<redacted>)"
@@ -56,6 +58,9 @@ internal class ChaseOffersEnvelope private constructor(
 
     companion object {
         private val topKeys = setOf("version", "nonce", "complete", "limited", "accountsComplete", "accounts", "ids", "rows")
+        /** Sent only when the request asks for diagnostics. */
+        private val optionalKeys = setOf("limitFlags", "facts")
+        private val FACT_NAME = Regex("^[a-zA-Z]{1,16}:[A-Za-z_]{1,40}$|^conflict$")
         private val textBounds = mapOf("id" to 256, "category" to 128, "merchant" to 256, "title" to 1024,
             "description" to 8192, "terms" to 16384, "endDate" to 64, "endTimestamp" to 64, "state" to 16)
         private val rowKeys = textBounds.keys + setOf("add", "check")
@@ -71,16 +76,19 @@ internal class ChaseOffersEnvelope private constructor(
                     val seen = mutableSetOf<String>()
                     var complete = false; var limited = false; var accountsComplete = false
                     var accounts: List<String> = emptyList(); var ids: List<String> = emptyList(); var rows: List<Row> = emptyList()
+                    var facts: Map<String, Int> = emptyMap()
                     reader.beginObject()
                     while (reader.hasNext()) {
                         val key = reader.nextName()
-                        if (key !in topKeys || !seen.add(key)) throw Invalid()
+                        if (key !in topKeys && key !in optionalKeys || !seen.add(key)) throw Invalid()
                         when (key) {
                             "version" -> if (reader.peek() != JsonToken.NUMBER || reader.nextString() != "1") throw Invalid()
                             "nonce" -> if (reader.peek() != JsonToken.STRING || reader.nextString() != expectedNonce) throw Invalid()
                             "complete" -> complete = boolean(reader)
                             "limited" -> limited = boolean(reader)
                             "accountsComplete" -> accountsComplete = boolean(reader)
+                            "limitFlags" -> if (reader.peek() != JsonToken.NUMBER) throw Invalid() else reader.skipValue()
+                            "facts" -> facts = counts(reader)
                             "accounts" -> accounts = strings(reader, 500).also { values ->
                                 if (values.any { it.length < 6 || !ChaseBenefitsReader.isControl(it) }) throw Invalid()
                             }
@@ -98,10 +106,10 @@ internal class ChaseOffersEnvelope private constructor(
                     }
                     reader.endObject()
                     val rowIds = rows.map { it.fields.getValue("id")!! }
-                    if (reader.peek() != JsonToken.END_DOCUMENT || seen != topKeys || complete && limited ||
+                    if (reader.peek() != JsonToken.END_DOCUMENT || seen - optionalKeys != topKeys || complete && limited ||
                         accountsComplete != accounts.isNotEmpty() || rowIds.toSet().size != rowIds.size ||
                         !ids.toSet().containsAll(rowIds)) return null
-                    ChaseOffersEnvelope(complete, limited, accountsComplete, accounts, ids, rows)
+                    ChaseOffersEnvelope(complete, limited, accountsComplete, accounts, ids, rows, facts)
                 }
             } catch (_: Invalid) { null }
             catch (_: java.io.IOException) { null }
@@ -109,6 +117,17 @@ internal class ChaseOffersEnvelope private constructor(
             catch (_: IllegalArgumentException) { null }
         }
 
+        private fun counts(reader: JsonReader): Map<String, Int> {
+            val values = mutableMapOf<String, Int>()
+            reader.beginObject()
+            while (reader.hasNext()) {
+                val name = reader.nextName()
+                if (values.size >= 64 || !FACT_NAME.matches(name) || reader.peek() != JsonToken.NUMBER) throw Invalid()
+                values[name] = reader.nextInt().also { if (it < 0 || it > 5000) throw Invalid() }
+            }
+            reader.endObject()
+            return values
+        }
         private fun boolean(reader: JsonReader): Boolean {
             if (reader.peek() != JsonToken.BOOLEAN) throw Invalid()
             return reader.nextBoolean()

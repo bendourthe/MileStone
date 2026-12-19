@@ -182,6 +182,8 @@
     document.querySelectorAll('.carouselExploreMoreVirtualGridContainer').length===0;
   const sourceAccountData=accountData(account),sourceAccounts=sourceAccountData.accounts.map(x=>x.id);
   const ids=[...offers.keys()],rows=[];
+  // Counts only, for the debug log: status names and which detail checks failed (owner report 2026-12-18: every offer UNKNOWN).
+  const facts={},bump=k=>{facts[k]=(facts[k]||0)+1;};
   if(request.mode==='rows')for(const id of ids){
     if(!wanted.has(id))continue;
     const item=offers.get(id),display=own(item.offer,'offerDisplayDetails'),merchant=own(item.offer,'merchantDetails');
@@ -189,6 +191,8 @@
     const controls=item.controls?.marked ? item.controls : replicas?.length===1 ? replicas[0] : null;
     const state=own(item.offer,'offerStatusName'),categories=own(item.offer,'offerCategories');
     const fields=detailFields(item.offer),[reward,marketing,terms,endDate,endTimestamp]=fields;
+    if(diagnostics){bump('status:'+(typeof state==='string'&&/^[A-Z_]{1,40}$/.test(state)?state:'OTHER'));if(item.conflict)bump('conflict');
+      ['reward','marketing','terms','endDate','endTimestamp'].forEach((n,i)=>{if(!fields[i].complete)bump('incomplete:'+n);});}
     const description=[...new Set([reward.value,marketing.value].filter(value=>value&&value.trim()))].join('\n\n');
     const detailsComplete=fields.every(field=>field.complete)&&description.length<=8192;
     const category=Array.isArray(categories)&&categories.length===1?text(own(own(categories,'0'),'offerCategoryName'),128):null;
@@ -199,7 +203,7 @@
       add:!item.conflict&&controls?.add===true,check:!item.conflict&&controls?.check===true});
   }
   const packet={version:1,nonce:request.nonce,complete,limited,accountsComplete:sourceAccountData.complete,accounts:sourceAccounts,ids,rows};
-  if(diagnostics)packet.limitFlags=limitFlags;
+  if(diagnostics){packet.limitFlags=limitFlags;packet.facts=facts;}
   const result=JSON.stringify(packet);
   return result.length<=2097152?result:null;
 })(__MILESTONE_OFFERS_REQUEST__);
