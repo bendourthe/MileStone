@@ -66,6 +66,8 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 
 #### DF-7 - Offer terms are not read for most offers
 
+- **Update 2026-12-19**: Amex is fixed: the owner's refresh stored terms for 85 of 85, 98 of 98, 314 of 314 and 18 of 18 Amex offers. Chase is not: `chase content` counted terms for 59 of 163, 61 of 168 and 54 of 154 offers, so about two in three Chase offers have neither `termsAndConditionsText` nor `marketingCopyText` in the list data. The Chase reader's debug facts now also count, by field name only, which `offerDisplayDetails` and offer fields hold text (`display:<name>` and `offer:<name>` in the `chase row facts` line, capped at 50 names under the envelope's 64-name limit). The next refresh's line shows whether the missing terms sit under a field the reader does not take, or are absent from the list data.
+
 - **Update 2026-12-18**: Chase keeps most offers' terms in its marketing copy ("Offer expires 12/31/2026. Offer valid on first payment only..."), and its own details panel shows marketing copy and terms together. When the dedicated terms field is empty, the Chase reader now stores the marketing copy as the terms (`ChaseOffersSourceTest.marketingCopyBecomesTheTermsWhenChaseHasNoDedicatedTerms`). Close after the owner's next Offers refresh shows Chase terms on the details screen.
 
 - **Source phase**: v0.10.0 owner phone test (2026-12-18)
@@ -79,6 +81,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 4 Stability Gate
 - **Reason**: `BenefitsCategoryNavigationTest.aChangedPeriodStillOpensAndARemovedBenefitSaysSo` failed once in a 377-test run with `Detected multithreaded access to SnapshotStateObserver`, then passed in 3 class runs (27 of 27) and in every earlier run. The test changes the database from the test thread while `waitUntil` reads semantics from the test thread and the screen recomposes; the app code drives every UI change on the main thread.
 - **Seen again 2026-12-18**: a run of `BenefitsCategoryNavigationTest` and `AmexOffersPageReaderTest` on `emulator-5554` failed 2 of 11 with the same `Detected multithreaded access to SnapshotStateObserver` error (main thread against thread 55); the rerun passed 11 of 11. The run printed no test names, so the next attempt should run with `-r` and keep the names.
+- **Seen again 2026-12-19**: `AmexOffersPageReaderTest.readsOnlyTheSelectedCardsConfirmedMerchantRows` failed once in a 52-test run with `ChaseOfferActionPortTest` and `ChaseOffersSourceTest` (51 of 52 passed), then passed in 3 class runs (2 of 2 each). The page script it tests was not changed in that commit.
 - **Suggested next step**: Keep the report folder of the next device run that fails this test (later runs overwrote run 2's report, so its stack trace is lost), then fix the cause the stack shows. The app collects the details state on the main thread, and a search found no documented Compose test pattern for this error, so a test change without the stack would be a guess.
 
 #### MT-3 - A Chase reader test fails when it is the first test of a long emulator run

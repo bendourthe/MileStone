@@ -192,7 +192,14 @@
     const state=own(item.offer,'offerStatusName'),categories=own(item.offer,'offerCategories');
     const fields=detailFields(item.offer),[reward,marketing,terms,endDate,endTimestamp]=fields;
     if(diagnostics){bump('status:'+(typeof state==='string'&&/^[A-Z_]{1,40}$/.test(state)?state:'OTHER'));if(item.conflict)bump('conflict');
-      ['reward','marketing','terms','endDate','endTimestamp'].forEach((n,i)=>{if(!fields[i].complete)bump('incomplete:'+n);});}
+      ['reward','marketing','terms','endDate','endTimestamp'].forEach((n,i)=>{if(!fields[i].complete)bump('incomplete:'+n);});
+      // Field names only, never values: which display and offer fields hold text, to find where terms live (owner
+      // report 2026-12-19: two of three offers had no terms). Capped at 50 so the status and incomplete names stay under the envelope's 64-name limit.
+      const named=(prefix,object,keep)=>{if(!object||typeof object!=='object')return;
+        for(const key of Object.keys(object).slice(0,80)){if(!keep(own(object,key)))continue;
+          const name=prefix+':'+(/^[A-Za-z_]{1,40}$/.test(key)?key:'OTHER');if(name in facts||Object.keys(facts).length<50)bump(name);}};
+      named('display',display,value=>typeof value==='string'&&value.trim()!=='');
+      named('offer',item.offer,value=>value!=null&&(typeof value==='object'||typeof value==='string'&&value.trim()!==''));}
     // Chase shows reward, marketing copy and terms in one details panel. When it has no dedicated terms field, the
     // marketing copy carries the offer's terms, so it is stored as terms (owner report 2026-12-18).
     const ownTerms=!!(terms.value&&terms.value.trim()),marketingTerms=!ownTerms&&!!(marketing.value&&marketing.value.trim());
