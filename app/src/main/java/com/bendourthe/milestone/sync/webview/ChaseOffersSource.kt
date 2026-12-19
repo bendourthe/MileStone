@@ -134,9 +134,7 @@ internal class ChaseOffersSource(
                     if (!document.current(page)) return@withDocument
                     // The first manifest can predate the final grid. Require a fresh complete
                     // manifest and matching complete rows before admitting cleanup.
-                    if (!page.data.complete) {
-                        page = document.refreshManifest(page)?.takeIf { it.data.complete } ?: page
-                    }
+                    page = document.awaitCompleteManifest(page)
                     var raw = identifiers(page)
                     if (!document.current(page)) return@withDocument
                     val selected = cursor.takeOffers(source, card, raw.keys, page.data.complete,

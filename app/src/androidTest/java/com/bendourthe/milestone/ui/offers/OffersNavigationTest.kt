@@ -857,7 +857,8 @@ class OffersNavigationTest {
 
     private fun verifyGraphicSummaryAndIssuerDetails(fontScale: Float, suffix: String) {
         snapshots.value = snapshots.value.mapValues { (_, value) -> OfferSnapshot(value.card, value.status, offers = value.offers.map { offer ->
-            offer.copy(description = "Fixture offer summary", terms = "Fixture issuer terms",
+            // Owner report 2026-12-18: Chase descriptions arrive with runs of blank lines between paragraphs.
+            offer.copy(description = "Fixture offer summary\n\n\n \nFixture offer details", terms = "Fixture issuer terms",
                 expiryLabel = "2026-12-31T05:00:00.000Z", enrollment = if (offer.card == first) OfferEnrollment.ADDED else OfferEnrollment.UNKNOWN,
                 eligibility = OfferEligibility.UNKNOWN)
         }) }
@@ -886,6 +887,7 @@ class OffersNavigationTest {
         waitTag("offerDetails")
         rule.onNodeWithTag("offerDetails").performScrollToNode(hasText("Fixture issuer terms"))
         rule.onNodeWithText("Fixture issuer terms", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Fixture offer summary\nFixture offer details", useUnmergedTree = true).assertExists()
         rule.onNodeWithText("Enrollment not checked").assertDoesNotExist()
         rule.onNodeWithText("Eligibility not checked").assertDoesNotExist()
         rule.onNodeWithText("2026-12-31T05:00:00.000Z").assertDoesNotExist()

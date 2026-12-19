@@ -405,7 +405,7 @@ class ChaseOfferActionPortTest {
         for(card in cards)assertEquals(1,store.observeOffers(card).first().additionHistory.size)
     }
     @Test fun oversizedMarketingCannotConcealACardRestriction()=runBlocking{
-        firstCardDescription="Offer limited to one card per customer. "+"x".repeat(8193)
+        firstCardDescription="Enroll in a paid membership to receive this offer. "+"x".repeat(8193)
         execute()
         assertEquals(listOf(accounts[1]),mutations.toList())
         assertEquals(OfferActionCounts(added=1,pending=1),ledger.observeCounts("chase").first())
@@ -413,7 +413,7 @@ class ChaseOfferActionPortTest {
         assertEquals(1,store.observeOffers(cards[1]).first().additionHistory.size)
     }
     @Test fun marketingRestrictionCannotBeHiddenByDedicatedOrdinaryTerms()=runBlocking{
-        timestampOnly=true;firstCardDescription="Offer limited to one card per customer."
+        timestampOnly=true;firstCardDescription="Enroll in a paid membership to receive this offer."
         execute()
         assertEquals(listOf(accounts[1]),mutations.toList())
         assertEquals(OfferActionCounts(added=1,pending=1),ledger.observeCounts("chase").first())
@@ -455,32 +455,18 @@ class ChaseOfferActionPortTest {
         for(card in cards)assertEquals(1,store.observeOffers(card).first().additionHistory.size)
     }
     @Test fun unverifiedRestrictionOnFirstCardDoesNotBlockIndependentSecondCard()=runBlocking{
-        firstCardTerms="This offer is limited to 1 Visa card."
+        firstCardTerms="Enroll in a paid membership to receive this offer."
         execute()
         assertEquals(listOf(accounts[1]),mutations.toList())
         assertEquals(OfferActionCounts(added=1,pending=1),ledger.observeCounts("chase").first())
         assertEquals(OfferPendingReason.RESTRICTION_UNVERIFIED,ledger.observeCardWork(cards[0]).first().single().reason)
     }
-    @Test fun unfamiliarCardCapacityStaysPendingWithoutBlockingTheIndependentCard()=runBlocking{
-        firstCardTerms="Only a pair of eligible cards may receive this offer."
+    // Owner decision 2026-12-18 (The Farmer's Dog): card-count wording is added on every card that shows it.
+    @Test fun cardCountWordingStillAddsBothCardsInEitherDiscoveryOrder()=runBlocking{
+        firstCardTerms="This offer is limited to 1 U.S. Bank credit card. Only a pair of eligible cards may receive this offer."
         execute(order=listOf(1,0))
-        assertEquals(listOf(accounts[1]),mutations.toList())
-        assertEquals(OfferActionCounts(added=1,pending=1),ledger.observeCounts("chase").first())
-        assertEquals(OfferPendingReason.RESTRICTION_UNVERIFIED,ledger.observeCardWork(cards[0]).first().single().reason)
-    }
-    @Test fun shortAvailabilityLimitStaysPendingWithoutBlockingTheIndependentCard()=runBlocking{
-        firstCardTerms="Offer valid for a few eligible cards."
-        execute()
-        assertEquals(listOf(accounts[1]),mutations.toList())
-        assertEquals(OfferActionCounts(added=1,pending=1),ledger.observeCounts("chase").first())
-        assertEquals(OfferPendingReason.RESTRICTION_UNVERIFIED,ledger.observeCardWork(cards[0]).first().single().reason)
-    }
-    @Test fun numericRestrictionRemainsPendingWithReversedDiscoveryOrder()=runBlocking{
-        firstCardTerms="This offer is limited to 1 U.S. Bank credit card."
-        execute(order=listOf(1,0))
-        assertEquals(listOf(accounts[1]),mutations.toList())
-        assertEquals(OfferActionCounts(added=1,pending=1),ledger.observeCounts("chase").first())
-        assertEquals(OfferPendingReason.RESTRICTION_UNVERIFIED,ledger.observeCardWork(cards[0]).first().single().reason)
+        assertEquals(accounts.toSet(),mutations.toSet());assertEquals(2,mutations.size)
+        assertEquals(OfferActionCounts(added=2),ledger.observeCounts("chase").first())
     }
     private suspend fun verifyBadMirror(){
         execute(limit=1)

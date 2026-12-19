@@ -49,23 +49,27 @@ class ChaseOrdinaryPurchaseClausesTest {
         )) assertOrdinary(terms)
     }
 
-    @Test fun ordinaryClausesCannotHideAnExplicitCardOrPaidActionRestriction() {
+    @Test fun ordinaryClausesCannotHideAPaidActionRestriction() {
         for (terms in listOf(
-            "Offer limited to one purchase per card. Offer limited to one card per household.",
-            "Offer valid only on eligible Chase cards. Offer is limited to two eligible cards.",
             "Add this offer to your card before using your card. By adding this offer you agree to a fee.",
             "You must add this offer before making a qualifying purchase. Link your account to claim this offer."
         )) assertPending(terms)
     }
 
-    @Test fun unknownCardCohortsAndUnknownActionsRemainPending() {
+    // Owner decision 2026-12-18: card cohorts and card counts are added on every card.
+    @Test fun cardCohortsAreAddedOnEveryCard() {
         for (terms in listOf(
             "Offer available on a few eligible cards.",
             "Offer available on one eligible card.",
             "Offer valid only on a pair of eligible cards.",
-            "Offer valid on new-network special cards.",
             "Offer available for eligible cards with a shared cap across accounts.",
-            "Add this offer to another card before purchasing.",
+            "Offer limited to one purchase per card holder.",
+            "Offer limited to one purchase per card from a pair of eligible cards."
+        )) assertOrdinary(terms)
+    }
+
+    @Test fun unknownActionsRemainPending() {
+        for (terms in listOf(
             "Activate this offer and register with a paid service before paying.",
             "You must add this offer to your card before making a purchase and pay an activation fee."
         )) assertPending(terms)
@@ -84,26 +88,12 @@ class ChaseOrdinaryPurchaseClausesTest {
 
     @Test fun bothMarketingAndDedicatedTermsRetainTheirRestrictions() {
         val ordinary = "Offer valid only on eligible Chase cards."
-        val restricted = "Offer limited to one card per household."
+        val restricted = "Enroll in a paid membership to receive this offer."
         for (value in listOf(
             offer(ordinary).copy(description = restricted),
             offer(restricted).copy(description = ordinary)
         )) assertSame(OfferRestriction.Unverified, ChaseOfferActionPolicy.restriction(value, true, now))
     }
-    @Test fun perCardNormalizationCannotErasePersonOrCohortSuffixes() {
-        for (terms in listOf(
-            "Offer limited to one purchase per card holder.",
-            "Offer limited to one purchase per card member.",
-            "Offer limited to one purchase per card-holder.",
-            "Offer limited to one purchase per card's holder.",
-            "Offer limited to one purchase per card, per card holder.",
-            "Offer limited to one purchase per card - holder.",
-            "Offer limited to one purchase per card\u2011holder.",
-            "Offer limited to one purchase per card, per card\u2011holder.",
-            "Offer limited to one purchase per card from a pair of eligible cards."
-        )) assertPending(terms)
-    }
-
     @Test fun ordinaryInstructionCannotHideImmediateOrRecurringActionCharges() {
         val instruction = "Add this offer before using your card."
         for (charge in listOf(

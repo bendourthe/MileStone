@@ -50,6 +50,7 @@ class ChaseOffersSourceTest {
     private var linked = true
     private var signedIn = true
     private var detailCopy = false
+    private var noDedicatedTerms = false
     private var offerCount = 301
     private var virtual = false
     private var networkRead = false
@@ -123,7 +124,7 @@ class ChaseOffersSourceTest {
           tile.setAttribute('aria-label',(i+1)+' of $offerCount Fixture');
           tile.onclick=()=>{throw Error('Unexpected enrollment');};
           tile[key]={memoizedProps:{accountId:selected,moipMerchantOffer:{offerIdentifier:tile.id,offerStatusName:window.fixtureOptimisticState||serverState,
-            merchantDetails:{merchantName:'Fixture merchant'},offerDisplayDetails:{offerHeaderText:'Fixture offer '+i${if (detailCopy) ",rewardDescriptionText:'Fixture reward summary',marketingCopyText:'Fixture marketing summary',termsAndConditionsText:'Fixture offer terms'" else ""}}}}};
+            merchantDetails:{merchantName:'Fixture merchant'},offerDisplayDetails:{offerHeaderText:'Fixture offer '+i${if (detailCopy) ",rewardDescriptionText:'Fixture reward summary',marketingCopyText:'Fixture marketing summary'${if (noDedicatedTerms) "" else ",termsAndConditionsText:'Fixture offer terms'"}" else ""}}}}};
           document.getElementById('grid').appendChild(tile);
         }
         }
@@ -219,6 +220,15 @@ class ChaseOffersSourceTest {
         assertTrue(reads.all { it.status == OfferReadStatus.COMPLETE && it.offers.size == 301 })
         assertTrue(reads.flatMap { it.offers }.all { it.enrollment == OfferEnrollment.UNKNOWN && it.eligibility == OfferEligibility.UNKNOWN })
         assertTrue(requests.all { it.startsWith("https://secure.chase.com/web/auth/dashboard") })
+    }
+    // Owner report 2026-12-18: Chase keeps most offers' terms in the marketing copy, with no dedicated terms field.
+    @Test fun marketingCopyBecomesTheTermsWhenChaseHasNoDedicatedTerms() = runBlocking {
+        offerCount = 1; detailCopy = true; noDedicatedTerms = true
+        runSource()
+        assertEquals(2, reads.size)
+        assertTrue(reads.all { read -> read.offers.single().let {
+            it.description == "Fixture reward summary" && it.terms == "Fixture marketing summary"
+        } })
     }
     @Test fun issuerRewardAndMarketingDescriptionsAreRetainedWithoutOpeningAnOffer() = runBlocking {
         offerCount = 1; detailCopy = true

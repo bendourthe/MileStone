@@ -51,7 +51,7 @@ fun OfferDetailsScreen(viewModel: OffersViewModel, card: CardKey?, offerId: Stri
                 item { OfferCardContext(row.offer, row.program, row.card.card, row.card.title) }
                 // The details screen opens only an offer currently added to this card (isCurrentAdded).
                 item { Text("Added to card", style = MaterialTheme.typography.labelLarge, modifier = Modifier.testTag("offerStatus")) }
-                row.offer.description?.takeIf(String::isNotBlank)?.let { description -> item { Text(description) } }
+                row.offer.description?.takeIf(String::isNotBlank)?.let { description -> item { Text(compactTerms(description)) } }
                 item { Text("Terms and conditions", style = MaterialTheme.typography.titleMedium) }
                 // Terms are plain text: no links and no markup are rendered.
                 item { Text(row.offer.terms?.takeIf(String::isNotBlank)?.let(::compactTerms) ?: offerTermsMissing(row.program.displayName),

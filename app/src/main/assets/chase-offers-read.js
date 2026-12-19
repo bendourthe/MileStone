@@ -193,11 +193,14 @@
     const fields=detailFields(item.offer),[reward,marketing,terms,endDate,endTimestamp]=fields;
     if(diagnostics){bump('status:'+(typeof state==='string'&&/^[A-Z_]{1,40}$/.test(state)?state:'OTHER'));if(item.conflict)bump('conflict');
       ['reward','marketing','terms','endDate','endTimestamp'].forEach((n,i)=>{if(!fields[i].complete)bump('incomplete:'+n);});}
-    const description=[...new Set([reward.value,marketing.value].filter(value=>value&&value.trim()))].join('\n\n');
+    // Chase shows reward, marketing copy and terms in one details panel. When it has no dedicated terms field, the
+    // marketing copy carries the offer's terms, so it is stored as terms (owner report 2026-12-18).
+    const ownTerms=!!(terms.value&&terms.value.trim()),marketingTerms=!ownTerms&&!!(marketing.value&&marketing.value.trim());
+    const description=[...new Set([reward.value,marketingTerms?null:marketing.value].filter(value=>value&&value.trim()))].join('\n\n');
     const detailsComplete=fields.every(field=>field.complete)&&description.length<=8192;
     const category=Array.isArray(categories)&&categories.length===1?text(own(own(categories,'0'),'offerCategoryName'),128):null;
     rows.push({id,category,merchant:text(own(merchant,'merchantName'),256),title:text(own(display,'offerHeaderText'),1024),
-      description:text(description,8192)||null,terms:terms.value,
+      description:text(description,8192)||null,terms:marketingTerms?marketing.value:terms.value,
       endDate:endDate.complete?endDate.value:'',endTimestamp:endTimestamp.value,
       state:!item.conflict&&(detailsComplete||state==='ACTIVATED')&&['ACTIVATED','NEW','SERVED'].includes(state)?state:'UNKNOWN',
       add:!item.conflict&&controls?.add===true,check:!item.conflict&&controls?.check===true});

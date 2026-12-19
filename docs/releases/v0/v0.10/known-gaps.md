@@ -14,10 +14,10 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 0 | 0 |
-| Deferred (DF) | 4 | 4 |
+| Deferred (DF) | 3 | 5 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
-| Missing tests / coverage gaps (MT) | 1 | 1 |
+| Missing tests / coverage gaps (MT) | 2 | 1 |
 | Quality-gate gaps (QG) | 4 | 0 |
 
 ### Open Items
@@ -66,19 +66,12 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 
 #### DF-7 - Offer terms are not read for most offers
 
+- **Update 2026-12-18**: Chase keeps most offers' terms in its marketing copy ("Offer expires 12/31/2026. Offer valid on first payment only..."), and its own details panel shows marketing copy and terms together. When the dedicated terms field is empty, the Chase reader now stores the marketing copy as the terms (`ChaseOffersSourceTest.marketingCopyBecomesTheTermsWhenChaseHasNoDedicatedTerms`). Close after the owner's next Offers refresh shows Chase terms on the details screen.
+
 - **Source phase**: v0.10.0 owner phone test (2026-12-18)
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5
 - **Reason**: The owner's Offers refresh stored terms for 0 of 87, 0 of 102, 0 of 318 and 0 of 18 Amex offers and 63 of 172 Chase offers (`offers with terms` lines). The Amex reader takes terms only from a `terms` field of the page's offer list, which Amex's list most likely does not carry; Chase's `termsAndConditionsText` is present for about a third of its offers. The details screen said "Terms not provided by <Issuer>", which blamed the issuer; it now says "MileStone could not read this offer's terms. See the offer on the <Issuer> site."
 - **Suggested next step**: Amex: the field-name line of 2026-12-18 showed `terms.details`, which the reader now takes; confirm `amex offers with terms:` counts on the owner's next Offers refresh. Chase: about a third of offers carry `termsAndConditionsText` in the list data; find where the others keep theirs (a names-only log in the Chase reader needs a change to its strict message format, or a capture of one offer's details view).
-
-#### DF-8 - Chase offers are never added because every read offer has an unknown state
-
-- **Source phase**: v0.10.0 owner phone test (2026-12-18)
-- **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5 (Offers refresh scope)
-- **Reason**: The Chase reader marks an offer UNKNOWN unless its `offerStatusName` is ACTIVATED, NEW or SERVED and every detail field passes its text check. On the owner's phone all 167, 171 and 153 offers per account came back UNKNOWN (also at 13:54), so the adding pass found nothing eligible (`scanned=0`). A likely cause is `offerEndTimestamp` arriving as a number, which fails the text check for every not-yet-added offer, but no live data shows it yet.
-- **Cause found 2026-12-18**: the `chase row facts:` line showed only known names (`ACTIVATED=150, NEW=16, SERVED=1` on the first account) and no failed checks. The states were lost later: freshness required two pinned Chase script names, Chase renamed them, and `renderer evidence (tile,root): 0,0` made every read not current. The timestamp guess was wrong.
-- **Fix**: the script-name check is removed (ADR-0010, "2026-12-18: Chase Script Names Not Pinned"); tests `ChaseOffersFreshnessTest.anyChaseScriptNamesQualifyOnceTheExactAccountReadIsSeen` and `ChaseOffersSourceTest.freshExactCardRowsQualifyWithoutAnyKnownChaseScriptNames`.
-- **Suggested next step**: Close after the owner's next Offers refresh shows `added` and `notAdded` counts above 0 in the `chase content` line and Chase offers in the Offers list.
 
 #### MT-2 - A details navigation test fails rarely with a Compose threading check
 
@@ -88,7 +81,24 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Seen again 2026-12-18**: a run of `BenefitsCategoryNavigationTest` and `AmexOffersPageReaderTest` on `emulator-5554` failed 2 of 11 with the same `Detected multithreaded access to SnapshotStateObserver` error (main thread against thread 55); the rerun passed 11 of 11. The run printed no test names, so the next attempt should run with `-r` and keep the names.
 - **Suggested next step**: Keep the report folder of the next device run that fails this test (later runs overwrote run 2's report, so its stack trace is lost), then fix the cause the stack shows. The app collects the details state on the main thread, and a search found no documented Compose test pattern for this error, so a test change without the stack would be a guess.
 
+#### MT-3 - A Chase reader test fails when it is the first test of a long emulator run
+
+- **Source phase**: v0.10.0 owner phone test fixes (2026-12-18)
+- **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5
+- **Reason**: `ChaseOffersSourceTest.issuerRewardAndMarketingDescriptionsAreRetainedWithoutOpeningAnOffer` failed in two full class runs (`expected:<2> but was:<0>`, log `chase discovery: account-list-unavailable`). In the second run it was the first test: 23 seconds passed before discovery started, then the fixture account list did not appear within its 15-second window. It passed 5 of 5 when run alone. The failing step comes before the freshness code changed that day.
+- **Suggested next step**: Warm the WebView before the first Chase source test (one throwaway page load in a class setup), then run the class twice in full.
+
 ### Resolved Items
+
+#### DF-8 - Chase offers are never added because every read offer has an unknown state
+
+- **Source phase**: v0.10.0 owner phone test (2026-12-18)
+- **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5 (Offers refresh scope)
+- **Reason**: The Chase reader marks an offer UNKNOWN unless its `offerStatusName` is ACTIVATED, NEW or SERVED and every detail field passes its text check. On the owner's phone all 167, 171 and 153 offers per account came back UNKNOWN (also at 13:54), so the adding pass found nothing eligible (`scanned=0`). A likely cause is `offerEndTimestamp` arriving as a number, which fails the text check for every not-yet-added offer, but no live data shows it yet.
+- **Cause found 2026-12-18**: the `chase row facts:` line showed only known names (`ACTIVATED=150, NEW=16, SERVED=1` on the first account) and no failed checks. The states were lost later: freshness required two pinned Chase script names, Chase renamed them, and `renderer evidence (tile,root): 0,0` made every read not current. The timestamp guess was wrong.
+- **Fix**: the script-name check is removed (ADR-0010, "2026-12-18: Chase Script Names Not Pinned"); tests `ChaseOffersFreshnessTest.anyChaseScriptNamesQualifyOnceTheExactAccountReadIsSeen` and `ChaseOffersSourceTest.freshExactCardRowsQualifyWithoutAnyKnownChaseScriptNames`.
+- **Suggested next step**: Close after the owner's next Offers refresh shows `added` and `notAdded` counts above 0 in the `chase content` line and Chase offers in the Offers list.
+- **Resolution**: Closed 2026-12-18 after the owner's Offers refresh on `d18ef2e`: Chase states read as added or not added on all three cards, and MileStone added 45 offers (15, 16 and 14). The two offers left were held by the card-limit rule, removed the same day by owner decision (ADR-0010, "2026-12-18: Card-Count Wording Is Added On Every Card").
 
 #### MT-1 - No automated end-to-end test that opening the app contacts no issuer
 

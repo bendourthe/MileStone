@@ -125,6 +125,18 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
             it.account.bindingHash(keys) == page.account.bindingHash(keys) }
     }
 
+    /** Chase fills its offer grid after the first manifest. Re-read until the list is complete, within the poll
+     * deadline (10 seconds at most), and return the latest accepted snapshot even when it never completes. */
+    suspend fun awaitCompleteManifest(page: ChaseOffersPageReader.Page): ChaseOffersPageReader.Page {
+        val end = pollDeadline()
+        var latest = page
+        while (!latest.data.complete && !failed && SystemClock.elapsedRealtime() < end) {
+            delay(200)
+            latest = refreshManifest(latest) ?: break
+        }
+        return latest
+    }
+
     /** Use a consistent exact-card snapshot, letting incomplete issuer lists settle within the existing deadline. */
     suspend fun qualifiedOffer(page: ChaseOffersPageReader.Page, offerId: String):
         Triple<ChaseOffersPageReader.Page, String, ChaseOffersEnvelope>? {
