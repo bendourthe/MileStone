@@ -154,7 +154,7 @@ internal class ChaseOfferActionPort(
         private fun unavailableRead(stage: ChaseActionReadStage, sourceDocument: ChaseOffersDocument): OfferRead? {
             if (com.bendourthe.milestone.BuildConfig.DEBUG) com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers",
                 "chase action read unavailable: stage=${stage.name} evidence=${sourceDocument.state(work.target.source.accountHash).name}" +
-                    " renderer=${sourceDocument.rendererEvidence()} failed=${sourceDocument.failed}")
+                    " failed=${sourceDocument.failed}")
             return null
         }
 

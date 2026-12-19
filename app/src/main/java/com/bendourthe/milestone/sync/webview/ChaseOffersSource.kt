@@ -131,7 +131,6 @@ internal class ChaseOffersSource(
                     val card = page.account.resolveCard(connection, connection.connectionId, keys, links) ?: run { DiagnosticLog.i("MileStoneOffers", "chase discovery: card-match-required"); null }
                     if (card == null) return@withDocument
                     onCardReading(card, account.label)
-                    document.awaitInitialRenderer(page)
                     if (!document.current(page)) return@withDocument
                     // The first manifest can predate the final grid. Require a fresh complete
                     // manifest and matching complete rows before admitting cleanup.
@@ -171,7 +170,6 @@ internal class ChaseOffersSource(
                         val fresh = evidence == ChaseOffersFreshnessState.QUALIFIED
                         if (com.bendourthe.milestone.BuildConfig.DEBUG) {
                             DiagnosticLog.i("MileStoneOffers", "chase initial read evidence: $evidence")
-                            DiagnosticLog.i("MileStoneOffers", "chase renderer evidence (tile,root): ${document.rendererEvidence()}")
                         }
                         val converted = withContext(Dispatchers.Default) {
                             val active = currentCoroutineContext()

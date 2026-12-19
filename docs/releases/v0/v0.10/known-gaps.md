@@ -76,7 +76,9 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Source phase**: v0.10.0 owner phone test (2026-12-18)
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5 (Offers refresh scope)
 - **Reason**: The Chase reader marks an offer UNKNOWN unless its `offerStatusName` is ACTIVATED, NEW or SERVED and every detail field passes its text check. On the owner's phone all 167, 171 and 153 offers per account came back UNKNOWN (also at 13:54), so the adding pass found nothing eligible (`scanned=0`). A likely cause is `offerEndTimestamp` arriving as a number, which fails the text check for every not-yet-added offer, but no live data shows it yet.
-- **Suggested next step**: After the owner's next Offers refresh on a debug build, read the `chase row facts:` line (status names and failed checks, counts only), then fix the state rule it points to and test it with a fixture.
+- **Cause found 2026-12-18**: the `chase row facts:` line showed only known names (`ACTIVATED=150, NEW=16, SERVED=1` on the first account) and no failed checks. The states were lost later: freshness required two pinned Chase script names, Chase renamed them, and `renderer evidence (tile,root): 0,0` made every read not current. The timestamp guess was wrong.
+- **Fix**: the script-name check is removed (ADR-0010, "2026-12-18: Chase Script Names Not Pinned"); tests `ChaseOffersFreshnessTest.anyChaseScriptNamesQualifyOnceTheExactAccountReadIsSeen` and `ChaseOffersSourceTest.freshExactCardRowsQualifyWithoutAnyKnownChaseScriptNames`.
+- **Suggested next step**: Close after the owner's next Offers refresh shows `added` and `notAdded` counts above 0 in the `chase content` line and Chase offers in the Offers list.
 
 #### MT-2 - A details navigation test fails rarely with a Compose threading check
 

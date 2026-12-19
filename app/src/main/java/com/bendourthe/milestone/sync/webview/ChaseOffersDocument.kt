@@ -14,7 +14,6 @@ import com.bendourthe.milestone.sync.extract.ChaseOffersAccounts
 import com.bendourthe.milestone.sync.extract.ChaseOffersEnvelope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -36,19 +35,9 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
         private var navigations = 0
         private val reader = ChaseOffersPageReader(view) { generation }
         private val freshness = ChaseOffersFreshness(keys)
-        private val rendererResources = ChaseRendererResources(view) { documentGeneration ->
-            if (!failed) freshness.browserLoadedRenderers(documentGeneration)
-        }
         private var expectedPage: String? = null
         private var expectedAccount: String? = null
         private var expectedGeneration = 0L
-        private var rendererCallbacks = 0
-        private val resourceRequests = AtomicInteger()
-        private val resourceLoads = AtomicInteger()
-        private val pinnedRequests = AtomicInteger()
-        private val pinnedLoads = AtomicInteger()
-        private var requestsBeforeBegin = 0
-        private var loadsBeforeBegin = 0
         init {
             view.settings.cacheMode = WebSettings.LOAD_NO_CACHE
             view.webViewClient = object : WebViewClient() {
@@ -57,7 +46,7 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
                     // Resource interception can precede the UI page-start callback. Preserve only
                     // the native planned document's pre-armed evidence; redirects/reloads invalidate it.
                     if (url != expectedPage || expectedAccount == null || generation != expectedGeneration)
-                        { freshness.invalidate(); rendererResources.clear() }
+                        freshness.invalidate()
                     expectedGeneration = 0
                     if (url == null || url != "about:blank" && !HostPolicy.isAllowed(url, setOf("chase.com")) || navigations > 1500) {
                         failed = true; view.stopLoading()
@@ -66,17 +55,9 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
                 override fun onPageFinished(view: WebView, url: String?) {
                     if (url != null && url == view.url) finishedPage = url
                 }
-                override fun onLoadResource(view: WebView, url: String?) {
-                    countResource(url, intercepted = false)
-                    // Same-document routing can change the URL without changing native generation.
-                    if (url != null && HostPolicy.httpsHost(view.url.orEmpty()) == "secure.chase.com")
-                        freshness.loadedRenderer(url, generation)
-                    traceRendererCallback(url)
-                }
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                     !HostPolicy.isAllowed(request.url.toString(), setOf("chase.com"))
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                    countResource(request.url.toString(), intercepted = true)
                     freshness.observe(request)
                     return interceptor?.invoke(request)
                 }
@@ -93,28 +74,9 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
                 }
             }
         }
-        /** Callback counts are diagnostic only; they never supply freshness or action permission. */
-        private fun countResource(url: String?, intercepted: Boolean) {
-            if (!com.bendourthe.milestone.BuildConfig.DEBUG) return
-            (if (intercepted) resourceRequests else resourceLoads).incrementAndGet()
-            val pinned = url != null && runCatching { android.net.Uri.parse(url).lastPathSegment }
-                .getOrNull() in ChaseOffersFreshness.RENDERERS
-            if (pinned) (if (intercepted) pinnedRequests else pinnedLoads).incrementAndGet()
-        }
         private fun traceDocument(state: String) {
             if (com.bendourthe.milestone.BuildConfig.DEBUG) com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers",
                 "chase document navigation: $state")
-        }
-        private fun traceRendererCallback(url: String?) {
-            if (!com.bendourthe.milestone.BuildConfig.DEBUG || url == null ||
-                !HostPolicy.isAllowed(url, setOf("chase.com", "chasecdn.com"))) return
-            val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return
-            if (uri.rawFragment != null || uri.path?.substringAfterLast('/') !in ChaseOffersFreshness.RENDERERS) return
-            rendererCallbacks = minOf(rendererCallbacks + 1, 9_999)
-            if (rendererCallbacks <= 4) com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers",
-                "chase renderer callback: armed=${expectedAccount != null} pending=${expectedGeneration > 0} " +
-                    "planned=${view.url == expectedPage} issuer=${HostPolicy.httpsHost(view.url.orEmpty()) == "secure.chase.com"} " +
-                    "renderer=${freshness.rendererEvidence()}")
         }
         private fun pollDeadline() = minOf(deadline, SystemClock.elapsedRealtime() + 10_000)
         private suspend fun <T> poll(probe: suspend () -> T?): T? {
@@ -126,7 +88,7 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
             return null
         }
         private suspend fun navigate(url: String, accountHash: String): Boolean {
-            rendererResources.clear(); freshness.invalidate(); expectedPage = null; expectedAccount = null; expectedGeneration = 0
+            freshness.invalidate(); expectedPage = null; expectedAccount = null; expectedGeneration = 0
             generation++; finishedPage = null
             // Wait for the blank document to commit. Two immediate loadUrl calls may cancel the first,
             // leaving the SPA alive while only its fragment changes. An earlier page's
@@ -143,10 +105,6 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
             generation++; finishedPage = null
             expectedGeneration = generation + 1
             freshness.begin(expectedGeneration, accountHash, SystemClock.elapsedRealtime(), view.settings.cacheMode)
-            rendererResources.arm(expectedGeneration)
-            requestsBeforeBegin = resourceRequests.get()
-            loadsBeforeBegin = resourceLoads.get()
-            rendererCallbacks = 0
             view.loadUrl(url)
             return true
         }
@@ -222,22 +180,9 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
         }
     }
 
-    /** An observed issuer read can populate rows before its renderer callbacks arrive. */
-    suspend fun awaitInitialRenderer(page: ChaseOffersPageReader.Page) {
-        val end = pollDeadline()
-        val account = page.account.bindingHash(keys)
-        while (current(page) && SystemClock.elapsedRealtime() < end &&
-            state(account) == ChaseOffersFreshnessState.RENDERER) delay(200)
-        if (com.bendourthe.milestone.BuildConfig.DEBUG) com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers",
-            "chase document resources (requests,loads,pinnedRequests,pinnedLoads,beforeRequests,beforeLoads): " +
-                listOf(resourceRequests.get(), resourceLoads.get(), pinnedRequests.get(), pinnedLoads.get(),
-                    requestsBeforeBegin, loadsBeforeBegin).joinToString(",") { it.coerceIn(0, 99_999).toString() })
-    }
-
     suspend fun rows(page: ChaseOffersPageReader.Page, ids: List<String>): ChaseOffersEnvelope? = reader.rows(page, ids)
-    fun rendererEvidence(): String = freshness.rendererEvidence()
     fun state(accountHash: String): ChaseOffersFreshnessState = freshness.state(generation, accountHash, SystemClock.elapsedRealtime())
     fun current(page: ChaseOffersPageReader.Page): Boolean = !failed && generation == page.generation && view.url == page.url
-    fun markMutationAttempted() { rendererResources.clear(); freshness.invalidate() }
-    fun close() { rendererResources.close(); freshness.invalidate() }
+    fun markMutationAttempted() = freshness.invalidate()
+    fun close() = freshness.invalidate()
 }
