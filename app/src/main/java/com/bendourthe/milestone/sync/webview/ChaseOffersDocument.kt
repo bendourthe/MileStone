@@ -192,6 +192,48 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
         }
     }
 
+    /**
+     * Debug only (owner decision 2026-12-19: open offers in the background to read their terms). Opens the details of
+     * one already-added offer, which cannot add anything, and reports counts and field names only, never text:
+     * `tile,clickables,clicked|dialogs,urlChanged,termsHeadings,textBucket,matches|names`. Ends the page's use for reads.
+     */
+    suspend fun detailsProbe(page: ChaseOffersPageReader.Page, rawId: String): String? {
+        if (!current(page)) return null
+        val id = org.json.JSONObject.quote(rawId)
+        val click = """(function(){var id=$id;var grids=document.querySelectorAll('.offerTileGridSectionContainer');
+            var tile=grids.length===1?Array.from(grids[0].querySelectorAll('[data-testid="commerce-tile"]')).filter(function(t){return t.getAttribute('id')===id;}):[];
+            if(tile.length!==1)return '0,0,none';tile=tile[0];
+            if(tile.querySelectorAll('[data-testid="commerce-tile-button"]').length>0)return '1,0,add';
+            var own=Array.from(tile.querySelectorAll('a,button,[role="button"],[role="link"]')).filter(function(e){return !e.closest('[data-testid="commerce-tile-icon"]');});
+            window.__msBefore=location.href;
+            if(own.length===1){own[0].click();return '1,1,child';}tile.click();return '1,'+Math.min(own.length,99)+',tile';})()""".trimIndent()
+        val clicked = evaluate(click)?.takeIf { Regex("\"[01],[0-9]{1,2},(none|add|child|tile)\"").matches(it) } ?: return null
+        if (!clicked.endsWith("child\"") && !clicked.endsWith("tile\"")) return clicked.trim('"') + "|-|-"
+        delay(4_000)
+        val inspect = """(function(){var id=$id;function visible(e){var s=getComputedStyle(e);return e.getClientRects().length>0&&s.display!=='none'&&s.visibility!=='hidden';}
+            var dialogs=Array.from(document.querySelectorAll('[role="dialog"],dialog[open],[aria-modal="true"]')).filter(visible);
+            var moved=location.href!==window.__msBefore?1:0;var scopes=dialogs.length?dialogs:[document.body];
+            var headings=0,length=0,names={},matches=0,seen=new WeakSet(),nodes=0;
+            function has(o,k){return o&&typeof o==='object'&&Object.prototype.hasOwnProperty.call(o,k);}
+            function look(v,d){if(!v||typeof v!=='object'||d>5||seen.has(v)||++nodes>20000)return;seen.add(v);
+              if(has(v,'offerIdentifier')&&v.offerIdentifier===id&&has(v,'offerDisplayDetails')){matches++;var dd=v.offerDisplayDetails;
+                if(dd&&typeof dd==='object')Object.keys(dd).slice(0,80).forEach(function(k){var x=dd[k];if(typeof x==='string'&&x.trim()!==''&&/^[A-Za-z_]{1,40}$/.test(k))names[k]=1;});}
+              var items=Array.isArray(v)?v.slice(0,200):Object.keys(v).slice(0,80).filter(function(k){return k!=='_owner'&&k!=='return'&&k!=='child'&&k!=='sibling';}).map(function(k){return v[k];});
+              items.forEach(function(x){look(x,d+1);});}
+            scopes.forEach(function(s){Array.from(s.querySelectorAll('h1,h2,h3,h4,h5,h6,button,[role="heading"]')).forEach(function(h){if(/terms/i.test(h.textContent||''))headings++;});
+              if(dialogs.length)length+=(s.innerText||'').length;
+              Array.from(s.querySelectorAll('*')).slice(0,3000).forEach(function(e){Object.getOwnPropertyNames(e).filter(function(k){return /^__react(Fiber|Props)\$/.test(k);}).forEach(function(k){var f=e[k];look(k.indexOf('Props')>0?f:f&&f.memoizedProps,0);});});});
+            var bucket=length===0?0:length<500?1:length<2000?2:length<8000?3:4;
+            return [Math.min(dialogs.length,9),moved,Math.min(headings,99),bucket,Math.min(matches,999)].join(',')+'|'+Object.keys(names).sort().slice(0,40).join(',');})()""".trimIndent()
+        val found = evaluate(inspect)?.takeIf { Regex("\"[0-9],[01],[0-9]{1,2},[0-4],[0-9]{1,3}\\|([A-Za-z_]{1,40}(,[A-Za-z_]{1,40}){0,39})?\"").matches(it) }
+        return clicked.trim('"') + "|" + (found?.trim('"') ?: "unreadable|-")
+    }
+    private suspend fun evaluate(script: String): String? = withTimeoutOrNull(2_000) {
+        suspendCancellableCoroutine { continuation ->
+            view.evaluateJavascript(script) { result -> if (continuation.isActive) continuation.resume(result) }
+        }
+    }
+
     suspend fun rows(page: ChaseOffersPageReader.Page, ids: List<String>): ChaseOffersEnvelope? = reader.rows(page, ids)
     fun state(accountHash: String): ChaseOffersFreshnessState = freshness.state(generation, accountHash, SystemClock.elapsedRealtime())
     fun current(page: ChaseOffersPageReader.Page): Boolean = !failed && generation == page.generation && view.url == page.url

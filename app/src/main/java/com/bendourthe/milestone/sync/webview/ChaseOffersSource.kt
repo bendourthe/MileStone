@@ -32,6 +32,7 @@ internal class ChaseOffersSource(
     private val onCardReading: (CardKey, String?) -> Unit = { _, _ -> },
 ) : OffersSource {
     private val evidenceCounts = mutableMapOf<ChaseOffersFreshnessState, Int>()
+    @Volatile private var detailsProbed = false
     internal val initialReadEvidence: Map<ChaseOffersFreshnessState, Int> get() = evidenceCounts.toMap()
     override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long) = readSelected(program, host, budgetMs, null)
 
@@ -200,6 +201,17 @@ internal class ChaseOffersSource(
                     if (com.bendourthe.milestone.BuildConfig.DEBUG && status == OfferReadStatus.PARTIAL) {
                         document.layoutCounts(page)?.let { counts -> DiagnosticLog.i("MileStoneOffers",
                             "chase layout (grids,tiles,positions,totalKinds,total,invalid,carousels,ordinary,virtual,visibleVirtual,carouselTiles): $counts") }
+                    }
+                    // Last on this page: opening a details view may change the page. One already-added offer per refresh.
+                    if (com.bendourthe.milestone.BuildConfig.DEBUG && !detailsProbed) {
+                        val target = rows.values.firstOrNull { it.enrollment == OfferEnrollment.ADDED && it.terms.isNullOrBlank() }
+                        val rawId = target?.let { offer -> raw.values.firstOrNull { ChaseOffersEnvelope.localId(keys, it) == offer.id } }
+                        if (rawId != null) {
+                            detailsProbed = true
+                            DiagnosticLog.i("MileStoneOffers", "chase details probe " +
+                                "(tile,clickables,clicked|dialogs,urlChanged,termsHeadings,textBucket,matches|names): " +
+                                (document.detailsProbe(page, rawId) ?: "unavailable"))
+                        }
                     }
                 }
             }
