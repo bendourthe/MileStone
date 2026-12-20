@@ -32,7 +32,6 @@ internal class ChaseOffersSource(
     private val onCardReading: (CardKey, String?) -> Unit = { _, _ -> },
 ) : OffersSource {
     private val evidenceCounts = mutableMapOf<ChaseOffersFreshnessState, Int>()
-    @Volatile private var detailsProbed = false
     internal val initialReadEvidence: Map<ChaseOffersFreshnessState, Int> get() = evidenceCounts.toMap()
     override suspend fun read(program: Program, host: WebViewHost, budgetMs: Long) = readSelected(program, host, budgetMs, null)
 
@@ -85,6 +84,8 @@ internal class ChaseOffersSource(
     private inner class Run(private val host: WebViewHost, private val connection: Connection,
                             private val keys: BindingHasher, private val deadline: Long, private val onlyCard: CardKey?,
                             private val onStored: (OfferRead) -> Unit, private val deferCleanup: Boolean) {
+        // Debug probe: once per refresh, not once per app process, so a run that is not logged cannot hide later ones.
+        private var detailsProbed = false
         private suspend fun <T> withDocument(read: suspend (ChaseOffersDocument) -> T): T =
             host.withAttachedWebView { view ->
                 val profile = ConnectionSessions.profileName(connection.connectionId)
@@ -206,8 +207,11 @@ internal class ChaseOffersSource(
                     if (com.bendourthe.milestone.BuildConfig.DEBUG && !detailsProbed) {
                         val target = rows.values.firstOrNull { it.enrollment == OfferEnrollment.ADDED && it.terms.isNullOrBlank() }
                         val rawId = target?.let { offer -> raw.values.firstOrNull { ChaseOffersEnvelope.localId(keys, it) == offer.id } }
-                        if (rawId != null) {
+                        if (rawId == null) DiagnosticLog.i("MileStoneOffers", "chase details probe skipped: " +
+                            if (target == null) "no-added-offer-without-terms" else "no-page-id")
+                        else {
                             detailsProbed = true
+                            DiagnosticLog.i("MileStoneOffers", "chase details probe started")
                             DiagnosticLog.i("MileStoneOffers", "chase details probe " +
                                 "(tile,clickables,clicked|change,second|shadowRoots,termsTexts,termsObjects,textBucket,requests,detailRequests|names): " +
                                 (document.detailsProbe(page, rawId) ?: "unavailable"))
