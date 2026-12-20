@@ -160,7 +160,9 @@ class AndroidReminderNotifier(private val context: Context, private val locale: 
     }
 
     companion object {
-        const val CHANNEL = "benefit_reminders"
+        // A new id because Android fixes a channel's sound at creation; the app never plays a sound (owner rule 2026-12-19).
+        const val CHANNEL = "benefit_reminders_silent"
+        private const val RETIRED_CHANNEL = "benefit_reminders"
         const val PUBLIC_TEXT = "A card benefit expires soon"
         const val ACTION_OPEN_CARD = "com.bendourthe.milestone.action.OPEN_CARD"
         const val EXTRA_PROGRAM_ID = "programId"
@@ -175,11 +177,13 @@ class AndroidReminderNotifier(private val context: Context, private val locale: 
         }
 
         fun createChannel(context: Context) {
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, "Benefit reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.deleteNotificationChannel(RETIRED_CHANNEL)
+            manager.createNotificationChannel(
+                Notifications.soundless(NotificationChannel(CHANNEL, "Benefit reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "A card credit's period ends soon with money left"
                     lockscreenVisibility = Notification.VISIBILITY_PRIVATE
-                },
+                }),
             )
         }
 

@@ -33,13 +33,21 @@ object Notifications {
     const val MANUAL_OFFERS_ID = 2
     // 3 and 4 are the Programs and Benefits page-refresh notices.
     const val APPROVAL_SIGN_IN_ID = 6
-    // Android cannot raise a channel's importance after creation, so the audible channels need new ids
-    // (owner report 2026-12-19: refresh notifications should not be silent).
-    private const val MANUAL_OFFERS_CHANNEL = "manual_offers_refresh_alert"
-    private const val PAGE_REFRESH_CHANNEL = "manual_page_refresh_alert"
-    private val SILENT_REFRESH_CHANNELS = listOf("manual_offers_refresh", "manual_page_refresh")
+    // Owner rule 2026-12-19: a refresh shows its icon in the status bar, and the app never plays a sound. Pixel hides
+    // the status bar icon of low-importance notifications, so these channels use default importance with no sound.
+    // Android fixes a channel's importance and sound at creation, so changed channels get new ids and the old ones go.
+    private const val MANUAL_OFFERS_CHANNEL = "offers_refresh_status"
+    private const val PAGE_REFRESH_CHANNEL = "page_refresh_status"
     private const val REFRESH_CHANNEL = "background_refresh"
-    private const val NEEDS_YOU_CHANNEL = "needs_you"
+    private const val NEEDS_YOU_CHANNEL = "sign_in_needed_silent"
+    private val RETIRED_CHANNELS = listOf("manual_offers_refresh", "manual_page_refresh",
+        "manual_offers_refresh_alert", "manual_page_refresh_alert", "needs_you")
+
+    /** No sound and no vibration on [channel]; the app never makes a sound (owner rule 2026-12-19). */
+    internal fun soundless(channel: NotificationChannel): NotificationChannel = channel.apply {
+        setSound(null, null)
+        enableVibration(false)
+    }
     private val trackedPages = mutableSetOf<RefreshPage>()
 
     fun createChannels(context: Context) {
@@ -50,17 +58,17 @@ object Notifications {
                 setShowBadge(false)
             },
         )
-        SILENT_REFRESH_CHANNELS.forEach(manager::deleteNotificationChannel)
+        RETIRED_CHANNELS.forEach(manager::deleteNotificationChannel)
         manager.createNotificationChannel(
-            NotificationChannel(MANUAL_OFFERS_CHANNEL, "Offers refresh", NotificationManager.IMPORTANCE_DEFAULT),
+            soundless(NotificationChannel(MANUAL_OFFERS_CHANNEL, "Offers refresh", NotificationManager.IMPORTANCE_DEFAULT)),
         )
         manager.createNotificationChannel(
-            NotificationChannel(PAGE_REFRESH_CHANNEL, "Manual refresh", NotificationManager.IMPORTANCE_DEFAULT),
+            soundless(NotificationChannel(PAGE_REFRESH_CHANNEL, "Manual refresh", NotificationManager.IMPORTANCE_DEFAULT)),
         )
         manager.createNotificationChannel(
-            NotificationChannel(NEEDS_YOU_CHANNEL, "Sign-in needed", NotificationManager.IMPORTANCE_HIGH).apply {
+            soundless(NotificationChannel(NEEDS_YOU_CHANNEL, "Sign-in needed", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "A program needs you to finish signing in"
-            },
+            }),
         )
     }
 
