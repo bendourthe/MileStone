@@ -193,98 +193,81 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
     }
 
     /**
-     * Debug only (owner decision 2026-12-19: open offers in the background to read their terms). Opens the details of
-     * one already-added offer, which cannot add anything, and reports counts and field names only, never text:
-     * `tile,clickables,clicked|dialogs,urlChanged,termsHeadings,textBucket,matches|names`. Ends the page's use for reads.
+     * Debug only (owner decision 2026-12-19: open offers in the background to read their terms). Fourth probe, after
+     * phone 2026-12-20 11:45: an offer's details view (a hash route) shows within 1 s one plain text block of 200 to 999
+     * characters that names terms. Opens [rawId] (no terms in the list), then goes back and opens [controlRawId], whose
+     * list terms are known, and checks whether its details view shows them, so a shared disclaimer cannot pass for terms.
+     * Each part: `second,found|calls,offerCalls,detailCalls,termsCalls|testIds|sameBlock|match`. Counts, booleans and
+     * structural test-id names only, never offer text. Ends the page's use for reads.
      */
-    suspend fun detailsProbe(page: ChaseOffersPageReader.Page, rawId: String): String? {
+    suspend fun detailsProbe(page: ChaseOffersPageReader.Page, rawId: String, controlRawId: String?, controlTerms: String?): String? {
         if (!current(page)) return null
-        val id = org.json.JSONObject.quote(rawId)
-        val click = """(function(){var id=$id;var grids=document.querySelectorAll('.offerTileGridSectionContainer');
-            var tile=grids.length===1?Array.from(grids[0].querySelectorAll('[data-testid="commerce-tile"]')).filter(function(t){return t.getAttribute('id')===id;}):[];
-            if(tile.length!==1)return '0,0,none';tile=tile[0];
-            if(tile.querySelectorAll('[data-testid="commerce-tile-button"]').length>0)return '1,0,add';
-            var own=Array.from(tile.querySelectorAll('a,button,[role="button"],[role="link"]')).filter(function(e){return !e.closest('[data-testid="commerce-tile-icon"]');});
-            window.__msBefore=location.href;window.__msRequests=performance.getEntriesByType('resource').length;
-            if(own.length===1){own[0].click();return '1,1,child';}tile.click();return '1,'+Math.min(own.length,99)+',tile';})()""".trimIndent()
-        val clicked = evaluate(click)?.takeIf { Regex("\"[01],[0-9]{1,2},(none|add|child|tile)\"").matches(it) } ?: return null
-        if (!clicked.endsWith("child\"") && !clicked.endsWith("tile\"")) return clicked.trim('"') + "|-|-"
-        // Second probe (phone 2026-12-19 20:28: the tap changed the URL and showed no dialog, no terms heading and no
-        // offer data after 4 s): wait up to 12 s, look inside shadow roots and for terms data in any shape.
-        // Result: `change,second|shadowRoots,termsTexts,termsObjects,textBucket,requests,detailRequests|names`.
-        val inspect = """(function(){var before=window.__msBefore;
-            var change=before===undefined?'reload':location.href===before?'same':location.href.split('#')[0]===before.split('#')[0]?'hash':'path';
-            var elements=[],roots=0;(function walk(r){Array.from(r.querySelectorAll('*')).forEach(function(e){if(elements.length<8000)elements.push(e);
-              if(e.shadowRoot){roots++;walk(e.shadowRoot);}});})(document);
-            var texts=0,length=(document.body&&document.body.innerText||'').length,names={},objects=0,seen=new WeakSet(),nodes=0;
-            elements.forEach(function(e){if(/^(H[1-6]|BUTTON|A|SUMMARY|SPAN|P|DIV)$/.test(e.tagName)&&e.children.length===0&&/terms/i.test(e.textContent||''))texts++;});
-            function look(v,d){if(!v||typeof v!=='object'||d>8||seen.has(v)||++nodes>40000)return;seen.add(v);
-              var t=Object.prototype.hasOwnProperty.call(v,'termsAndConditionsText')?v.termsAndConditionsText:null;
-              if(typeof t==='string'&&t.trim()!==''){objects++;Object.keys(v).slice(0,80).forEach(function(k){var x=v[k];
-                if(typeof x==='string'&&x.trim()!==''&&/^[A-Za-z_]{1,40}$/.test(k))names[k]=1;});}
-              var items=Array.isArray(v)?v.slice(0,300):Object.keys(v).slice(0,80).filter(function(k){return k!=='_owner'&&k!=='return'&&k!=='child'&&k!=='sibling'&&k!=='stateNode';}).map(function(k){return v[k];});
-              items.forEach(function(x){look(x,d+1);});}
-            elements.slice(0,6000).forEach(function(e){Object.getOwnPropertyNames(e).filter(function(k){return /^__react(Fiber|Props)\$/.test(k);}).forEach(function(k){var f=e[k];
-              look(k.indexOf('Props')>0?f:f&&f.memoizedProps,0);if(k.indexOf('Fiber')>0&&f&&f.memoizedState)look(f.memoizedState,0);});});
-            var entries=performance.getEntriesByType('resource').slice(window.__msRequests||0).filter(function(r){return r.initiatorType==='fetch'||r.initiatorType==='xmlhttprequest';});
-            var detail=entries.filter(function(r){return /detail/i.test(r.name);}).length;
-            var bucket=length===0?0:length<500?1:length<2000?2:length<8000?3:4;
-            return change+'|'+[Math.min(roots,999),Math.min(texts,99),Math.min(objects,999),bucket,Math.min(entries.length,99),Math.min(detail,99)].join(',')+'|'+Object.keys(names).sort().slice(0,40).join(',');})()""".trimIndent()
-        val shape = Regex("\"(reload|same|hash|path)\\|[0-9]{1,3},[0-9]{1,2},[0-9]{1,3},[0-4],[0-9]{1,2},[0-9]{1,2}\\|([A-Za-z_]{1,40}(,[A-Za-z_]{1,40}){0,39})?\"")
-        var found: String? = null
-        for (second in 1..12) {
-            delay(1_000)
-            val result = evaluate(inspect)?.takeIf { shape.matches(it) }?.trim('"') ?: continue
-            val counts = result.split('|')[1].split(',')
-            found = result.replaceFirst("|", ",$second|")
-            if (counts[1] != "0" || counts[2] != "0") break
+        val first = openDetails(rawId) ?: return null
+        if (first != "ok") return first
+        val block = awaitTermsBlock(null)
+        val control = if (controlRawId == null || controlTerms.isNullOrBlank()) "no-control" else {
+            evaluate("(function(){history.back();return 'ok';})()")
+            var opened: String? = null
+            for (second in 1..6) {
+                delay(1_000)
+                opened = openDetails(controlRawId)
+                if (opened == "ok") break
+            }
+            if (opened != "ok") "back-${opened ?: "unreadable"}" else awaitTermsBlock(termsPrefix(controlTerms))
         }
-        val base = clicked.trim('"') + "|" + (found ?: "unreadable|-")
-        if (found == null || found.split('|')[1].split(',')[1] == "0") return base
-        return base + "|" + (termsControlProbe() ?: "unreadable")
+        return "ok|$block|control|$control"
+    }
+
+    /** Taps one already-added offer's tile: `ok`, `none` (no single tile) or `add` (the tile can add an offer). */
+    private suspend fun openDetails(rawId: String): String? {
+        val id = org.json.JSONObject.quote(rawId)
+        val script = """(function(){if(!window.__msHooked){window.__msHooked=true;window.__msCalls=[];var f=window.fetch;
+            if(f)window.fetch=function(i){try{window.__msCalls.push(String(typeof i==='string'?i:i&&i.url||''));}catch(e){}return f.apply(this,arguments);};
+            var op=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){try{window.__msCalls.push(String(u));}catch(e){}return op.apply(this,arguments);};}
+            var id=$id;var grids=document.querySelectorAll('.offerTileGridSectionContainer');
+            var tile=grids.length===1?Array.from(grids[0].querySelectorAll('[data-testid="commerce-tile"]')).filter(function(t){return t.getAttribute('id')===id;}):[];
+            if(tile.length!==1)return 'none';tile=tile[0];
+            if(tile.querySelectorAll('[data-testid="commerce-tile-button"]').length>0)return 'add';
+            window.__msCallsBefore=window.__msCalls.length;tile.click();return 'ok';})()""".trimIndent()
+        return evaluate(script)?.takeIf { Regex("\"(ok|none|add)\"").matches(it) }?.trim('"')
     }
 
     /**
-     * Third probe (phone 2026-12-20 10:12: the tap moved to a hash route and one leaf naming terms appeared within
-     * 1 s, with no request and no terms data). Describes up to 3 such leaves as `kind:expanded:lengthBucket`, taps the
-     * first control among them (never a link to another site), then polls 5 s:
-     * `hits|clicked-or-none|second,longAfter,longBefore,textDelta,requests`. Counts and buckets only, never text.
+     * Polls 6 s for the details view's terms block: a leaf naming terms with at least 200 characters. [want] null
+     * records the block's fingerprint (in the page only); otherwise compares it and looks for [want] in the view.
      */
-    private suspend fun termsControlProbe(): String? {
-        val walk = """var all=[];(function walk(r){Array.from(r.querySelectorAll('*')).forEach(function(e){if(all.length<8000)all.push(e);
-            if(e.shadowRoot)walk(e.shadowRoot);});})(document);
-            var long=all.filter(function(e){return e.children.length<=2&&(e.innerText||'').trim().length>=200;}).length;"""
-        val describe = """(function(){$walk
-            var hits=all.filter(function(e){return e.children.length===0&&/terms/i.test(e.textContent||'');}).slice(0,3);
-            function bucket(n){return n===0?0:n<40?1:n<200?2:n<1000?3:4;}
-            var target=null;
-            var out=hits.map(function(e){var c=e.closest('button,a,summary,[role="button"],[role="link"],[aria-expanded]');
-              var external=c&&c.tagName==='A'&&c.href&&c.href.indexOf(location.origin)!==0&&c.getAttribute('href').charAt(0)!=='#';
-              var kind=!c?(/^H[1-6]$/.test(e.tagName)?'heading':'text'):external?'extlink':c.tagName==='A'?'link':c.tagName==='SUMMARY'?'summary':'button';
-              var x=c&&c.getAttribute('aria-expanded');var expanded=x==='true'?'true':x==='false'?'false':'none';
-              if(!target&&c&&!external)target=c;
-              return kind+':'+expanded+':'+bucket((e.textContent||'').trim().length);});
-            window.__msLong=long;window.__msLen=(document.body&&document.body.innerText||'').length;
-            window.__msReq2=performance.getEntriesByType('resource').length;
-            if(target){target.click();return out.join(';')+'|clicked';}return out.join(';')+'|none';})()""".trimIndent()
-        val hits = evaluate(describe)?.takeIf {
-            Regex("\"((extlink|link|summary|button|heading|text):(true|false|none):[0-4](;(extlink|link|summary|button|heading|text):(true|false|none):[0-4]){0,2})?\\|(clicked|none)\"").matches(it)
-        }?.trim('"') ?: return null
-        if (hits.endsWith("|none")) return "$hits|-"
-        val after = """(function(){$walk
-            var d=(document.body&&document.body.innerText||'').length-(window.__msLen||0);
-            var delta=d<=0?0:d<200?1:d<1000?2:d<5000?3:4;
-            var requests=performance.getEntriesByType('resource').slice(window.__msReq2||0).filter(function(r){return r.initiatorType==='fetch'||r.initiatorType==='xmlhttprequest';}).length;
-            return [Math.min(long,99),Math.min(window.__msLong||0,99),delta,Math.min(requests,99)].join(',');})()""".trimIndent()
-        var last: String? = null
-        for (second in 1..5) {
+    private suspend fun awaitTermsBlock(want: String?): String {
+        val wanted = want?.let { org.json.JSONObject.quote(it) } ?: "null"
+        val script = """(function(){var want=$wanted;var all=[];(function walk(r){Array.from(r.querySelectorAll('*')).forEach(function(e){
+              if(all.length<8000)all.push(e);if(e.shadowRoot)walk(e.shadowRoot);});})(document);
+            function n(s){return (s||'').replace(/\s+/g,' ').trim().toLowerCase();}
+            var calls=(window.__msCalls||[]).slice(window.__msCallsBefore||0);
+            function c(re){return Math.min(calls.filter(function(u){return re.test(u);}).length,99);}
+            var callText=[Math.min(calls.length,99),c(/offer/i),c(/detail/i),c(/terms/i)].join(',');
+            var match='-';if(want!==null)match=all.some(function(x){return x.children.length===0&&n(x.textContent).indexOf(want)>=0;})?'block':
+              n(document.body&&document.body.innerText).indexOf(want)>=0?'page':'none';
+            var block=all.filter(function(e){return e.children.length===0&&/terms/i.test(e.textContent||'')&&(e.textContent||'').trim().length>=200;})[0];
+            if(!block)return '0|'+callText+'||-|'+match;
+            var ids=[],e=block;for(var k=0;e&&k<60&&ids.length<6;k++){var t=e.getAttribute&&e.getAttribute('data-testid');
+              if(t&&/^[A-Za-z_-]{1,40}$/.test(t))ids.push(t);e=e.parentElement||(e.getRootNode&&e.getRootNode().host)||null;}
+            var text=n(block.textContent),h=0;for(var i=0;i<text.length;i++)h=(h*31+text.charCodeAt(i))|0;
+            var same;if(want===null){window.__msHash=h;same='first';}else same=window.__msHash===undefined?'-':window.__msHash===h?'same':'different';
+            return '1|'+callText+'|'+ids.reverse().join('>')+'|'+same+'|'+match;})()""".trimIndent()
+        val shape = Regex("\"[01]\\|[0-9]{1,2},[0-9]{1,2},[0-9]{1,2},[0-9]{1,2}\\|([A-Za-z_-]{1,40}(>[A-Za-z_-]{1,40}){0,5})?\\|(first|same|different|-)\\|(block|page|none|-)\"")
+        var last = "unreadable"
+        for (second in 1..6) {
             delay(1_000)
-            val counts = evaluate(after)?.takeIf { Regex("\"[0-9]{1,2},[0-9]{1,2},[0-4],[0-9]{1,2}\"").matches(it) }?.trim('"') ?: continue
-            last = "$second,$counts"
-            if (counts.split(',')[2] != "0") break
+            val result = evaluate(script)?.takeIf { shape.matches(it) }?.trim('"') ?: continue
+            last = "$second,$result"
+            if (result.startsWith("1|")) break
         }
-        return "$hits|" + (last ?: "unreadable")
+        return last
     }
+
+    /** The first 60 characters of stored terms as the page shows text: tags removed, spaces collapsed, lower case. */
+    private fun termsPrefix(terms: String): String =
+        terms.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim().lowercase().take(60)
+
     private suspend fun evaluate(script: String): String? = withTimeoutOrNull(2_000) {
         suspendCancellableCoroutine { continuation ->
             view.evaluateJavascript(script) { result -> if (continuation.isActive) continuation.resume(result) }

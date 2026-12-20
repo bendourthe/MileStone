@@ -208,17 +208,19 @@ internal class ChaseOffersSource(
                     }
                     // Last on this page: opening a details view may change the page. One already-added offer per refresh.
                     if (com.bendourthe.milestone.BuildConfig.DEBUG && !detailsProbed) {
+                        fun rawOf(offer: MerchantOffer?) = offer?.let { o -> raw.values.firstOrNull { ChaseOffersEnvelope.localId(keys, it) == o.id } }
                         val target = rows.values.firstOrNull { it.enrollment == OfferEnrollment.ADDED && it.terms.isNullOrBlank() }
-                        val rawId = target?.let { offer -> raw.values.firstOrNull { ChaseOffersEnvelope.localId(keys, it) == offer.id } }
+                        val control = rows.values.firstOrNull { it.enrollment == OfferEnrollment.ADDED && !it.terms.isNullOrBlank() }
+                        val rawId = rawOf(target)
                         if (rawId == null) DiagnosticLog.i("MileStoneOffers", "chase details probe skipped: " +
                             if (target == null) "no-added-offer-without-terms" else "no-page-id")
                         else {
                             detailsProbed = true
                             DiagnosticLog.i("MileStoneOffers", "chase details probe started")
                             DiagnosticLog.i("MileStoneOffers", "chase details probe " +
-                                "(tile,clickables,clicked|change,second|shadowRoots,termsTexts,termsObjects,textBucket,requests,detailRequests|names" +
-                                "|termsHits|termsAction|second,longAfter,longBefore,textDelta,requests): " +
-                                (document.detailsProbe(page, rawId) ?: "unavailable"))
+                                "(opened|second,found|calls,offerCalls,detailCalls,termsCalls|testIds|sameBlock|match" +
+                                "|control|same for the control offer): " +
+                                (document.detailsProbe(page, rawId, rawOf(control), control?.terms) ?: "unavailable"))
                         }
                     }
                 }
