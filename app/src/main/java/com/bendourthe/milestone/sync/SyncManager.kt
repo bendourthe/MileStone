@@ -350,7 +350,9 @@ class SyncManager(
                 synchronized(inFlight) { pagePrograms[page] = ids }
                 val phase = if (serviceOffers) RefreshPhase.QUEUED else RefreshPhase.CONNECTING
                 val tally = if (page == RefreshPage.BENEFITS) seedCardTally(ids, target) else emptyMap()
-                _refreshProgress.update { it + (page to RefreshProgress(target, 0, ids.size, phase = phase, cards = tally)) }
+                val passes = if (page == RefreshPage.OFFERS && target.card == null) seedCardTally(ids, target)
+                    .mapValues { (_, cards) -> OfferPassTally(cards = cards.total) } else emptyMap()
+                _refreshProgress.update { it + (page to RefreshProgress(target, 0, ids.size, phase = phase, cards = tally, offerPasses = passes)) }
                 coroutineScope {
                     ids.map { id -> launch {
                         // Each program's request runs in this page's job; a service page keeps it through an activity stop.
@@ -365,7 +367,9 @@ class SyncManager(
                         onProgramDone(id)
                         _refreshProgress.update { progress -> progress[page]?.let { current ->
                             progress + (page to current.copy(completedPrograms = (current.completedPrograms + 1).coerceAtMost(current.totalPrograms),
-                                cards = current.cards[id]?.let { current.cards + (id to it.ended()) } ?: current.cards))
+                                cards = current.cards[id]?.let { current.cards + (id to it.ended()) } ?: current.cards,
+                                offerPasses = current.offerPasses[id]?.let { current.offerPasses + (id to it.advance(OfferPassStage.DONE)) }
+                                    ?: current.offerPasses))
                         } ?: progress }
                     } }.joinAll()
                 }
@@ -466,6 +470,11 @@ class SyncManager(
 
     private fun reportRefreshPhase(programId: String, phase: RefreshPhase, card: CardKey? = null,
         onlyPage: RefreshPage? = null, serviceOffers: Boolean? = null) {
+        when (phase) {
+            RefreshPhase.UPDATING_CARDS -> tallyOfferPass(programId) { it.advance(OfferPassStage.FINDING_CARDS) }
+            RefreshPhase.CHECKING_OFFERS -> tallyOfferPass(programId) { it.advance(OfferPassStage.READING_CARDS) }
+            else -> Unit
+        }
         val pages = synchronized(inFlight) {
             val serviceOwnsOffers = hasServiceOffersRefresh()
             pagePrograms.filter { (page, programs) ->
@@ -486,10 +495,28 @@ class SyncManager(
         } }
     }
 
+    /** Moves [programId]'s Offers page pass forward; nothing when no Offers page refresh includes the program. */
+    private fun tallyOfferPass(programId: String, step: (OfferPassTally) -> OfferPassTally) {
+        _refreshProgress.update { progress -> progress[RefreshPage.OFFERS]?.let { current ->
+            val pass = current.offerPasses[programId] ?: return@let progress
+            progress + (RefreshPage.OFFERS to current.copy(offerPasses = current.offerPasses + (programId to step(pass))))
+        } ?: progress }
+    }
+
     /** A current reader/action reports the card it is actually processing, without changing permissions or work. */
     fun markCardActivity(programId: String, phase: RefreshPhase, label: String? = null, card: CardKey? = null,
         detail: RefreshDetail? = null, serviceOfferProgress: Boolean = false) {
         if (card != null && card.programId != programId) return
+        tallyOfferPass(programId) { pass -> when {
+            detail?.step == RefreshStep.OFFERS_FOUND && card != null -> pass.cardRead(card)
+            detail?.step == RefreshStep.PROCESSING_OFFER && detail.total != null ->
+                pass.advance(OfferPassStage.ADDING_OFFERS, detail.confirmed + detail.pending, detail.total)
+            detail?.step == RefreshStep.REMOVING_OFFERS && detail.total != null ->
+                pass.advance(OfferPassStage.REWRITING_LIST, detail.current ?: 0, detail.total)
+            phase == RefreshPhase.CHECKING_OFFERS && card != null -> pass.cardStarted(card)
+            phase == RefreshPhase.CHECKING_OFFERS -> pass.advance(OfferPassStage.READING_CARDS)
+            else -> pass
+        } }
         val serviceOwnsOffers = synchronized(inFlight) { hasServiceOffersRefresh() }
         val title = label?.takeIf { it.isNotBlank() }?.let { com.bendourthe.milestone.domain.CardProducts.match(programId, it)?.name ?: it }
         _refreshProgress.update { progress -> progress.mapValues { (page, current) ->

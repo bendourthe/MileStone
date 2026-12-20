@@ -117,7 +117,7 @@ object Notifications {
             .build()
         val program = if (progress?.programId == "chase") "Chase" else null
         val card = offerProgressCard(progress)
-        val fraction = progress.offerCompletionFraction()
+        val fraction = progress?.offerPassFraction() ?: progress.offerCompletionFraction()
         return builder
             .setContentTitle("MileStone is refreshing offers")
             .setStyle(Notification.BigTextStyle()

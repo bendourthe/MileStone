@@ -89,10 +89,15 @@ internal fun PageRefreshProgress(progress: RefreshProgress?, programLabel: Strin
                     softWrap = false, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
+        val passFraction = if (page == RefreshPage.OFFERS) progress?.offerPassFraction() else null
         val offerFraction = progress.offerCompletionFraction()
         val cardCounts = if (page == RefreshPage.BENEFITS) progress?.cardCounts() else null
         val counting = if (page == RefreshPage.BENEFITS) progress?.countingPrograms() else null
-        if (offerFraction != null) {
+        if (passFraction != null) {
+            // Owner rule 2026-12-20: one bar over the whole Offers refresh, from sign-in to the rewritten list.
+            LinearProgressIndicator(progress = { passFraction }, modifier = Modifier.fillMaxWidth().testTag("offerPassBar"))
+            Text(offerPassLabel(passFraction), style = MaterialTheme.typography.bodySmall)
+        } else if (offerFraction != null) {
             LinearProgressIndicator(progress = { offerFraction }, modifier = Modifier.fillMaxWidth())
         } else if (counting != null) {
             // No card count until every program's cards were found in this refresh, so a new card is never missed.
@@ -108,6 +113,9 @@ internal fun PageRefreshProgress(progress: RefreshProgress?, programLabel: Strin
         } else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
     }
 }
+
+/** The Offers banner's share of the whole refresh, rounded down so 100% shows only at the end. */
+internal fun offerPassLabel(fraction: Float) = "${(fraction.coerceIn(0f, 1f) * 100).toInt()}% done"
 
 /** The Benefits banner before every program's cards were found. */
 internal fun countingCardsLabel(counted: Int, programs: Int) =
