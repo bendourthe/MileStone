@@ -239,7 +239,51 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
             found = result.replaceFirst("|", ",$second|")
             if (counts[1] != "0" || counts[2] != "0") break
         }
-        return clicked.trim('"') + "|" + (found ?: "unreadable|-")
+        val base = clicked.trim('"') + "|" + (found ?: "unreadable|-")
+        if (found == null || found.split('|')[1].split(',')[1] == "0") return base
+        return base + "|" + (termsControlProbe() ?: "unreadable")
+    }
+
+    /**
+     * Third probe (phone 2026-12-20 10:12: the tap moved to a hash route and one leaf naming terms appeared within
+     * 1 s, with no request and no terms data). Describes up to 3 such leaves as `kind:expanded:lengthBucket`, taps the
+     * first control among them (never a link to another site), then polls 5 s:
+     * `hits|clicked-or-none|second,longAfter,longBefore,textDelta,requests`. Counts and buckets only, never text.
+     */
+    private suspend fun termsControlProbe(): String? {
+        val walk = """var all=[];(function walk(r){Array.from(r.querySelectorAll('*')).forEach(function(e){if(all.length<8000)all.push(e);
+            if(e.shadowRoot)walk(e.shadowRoot);});})(document);
+            var long=all.filter(function(e){return e.children.length<=2&&(e.innerText||'').trim().length>=200;}).length;"""
+        val describe = """(function(){$walk
+            var hits=all.filter(function(e){return e.children.length===0&&/terms/i.test(e.textContent||'');}).slice(0,3);
+            function bucket(n){return n===0?0:n<40?1:n<200?2:n<1000?3:4;}
+            var target=null;
+            var out=hits.map(function(e){var c=e.closest('button,a,summary,[role="button"],[role="link"],[aria-expanded]');
+              var external=c&&c.tagName==='A'&&c.href&&c.href.indexOf(location.origin)!==0&&c.getAttribute('href').charAt(0)!=='#';
+              var kind=!c?(/^H[1-6]$/.test(e.tagName)?'heading':'text'):external?'extlink':c.tagName==='A'?'link':c.tagName==='SUMMARY'?'summary':'button';
+              var x=c&&c.getAttribute('aria-expanded');var expanded=x==='true'?'true':x==='false'?'false':'none';
+              if(!target&&c&&!external)target=c;
+              return kind+':'+expanded+':'+bucket((e.textContent||'').trim().length);});
+            window.__msLong=long;window.__msLen=(document.body&&document.body.innerText||'').length;
+            window.__msReq2=performance.getEntriesByType('resource').length;
+            if(target){target.click();return out.join(';')+'|clicked';}return out.join(';')+'|none';})()""".trimIndent()
+        val hits = evaluate(describe)?.takeIf {
+            Regex("\"((extlink|link|summary|button|heading|text):(true|false|none):[0-4](;(extlink|link|summary|button|heading|text):(true|false|none):[0-4]){0,2})?\\|(clicked|none)\"").matches(it)
+        }?.trim('"') ?: return null
+        if (hits.endsWith("|none")) return "$hits|-"
+        val after = """(function(){$walk
+            var d=(document.body&&document.body.innerText||'').length-(window.__msLen||0);
+            var delta=d<=0?0:d<200?1:d<1000?2:d<5000?3:4;
+            var requests=performance.getEntriesByType('resource').slice(window.__msReq2||0).filter(function(r){return r.initiatorType==='fetch'||r.initiatorType==='xmlhttprequest';}).length;
+            return [Math.min(long,99),Math.min(window.__msLong||0,99),delta,Math.min(requests,99)].join(',');})()""".trimIndent()
+        var last: String? = null
+        for (second in 1..5) {
+            delay(1_000)
+            val counts = evaluate(after)?.takeIf { Regex("\"[0-9]{1,2},[0-9]{1,2},[0-4],[0-9]{1,2}\"").matches(it) }?.trim('"') ?: continue
+            last = "$second,$counts"
+            if (counts.split(',')[2] != "0") break
+        }
+        return "$hits|" + (last ?: "unreadable")
     }
     private suspend fun evaluate(script: String): String? = withTimeoutOrNull(2_000) {
         suspendCancellableCoroutine { continuation ->

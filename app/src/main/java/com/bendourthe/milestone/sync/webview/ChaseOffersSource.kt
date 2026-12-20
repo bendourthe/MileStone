@@ -104,6 +104,9 @@ internal class ChaseOffersSource(
             }
         }
 
+        /** Names why a card's offers were not read, so a card that ends early leaves a line (phone 2026-12-20 10:12). */
+        private fun skipped(reason: String) = DiagnosticLog.i("MileStoneOffers", "chase card skipped: $reason")
+
         suspend fun read() {
             // Discovery resources cannot stand in for a card document's renderer evidence.
             val manifest = withDocument { it.accounts() } ?: run { DiagnosticLog.i("MileStoneOffers", "chase discovery: account-list-unavailable"); return }
@@ -125,22 +128,22 @@ internal class ChaseOffersSource(
                 if (SystemClock.elapsedRealtime() >= deadline) return
                 val account = accounts[hash] ?: continue
                 withDocument { document ->
-                    val opened = document.open(account) ?: return@withDocument
+                    val opened = document.open(account) ?: run { skipped("not-opened"); return@withDocument }
                     var page: ChaseOffersPageReader.Page = opened
                     val source = OfferSourceKey(connection.connectionId, OfferSourceKind.CHASE_ACCOUNT, hash)
-                    if (source !in admittedKeys) return@withDocument
+                    if (source !in admittedKeys) { skipped("not-admitted"); return@withDocument }
                     val observed = observedAt
                     val card = page.account.resolveCard(connection, connection.connectionId, keys, links) ?: run { DiagnosticLog.i("MileStoneOffers", "chase discovery: card-match-required"); null }
                     if (card == null) return@withDocument
                     onCardReading(card, account.label)
-                    if (!document.current(page)) return@withDocument
+                    if (!document.current(page)) { skipped("page-changed-before-manifest"); return@withDocument }
                     // The first manifest can predate the final grid. Require a fresh complete
                     // manifest and matching complete rows before admitting cleanup.
                     page = document.awaitCompleteManifest(page)
                     var raw = identifiers(page)
-                    if (!document.current(page)) return@withDocument
+                    if (!document.current(page)) { skipped("page-changed-after-manifest"); return@withDocument }
                     val selected = cursor.takeOffers(source, card, raw.keys, page.data.complete,
-                        raw.size.coerceIn(1, 250)) ?: return@withDocument
+                        raw.size.coerceIn(1, 250)) ?: run { skipped("no-offer-batch"); return@withDocument }
                     val rows = linkedMapOf<String, MerchantOffer>()
                     val requested = mutableSetOf<String>()
                     var batch = selected
@@ -213,7 +216,8 @@ internal class ChaseOffersSource(
                             detailsProbed = true
                             DiagnosticLog.i("MileStoneOffers", "chase details probe started")
                             DiagnosticLog.i("MileStoneOffers", "chase details probe " +
-                                "(tile,clickables,clicked|change,second|shadowRoots,termsTexts,termsObjects,textBucket,requests,detailRequests|names): " +
+                                "(tile,clickables,clicked|change,second|shadowRoots,termsTexts,termsObjects,textBucket,requests,detailRequests|names" +
+                                "|termsHits|termsAction|second,longAfter,longBefore,textDelta,requests): " +
                                 (document.detailsProbe(page, rawId) ?: "unavailable"))
                         }
                     }
