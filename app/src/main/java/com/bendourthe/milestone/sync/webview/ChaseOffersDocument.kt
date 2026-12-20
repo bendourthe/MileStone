@@ -193,11 +193,12 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
     }
 
     /**
-     * Debug only (owner decision 2026-12-19: open offers in the background to read their terms). Fifth probe, after
-     * phone 2026-12-20 12:01: a control offer's known terms appear word for word in its details view, and each tap makes
-     * two calls naming offer. Opens [rawId] (no terms in the list) and describes up to 3 such calls as
-     * `method:pathShape:status:sizeBucket:json:termsObjects:idInUrl:bodySent:idInBody:headerNames`, then the field
-     * names beside a non-empty termsAndConditionsText. Path digits are masked; no value, text or header value is kept.
+     * Debug only (owner decision 2026-12-19: open offers in the background to read their terms). Sixth probe, after
+     * phone 2026-12-20 15:05: the details view's offer call (`.../offer-management/.../customer-offers`) returns JSON of
+     * 1,000 to 9,999 characters without termsAndConditionsText, with the offer id outside its address. Opens [rawId] (no
+     * terms in the list) and describes up to 3 calls naming offer as `method:pathShape:status:sizeBucket:json:idInUrl:
+     * idInBody:idInHeaders`, then each JSON path to text of 100+ characters or named for terms as `path=lengthBucket`.
+     * Path digits are masked; no value, text or header value is logged.
      * Ends the page's use for reads.
      */
     suspend fun detailsProbe(page: ChaseOffersPageReader.Page, rawId: String): String? {
@@ -205,19 +206,22 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
         val opened = openDetails(rawId) ?: return null
         if (opened != "ok") return opened
         val id = org.json.JSONObject.quote(rawId)
-        val report = """(function(){var id=$id;var keys={};var out=(window.__msCap||[]).slice(0,3).map(function(c){
+        val report = """(function(){var id=$id;var fields=[];var out=(window.__msCap||[]).slice(0,3).map(function(c){
             var a=document.createElement('a');a.href=c.url;
-            var path=a.pathname.split('/').filter(Boolean).map(function(s){s=s.replace(/[0-9]/g,'#');return /^[A-Za-z#_-]{1,30}$/.test(s)?s:'*';}).join('/');
+            var path=a.pathname.split('/').filter(Boolean).map(function(s){s=s.replace(/[0-9]/g,'#');return /^[A-Za-z#_-]{1,60}$/.test(s)?s:'*';}).join('/');
             var t=c.text||'';var size=t.length===0?0:t.length<1000?1:t.length<10000?2:t.length<100000?3:4;
-            var json=0,terms=0,seen=0;try{var v=JSON.parse(t);json=1;(function look(o,d){if(!o||typeof o!=='object'||d>12||++seen>20000)return;
-              if(typeof o.termsAndConditionsText==='string'&&o.termsAndConditionsText.trim()!==''){terms++;
-                Object.keys(o).forEach(function(k){if(/^[A-Za-z_]{1,40}$/.test(k))keys[k]=1;});}
-              (Array.isArray(o)?o:Object.keys(o).map(function(k){return o[k];})).forEach(function(x){look(x,d+1);});})(v,0);}catch(e){}
-            var heads=(c.headers||[]).filter(function(h){return /^[A-Za-z0-9-]{1,40}$/.test(h);}).map(function(h){return h.toLowerCase();}).sort().join('+');
-            return [String(c.method||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,7),path,Math.min(c.status||0,999),size,json,Math.min(terms,99),
-              c.url.indexOf(id)>=0?1:0,c.body?1:0,(c.bodyText||'').indexOf(id)>=0?1:0,heads||'-'].join(':');});
-            return out.join(';')+'|'+Object.keys(keys).sort().slice(0,40).join(',');})()""".trimIndent()
-        val shape = Regex("\"[A-Za-z0-9:#_*/+;,|-]{0,1500}\"")
+            var json=0;try{var v=JSON.parse(t);json=1;var found={},seen=0;
+              (function walk(o,p,d){if(d>14||++seen>20000)return;
+                if(typeof o==='string'){var L=o.trim().length,name=p.split('.').pop();
+                  if(L>=100||/term|legal|disclaim|condition/i.test(name))found[p]=Math.max(found[p]||0,L===0?0:L<100?1:L<1000?2:L<5000?3:4);return;}
+                if(!o||typeof o!=='object')return;
+                if(Array.isArray(o)){o.slice(0,50).forEach(function(x){walk(x,p+'[]',d+1);});return;}
+                Object.keys(o).forEach(function(k){walk(o[k],p+(p?'.':'')+(/^[A-Za-z_]{1,40}$/.test(k)?k:'*'),d+1);});})(v,'',0);
+              Object.keys(found).sort().slice(0,30).forEach(function(k){fields.push(k+'='+found[k]);});}catch(e){}
+            return [String(c.method||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,7),path,Math.min(c.status||0,999),size,json,
+              c.url.indexOf(id)>=0?1:0,(c.bodyText||'').indexOf(id)>=0?1:0,(c.headerText||'').indexOf(id)>=0?1:0].join(':');});
+            return out.join(';')+'|'+fields.join(',');})()""".trimIndent()
+        val shape = Regex("\"[A-Za-z0-9:#_*/+;,|=.\\[\\]-]{0,3000}\"")
         var last = "unreadable"
         for (second in 1..8) {
             delay(1_000)
@@ -240,12 +244,13 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
               method:String(o&&o.method||i&&i.method||'GET'),body:!!(o&&o.body),bodyText:o&&typeof o.body==='string'?o.body:'',headers:[]};
               try{var h=o&&o.headers;if(h){if(Array.isArray(h))h.forEach(function(p){c.headers.push(String(p[0]));});
                 else if(typeof h.forEach==='function')h.forEach(function(v,k){c.headers.push(String(k));});
-                else Object.keys(h).forEach(function(k){c.headers.push(k);});}}catch(e){}
+                else Object.keys(h).forEach(function(k){c.headers.push(k);});
+                c.headerText=JSON.stringify(Array.isArray(h)?h:typeof h.forEach==='function'?Array.from(h.entries?h.entries():[]):h);}}catch(e){}
               var p=f.apply(this,arguments);p.then(function(r){c.status=r.status;return r.clone().text();})
                 .then(function(t){c.text=t;rec(c);},function(){rec(c);});return p;};
             var op=XMLHttpRequest.prototype.open,sh=XMLHttpRequest.prototype.setRequestHeader,se=XMLHttpRequest.prototype.send;
             XMLHttpRequest.prototype.open=function(m,u){this.__ms={url:String(u),method:String(m),headers:[],body:false,bodyText:''};return op.apply(this,arguments);};
-            XMLHttpRequest.prototype.setRequestHeader=function(k){if(this.__ms)this.__ms.headers.push(String(k));return sh.apply(this,arguments);};
+            XMLHttpRequest.prototype.setRequestHeader=function(k,v){if(this.__ms){this.__ms.headers.push(String(k));this.__ms.headerText=(this.__ms.headerText||'')+String(v);}return sh.apply(this,arguments);};
             XMLHttpRequest.prototype.send=function(b){var x=this,c=x.__ms;if(c){c.body=b!=null;c.bodyText=typeof b==='string'?b:'';
               x.addEventListener('loadend',function(){c.status=x.status;try{c.text=(x.responseType===''||x.responseType==='text')?x.responseText:'';}catch(e){c.text='';}rec(c);});}
               return se.apply(this,arguments);};}

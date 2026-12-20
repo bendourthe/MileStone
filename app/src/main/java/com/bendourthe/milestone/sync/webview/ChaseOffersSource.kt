@@ -216,8 +216,8 @@ internal class ChaseOffersSource(
                             detailsProbed = true
                             DiagnosticLog.i("MileStoneOffers", "chase details probe started")
                             DiagnosticLog.i("MileStoneOffers", "chase details probe " +
-                                "(opened|second|method:pathShape:status:sizeBucket:json:termsObjects:idInUrl:bodySent:idInBody:headerNames" +
-                                "|namesBesideTerms): " + (document.detailsProbe(page, rawId) ?: "unavailable"))
+                                "(opened|second|method:pathShape:status:sizeBucket:json:idInUrl:idInBody:idInHeaders" +
+                                "|jsonPath=lengthBucket for long or terms-named text): " + (document.detailsProbe(page, rawId) ?: "unavailable"))
                         }
                     }
                 }
