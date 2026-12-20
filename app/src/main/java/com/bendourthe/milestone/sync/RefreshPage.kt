@@ -121,24 +121,30 @@ data class CardTally(val total: Int?, val finished: Set<Int> = emptySet(), val c
 enum class OfferPassStage { SIGNING_IN, FINDING_CARDS, READING_CARDS, ADDING_OFFERS, REWRITING_LIST, DONE }
 
 /**
- * One program's place in the Offers page pass (owner rule 2026-12-20: one bar from 0 to 100% over the whole process).
- * Shares of the program's part: sign-in 0-5%, finding cards 5-10%, reading cards 10-50% (per card), adding offers
- * 50-85% (per offer), removing outdated offers and keeping the new list 85-100%. [cards] is the stored card count, or
- * null when none is stored; a card read beyond it raises the count, so the reading share never passes 50% early.
+ * One program's place in the Offers page pass (owner rules 2026-12-20: one bar from 0 to 100% over the whole process,
+ * and the bar follows time, so counting cannot fill most of it when many offers remain to add). Work is weighed in
+ * estimated seconds from phone logs: a sign-in about 15 s, a card's offers about 4 s, an added offer about 4 s.
+ * [cards] is the stored card count, or null when none is stored; a card read beyond it raises the count.
  */
 data class OfferPassTally(
     val stage: OfferPassStage = OfferPassStage.SIGNING_IN,
     val cards: Int? = null,
     val read: Set<CardKey> = emptySet(),
     val started: Set<CardKey> = emptySet(),
-    val done: Int = 0,
-    val total: Int = 0,
+    val added: Int = 0,
+    val toAdd: Int = 0,
+    val cleaned: Int = 0,
+    val toClean: Int = 0,
 ) {
-    fun advance(to: OfferPassStage, done: Int = 0, total: Int = 0): OfferPassTally = when {
-        to < stage -> this
-        to == stage && to in COUNTED -> copy(done = done.coerceIn(0, total), total = total)
-        to == stage -> this
-        else -> copy(stage = to, done = done.coerceIn(0, total), total = total)
+    /** Moves to [to] (never back); [done] of [total] are offers added, or outdated offers removed. */
+    fun advance(to: OfferPassStage, done: Int = 0, total: Int = 0): OfferPassTally {
+        if (to < stage) return this
+        val next = if (to > stage) copy(stage = to) else this
+        return when (to) {
+            OfferPassStage.ADDING_OFFERS -> next.copy(added = done.coerceIn(0, maxOf(total, 0)), toAdd = maxOf(total, 0))
+            OfferPassStage.REWRITING_LIST -> next.copy(cleaned = done.coerceIn(0, maxOf(total, 0)), toClean = maxOf(total, 0))
+            else -> next
+        }
     }
 
     fun cardRead(card: CardKey): OfferPassTally =
@@ -150,19 +156,36 @@ data class OfferPassTally(
 
     private val cardsRead: Int get() = maxOf(read.size, started.size - 1, 0)
 
-    val fraction: Float get() {
-        val part = if (total > 0) done.toFloat() / total else 0f
-        return when (stage) {
-            OfferPassStage.SIGNING_IN -> 0f
-            OfferPassStage.FINDING_CARDS -> 0.05f
-            OfferPassStage.READING_CARDS -> 0.10f + 0.40f * cardsRead / maxOf(cards ?: (cardsRead + 1), cardsRead, 1)
-            OfferPassStage.ADDING_OFFERS -> 0.50f + 0.35f * part
-            OfferPassStage.REWRITING_LIST -> 0.85f + 0.15f * part
-            OfferPassStage.DONE -> 1f
-        }
+    /** True once this program knows how many offers it must add: its cards are all read. */
+    val counted: Boolean get() = stage >= OfferPassStage.ADDING_OFFERS
+
+    /** Seconds of counting work (sign-in, finding cards, reading each card) and the part already done. */
+    val countTotal: Float get() = SIGN_IN + FIND + CARD * maxOf(cards ?: (cardsRead + 1), cardsRead, 1)
+    val countDone: Float get() = when (stage) {
+        OfferPassStage.SIGNING_IN -> 0f
+        OfferPassStage.FINDING_CARDS -> SIGN_IN
+        OfferPassStage.READING_CARDS -> SIGN_IN + FIND + CARD * cardsRead
+        else -> countTotal
     }
 
-    private companion object { val COUNTED = setOf(OfferPassStage.ADDING_OFFERS, OfferPassStage.REWRITING_LIST) }
+    /** Seconds of action work (adding offers, then removing outdated ones), known once [counted]. */
+    val actionTotal: Float get() = ADD * toAdd + CLEANUP
+    val actionDone: Float get() = when (stage) {
+        OfferPassStage.ADDING_OFFERS -> ADD * added
+        OfferPassStage.REWRITING_LIST -> ADD * toAdd + CLEANUP * (if (toClean > 0) cleaned.toFloat() / toClean else 0f)
+        OfferPassStage.DONE -> actionTotal
+        else -> 0f
+    }
+
+    internal companion object {
+        const val SIGN_IN = 15f
+        const val FIND = 3f
+        const val CARD = 4f
+        const val ADD = 4f
+        const val CLEANUP = 3f
+        /** The bar's part for counting while any program has not finished counting. */
+        const val COUNTING_SHARE = 0.2f
+    }
 }
 
 data class RefreshProgress(val target: RefreshTarget, val completedPrograms: Int, val totalPrograms: Int,
@@ -187,9 +210,22 @@ data class RefreshProgress(val target: RefreshTarget, val completedPrograms: Int
     fun countingPrograms(): Pair<Int, Int>? =
         cards.values.count { it.counted }.takeIf { it < cards.size }?.let { it to cards.size }
 
-    /** The whole Offers page pass from 0 to 1, each program weighing the same; null off the Offers page. */
-    fun offerPassFraction(): Float? =
-        offerPasses.values.takeIf { it.isNotEmpty() }?.map { it.fraction }?.average()?.toFloat()?.coerceIn(0f, 1f)
+    /**
+     * The whole Offers page pass from 0 to 1, by estimated time; null off the Offers page. Until every program has
+     * counted its offers, counting fills up to [OfferPassTally.COUNTING_SHARE]; then the known adding work sets the
+     * rest, and the bar never shows less than that counting share.
+     */
+    fun offerPassFraction(): Float? {
+        val passes = offerPasses.values.takeIf { it.isNotEmpty() } ?: return null
+        val countTotal = passes.sumOf { it.countTotal.toDouble() }
+        val countDone = passes.sumOf { it.countDone.toDouble() }
+        if (!passes.all { it.counted })
+            return (OfferPassTally.COUNTING_SHARE * countDone / countTotal).toFloat().coerceIn(0f, OfferPassTally.COUNTING_SHARE)
+        val actionTotal = passes.sumOf { it.actionTotal.toDouble() }
+        val actionDone = passes.sumOf { it.actionDone.toDouble() }
+        return ((countTotal + actionDone) / (countTotal + actionTotal)).toFloat()
+            .coerceIn(OfferPassTally.COUNTING_SHARE, 1f)
+    }
 
     /** The shown card's position; a reader that knows no total takes it from the program's tally. */
     fun cardPosition(): String? = detail?.position(programId?.let { cards[it]?.total })

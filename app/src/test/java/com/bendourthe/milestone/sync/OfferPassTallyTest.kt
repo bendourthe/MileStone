@@ -6,20 +6,37 @@ import org.junit.Test
 
 class OfferPassTallyTest {
     private fun card(id: String) = CardKey("chase", id)
-    private fun progress(vararg passes: Pair<String, OfferPassTally>) =
-        RefreshProgress(RefreshTarget(), 0, passes.size, offerPasses = mapOf(*passes))
+    private fun bar(vararg passes: Pair<String, OfferPassTally>): Float =
+        requireNotNull(RefreshProgress(RefreshTarget(), 0, passes.size, offerPasses = mapOf(*passes)).offerPassFraction())
+    private fun bar(pass: OfferPassTally) = bar("chase" to pass)
 
-    @Test fun eachStepMovesTheProgramForwardInTheOwnersOrder() {
-        // Owner rule 2026-12-20: one bar from 0 to 100% over sign-in, cards, offers, adding and the rewritten list.
+    @Test fun eachStepMovesTheBarForwardInTheOwnersOrder() {
+        // Owner rule 2026-12-20: one bar over sign-in, cards, offers, adding and the rewritten list, following time.
+        // Counting work: 15 s sign-in + 3 s finding cards + 2 cards x 4 s = 26 s, shown within the first 20%.
         var pass = OfferPassTally(cards = 2)
-        val seen = mutableListOf(pass.fraction)
-        pass = pass.advance(OfferPassStage.FINDING_CARDS); seen += pass.fraction
-        pass = pass.cardRead(card("1001")); seen += pass.fraction
-        pass = pass.cardRead(card("1002")); seen += pass.fraction
-        pass = pass.advance(OfferPassStage.ADDING_OFFERS, 5, 10); seen += pass.fraction
-        pass = pass.advance(OfferPassStage.REWRITING_LIST, 1, 2); seen += pass.fraction
-        pass = pass.advance(OfferPassStage.DONE); seen += pass.fraction
-        assertEquals(listOf(0f, 0.05f, 0.30f, 0.50f, 0.675f, 0.925f, 1f), seen.map { Math.round(it * 1000) / 1000f })
+        val seen = mutableListOf(bar(pass))
+        pass = pass.advance(OfferPassStage.FINDING_CARDS); seen += bar(pass)
+        pass = pass.cardRead(card("1001")); seen += bar(pass)
+        pass = pass.cardRead(card("1002")); seen += bar(pass)
+        // Adding 10 offers is 40 s plus 3 s of cleanup: (26 + 5 x 4) / (26 + 43).
+        pass = pass.advance(OfferPassStage.ADDING_OFFERS, 5, 10); seen += bar(pass)
+        pass = pass.advance(OfferPassStage.REWRITING_LIST, 1, 2); seen += bar(pass)
+        pass = pass.advance(OfferPassStage.DONE); seen += bar(pass)
+        assertEquals(listOf(0f, 0.115f, 0.169f, 0.2f, 0.667f, 0.978f, 1f), seen.map { Math.round(it * 1000) / 1000f })
+    }
+
+    @Test fun manyOffersToAddKeepMostOfTheBarForAdding() {
+        // Owner report 2026-12-20: the bar reached 70% when detection ended, leaving little for a long adding step.
+        val counted = OfferPassTally(cards = 3).cardRead(card("1001")).cardRead(card("1002")).cardRead(card("1003"))
+        assertTrue(bar(counted.advance(OfferPassStage.ADDING_OFFERS, 0, 300)) < 0.25f)
+        assertTrue("Nothing to add: the bar is almost full", bar(counted.advance(OfferPassStage.REWRITING_LIST, 0, 1)) > 0.85f)
+    }
+
+    @Test fun aProgramStillCountingHoldsTheWholeBarInItsCountingShare() {
+        val adding = OfferPassTally(cards = 1).cardRead(card("1001")).advance(OfferPassStage.ADDING_OFFERS, 9, 10)
+        val signingIn = OfferPassTally(cards = 4)
+        assertTrue(bar("chase" to adding, "amex" to signingIn) <= OfferPassTally.COUNTING_SHARE)
+        assertEquals(1f, bar("chase" to adding.advance(OfferPassStage.DONE), "amex" to signingIn.advance(OfferPassStage.DONE)), 0.0001f)
     }
 
     @Test fun anEarlierStepNeverMovesTheBarBack() {
@@ -29,22 +46,20 @@ class OfferPassTallyTest {
         assertSame(adding, adding.cardStarted(card("1003")))
     }
 
-    @Test fun aCardBeyondTheStoredCountNeverTakesReadingPastHalf() {
+    @Test fun aCardBeyondTheStoredCountNeverFinishesCounting() {
         val pass = OfferPassTally(cards = 1).cardRead(card("1001")).cardRead(card("1002"))
-        assertEquals(0.5f, pass.fraction, 0.0001f)
-        val unknown = OfferPassTally().cardRead(card("1001"))
-        assertTrue("No stored count: the reading share stays open", unknown.fraction < 0.5f)
+        assertEquals(OfferPassTally.COUNTING_SHARE, bar(pass), 0.0001f)
+        assertFalse(pass.counted)
+        assertTrue("No stored count: counting stays open", bar(OfferPassTally().cardRead(card("1001"))) < OfferPassTally.COUNTING_SHARE)
     }
 
     @Test fun aReaderWithoutPerCardResultsCountsACardWhenTheNextOneStarts() {
         val pass = OfferPassTally(cards = 4).cardStarted(card("1001"))
-        assertEquals(0.10f, pass.fraction, 0.0001f)
-        assertEquals(0.20f, pass.cardStarted(card("1002")).fraction, 0.0001f)
+        assertEquals(18f, pass.countDone, 0.0001f)
+        assertEquals(22f, pass.cardStarted(card("1002")).countDone, 0.0001f)
     }
 
-    @Test fun theBarIsTheAverageOfEveryProgram() {
-        val bar = progress("amex" to OfferPassTally().advance(OfferPassStage.DONE), "chase" to OfferPassTally())
-        assertEquals(0.5f, requireNotNull(bar.offerPassFraction()), 0.0001f)
+    @Test fun noBarOffTheOffersPage() {
         assertNull(RefreshProgress(RefreshTarget(), 0, 1).offerPassFraction())
     }
 }
