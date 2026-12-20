@@ -33,8 +33,11 @@ object Notifications {
     const val MANUAL_OFFERS_ID = 2
     // 3 and 4 are the Programs and Benefits page-refresh notices.
     const val APPROVAL_SIGN_IN_ID = 6
-    private const val MANUAL_OFFERS_CHANNEL = "manual_offers_refresh"
-    private const val PAGE_REFRESH_CHANNEL = "manual_page_refresh"
+    // Android cannot raise a channel's importance after creation, so the audible channels need new ids
+    // (owner report 2026-12-19: refresh notifications should not be silent).
+    private const val MANUAL_OFFERS_CHANNEL = "manual_offers_refresh_alert"
+    private const val PAGE_REFRESH_CHANNEL = "manual_page_refresh_alert"
+    private val SILENT_REFRESH_CHANNELS = listOf("manual_offers_refresh", "manual_page_refresh")
     private const val REFRESH_CHANNEL = "background_refresh"
     private const val NEEDS_YOU_CHANNEL = "needs_you"
     private val trackedPages = mutableSetOf<RefreshPage>()
@@ -47,11 +50,12 @@ object Notifications {
                 setShowBadge(false)
             },
         )
+        SILENT_REFRESH_CHANNELS.forEach(manager::deleteNotificationChannel)
         manager.createNotificationChannel(
-            NotificationChannel(MANUAL_OFFERS_CHANNEL, "Offers refresh", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(MANUAL_OFFERS_CHANNEL, "Offers refresh", NotificationManager.IMPORTANCE_DEFAULT),
         )
         manager.createNotificationChannel(
-            NotificationChannel(PAGE_REFRESH_CHANNEL, "Manual refresh", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(PAGE_REFRESH_CHANNEL, "Manual refresh", NotificationManager.IMPORTANCE_DEFAULT),
         )
         manager.createNotificationChannel(
             NotificationChannel(NEEDS_YOU_CHANNEL, "Sign-in needed", NotificationManager.IMPORTANCE_HIGH).apply {
