@@ -193,80 +193,69 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
     }
 
     /**
-     * Debug only (owner decision 2026-12-19: open offers in the background to read their terms). Fourth probe, after
-     * phone 2026-12-20 11:45: an offer's details view (a hash route) shows within 1 s one plain text block of 200 to 999
-     * characters that names terms. Opens [rawId] (no terms in the list), then goes back and opens [controlRawId], whose
-     * list terms are known, and checks whether its details view shows them, so a shared disclaimer cannot pass for terms.
-     * Each part: `second,found|calls,offerCalls,detailCalls,termsCalls|testIds|sameBlock|match`. Counts, booleans and
-     * structural test-id names only, never offer text. Ends the page's use for reads.
+     * Debug only (owner decision 2026-12-19: open offers in the background to read their terms). Fifth probe, after
+     * phone 2026-12-20 12:01: a control offer's known terms appear word for word in its details view, and each tap makes
+     * two calls naming offer. Opens [rawId] (no terms in the list) and describes up to 3 such calls as
+     * `method:pathShape:status:sizeBucket:json:termsObjects:idInUrl:bodySent:idInBody:headerNames`, then the field
+     * names beside a non-empty termsAndConditionsText. Path digits are masked; no value, text or header value is kept.
+     * Ends the page's use for reads.
      */
-    suspend fun detailsProbe(page: ChaseOffersPageReader.Page, rawId: String, controlRawId: String?, controlTerms: String?): String? {
+    suspend fun detailsProbe(page: ChaseOffersPageReader.Page, rawId: String): String? {
         if (!current(page)) return null
-        val first = openDetails(rawId) ?: return null
-        if (first != "ok") return first
-        val block = awaitTermsBlock(null)
-        val control = if (controlRawId == null || controlTerms.isNullOrBlank()) "no-control" else {
-            evaluate("(function(){history.back();return 'ok';})()")
-            var opened: String? = null
-            for (second in 1..6) {
-                delay(1_000)
-                opened = openDetails(controlRawId)
-                if (opened == "ok") break
-            }
-            if (opened != "ok") "back-${opened ?: "unreadable"}" else awaitTermsBlock(termsPrefix(controlTerms))
+        val opened = openDetails(rawId) ?: return null
+        if (opened != "ok") return opened
+        val id = org.json.JSONObject.quote(rawId)
+        val report = """(function(){var id=$id;var keys={};var out=(window.__msCap||[]).slice(0,3).map(function(c){
+            var a=document.createElement('a');a.href=c.url;
+            var path=a.pathname.split('/').filter(Boolean).map(function(s){s=s.replace(/[0-9]/g,'#');return /^[A-Za-z#_-]{1,30}$/.test(s)?s:'*';}).join('/');
+            var t=c.text||'';var size=t.length===0?0:t.length<1000?1:t.length<10000?2:t.length<100000?3:4;
+            var json=0,terms=0,seen=0;try{var v=JSON.parse(t);json=1;(function look(o,d){if(!o||typeof o!=='object'||d>12||++seen>20000)return;
+              if(typeof o.termsAndConditionsText==='string'&&o.termsAndConditionsText.trim()!==''){terms++;
+                Object.keys(o).forEach(function(k){if(/^[A-Za-z_]{1,40}$/.test(k))keys[k]=1;});}
+              (Array.isArray(o)?o:Object.keys(o).map(function(k){return o[k];})).forEach(function(x){look(x,d+1);});})(v,0);}catch(e){}
+            var heads=(c.headers||[]).filter(function(h){return /^[A-Za-z0-9-]{1,40}$/.test(h);}).map(function(h){return h.toLowerCase();}).sort().join('+');
+            return [String(c.method||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,7),path,Math.min(c.status||0,999),size,json,Math.min(terms,99),
+              c.url.indexOf(id)>=0?1:0,c.body?1:0,(c.bodyText||'').indexOf(id)>=0?1:0,heads||'-'].join(':');});
+            return out.join(';')+'|'+Object.keys(keys).sort().slice(0,40).join(',');})()""".trimIndent()
+        val shape = Regex("\"[A-Za-z0-9:#_*/+;,|-]{0,1500}\"")
+        var last = "unreadable"
+        for (second in 1..8) {
+            delay(1_000)
+            val result = evaluate(report)?.takeIf { shape.matches(it) }?.trim('"') ?: continue
+            last = "$second|$result"
+            if (second >= 2 && !result.startsWith("|")) break
         }
-        return "ok|$block|control|$control"
+        return "ok|$last"
     }
 
-    /** Taps one already-added offer's tile: `ok`, `none` (no single tile) or `add` (the tile can add an offer). */
+    /**
+     * Taps one already-added offer's tile: `ok`, `none` (no single tile) or `add` (the tile can add an offer). Before
+     * the tap it wraps fetch and XHR in the page, so calls naming offer made after the tap are kept for [detailsProbe].
+     */
     private suspend fun openDetails(rawId: String): String? {
         val id = org.json.JSONObject.quote(rawId)
-        val script = """(function(){if(!window.__msHooked){window.__msHooked=true;window.__msCalls=[];var f=window.fetch;
-            if(f)window.fetch=function(i){try{window.__msCalls.push(String(typeof i==='string'?i:i&&i.url||''));}catch(e){}return f.apply(this,arguments);};
-            var op=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){try{window.__msCalls.push(String(u));}catch(e){}return op.apply(this,arguments);};}
+        val script = """(function(){if(!window.__msCapHooked){window.__msCapHooked=true;window.__msCap=[];window.__msArm=false;
+            var rec=function(c){if(window.__msArm&&/offer/i.test(c.url)&&window.__msCap.length<6)window.__msCap.push(c);};
+            var f=window.fetch;if(f)window.fetch=function(i,o){var c={url:String(typeof i==='string'?i:i&&i.url||''),
+              method:String(o&&o.method||i&&i.method||'GET'),body:!!(o&&o.body),bodyText:o&&typeof o.body==='string'?o.body:'',headers:[]};
+              try{var h=o&&o.headers;if(h){if(Array.isArray(h))h.forEach(function(p){c.headers.push(String(p[0]));});
+                else if(typeof h.forEach==='function')h.forEach(function(v,k){c.headers.push(String(k));});
+                else Object.keys(h).forEach(function(k){c.headers.push(k);});}}catch(e){}
+              var p=f.apply(this,arguments);p.then(function(r){c.status=r.status;return r.clone().text();})
+                .then(function(t){c.text=t;rec(c);},function(){rec(c);});return p;};
+            var op=XMLHttpRequest.prototype.open,sh=XMLHttpRequest.prototype.setRequestHeader,se=XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.open=function(m,u){this.__ms={url:String(u),method:String(m),headers:[],body:false,bodyText:''};return op.apply(this,arguments);};
+            XMLHttpRequest.prototype.setRequestHeader=function(k){if(this.__ms)this.__ms.headers.push(String(k));return sh.apply(this,arguments);};
+            XMLHttpRequest.prototype.send=function(b){var x=this,c=x.__ms;if(c){c.body=b!=null;c.bodyText=typeof b==='string'?b:'';
+              x.addEventListener('loadend',function(){c.status=x.status;try{c.text=(x.responseType===''||x.responseType==='text')?x.responseText:'';}catch(e){c.text='';}rec(c);});}
+              return se.apply(this,arguments);};}
             var id=$id;var grids=document.querySelectorAll('.offerTileGridSectionContainer');
             var tile=grids.length===1?Array.from(grids[0].querySelectorAll('[data-testid="commerce-tile"]')).filter(function(t){return t.getAttribute('id')===id;}):[];
             if(tile.length!==1)return 'none';tile=tile[0];
             if(tile.querySelectorAll('[data-testid="commerce-tile-button"]').length>0)return 'add';
-            window.__msCallsBefore=window.__msCalls.length;tile.click();return 'ok';})()""".trimIndent()
+            window.__msCap=[];window.__msArm=true;tile.click();return 'ok';})()""".trimIndent()
         return evaluate(script)?.takeIf { Regex("\"(ok|none|add)\"").matches(it) }?.trim('"')
     }
-
-    /**
-     * Polls 6 s for the details view's terms block: a leaf naming terms with at least 200 characters. [want] null
-     * records the block's fingerprint (in the page only); otherwise compares it and looks for [want] in the view.
-     */
-    private suspend fun awaitTermsBlock(want: String?): String {
-        val wanted = want?.let { org.json.JSONObject.quote(it) } ?: "null"
-        val script = """(function(){var want=$wanted;var all=[];(function walk(r){Array.from(r.querySelectorAll('*')).forEach(function(e){
-              if(all.length<8000)all.push(e);if(e.shadowRoot)walk(e.shadowRoot);});})(document);
-            function n(s){return (s||'').replace(/\s+/g,' ').trim().toLowerCase();}
-            var calls=(window.__msCalls||[]).slice(window.__msCallsBefore||0);
-            function c(re){return Math.min(calls.filter(function(u){return re.test(u);}).length,99);}
-            var callText=[Math.min(calls.length,99),c(/offer/i),c(/detail/i),c(/terms/i)].join(',');
-            var match='-';if(want!==null)match=all.some(function(x){return x.children.length===0&&n(x.textContent).indexOf(want)>=0;})?'block':
-              n(document.body&&document.body.innerText).indexOf(want)>=0?'page':'none';
-            var block=all.filter(function(e){return e.children.length===0&&/terms/i.test(e.textContent||'')&&(e.textContent||'').trim().length>=200;})[0];
-            if(!block)return '0|'+callText+'||-|'+match;
-            var ids=[],e=block;for(var k=0;e&&k<60&&ids.length<6;k++){var t=e.getAttribute&&e.getAttribute('data-testid');
-              if(t&&/^[A-Za-z_-]{1,40}$/.test(t))ids.push(t);e=e.parentElement||(e.getRootNode&&e.getRootNode().host)||null;}
-            var text=n(block.textContent),h=0;for(var i=0;i<text.length;i++)h=(h*31+text.charCodeAt(i))|0;
-            var same;if(want===null){window.__msHash=h;same='first';}else same=window.__msHash===undefined?'-':window.__msHash===h?'same':'different';
-            return '1|'+callText+'|'+ids.reverse().join('>')+'|'+same+'|'+match;})()""".trimIndent()
-        val shape = Regex("\"[01]\\|[0-9]{1,2},[0-9]{1,2},[0-9]{1,2},[0-9]{1,2}\\|([A-Za-z_-]{1,40}(>[A-Za-z_-]{1,40}){0,5})?\\|(first|same|different|-)\\|(block|page|none|-)\"")
-        var last = "unreadable"
-        for (second in 1..6) {
-            delay(1_000)
-            val result = evaluate(script)?.takeIf { shape.matches(it) }?.trim('"') ?: continue
-            last = "$second,$result"
-            if (result.startsWith("1|")) break
-        }
-        return last
-    }
-
-    /** The first 60 characters of stored terms as the page shows text: tags removed, spaces collapsed, lower case. */
-    private fun termsPrefix(terms: String): String =
-        terms.replace(Regex("<[^>]*>"), " ").replace(Regex("\\s+"), " ").trim().lowercase().take(60)
 
     private suspend fun evaluate(script: String): String? = withTimeoutOrNull(2_000) {
         suspendCancellableCoroutine { continuation ->
