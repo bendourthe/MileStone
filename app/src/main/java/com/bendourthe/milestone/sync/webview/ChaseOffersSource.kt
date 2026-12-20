@@ -208,16 +208,16 @@ internal class ChaseOffersSource(
                     }
                     // Last on this page: opening a details view may change the page. One already-added offer per refresh.
                     if (com.bendourthe.milestone.BuildConfig.DEBUG && !detailsProbed) {
-                        val target = rows.values.firstOrNull { it.enrollment == OfferEnrollment.ADDED && it.terms.isNullOrBlank() }
-                        val rawId = target?.let { offer -> raw.values.firstOrNull { ChaseOffersEnvelope.localId(keys, it) == offer.id } }
-                        if (rawId == null) DiagnosticLog.i("MileStoneOffers", "chase details probe skipped: " +
-                            if (target == null) "no-added-offer-without-terms" else "no-page-id")
+                        val targets = rows.values.asSequence().filter { it.enrollment == OfferEnrollment.ADDED && it.terms.isNullOrBlank() }
+                            .mapNotNull { offer -> raw.values.firstOrNull { ChaseOffersEnvelope.localId(keys, it) == offer.id }?.let { it to offer.merchant } }
+                            .take(2).toList()
+                        if (targets.isEmpty()) DiagnosticLog.i("MileStoneOffers", "chase details probe skipped: no-added-offer-without-terms")
                         else {
                             detailsProbed = true
                             DiagnosticLog.i("MileStoneOffers", "chase details probe started")
                             DiagnosticLog.i("MileStoneOffers", "chase details probe " +
-                                "(opened|second|method:pathShape:status:sizeBucket:json:idInUrl:idInBody:idInHeaders" +
-                                "|jsonPath=lengthBucket for long or terms-named text): " + (document.detailsProbe(page, rawId) ?: "unavailable"))
+                                "(opened|second,found|sameBlock|merchantInView|merchantInBlock|lengthBucket|second|same for a second offer): " +
+                                (document.detailsProbe(page, targets[0], targets.getOrNull(1)) ?: "unavailable"))
                         }
                     }
                 }

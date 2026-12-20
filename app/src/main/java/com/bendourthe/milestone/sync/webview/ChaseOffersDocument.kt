@@ -193,43 +193,51 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
     }
 
     /**
-     * Debug only (owner decision 2026-12-19: open offers in the background to read their terms). Sixth probe, after
-     * phone 2026-12-20 15:05: the details view's offer call (`.../offer-management/.../customer-offers`) returns JSON of
-     * 1,000 to 9,999 characters without termsAndConditionsText, with the offer id outside its address. Opens [rawId] (no
-     * terms in the list) and describes up to 3 calls naming offer as `method:pathShape:status:sizeBucket:json:idInUrl:
-     * idInBody:idInHeaders`, then each JSON path to text of 100+ characters or named for terms as `path=lengthBucket`.
-     * Path digits are masked; no value, text or header value is logged.
-     * Ends the page's use for reads.
+     * Debug only (owner decision 2026-12-19: open offers in the background to read their terms). Seventh probe, after
+     * phone 2026-12-20 15:20: the details call `.../digital-customer-targeted-offers/v#/customer-offers` returns no text
+     * of 100+ characters and no terms-named field, so an offer without list terms may have no terms of its own. Opens
+     * two such offers in turn and reports for each `second,found|sameBlock|merchantInView|merchantInBlock|lengthBucket`
+     * for the leaf of 200+ characters naming terms: a block that is the same for both and names neither merchant is a
+     * shared disclaimer. The block's fingerprint stays in the page; no text is logged.
      */
-    suspend fun detailsProbe(page: ChaseOffersPageReader.Page, rawId: String): String? {
+    suspend fun detailsProbe(page: ChaseOffersPageReader.Page, first: Pair<String, String>, second: Pair<String, String>?): String? {
         if (!current(page)) return null
-        val opened = openDetails(rawId) ?: return null
+        val opened = openDetails(first.first) ?: return null
         if (opened != "ok") return opened
-        val id = org.json.JSONObject.quote(rawId)
-        val report = """(function(){var id=$id;var fields=[];var out=(window.__msCap||[]).slice(0,3).map(function(c){
-            var a=document.createElement('a');a.href=c.url;
-            var path=a.pathname.split('/').filter(Boolean).map(function(s){s=s.replace(/[0-9]/g,'#');return /^[A-Za-z#_-]{1,60}$/.test(s)?s:'*';}).join('/');
-            var t=c.text||'';var size=t.length===0?0:t.length<1000?1:t.length<10000?2:t.length<100000?3:4;
-            var json=0;try{var v=JSON.parse(t);json=1;var found={},seen=0;
-              (function walk(o,p,d){if(d>14||++seen>20000)return;
-                if(typeof o==='string'){var L=o.trim().length,name=p.split('.').pop();
-                  if(L>=100||/term|legal|disclaim|condition/i.test(name))found[p]=Math.max(found[p]||0,L===0?0:L<100?1:L<1000?2:L<5000?3:4);return;}
-                if(!o||typeof o!=='object')return;
-                if(Array.isArray(o)){o.slice(0,50).forEach(function(x){walk(x,p+'[]',d+1);});return;}
-                Object.keys(o).forEach(function(k){walk(o[k],p+(p?'.':'')+(/^[A-Za-z_]{1,40}$/.test(k)?k:'*'),d+1);});})(v,'',0);
-              Object.keys(found).sort().slice(0,30).forEach(function(k){fields.push(k+'='+found[k]);});}catch(e){}
-            return [String(c.method||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,7),path,Math.min(c.status||0,999),size,json,
-              c.url.indexOf(id)>=0?1:0,(c.bodyText||'').indexOf(id)>=0?1:0,(c.headerText||'').indexOf(id)>=0?1:0].join(':');});
-            return out.join(';')+'|'+fields.join(',');})()""".trimIndent()
-        val shape = Regex("\"[A-Za-z0-9:#_*/+;,|=.\\[\\]-]{0,3000}\"")
-        var last = "unreadable"
-        for (second in 1..8) {
-            delay(1_000)
-            val result = evaluate(report)?.takeIf { shape.matches(it) }?.trim('"') ?: continue
-            last = "$second|$result"
-            if (second >= 2 && !result.startsWith("|")) break
+        val one = awaitBlock(first.second, first = true)
+        val two = if (second == null) "no-second" else {
+            evaluate("(function(){history.back();return 'ok';})()")
+            var again: String? = null
+            for (attempt in 1..6) {
+                delay(1_000)
+                again = openDetails(second.first)
+                if (again == "ok") break
+            }
+            if (again != "ok") "back-${again ?: "unreadable"}" else awaitBlock(second.second, first = false)
         }
-        return "ok|$last"
+        return "ok|$one|second|$two"
+    }
+
+    private suspend fun awaitBlock(merchant: String, first: Boolean): String {
+        val name = org.json.JSONObject.quote(merchant.replace(Regex("\\s+"), " ").trim().lowercase().take(40))
+        val script = """(function(){var merchant=$name;var first=$first;var all=[];(function walk(r){Array.from(r.querySelectorAll('*')).forEach(function(e){
+              if(all.length<8000)all.push(e);if(e.shadowRoot)walk(e.shadowRoot);});})(document);
+            function n(s){return (s||'').replace(/\s+/g,' ').trim().toLowerCase();}
+            var named=merchant!==''&&all.some(function(e){return e.children.length===0&&n(e.textContent).indexOf(merchant)>=0;})?1:0;
+            var block=all.filter(function(e){return e.children.length===0&&/terms/i.test(e.textContent||'')&&(e.textContent||'').trim().length>=200;})[0];
+            if(!block)return '0|-|'+named+'|0|0';
+            var t=n(block.textContent),h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;
+            var same;if(first){window.__msHash=h;same='first';}else same=window.__msHash===undefined?'-':window.__msHash===h?'same':'different';
+            var L=t.length;return '1|'+same+'|'+named+'|'+(merchant!==''&&t.indexOf(merchant)>=0?1:0)+'|'+(L<1000?2:L<5000?3:4);})()""".trimIndent()
+        val shape = Regex("\"[01]\\|(first|same|different|-)\\|[01]\\|[01]\\|[0-4]\"")
+        var last = "unreadable"
+        for (second in 1..6) {
+            delay(1_000)
+            val result = evaluate(script)?.takeIf { shape.matches(it) }?.trim('"') ?: continue
+            last = "$second,$result"
+            if (result.startsWith("1|")) break
+        }
+        return last
     }
 
     /**
