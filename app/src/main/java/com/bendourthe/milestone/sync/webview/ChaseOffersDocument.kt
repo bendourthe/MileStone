@@ -205,28 +205,41 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
             if(tile.length!==1)return '0,0,none';tile=tile[0];
             if(tile.querySelectorAll('[data-testid="commerce-tile-button"]').length>0)return '1,0,add';
             var own=Array.from(tile.querySelectorAll('a,button,[role="button"],[role="link"]')).filter(function(e){return !e.closest('[data-testid="commerce-tile-icon"]');});
-            window.__msBefore=location.href;
+            window.__msBefore=location.href;window.__msRequests=performance.getEntriesByType('resource').length;
             if(own.length===1){own[0].click();return '1,1,child';}tile.click();return '1,'+Math.min(own.length,99)+',tile';})()""".trimIndent()
         val clicked = evaluate(click)?.takeIf { Regex("\"[01],[0-9]{1,2},(none|add|child|tile)\"").matches(it) } ?: return null
         if (!clicked.endsWith("child\"") && !clicked.endsWith("tile\"")) return clicked.trim('"') + "|-|-"
-        delay(4_000)
-        val inspect = """(function(){var id=$id;function visible(e){var s=getComputedStyle(e);return e.getClientRects().length>0&&s.display!=='none'&&s.visibility!=='hidden';}
-            var dialogs=Array.from(document.querySelectorAll('[role="dialog"],dialog[open],[aria-modal="true"]')).filter(visible);
-            var moved=location.href!==window.__msBefore?1:0;var scopes=dialogs.length?dialogs:[document.body];
-            var headings=0,length=0,names={},matches=0,seen=new WeakSet(),nodes=0;
-            function has(o,k){return o&&typeof o==='object'&&Object.prototype.hasOwnProperty.call(o,k);}
-            function look(v,d){if(!v||typeof v!=='object'||d>5||seen.has(v)||++nodes>20000)return;seen.add(v);
-              if(has(v,'offerIdentifier')&&v.offerIdentifier===id&&has(v,'offerDisplayDetails')){matches++;var dd=v.offerDisplayDetails;
-                if(dd&&typeof dd==='object')Object.keys(dd).slice(0,80).forEach(function(k){var x=dd[k];if(typeof x==='string'&&x.trim()!==''&&/^[A-Za-z_]{1,40}$/.test(k))names[k]=1;});}
-              var items=Array.isArray(v)?v.slice(0,200):Object.keys(v).slice(0,80).filter(function(k){return k!=='_owner'&&k!=='return'&&k!=='child'&&k!=='sibling';}).map(function(k){return v[k];});
+        // Second probe (phone 2026-12-19 20:28: the tap changed the URL and showed no dialog, no terms heading and no
+        // offer data after 4 s): wait up to 12 s, look inside shadow roots and for terms data in any shape.
+        // Result: `change,second|shadowRoots,termsTexts,termsObjects,textBucket,requests,detailRequests|names`.
+        val inspect = """(function(){var before=window.__msBefore;
+            var change=before===undefined?'reload':location.href===before?'same':location.href.split('#')[0]===before.split('#')[0]?'hash':'path';
+            var elements=[],roots=0;(function walk(r){Array.from(r.querySelectorAll('*')).forEach(function(e){if(elements.length<8000)elements.push(e);
+              if(e.shadowRoot){roots++;walk(e.shadowRoot);}});})(document);
+            var texts=0,length=(document.body&&document.body.innerText||'').length,names={},objects=0,seen=new WeakSet(),nodes=0;
+            elements.forEach(function(e){if(/^(H[1-6]|BUTTON|A|SUMMARY|SPAN|P|DIV)$/.test(e.tagName)&&e.children.length===0&&/terms/i.test(e.textContent||''))texts++;});
+            function look(v,d){if(!v||typeof v!=='object'||d>8||seen.has(v)||++nodes>40000)return;seen.add(v);
+              var t=Object.prototype.hasOwnProperty.call(v,'termsAndConditionsText')?v.termsAndConditionsText:null;
+              if(typeof t==='string'&&t.trim()!==''){objects++;Object.keys(v).slice(0,80).forEach(function(k){var x=v[k];
+                if(typeof x==='string'&&x.trim()!==''&&/^[A-Za-z_]{1,40}$/.test(k))names[k]=1;});}
+              var items=Array.isArray(v)?v.slice(0,300):Object.keys(v).slice(0,80).filter(function(k){return k!=='_owner'&&k!=='return'&&k!=='child'&&k!=='sibling'&&k!=='stateNode';}).map(function(k){return v[k];});
               items.forEach(function(x){look(x,d+1);});}
-            scopes.forEach(function(s){Array.from(s.querySelectorAll('h1,h2,h3,h4,h5,h6,button,[role="heading"]')).forEach(function(h){if(/terms/i.test(h.textContent||''))headings++;});
-              if(dialogs.length)length+=(s.innerText||'').length;
-              Array.from(s.querySelectorAll('*')).slice(0,3000).forEach(function(e){Object.getOwnPropertyNames(e).filter(function(k){return /^__react(Fiber|Props)\$/.test(k);}).forEach(function(k){var f=e[k];look(k.indexOf('Props')>0?f:f&&f.memoizedProps,0);});});});
+            elements.slice(0,6000).forEach(function(e){Object.getOwnPropertyNames(e).filter(function(k){return /^__react(Fiber|Props)\$/.test(k);}).forEach(function(k){var f=e[k];
+              look(k.indexOf('Props')>0?f:f&&f.memoizedProps,0);if(k.indexOf('Fiber')>0&&f&&f.memoizedState)look(f.memoizedState,0);});});
+            var entries=performance.getEntriesByType('resource').slice(window.__msRequests||0).filter(function(r){return r.initiatorType==='fetch'||r.initiatorType==='xmlhttprequest';});
+            var detail=entries.filter(function(r){return /detail/i.test(r.name);}).length;
             var bucket=length===0?0:length<500?1:length<2000?2:length<8000?3:4;
-            return [Math.min(dialogs.length,9),moved,Math.min(headings,99),bucket,Math.min(matches,999)].join(',')+'|'+Object.keys(names).sort().slice(0,40).join(',');})()""".trimIndent()
-        val found = evaluate(inspect)?.takeIf { Regex("\"[0-9],[01],[0-9]{1,2},[0-4],[0-9]{1,3}\\|([A-Za-z_]{1,40}(,[A-Za-z_]{1,40}){0,39})?\"").matches(it) }
-        return clicked.trim('"') + "|" + (found?.trim('"') ?: "unreadable|-")
+            return change+'|'+[Math.min(roots,999),Math.min(texts,99),Math.min(objects,999),bucket,Math.min(entries.length,99),Math.min(detail,99)].join(',')+'|'+Object.keys(names).sort().slice(0,40).join(',');})()""".trimIndent()
+        val shape = Regex("\"(reload|same|hash|path)\\|[0-9]{1,3},[0-9]{1,2},[0-9]{1,3},[0-4],[0-9]{1,2},[0-9]{1,2}\\|([A-Za-z_]{1,40}(,[A-Za-z_]{1,40}){0,39})?\"")
+        var found: String? = null
+        for (second in 1..12) {
+            delay(1_000)
+            val result = evaluate(inspect)?.takeIf { shape.matches(it) }?.trim('"') ?: continue
+            val counts = result.split('|')[1].split(',')
+            found = result.replaceFirst("|", ",$second|")
+            if (counts[1] != "0" || counts[2] != "0") break
+        }
+        return clicked.trim('"') + "|" + (found ?: "unreadable|-")
     }
     private suspend fun evaluate(script: String): String? = withTimeoutOrNull(2_000) {
         suspendCancellableCoroutine { continuation ->

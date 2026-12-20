@@ -209,7 +209,7 @@ internal class ChaseOffersSource(
                         if (rawId != null) {
                             detailsProbed = true
                             DiagnosticLog.i("MileStoneOffers", "chase details probe " +
-                                "(tile,clickables,clicked|dialogs,urlChanged,termsHeadings,textBucket,matches|names): " +
+                                "(tile,clickables,clicked|change,second|shadowRoots,termsTexts,termsObjects,textBucket,requests,detailRequests|names): " +
                                 (document.detailsProbe(page, rawId) ?: "unavailable"))
                         }
                     }
