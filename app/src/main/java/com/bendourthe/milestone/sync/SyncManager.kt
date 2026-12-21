@@ -499,8 +499,7 @@ class SyncManager(
     private fun tallyOfferPass(programId: String, step: (OfferPassTally) -> OfferPassTally) {
         _refreshProgress.update { progress -> progress[RefreshPage.OFFERS]?.let { current ->
             val pass = current.offerPasses[programId] ?: return@let progress
-            progress + (RefreshPage.OFFERS to current.copy(offerPasses = current.offerPasses + (programId to step(pass)),
-                offerPassFloor = current.offerPassFraction() ?: current.offerPassFloor))
+            progress + (RefreshPage.OFFERS to current.copy(offerPasses = current.offerPasses + (programId to step(pass))))
         } ?: progress }
     }
 
@@ -510,8 +509,6 @@ class SyncManager(
         if (card != null && card.programId != programId) return
         tallyOfferPass(programId) { pass -> when {
             detail?.step == RefreshStep.OFFERS_FOUND && card != null -> pass.cardRead(card)
-            detail?.step == RefreshStep.READING_OFFER_TERMS && card != null && detail.total != null ->
-                pass.termsRead(card, detail.current ?: 0, detail.total)
             detail?.step == RefreshStep.PROCESSING_OFFER && detail.total != null ->
                 pass.advance(OfferPassStage.ADDING_OFFERS, detail.confirmed + detail.pending, detail.total)
             detail?.step == RefreshStep.REMOVING_OFFERS && detail.total != null ->
@@ -881,10 +878,8 @@ class SyncManager(
                 if (page && serviceHost != null) {
                     val reads = mutableListOf<com.bendourthe.milestone.domain.OfferRead>()
                     reportRefreshPhase(program.programId, RefreshPhase.UPDATING_CARDS, serviceOffers = true)
-                    // Chase reads missing offer terms from each offer's details within this budget (owner decision
-                    // 2026-12-19); the first refreshes after a new card fill about 100 offers each, later ones are short.
-                    val discovered = withTimeoutOrNull(OFFERS_PAGE_READ_MS) {
-                        source.readWithStoredResults(program, webViewHost, OFFERS_PAGE_READ_MS) { reads += it }
+                    val discovered = withTimeoutOrNull(90_000) {
+                        source.readWithStoredResults(program, webViewHost, 90_000) { reads += it }
                         true
                     } == true
                     val additions = if (automation?.enabled(program, webViewHost) == true) {
@@ -1392,8 +1387,6 @@ class SyncManager(
         /** A one-card read or a card-list read: the budget of a single card. */
         val SINGLE_CARD_BENEFITS_MS: Long = BenefitsReadBudget.totalMs(1)
         private const val BENEFITS_MARGIN_MS = 5_000L
-        /** An Offers page read per program, including Chase terms read from offer details. */
-        private const val OFFERS_PAGE_READ_MS = 240_000L
         /** A card's stored terms older than this are read again by the next Benefits refresh (v0.10.0 Phase 5). */
         const val TERMS_STALE_MS = 30L * 24 * 60 * 60 * 1000
 

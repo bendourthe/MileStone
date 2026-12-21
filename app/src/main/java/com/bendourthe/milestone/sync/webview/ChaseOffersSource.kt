@@ -30,8 +30,6 @@ internal class ChaseOffersSource(
     private val interceptor: ((WebResourceRequest) -> WebResourceResponse?)? = null,
     private val onReadStored: (suspend (OfferRead) -> Unit)? = null,
     private val onCardReading: (CardKey, String?) -> Unit = { _, _ -> },
-    /** Terms read from offer details on one card: offers opened and offers missing terms. */
-    private val onTermsProgress: (CardKey, Int, Int) -> Unit = { _, _, _ -> },
 ) : OffersSource {
     private val evidenceCounts = mutableMapOf<ChaseOffersFreshnessState, Int>()
     internal val initialReadEvidence: Map<ChaseOffersFreshnessState, Int> get() = evidenceCounts.toMap()
@@ -86,8 +84,8 @@ internal class ChaseOffersSource(
     private inner class Run(private val host: WebViewHost, private val connection: Connection,
                             private val keys: BindingHasher, private val deadline: Long, private val onlyCard: CardKey?,
                             private val onStored: (OfferRead) -> Unit, private val deferCleanup: Boolean) {
-        /** Whether this refresh's details view showed a control offer's known terms: null until checked. */
-        private var termsCalibrated: Boolean? = null
+        // Debug probe: once per refresh, not once per app process, so a run that is not logged cannot hide later ones.
+        private var detailsProbed = false
         private suspend fun <T> withDocument(read: suspend (ChaseOffersDocument) -> T): T =
             host.withAttachedWebView { view ->
                 val profile = ConnectionSessions.profileName(connection.connectionId)
@@ -108,47 +106,6 @@ internal class ChaseOffersSource(
 
         /** Names why a card's offers were not read, so a card that ends early leaves a line (phone 2026-12-20 10:12). */
         private fun skipped(reason: String) = DiagnosticLog.i("MileStoneOffers", "chase card skipped: $reason")
-
-        /**
-         * Fills terms the list lacks from each added offer's details view, once per offer: terms stored by an earlier
-         * refresh stay (owner decision 2026-12-19). Before any is kept, one offer whose list terms are known must show
-         * them in its details view, so a changed Chase page cannot store the wrong paragraph. Logs counts only.
-         */
-        private suspend fun fillTerms(document: ChaseOffersDocument, page: ChaseOffersPageReader.Page, card: CardKey,
-            raw: Map<String, String>, rows: MutableMap<String, MerchantOffer>, until: Long) {
-            val stored = store.observeOffers(card).first().offers.filter { !it.terms.isNullOrBlank() }.mapTo(mutableSetOf()) { it.id }
-            val missing = rows.values.filter { it.enrollment == OfferEnrollment.ADDED && it.terms.isNullOrBlank() && it.id !in stored }
-            if (missing.isEmpty()) return
-            val rawIds = withContext(Dispatchers.Default) { raw.values.associateBy { ChaseOffersEnvelope.localId(keys, it) } }
-            if (termsCalibrated == null) {
-                val control = rows.values.firstOrNull { it.enrollment == OfferEnrollment.ADDED && !it.terms.isNullOrBlank() && it.id in rawIds }
-                if (control == null) {
-                    DiagnosticLog.i("MileStoneOffers", "chase terms calibration: no-control")
-                    return
-                }
-                val read = document.readTerms(page, requireNotNull(rawIds[control.id]))
-                termsCalibrated = sameChaseTerms(read.text, control.terms)
-                DiagnosticLog.i("MileStoneOffers", "chase terms calibration: " +
-                    (if (termsCalibrated == true) "matched" else if (read.text == null) "no-terms-found" else "mismatch") + " listed=${read.listed}")
-                if (!read.listed) return
-            }
-            if (termsCalibrated != true) return
-            val started = SystemClock.elapsedRealtime()
-            var opened = 0
-            var found = 0
-            onTermsProgress(card, 0, missing.size)
-            for (offer in missing) {
-                if (SystemClock.elapsedRealtime() >= until) break
-                val rawId = rawIds[offer.id] ?: continue
-                val read = document.readTerms(page, rawId)
-                opened++
-                read.text?.let { rows[offer.id] = offer.copy(terms = it); found++ }
-                onTermsProgress(card, opened, missing.size)
-                if (!read.listed) break
-            }
-            DiagnosticLog.i("MileStoneOffers", "chase terms read: missing=${missing.size} opened=$opened found=$found " +
-                "elapsedMs=${SystemClock.elapsedRealtime() - started}")
-        }
 
         suspend fun read() {
             // Discovery resources cannot stand in for a card document's renderer evidence.
@@ -232,10 +189,6 @@ internal class ChaseOffersSource(
                             raw.size.coerceIn(1, 250)) ?: break
                     }
                     val status = if (intact && page.data.complete && requested.size == raw.size) OfferReadStatus.COMPLETE else OfferReadStatus.PARTIAL
-                    // Terms come last on this page: opening details changes the page. Later cards keep their own time.
-                    val left = accounts.size - index - 1
-                    val now = SystemClock.elapsedRealtime()
-                    fillTerms(document, page, card, raw, rows, now + ((deadline - now - left * CARD_RESERVE_MS - END_RESERVE_MS) / (left + 1)))
                     val read = OfferRead(source, card, observed, clock().coerceAtLeast(observed), status, rows.values.toList(), deferCleanup = deferCleanup)
                     val written = store.applyRead(read)
                     DiagnosticLog.i("MileStoneOffers", "chase discovery: rows=${rows.size} status=$status write=$written")
@@ -253,16 +206,25 @@ internal class ChaseOffersSource(
                         document.layoutCounts(page)?.let { counts -> DiagnosticLog.i("MileStoneOffers",
                             "chase layout (grids,tiles,positions,totalKinds,total,invalid,carousels,ordinary,virtual,visibleVirtual,carouselTiles): $counts") }
                     }
+                    // Last on this page: opening a details view may change the page. One already-added offer per refresh.
+                    if (com.bendourthe.milestone.BuildConfig.DEBUG && !detailsProbed) {
+                        val targets = rows.values.asSequence().filter { it.enrollment == OfferEnrollment.ADDED && it.terms.isNullOrBlank() }
+                            .mapNotNull { offer -> raw.values.firstOrNull { ChaseOffersEnvelope.localId(keys, it) == offer.id }?.let { it to offer.merchant } }
+                            .take(2).toList()
+                        if (targets.isEmpty()) DiagnosticLog.i("MileStoneOffers", "chase details probe skipped: no-added-offer-without-terms")
+                        else {
+                            detailsProbed = true
+                            DiagnosticLog.i("MileStoneOffers", "chase details probe started")
+                            DiagnosticLog.i("MileStoneOffers", "chase details probe " +
+                                "(opened|second,found|sameBlock|merchantInView|merchantInBlock|lengthBucket|second|same for a second offer): " +
+                                (document.detailsProbe(page, targets[0], targets.getOrNull(1)) ?: "unavailable"))
+                        }
+                    }
                 }
             }
         }
     }
 }
-
-/** Time kept for each Chase card still to read when terms are read on an earlier card (a card read takes about 4 s). */
-private const val CARD_RESERVE_MS = 8_000L
-/** Time kept at the end of a refresh so the last card's list is always saved. */
-private const val END_RESERVE_MS = 3_000L
 
 internal fun chaseOffersConnectionTurn(remainingMs: Long, connectionsLeft: Int): Long =
     (remainingMs / connectionsLeft).coerceAtLeast(1)

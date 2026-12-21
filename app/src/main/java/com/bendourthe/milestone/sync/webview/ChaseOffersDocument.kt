@@ -193,64 +193,81 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
     }
 
     /**
-     * One already-added offer's terms from its details view, then back to the list (owner decision 2026-12-19: open
-     * offers in the background to read their terms; owner screenshot 2026-12-20: the terms are the last paragraph under
-     * "Offer details", after the description). [ChaseOfferTerms.listed] is false when the list did not come back, which
-     * ends terms reading on this page. Never logs the text.
+     * Debug only (owner decision 2026-12-19: open offers in the background to read their terms). Seventh probe, after
+     * phone 2026-12-20 15:20: the details call `.../digital-customer-targeted-offers/v#/customer-offers` returns no text
+     * of 100+ characters and no terms-named field, so an offer without list terms may have no terms of its own. Opens
+     * two such offers in turn and reports for each `second,found|sameBlock|merchantInView|merchantInBlock|lengthBucket`
+     * for the leaf of 200+ characters naming terms: a block that is the same for both and names neither merchant is a
+     * shared disclaimer. The block's fingerprint stays in the page; no text is logged.
      */
-    suspend fun readTerms(page: ChaseOffersPageReader.Page, rawId: String): ChaseOfferTerms {
-        if (!current(page)) return ChaseOfferTerms(null, listed = false)
-        if (openDetails(rawId) != "ok") return ChaseOfferTerms(null, listed = current(page))
-        var terms: String? = null
-        val opened = SystemClock.elapsedRealtime()
-        while (SystemClock.elapsedRealtime() - opened < DETAILS_WAIT_MS) {
-            delay(250)
-            val read = evaluate(TERMS_SCRIPT)?.let(::parseTermsRead) ?: continue
-            terms = read.second
-            // The description shows first; the terms paragraph follows it.
-            if (read.first >= 2) break
+    suspend fun detailsProbe(page: ChaseOffersPageReader.Page, first: Pair<String, String>, second: Pair<String, String>?): String? {
+        if (!current(page)) return null
+        val opened = openDetails(first.first) ?: return null
+        if (opened != "ok") return opened
+        val one = awaitBlock(first.second, first = true)
+        val two = if (second == null) "no-second" else {
+            evaluate("(function(){history.back();return 'ok';})()")
+            var again: String? = null
+            for (attempt in 1..6) {
+                delay(1_000)
+                again = openDetails(second.first)
+                if (again == "ok") break
+            }
+            if (again != "ok") "back-${again ?: "unreadable"}" else awaitBlock(second.second, first = false)
         }
-        evaluate("(function(){history.back();return 'ok';})()")
-        val back = SystemClock.elapsedRealtime()
-        while (SystemClock.elapsedRealtime() - back < DETAILS_WAIT_MS) {
-            delay(250)
-            if (evaluate(LIST_SCRIPT) == "\"1\"" && current(page)) return ChaseOfferTerms(terms, listed = true)
-        }
-        return ChaseOfferTerms(terms, listed = false)
+        return "ok|$one|second|$two"
     }
 
-    /** Taps one already-added offer's tile: `ok`, `none` (no single tile) or `add` (the tile can add an offer). */
+    private suspend fun awaitBlock(merchant: String, first: Boolean): String {
+        val name = org.json.JSONObject.quote(merchant.replace(Regex("\\s+"), " ").trim().lowercase().take(40))
+        val script = """(function(){var merchant=$name;var first=$first;var all=[];(function walk(r){Array.from(r.querySelectorAll('*')).forEach(function(e){
+              if(all.length<8000)all.push(e);if(e.shadowRoot)walk(e.shadowRoot);});})(document);
+            function n(s){return (s||'').replace(/\s+/g,' ').trim().toLowerCase();}
+            var named=merchant!==''&&all.some(function(e){return e.children.length===0&&n(e.textContent).indexOf(merchant)>=0;})?1:0;
+            var block=all.filter(function(e){return e.children.length===0&&/terms/i.test(e.textContent||'')&&(e.textContent||'').trim().length>=200;})[0];
+            if(!block)return '0|-|'+named+'|0|0';
+            var t=n(block.textContent),h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;
+            var same;if(first){window.__msHash=h;same='first';}else same=window.__msHash===undefined?'-':window.__msHash===h?'same':'different';
+            var L=t.length;return '1|'+same+'|'+named+'|'+(merchant!==''&&t.indexOf(merchant)>=0?1:0)+'|'+(L<1000?2:L<5000?3:4);})()""".trimIndent()
+        val shape = Regex("\"[01]\\|(first|same|different|-)\\|[01]\\|[01]\\|[0-4]\"")
+        var last = "unreadable"
+        for (second in 1..6) {
+            delay(1_000)
+            val result = evaluate(script)?.takeIf { shape.matches(it) }?.trim('"') ?: continue
+            last = "$second,$result"
+            if (result.startsWith("1|")) break
+        }
+        return last
+    }
+
+    /**
+     * Taps one already-added offer's tile: `ok`, `none` (no single tile) or `add` (the tile can add an offer). Before
+     * the tap it wraps fetch and XHR in the page, so calls naming offer made after the tap are kept for [detailsProbe].
+     */
     private suspend fun openDetails(rawId: String): String? {
         val id = org.json.JSONObject.quote(rawId)
-        val script = """(function(){var id=$id;var grids=document.querySelectorAll('.offerTileGridSectionContainer');
+        val script = """(function(){if(!window.__msCapHooked){window.__msCapHooked=true;window.__msCap=[];window.__msArm=false;
+            var rec=function(c){if(window.__msArm&&/offer/i.test(c.url)&&window.__msCap.length<6)window.__msCap.push(c);};
+            var f=window.fetch;if(f)window.fetch=function(i,o){var c={url:String(typeof i==='string'?i:i&&i.url||''),
+              method:String(o&&o.method||i&&i.method||'GET'),body:!!(o&&o.body),bodyText:o&&typeof o.body==='string'?o.body:'',headers:[]};
+              try{var h=o&&o.headers;if(h){if(Array.isArray(h))h.forEach(function(p){c.headers.push(String(p[0]));});
+                else if(typeof h.forEach==='function')h.forEach(function(v,k){c.headers.push(String(k));});
+                else Object.keys(h).forEach(function(k){c.headers.push(k);});
+                c.headerText=JSON.stringify(Array.isArray(h)?h:typeof h.forEach==='function'?Array.from(h.entries?h.entries():[]):h);}}catch(e){}
+              var p=f.apply(this,arguments);p.then(function(r){c.status=r.status;return r.clone().text();})
+                .then(function(t){c.text=t;rec(c);},function(){rec(c);});return p;};
+            var op=XMLHttpRequest.prototype.open,sh=XMLHttpRequest.prototype.setRequestHeader,se=XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.open=function(m,u){this.__ms={url:String(u),method:String(m),headers:[],body:false,bodyText:''};return op.apply(this,arguments);};
+            XMLHttpRequest.prototype.setRequestHeader=function(k,v){if(this.__ms){this.__ms.headers.push(String(k));this.__ms.headerText=(this.__ms.headerText||'')+String(v);}return sh.apply(this,arguments);};
+            XMLHttpRequest.prototype.send=function(b){var x=this,c=x.__ms;if(c){c.body=b!=null;c.bodyText=typeof b==='string'?b:'';
+              x.addEventListener('loadend',function(){c.status=x.status;try{c.text=(x.responseType===''||x.responseType==='text')?x.responseText:'';}catch(e){c.text='';}rec(c);});}
+              return se.apply(this,arguments);};}
+            var id=$id;var grids=document.querySelectorAll('.offerTileGridSectionContainer');
             var tile=grids.length===1?Array.from(grids[0].querySelectorAll('[data-testid="commerce-tile"]')).filter(function(t){return t.getAttribute('id')===id;}):[];
             if(tile.length!==1)return 'none';tile=tile[0];
             if(tile.querySelectorAll('[data-testid="commerce-tile-button"]').length>0)return 'add';
-            window.__msList=location.href;tile.click();return 'ok';})()""".trimIndent()
+            window.__msCap=[];window.__msArm=true;tile.click();return 'ok';})()""".trimIndent()
         return evaluate(script)?.takeIf { Regex("\"(ok|none|add)\"").matches(it) }?.trim('"')
-    }
-
-    private companion object {
-        const val DETAILS_WAIT_MS = 6_000L
-
-        /** The paragraphs under the "Offer details" heading, and the last one when there are at least two. */
-        val TERMS_SCRIPT = """(function(){var all=[];(function walk(r){Array.from(r.querySelectorAll('*')).forEach(function(e){
-              if(all.length<8000)all.push(e);if(e.shadowRoot)walk(e.shadowRoot);});})(document);
-            function n(s){return (s||'').replace(/\s+/g,' ').trim();}
-            var heading=all.filter(function(e){return e.children.length===0&&n(e.textContent).toLowerCase()==='offer details';})[0];
-            if(!heading)return null;
-            var section=heading.parentElement;
-            for(var k=0;section&&k<6&&n(section.innerText).length<=20;k++)section=section.parentElement;
-            if(!section)return null;
-            var lines=(section.innerText||'').split(/\n+/).map(n).filter(function(s){return s!=='';});
-            var start=-1;for(var i=0;i<lines.length;i++)if(lines[i].toLowerCase()==='offer details'){start=i;break;}
-            var body=start<0?[]:lines.slice(start+1);
-            return JSON.stringify({paragraphs:body.length,last:body.length>=2?body[body.length-1].slice(0,6000):''});})()""".trimIndent()
-
-        /** The offer list is back: its address is the one before the tap and its grid shows tiles. */
-        val LIST_SCRIPT = """(function(){var grids=document.querySelectorAll('.offerTileGridSectionContainer');
-            return (window.__msList===undefined||location.href===window.__msList)&&grids.length===1&&
-              grids[0].querySelectorAll('[data-testid="commerce-tile"]').length>0?'1':'0';})()""".trimIndent()
     }
 
     private suspend fun evaluate(script: String): String? = withTimeoutOrNull(2_000) {
@@ -265,29 +282,3 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
     fun markMutationAttempted() = freshness.invalidate()
     fun close() = freshness.invalidate()
 }
-
-/** An offer's terms from its details view ([text] null when none were found) and whether the list came back. */
-internal data class ChaseOfferTerms(val text: String?, val listed: Boolean) {
-    override fun toString() = "ChaseOfferTerms(found=${text != null}, listed=$listed)"
-}
-
-/** Parses [TERMS_SCRIPT]'s result: the paragraph count and the last paragraph when it reads as terms. */
-internal fun parseTermsRead(raw: String): Pair<Int, String?>? {
-    val json = runCatching { org.json.JSONTokener(raw).nextValue() as? String }.getOrNull() ?: return null
-    val read = runCatching { org.json.JSONObject(json) }.getOrNull() ?: return null
-    val paragraphs = read.optInt("paragraphs", -1).takeIf { it >= 0 } ?: return null
-    val last = read.optString("last").trim()
-    val terms = last.takeIf { paragraphs >= 2 && it.length in 40..6000 && chaseTermsWords.containsMatchIn(it) }
-    return paragraphs to terms
-}
-
-/** True when two terms texts are the same once tags, entities, spacing and case are set aside. */
-internal fun sameChaseTerms(read: String?, listed: String?): Boolean {
-    fun plain(text: String) = text.replace(Regex("<[^>]*>"), " ").replace("&nbsp;", " ").replace("&amp;", "&")
-        .replace("&#39;", "'").replace("&quot;", "\"").replace(Regex("\\s+"), " ").trim().lowercase()
-    val a = read?.let(::plain)?.takeIf { it.length >= 40 } ?: return false
-    val b = listed?.let(::plain)?.takeIf { it.length >= 40 } ?: return false
-    return a.take(80) == b.take(80) || a.contains(b.take(80)) || b.contains(a.take(80))
-}
-
-private val chaseTermsWords = Regex("\\b(offer|valid|expires?|purchases?|statement credits?|terms|limit|excluded?)\\b", RegexOption.IGNORE_CASE)

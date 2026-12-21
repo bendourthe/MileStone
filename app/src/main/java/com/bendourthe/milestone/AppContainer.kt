@@ -393,9 +393,6 @@ class AppContainer(context: Context) {
                     appContext.getSharedPreferences("offer_read_progress", Context.MODE_PRIVATE)),
                 hasher = { bindingHasher },
                 onCardReading = { key, name -> syncManager.markCardActivity(key.programId, com.bendourthe.milestone.sync.RefreshPhase.CHECKING_OFFERS, name, key) },
-                onTermsProgress = { key, opened, missing -> syncManager.markCardActivity(key.programId,
-                    com.bendourthe.milestone.sync.RefreshPhase.CHECKING_OFFERS, card = key, detail = com.bendourthe.milestone.sync.RefreshDetail(
-                        com.bendourthe.milestone.sync.RefreshStep.READING_OFFER_TERMS, opened, missing)) },
             ))),
             offersAutomation = object : com.bendourthe.milestone.sync.OffersAutomation {
                 override fun enabled(program: Program, host: WebViewHost): Boolean =

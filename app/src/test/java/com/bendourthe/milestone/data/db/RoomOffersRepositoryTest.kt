@@ -64,18 +64,6 @@ class RoomOffersRepositoryTest {
         return second
     }
 
-    @Test fun termsReadOnceStayUntilTheOfferVersionChanges() = runTest {
-        // Owner decision 2026-12-19: Chase terms are read once from an offer's details; later list reads lack them.
-        val terms = "Fixture terms: offer valid on one purchase of 10 dollars or more."
-        apply(10, OfferReadStatus.COMPLETE, offer(added = true, version = "v1").copy(terms = terms))
-        apply(20, OfferReadStatus.COMPLETE, offer(added = true, version = "v1"))
-        assertEquals(terms, snapshot().offers.single().terms)
-        apply(30, OfferReadStatus.COMPLETE, offer(added = true, version = "v1").copy(terms = "Fixture terms, revised by the issuer."))
-        assertEquals("Fixture terms, revised by the issuer.", snapshot().offers.single().terms)
-        apply(40, OfferReadStatus.COMPLETE, offer(added = true, version = "v2"), verifiedNewVersions = mapOf("fixture-offer" to "v2"))
-        assertNull("A new offer version starts without the old terms", snapshot().offers.single().terms)
-    }
-
     @Test fun unqualifiedDisplayReadCannotCreateFreshEnrollmentOrHistory() = runTest {
         assertEquals(OfferWrite.APPLIED, apply(10, OfferReadStatus.COMPLETE, offer(added=true).copy(sourceFresh=false)))
         val saved=snapshot()
