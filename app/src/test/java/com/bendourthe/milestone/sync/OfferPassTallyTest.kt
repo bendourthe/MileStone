@@ -59,6 +59,16 @@ class OfferPassTallyTest {
         assertEquals(22f, pass.cardStarted(card("1002")).countDone, 0.0001f)
     }
 
+    @Test fun termsToReadJoinTheCountingWorkAndTheBarNeverMovesBack() {
+        val read = OfferPassTally(cards = 1).advance(OfferPassStage.READING_CARDS)
+        val withTerms = read.termsRead(card("1001"), 10, 40)
+        assertEquals(read.countTotal + 80f, withTerms.countTotal, 0.0001f)
+        assertEquals(read.countDone + 20f, withTerms.countDone, 0.0001f)
+        val before = RefreshProgress(RefreshTarget(), 0, 1, offerPasses = mapOf("chase" to read))
+        val after = before.copy(offerPasses = mapOf("chase" to withTerms), offerPassFloor = requireNotNull(before.offerPassFraction()))
+        assertTrue(requireNotNull(after.offerPassFraction()) >= requireNotNull(before.offerPassFraction()))
+    }
+
     @Test fun noBarOffTheOffersPage() {
         assertNull(RefreshProgress(RefreshTarget(), 0, 1).offerPassFraction())
     }

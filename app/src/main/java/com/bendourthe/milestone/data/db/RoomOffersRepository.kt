@@ -98,8 +98,11 @@ class RoomOffersRepository(private val db: MileStoneDatabase) : OfferStore {
                 offer.id, version.orEmpty(), confirmed ?: read.observedEpochMs))
             val presence = if (old?.presence == OfferPresence.EXPIRED.name && !newVersion &&
                 old?.expiryEpochDay == offer.expiryEpochDay) OfferPresence.EXPIRED else OfferPresence.LISTED
+            // Terms read once from an offer's details stay while the same offer version stays listed (owner decision
+            // 2026-12-19: later refreshes open only new offers); a list read without terms never erases them.
+            val terms = offer.terms?.takeIf(String::isNotBlank) ?: old?.terms?.takeIf { !newVersion && it.isNotBlank() }
             MerchantOfferEntity(key.programId, key.cardId, offer.id, offer.merchant, offer.title, offer.description,
-                (if (conflict || !offer.sourceFresh) OfferEligibility.UNKNOWN else offer.eligibility).name, enrollment.name, offer.expiryLabel, version, offer.campaignHash, offer.terms,
+                (if (conflict || !offer.sourceFresh) OfferEligibility.UNKNOWN else offer.eligibility).name, enrollment.name, offer.expiryLabel, version, offer.campaignHash, terms,
                 offer.category, offer.expiryEpochDay, presence.name, !conflict && offer.sourceFresh && presence == OfferPresence.LISTED,
                 read.observedEpochMs, confirmed)
         }
