@@ -29,8 +29,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         OfferCampaignReservationEntity::class,
         ManualCardEntity::class,
         OwnedCardAssumptionEntity::class,
+        BenefitTermsEntity::class,
     ],
-    version = 10,
+    version = 12,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = MileStoneDatabase.RemoveManualEntry::class),
@@ -45,6 +46,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AutoMigration(from = 8, to = 9),
         // Version 10 adds the manual wallet tables (ADR-0011); no existing table or row changes.
         AutoMigration(from = 9, to = 10),
+        // Version 11 adds sign-in stop state and counters to loyalty_accounts (ADR-0012); existing rows get defaults.
+        AutoMigration(from = 10, to = 11),
+        // Version 12 adds the benefit_terms table (v0.10.0 Phase 5); no existing table or row changes.
+        AutoMigration(from = 11, to = 12),
     ],
 )
 abstract class MileStoneDatabase : RoomDatabase() {
@@ -56,6 +61,8 @@ abstract class MileStoneDatabase : RoomDatabase() {
     abstract fun offerActionDao(): OfferActionDao
     abstract fun offersDao(): OffersDao
     abstract fun manualWalletDao(): ManualWalletDao
+
+    abstract fun benefitTermsDao(): BenefitTermsDao
 
     /** Version 2 drops manual entry (ADR-0003): hand-typed balances and their history rows are cleared. */
     @DeleteColumn(tableName = "loyalty_accounts", columnName = "lastManualEditEpochMs")

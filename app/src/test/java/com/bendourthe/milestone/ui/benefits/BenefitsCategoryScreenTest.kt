@@ -51,8 +51,6 @@ class BenefitsCategoryScreenTest {
     private val amexPlat = CardKey("amex", "71008")
     private val chasePers = CardKey("chase", "c_0000000000000001")
     private val chaseBiz = CardKey("chase", "c_0000000000000002")
-    private val offerSnapshots = MutableStateFlow<Map<CardKey, OfferSnapshot>>(emptyMap())
-    private val offersRepo = OffersRepository { key -> offerSnapshots.map { it[key] ?: OfferSnapshot(key) } }
 
     @After fun tearDown() { storeJob.cancel() }
 
@@ -106,39 +104,14 @@ class BenefitsCategoryScreenTest {
         )
         settings.setWelcomeBonus(amexPlat, WelcomeBonusSetup(200_000, 800_000, LocalDate.of(2027, 2, 1), "100k points"))
         settings.setCollapsed(amexPlat, BenefitsCategory.CREDITS, true) // card-detail preference must remain untouched
-
-        offerSnapshots.value = mapOf(
-            amexPlat to OfferSnapshot(amexPlat, OfferReadStatus.COMPLETE, emptyList(), now),
-            chasePers to OfferSnapshot(
-                chasePers,
-                OfferReadStatus.COMPLETE,
-                listOf(
-                    MerchantOffer(chasePers, "shared-id", "Coffee Co", "10% back",
-                        enrollment = OfferEnrollment.ADDED, presence = OfferPresence.LISTED,
-                        sourceFresh = true, expiryEpochDay = todayEpochDay + 14),
-                ),
-                now,
-            ),
-            chaseBiz to OfferSnapshot(
-                chaseBiz,
-                OfferReadStatus.COMPLETE,
-                listOf(
-                    MerchantOffer(chaseBiz, "shared-id", "Coffee Co", "10% back",
-                        enrollment = OfferEnrollment.ADDED, presence = OfferPresence.LISTED,
-                        sourceFresh = true, expiryEpochDay = todayEpochDay + 14),
-                ),
-                now,
-            ),
-        )
     }
 
     @Test fun groupingSelectorSwitchesModesPreservesCardDetailPrefsAndIsolatesHeaderVsChevron() {
         val settings = createSettings()
         seedMultiInstitution(settings)
         val viewModel = BenefitsViewModel(cards, StaticCatalogRepository(), accounts, { now }, ZoneOffset.UTC, Locale.US,
-            displaySettings = settings, offers = offersRepo)
+            displaySettings = settings)
         val openedCards = mutableListOf<CardKey>()
-        val openedOffers = mutableListOf<MerchantOffer>()
         var refreshCalls = 0
 
         rule.setContent {
@@ -148,7 +121,6 @@ class BenefitsCategoryScreenTest {
                     onOpenCard = { openedCards += it },
                     onOpenProgram = {},
                     onRefresh = { refreshCalls++ },
-                    onOpenOffer = { openedOffers += it },
                 )
             }
         }
@@ -177,19 +149,11 @@ class BenefitsCategoryScreenTest {
         list.performScrollToNode(hasTestTag("overviewCategory_CREDITS"))
         rule.onNodeWithTag("overviewCategory_CREDITS")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
-        list.performScrollToNode(hasTestTag("overviewCategory_MERCHANT_OFFERS"))
-        rule.onNodeWithTag("overviewCategory_MERCHANT_OFFERS")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+        // Offers live on the Offers page only (owner decision 2026-12-18).
+        rule.onNodeWithTag("overviewCategory_MERCHANT_OFFERS").assertDoesNotExist()
         list.performScrollToNode(hasTestTag("overviewCategory_OTHER_BENEFITS"))
         rule.onNodeWithTag("overviewCategory_OTHER_BENEFITS")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
-
-        // Expand Merchant offers; its cards are already expanded, and tapping an offer opens its exact route.
-        rule.onNodeWithTag("overviewCategory_MERCHANT_OFFERS").performClick()
-        list.performScrollToNode(hasTestTag("categoryOffer_chase_${chasePers.cardId}_shared-id"))
-        rule.onNodeWithTag("categoryOffer_chase_${chasePers.cardId}_shared-id").performClick()
-        assertEquals(listOf(chasePers), openedOffers.map { it.card })
-        assertEquals("shared-id", openedOffers.single().id)
 
         // Expand Credits (its cards open with it): the Amex chevron toggles only that card, never opens it, and counts stay unchanged.
         list.performScrollToNode(hasTestTag("overviewCategory_CREDITS"))
@@ -230,7 +194,7 @@ class BenefitsCategoryScreenTest {
         seedMultiInstitution(settings)
         runBlocking { settings.setGroupingMode(BenefitsGroupingMode.BY_CATEGORY) }
         val viewModel = BenefitsViewModel(cards, StaticCatalogRepository(), accounts, { now }, ZoneOffset.UTC, Locale.US,
-            displaySettings = settings, offers = offersRepo)
+            displaySettings = settings)
 
         rule.setContent {
             MileStoneTheme {
@@ -288,7 +252,7 @@ class BenefitsCategoryScreenTest {
             settings.setGroupingMode(BenefitsGroupingMode.BY_CATEGORY)
         }
         val viewModel = BenefitsViewModel(cards, StaticCatalogRepository(), accounts, { now }, ZoneOffset.UTC, Locale.US,
-            displaySettings = settings, offers = offersRepo)
+            displaySettings = settings)
         var searchClicked = 0
 
         rule.setContent {

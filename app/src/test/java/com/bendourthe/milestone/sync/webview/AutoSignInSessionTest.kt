@@ -50,6 +50,42 @@ class AutoSignInSessionTest {
     }
 
     @Test
+    fun anErrorAfterABotCheckRejectedTheSubmitIsUnfinishedNotRefused() {
+        // Hilton on 2026-12-18: the submit got HTTP 403 and the form came back with an alert, while the same saved
+        // password had signed in 48 minutes earlier.
+        for (status in listOf(403, 429)) {
+            val session = session()
+            session.ready()
+            session.send("login")
+            session.filled("username,password")
+            session.onSignInHttpStatus(status, "POST")
+            session.ready()
+            assertEquals(BridgeAction.Emit(BridgeEvent.AutoSignInStopped(SignInStop.UNFINISHED)), session.send("refused"))
+        }
+        // A 401 is the site judging the password, so the refusal stands.
+        val session = session()
+        session.ready()
+        session.send("login")
+        session.filled("username,password")
+        session.onSignInHttpStatus(401, "POST")
+        session.ready()
+        assertEquals(BridgeAction.Emit(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED)), session.send("refused"))
+    }
+
+    @Test
+    fun aBlockBeforeTheSubmitOrOnAGetDoesNotExcuseALaterRefusal() {
+        val session = session()
+        session.ready()
+        session.onSignInHttpStatus(403, "POST")
+        session.send("login")
+        session.filled("username,password")
+        // A blocked image or tracker after the submit says nothing about the sign-in either.
+        session.onSignInHttpStatus(403, "GET")
+        session.ready()
+        assertEquals(BridgeAction.Emit(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED)), session.send("refused"))
+    }
+
+    @Test
     fun theFormBackWithoutAnErrorIsUnfinishedSoItMayBeTriedAgain() {
         val session = session()
         session.ready()
@@ -139,7 +175,7 @@ class AutoSignInSessionTest {
         session.ready()
         session.send("login")
         session.ready()
-        assertEquals(BridgeAction.AwaitCode, session.send("code"))
+        assertEquals(BridgeAction.AwaitCode(com.bendourthe.milestone.sync.mfa.CodeSource.SMS, AutoSignInSupport.CODE_WAIT_MS), session.send("code"))
         assertTrue(session.codeCommand("123456")!!.contains("123456"))
         session.ready()
         assertEquals(BridgeAction.Emit(BridgeEvent.AutoSignInStopped(SignInStop.NO_CODE)), session.send("code"))
@@ -194,6 +230,29 @@ class AutoSignInSessionTest {
         assertEquals(BridgeAction.NavigateToDashboard, session.send("timeout"))
         session.ready()
         assertEquals(BridgeAction.Emit(BridgeEvent.AutoSignInStopped(SignInStop.UNFINISHED)), session.send("timeout"))
+    }
+
+    @Test
+    fun aBalancePageWithoutABalanceAfterThePasswordIsLoadedOnceMore() {
+        // Marriott on 2026-12-18: its balance page (with search fields) showed no balance after the sign-in, and the
+        // user's Retry read it 5 seconds later from a fresh load.
+        val session = session()
+        session.ready()
+        session.send("login")
+        session.filled("username,password")
+        session.onNavigated("https://secure.chase.com/dashboard")
+        session.ready()
+        assertEquals(BridgeAction.NavigateToDashboard, session.send("timeout", ""","awaitingInput":true"""))
+        session.ready()
+        assertEquals(BridgeAction.Emit(BridgeEvent.Failed(FailureReason.Timeout)), session.send("timeout", ""","awaitingInput":true"""))
+    }
+
+    @Test
+    fun aBalancePageWithoutABalanceBeforeAnySignInIsNotReloaded() {
+        val session = session(plan = AutoSignInPlan(canFill = false, readTexts = false))
+        session.onNavigated("https://secure.chase.com/dashboard")
+        session.ready()
+        assertEquals(BridgeAction.Emit(BridgeEvent.Failed(FailureReason.Timeout)), session.send("timeout"))
     }
 
     @Test

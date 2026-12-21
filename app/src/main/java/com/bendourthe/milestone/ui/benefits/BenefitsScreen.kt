@@ -63,7 +63,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bendourthe.milestone.domain.BenefitsGroupingMode
 import com.bendourthe.milestone.domain.CardKey
-import com.bendourthe.milestone.domain.MerchantOffer
 import com.bendourthe.milestone.ui.MileStoneMark
 import com.bendourthe.milestone.ui.theme.HeaderTeal
 import androidx.compose.foundation.layout.width
@@ -111,8 +110,8 @@ fun BenefitsScreen(
     connections: ConnectionsViewModel? = null,
     /** Opens the site for a newly added sign-in of a program, in its own profile. */
     onAddSignIn: (programId: String, connectionId: String) -> Unit = { _, _ -> },
-    /** Opens an exact merchant offer detail route from Category mode. */
-    onOpenOffer: (MerchantOffer) -> Unit = {},
+    /** Opens one benefit's details from Category mode. */
+    onOpenBenefit: ((CardKey, String) -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val groupingMode by viewModel.groupingMode.collectAsStateWithLifecycle()
@@ -206,7 +205,8 @@ fun BenefitsScreen(
     }
         if (isRefreshing) com.bendourthe.milestone.ui.components.PageRefreshProgress(refreshProgress,
             cardsState?.programs?.firstOrNull { it.programId == refreshProgress?.programId }?.name,
-            cardsState?.tiles?.firstOrNull { it.key == refreshProgress?.card }?.displayName)
+            cardsState?.tiles?.firstOrNull { it.key == refreshProgress?.card }?.displayName,
+            page = com.bendourthe.milestone.sync.RefreshPage.BENEFITS)
     } }, snackbarHost = { SnackbarHost(snackbarHostState) }) { outer ->
         val showBanner = remindersOn && !allowed && (state as? BenefitsUiState.Cards)?.tiles?.isNotEmpty() == true
         Column(Modifier.fillMaxSize().padding(top = outer.calculateTopPadding())) {
@@ -258,7 +258,7 @@ fun BenefitsScreen(
                             collapsedCards = if (key in collapsedCards) collapsedCards - key else collapsedCards + key
                         },
                         onOpenCard = onOpenCard,
-                        onOpenOffer = onOpenOffer,
+                        onOpenBenefit = onOpenBenefit,
                         onRetry = viewModel::retryCategoryOverview,
                         padding = PaddingValues(bottom = outer.calculateBottomPadding()),
                         filterProgramId = selectedFilter,

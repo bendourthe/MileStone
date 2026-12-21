@@ -16,6 +16,8 @@ internal class ChaseOffersEnvelope private constructor(
     val accounts: List<String>,
     val ids: List<String>,
     private val rows: List<Row>,
+    /** Debug-only counts: Chase status names and failed detail checks; never offer content. */
+    val facts: Map<String, Int> = emptyMap(),
 ) {
     private class Row(val fields: Map<String, String?>, val add: Boolean, val check: Boolean) {
         override fun toString() = "ChaseOfferRow(<redacted>)"
@@ -46,16 +48,23 @@ internal class ChaseOffersEnvelope private constructor(
         val date = row.fields["endDate"]
         val expiry = if (date != null) runCatching { LocalDate.parse(date).toEpochDay() }.getOrNull()
             else row.fields["endTimestamp"]?.let { runCatching { LocalDate.parse(it, DateTimeFormatter.ISO_DATE_TIME).toEpochDay() }.getOrNull() }
+        // Owner report 2026-12-20: without termsAndConditionsText, Chase puts the terms at the end of the marketing copy.
+        val listedTerms = row.fields["terms"]?.let(::plain)?.takeIf(String::isNotBlank)
+        val copy = row.fields["description"]?.let(::plain)
+        val (description, terms) = if (listedTerms != null) copy to listedTerms else splitChaseCopy(copy)
         MerchantOffer(card, localId(keys, raw), row.fields["merchant"]?.takeIf(String::isNotBlank) ?: "Merchant unavailable",
             row.fields["title"]?.takeIf(String::isNotBlank) ?: "Offer details unavailable",
-            row.fields["description"]?.let(::plain), OfferEligibility.UNKNOWN, enrollment,
-            date ?: row.fields["endTimestamp"], terms = row.fields["terms"]?.let(::plain),
+            description, OfferEligibility.UNKNOWN, enrollment,
+            date ?: row.fields["endTimestamp"], terms = terms,
             category = row.fields["category"]?.takeIf(String::isNotBlank), expiryEpochDay = expiry,
             sourceFresh = serverReadFresh)
     }
 
     companion object {
         private val topKeys = setOf("version", "nonce", "complete", "limited", "accountsComplete", "accounts", "ids", "rows")
+        /** Sent only when the request asks for diagnostics. */
+        private val optionalKeys = setOf("limitFlags", "facts")
+        private val FACT_NAME = Regex("^[a-zA-Z]{1,16}:[A-Za-z_]{1,40}$|^conflict$")
         private val textBounds = mapOf("id" to 256, "category" to 128, "merchant" to 256, "title" to 1024,
             "description" to 8192, "terms" to 16384, "endDate" to 64, "endTimestamp" to 64, "state" to 16)
         private val rowKeys = textBounds.keys + setOf("add", "check")
@@ -71,16 +80,19 @@ internal class ChaseOffersEnvelope private constructor(
                     val seen = mutableSetOf<String>()
                     var complete = false; var limited = false; var accountsComplete = false
                     var accounts: List<String> = emptyList(); var ids: List<String> = emptyList(); var rows: List<Row> = emptyList()
+                    var facts: Map<String, Int> = emptyMap()
                     reader.beginObject()
                     while (reader.hasNext()) {
                         val key = reader.nextName()
-                        if (key !in topKeys || !seen.add(key)) throw Invalid()
+                        if (key !in topKeys && key !in optionalKeys || !seen.add(key)) throw Invalid()
                         when (key) {
                             "version" -> if (reader.peek() != JsonToken.NUMBER || reader.nextString() != "1") throw Invalid()
                             "nonce" -> if (reader.peek() != JsonToken.STRING || reader.nextString() != expectedNonce) throw Invalid()
                             "complete" -> complete = boolean(reader)
                             "limited" -> limited = boolean(reader)
                             "accountsComplete" -> accountsComplete = boolean(reader)
+                            "limitFlags" -> if (reader.peek() != JsonToken.NUMBER) throw Invalid() else reader.skipValue()
+                            "facts" -> facts = counts(reader)
                             "accounts" -> accounts = strings(reader, 500).also { values ->
                                 if (values.any { it.length < 6 || !ChaseBenefitsReader.isControl(it) }) throw Invalid()
                             }
@@ -98,10 +110,10 @@ internal class ChaseOffersEnvelope private constructor(
                     }
                     reader.endObject()
                     val rowIds = rows.map { it.fields.getValue("id")!! }
-                    if (reader.peek() != JsonToken.END_DOCUMENT || seen != topKeys || complete && limited ||
+                    if (reader.peek() != JsonToken.END_DOCUMENT || seen - optionalKeys != topKeys || complete && limited ||
                         accountsComplete != accounts.isNotEmpty() || rowIds.toSet().size != rowIds.size ||
                         !ids.toSet().containsAll(rowIds)) return null
-                    ChaseOffersEnvelope(complete, limited, accountsComplete, accounts, ids, rows)
+                    ChaseOffersEnvelope(complete, limited, accountsComplete, accounts, ids, rows, facts)
                 }
             } catch (_: Invalid) { null }
             catch (_: java.io.IOException) { null }
@@ -109,6 +121,17 @@ internal class ChaseOffersEnvelope private constructor(
             catch (_: IllegalArgumentException) { null }
         }
 
+        private fun counts(reader: JsonReader): Map<String, Int> {
+            val values = mutableMapOf<String, Int>()
+            reader.beginObject()
+            while (reader.hasNext()) {
+                val name = reader.nextName()
+                if (values.size >= 64 || !FACT_NAME.matches(name) || reader.peek() != JsonToken.NUMBER) throw Invalid()
+                values[name] = reader.nextInt().also { if (it < 0 || it > 5000) throw Invalid() }
+            }
+            reader.endObject()
+            return values
+        }
         private fun boolean(reader: JsonReader): Boolean {
             if (reader.peek() != JsonToken.BOOLEAN) throw Invalid()
             return reader.nextBoolean()
@@ -148,3 +171,28 @@ internal class ChaseOffersEnvelope private constructor(
         }
     }
 }
+
+/**
+ * Splits Chase marketing copy into the offer's details and its terms (owner screenshots 2026-12-20: "Offer expires
+ * 12/31/2026. Offer valid on first payment only..." follows the description and the merchant's blurb). The terms start at
+ * the first line, after at least one line of details, that opens like Chase terms; failing that, at the first such
+ * sentence inside the text. Copy that only opens like terms is all terms; copy with no such start is all details.
+ */
+internal fun splitChaseCopy(copy: String?): Pair<String?, String?> {
+    val text = copy?.trim()?.takeIf(String::isNotEmpty) ?: return null to null
+    if (CHASE_TERMS_START.containsMatchIn(text)) return null to text
+    val lines = text.split('\n')
+    val line = (1 until lines.size).firstOrNull { CHASE_TERMS_START.containsMatchIn(lines[it].trimStart()) }
+    val at = if (line != null) lines.take(line).sumOf { it.length + 1 }
+        else CHASE_TERMS_SENTENCE.find(text)?.range?.first?.takeIf { it > 0 }
+    if (at == null) return text to null
+    val details = text.substring(0, at).trim().takeIf(String::isNotEmpty)
+    val terms = text.substring(at).trim().takeIf(String::isNotEmpty)
+    return if (details == null || terms == null) text to null else details to terms
+}
+
+private val CHASE_TERMS_START = Regex(
+    "^(offers?\\s+(only\\s+)?(expires?|valid|ends?|not\\s+valid|available)\\b|valid\\s+(only|on|through|until)\\b|expires?\\s|terms\\b)",
+    RegexOption.IGNORE_CASE)
+private val CHASE_TERMS_SENTENCE = Regex("(?<=[.!?]\\s)offers?\\s+(only\\s+)?(expires?|valid)\\b", RegexOption.IGNORE_CASE)
+

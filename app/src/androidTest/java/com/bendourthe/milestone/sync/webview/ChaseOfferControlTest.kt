@@ -130,7 +130,7 @@ class ChaseOfferControlTest {
 
     @Test fun conflictingMetadataBeyondFormerDepthBoundaryStillPreventsDispatch() = fixture { view, page ->
         sharedDeepMetadata(view)
-        js(view, "deepSharedTail.memoizedProps=JSON.parse(JSON.stringify(tile[fiberKey].memoizedProps));deepSharedTail.memoizedProps.moipMerchantOffer.offerDisplayDetails={termsAndConditionsText:'Offer limited to 1 Visa card.'};")
+        js(view, "deepSharedTail.memoizedProps=JSON.parse(JSON.stringify(tile[fiberKey].memoizedProps));deepSharedTail.memoizedProps.moipMerchantOffer.offerDisplayDetails={termsAndConditionsText:'Enroll in a paid membership to receive this offer.'};")
         val row = requireNotNull(ChaseOffersPageReader(view) { 1 }.rows(page, listOf(normalId)))
         assertEquals(OfferEnrollment.UNKNOWN, row.offers(card, keys, true).single().enrollment)
         val control = ChaseOfferControl(view, keys, { true }) { context(OfferExecutionMode.PRODUCTION) }
@@ -147,7 +147,7 @@ class ChaseOfferControlTest {
     }
     @Test fun sameTileFiberTermsAndExpiryConflictsDisableTheTarget() = fixture { view,page ->
         for (change in listOf(
-            "parent.offerDisplayDetails={termsAndConditionsText:'Offer limited to 1 Visa card.'}",
+            "parent.offerDisplayDetails={termsAndConditionsText:'Enroll in a paid membership to receive this offer.'}",
             "parent.offerDetails={offerEndDate:'2026-01-01'}"
         )) {
             js(view,"(()=>{const parent=JSON.parse(JSON.stringify(tile[fiberKey].memoizedProps.moipMerchantOffer));$change;tile[fiberKey].return={memoizedProps:{accountId:'fixture-account-alpha',moipMerchantOffer:parent}};})()")
@@ -161,7 +161,7 @@ class ChaseOfferControlTest {
         js(view,"tile[fiberKey].return={memoizedProps:JSON.parse(JSON.stringify(tile[fiberKey].memoizedProps))};")
         val control=ChaseOfferControl(view,keys,{true}){context(OfferExecutionMode.PRODUCTION)}
         assertTrue(arm(control,view,page))
-        js(view,"tile[fiberKey].return.memoizedProps.moipMerchantOffer.offerDisplayDetails={termsAndConditionsText:'Offer limited to 1 Visa card.'};")
+        js(view,"tile[fiberKey].return.memoizedProps.moipMerchantOffer.offerDisplayDetails={termsAndConditionsText:'Enroll in a paid membership to receive this offer.'};")
         control.dispatchNow(command())
         assertEquals("0",js(view,"window.clicks"))
     }
@@ -201,14 +201,14 @@ class ChaseOfferControlTest {
         js(view,"tile[fiberKey].memoizedProps.moipMerchantOffer.offerDisplayDetails={termsAndConditionsText:'Ordinary offer terms',marketingCopyText:'Earn rewards on qualifying purchases.'}")
         val control=ChaseOfferControl(view,keys,{true}){context(OfferExecutionMode.PRODUCTION)}
         assertTrue(arm(control,view,page))
-        js(view,"tile[fiberKey].memoizedProps.moipMerchantOffer.offerDisplayDetails.marketingCopyText='Offer limited to one card per customer.'")
+        js(view,"tile[fiberKey].memoizedProps.moipMerchantOffer.offerDisplayDetails.marketingCopyText='Enroll in a paid membership to receive this offer.'")
         control.dispatchNow(command())
         assertEquals("0",js(view,"window.clicks"))
     }
     @Test fun carouselMarketingConflictCannotCertifyGrid() = fixture { view,page ->
         js(view,"tile[fiberKey].memoizedProps.moipMerchantOffer.offerDisplayDetails={termsAndConditionsText:'Ordinary offer terms',marketingCopyText:'Earn rewards on qualifying purchases.'}")
         addCarouselReplica(view,"Ordinary offer terms")
-        js(view,"document.querySelector('.carouselOfferTileContainer')[fiberKey].memoizedProps.children[0].props.moipMerchantOffer.offerDisplayDetails.marketingCopyText='Offer limited to one card per customer.'")
+        js(view,"document.querySelector('.carouselOfferTileContainer')[fiberKey].memoizedProps.children[0].props.moipMerchantOffer.offerDisplayDetails.marketingCopyText='Enroll in a paid membership to receive this offer.'")
         val rows=requireNotNull(ChaseOffersPageReader(view){1}.rows(page,listOf(normalId)))
         assertFalse(rows.complete)
         assertEquals(OfferEnrollment.UNKNOWN,rows.offers(card,keys,true).single().enrollment)
@@ -270,7 +270,7 @@ class ChaseOfferControlTest {
     }
 
     @Test fun conflictingCarouselCannotCertifyRestrictedGridTerms() = fixture { view,page ->
-        js(view,"tile[fiberKey].memoizedProps.moipMerchantOffer.offerDisplayDetails={termsAndConditionsText:'Offer limited to 1 Visa card.'}")
+        js(view,"tile[fiberKey].memoizedProps.moipMerchantOffer.offerDisplayDetails={termsAndConditionsText:'Enroll in a paid membership to receive this offer.'}")
         addCarouselReplica(view,"Synthetic ordinary offer terms")
         val rows=requireNotNull(ChaseOffersPageReader(view){1}.rows(page,listOf(normalId)))
         assertFalse(rows.complete)
@@ -283,7 +283,7 @@ class ChaseOfferControlTest {
         addCarouselReplica(view,"Synthetic ordinary offer terms")
         val control=ChaseOfferControl(view,keys,{true}){context(OfferExecutionMode.PRODUCTION)}
         assertTrue(arm(control,view,page))
-        js(view,"tile[fiberKey].memoizedProps.moipMerchantOffer.offerDisplayDetails.termsAndConditionsText='Offer limited to 1 Visa card.'")
+        js(view,"tile[fiberKey].memoizedProps.moipMerchantOffer.offerDisplayDetails.termsAndConditionsText='Enroll in a paid membership to receive this offer.'")
         control.dispatchNow(command());assertEquals("0",js(view,"window.clicks"))
     }
     @Test fun decorativeSvgCanDispatchOnceButItsHiddenButtonAncestorCannotArm() = fixture { view,page ->

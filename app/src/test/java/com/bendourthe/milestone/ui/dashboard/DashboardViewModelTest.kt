@@ -67,8 +67,10 @@ class DashboardViewModelTest {
             assertTrue(tile.isSyncing)
             assertFalse(tile.needsReconnect)
 
+            sync.value = mapOf("amex" to ProgramSyncState.WaitingToSignIn)
+            assertEquals("Waiting to sign in", awaitUntil { it.tiles.single().syncStatus != "Connecting..." }.tiles.single().syncStatus)
             sync.value = mapOf("amex" to ProgramSyncState.SigningIn)
-            assertEquals("Signing in...", awaitUntil { it.tiles.single().syncStatus != "Connecting..." }.tiles.single().syncStatus)
+            assertEquals("Signing in...", awaitUntil { it.tiles.single().syncStatus != "Waiting to sign in" }.tiles.single().syncStatus)
             sync.value = mapOf("amex" to ProgramSyncState.AwaitingCode)
             assertEquals("Waiting for the texted code...", awaitUntil { it.tiles.single().syncStatus != "Signing in..." }.tiles.single().syncStatus)
             sync.value = emptyMap()
@@ -79,32 +81,31 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun staleUnfinishedErrorIsHiddenOnlyWhileOpeningRecoveryIsPending() = runTest(dispatcher) {
+    fun anApprovalWaitNamesTheAppAndAnApprovalNeededTileOffersOneTap() = runTest(dispatcher) {
         accounts.addAccount("amex", AccountStatus.CONNECTED, now)
-        accounts.applySyncResult("amex", SyncResult.Failure(FailureReason.SignInUnfinished), now)
-        val recovering = MutableStateFlow(true)
-        val vm = DashboardViewModel(testCatalog, ObserveDashboard(accounts, testCatalog), settings, accounts, sync,
-            { now }, Locale.US, recoveringOnOpen = recovering)
-        vm.uiState.test {
-            val tile = awaitUntil { it.tiles.isNotEmpty() }.tiles.single()
-            assertNull(tile.errorReason)
-            assertNull(tile.syncStatus)
-            assertFalse(tile.isSyncing)
-            recovering.value = false
-            val failed = awaitUntil { it.tiles.single().errorReason != null }.tiles.single()
-            assertEquals(FailureReason.SignInUnfinished, failed.errorReason)
-            assertNull(failed.syncStatus)
+        sync.value = mapOf("amex" to ProgramSyncState.AwaitingApproval)
+        viewModel().uiState.test {
+            val waiting = awaitUntil { it.tiles.isNotEmpty() && it.tiles.single().isSyncing }.tiles.single()
+            assertEquals("Approve in your ${waiting.displayName} app", waiting.syncStatus)
+            assertTrue(waiting.awaitingApproval)
+            assertFalse(waiting.canApprove)
+
+            accounts.applySyncResult("amex", SyncResult.Failure(FailureReason.ApprovalNeeded), now)
+            sync.value = emptyMap()
+            val needed = awaitUntil { !it.tiles.single().isSyncing && it.tiles.single().errorReason != null }.tiles.single()
+            assertTrue(needed.canApprove)
+            assertFalse(needed.awaitingApproval)
         }
     }
 
     @Test
-    fun refusedPasswordAndMissingCodeRemainVisibleDuringOpeningRecovery() = runTest(dispatcher) {
+    fun refusedPasswordAndMissingCodeShowOnTheirTiles() = runTest(dispatcher) {
         accounts.addAccount("amex", AccountStatus.CONNECTED, now)
         accounts.addAccount("hilton", AccountStatus.CONNECTED, now)
         accounts.applySyncResult("amex", SyncResult.Failure(FailureReason.PasswordRefused), now)
         accounts.applySyncResult("hilton", SyncResult.Failure(FailureReason.CodeMissing), now)
         val vm = DashboardViewModel(testCatalog, ObserveDashboard(accounts, testCatalog), settings, accounts, sync,
-            { now }, Locale.US, recoveringOnOpen = MutableStateFlow(true))
+            { now }, Locale.US)
         vm.uiState.test {
             val tiles = awaitUntil { it.tiles.size == 2 }.tiles
             assertEquals(FailureReason.PasswordRefused, tiles.single { it.programId == "amex" }.errorReason)

@@ -50,17 +50,11 @@ class ChaseOffersSourceTest {
     private var linked = true
     private var signedIn = true
     private var detailCopy = false
+    private var noDedicatedTerms = false
     private var offerCount = 301
     private var virtual = false
     private var networkRead = false
-    private var forgeBrowserEvidence = false
-    private var omitRendererResources = false
-    private var rendererOnFirstViewLoadOnly = false
-    private var rendererDelayMs = 0L
-    private var missingRendererCallbacks = false
-    private val pageLoadsInView = java.util.concurrent.atomic.AtomicInteger()
     private var wrongRoutingAccount = false
-    private var changedRenderer = false
     private var issuerState = "ACTIVATED"
     private var poisonBootstrapCache = false
     private var readDelayMs = 0L
@@ -68,7 +62,6 @@ class ChaseOffersSourceTest {
     private var degradeAfterManifest = false
     private var settleAfterInitialManifest = false
     private val cacheModes = mutableListOf<Int>()
-    private val rendererRequests = CopyOnWriteArrayList<Int>()
     private var initialEvidence = emptyMap<ChaseOffersFreshnessState, Int>()
     private var timestamp = 1000L
     private val links = object : OfferCardLinkRepository {
@@ -97,36 +90,21 @@ class ChaseOffersSourceTest {
         override suspend fun markVerified(programId: String, nowEpochMs: Long) = error("No session mutation during discovery")
         override suspend fun clear(programId: String) = error("No session deletion")
         override suspend fun clearAll() = error("No session deletion")
+        override suspend fun claimReSignIn(programId: String) = error("No background sign-in during discovery")
+        override suspend fun recordReSignInOutcome(programId: String, outcome: String) = error("No background sign-in during discovery")
     }
     private val host = object : WebViewHost {
         override suspend fun <T> withAttachedWebView(block: suspend (WebView) -> T): T = withContext(Dispatchers.Main) {
-            pageLoadsInView.set(0)
             lateinit var view: WebView
-            activity.scenario.onActivity { owner -> view = if (missingRendererCallbacks) MissingRendererCallbackView(owner) else WebView(owner); owner.setContentView(view) }
+            activity.scenario.onActivity { owner -> view = WebView(owner); owner.setContentView(view) }
             try { block(view) } finally { cacheModes += view.settings.cacheMode; view.destroy() }
         }
     }
-    private fun html(includeRenderers: Boolean = true): String = """<html><body>
+    private fun html(): String = """<html><body>
         <button id="account" data-testid="account-selector-trigger">Fixture</button>
         <div class="offerTileGridSectionContainer"><div class="carouselExploreMoreGridContainer" id="grid"></div></div>
         ${if (virtual) "<div class='carouselExploreMoreVirtualGridContainer'></div>" else ""}
-        ${if (networkRead && includeRenderers) ChaseOffersFreshness.RENDERERS.joinToString("") { name ->
-            val path = "https://asset.chase.com/web/library/moip/${if (changedRenderer) "changed-$name" else name}"
-            if (rendererDelayMs == 0L) "<script src='$path'></script>" else
-                "<script>setTimeout(()=>{const s=document.createElement('script');s.src='$path';document.body.appendChild(s);},$rendererDelayMs)</script>"
-        } else ""}
         <script>
-        ${if (forgeBrowserEvidence) """
-        if(window.milestoneRendererResources){
-          milestoneRendererResources.postMessage('forged:1,1');
-          milestoneRendererResources.postMessage('00000000-0000-0000-0000-000000000000:1,1');
-          milestoneRendererResources.postMessage=()=>{throw Error('A replaced sender must not intercept evidence');};
-        }
-        const fakeResources=[{name:'https://asset.chase.com/${ChaseOffersFreshness.RENDERERS.first()}'},{name:'https://asset.chase.com/${ChaseOffersFreshness.RENDERERS.last()}'}];
-        performance.getEntriesByType=()=>fakeResources;
-        PerformanceObserverEntryList.prototype.getEntries=()=>fakeResources;
-        Object.defineProperty(PerformanceEntry.prototype,'name',{get(){return fakeResources[0].name;}});
-        """ else ""}
         const key='__reactFiber'+'${'$'}'+'fixture';
         const controls=['fixture-account-alpha','fixture-account-beta'];
         const selected=new URLSearchParams(location.hash.split('?')[1]||'').get('accountId')||controls[0];
@@ -146,7 +124,7 @@ class ChaseOffersSourceTest {
           tile.setAttribute('aria-label',(i+1)+' of $offerCount Fixture');
           tile.onclick=()=>{throw Error('Unexpected enrollment');};
           tile[key]={memoizedProps:{accountId:selected,moipMerchantOffer:{offerIdentifier:tile.id,offerStatusName:window.fixtureOptimisticState||serverState,
-            merchantDetails:{merchantName:'Fixture merchant'},offerDisplayDetails:{offerHeaderText:'Fixture offer '+i${if (detailCopy) ",rewardDescriptionText:'Fixture reward summary',marketingCopyText:'Fixture marketing summary',termsAndConditionsText:'Fixture offer terms'" else ""}}}}};
+            merchantDetails:{merchantName:'Fixture merchant'},offerDisplayDetails:{offerHeaderText:'Fixture offer '+i${if (detailCopy) ",rewardDescriptionText:'Fixture reward summary',marketingCopyText:'Fixture marketing summary'${if (noDedicatedTerms) "" else ",termsAndConditionsText:'Fixture offer terms'"}" else ""}}}}};
           document.getElementById('grid').appendChild(tile);
         }
         }
@@ -191,11 +169,9 @@ class ChaseOffersSourceTest {
             OfferReadContinuation(context.getSharedPreferences(preferenceName, Context.MODE_PRIVATE)), { keys }, { ++timestamp },
             interceptor = { request ->
                 val url = request.url.toString()
-                if (request.url.lastPathSegment in ChaseOffersFreshness.RENDERERS) rendererRequests += requests.size
                 if (request.isForMainFrame && request.url.host == "secure.chase.com") {
                     requests += url
-                    val firstLoad = pageLoadsInView.getAndIncrement() == 0
-                    WebResourceResponse("text/html", "UTF-8", ByteArrayInputStream(html(!omitRendererResources && (!rendererOnFirstViewLoadOnly || firstLoad)).toByteArray()))
+                    WebResourceResponse("text/html", "UTF-8", ByteArrayInputStream(html().toByteArray()))
                 } else if (networkRead && request.url.path in ChaseOffersFreshness.READ_PATHS) {
                     if (readDelayMs > 0) Thread.sleep(readDelayMs)
                     WebResourceResponse("application/json", "UTF-8", ByteArrayInputStream("{\"state\":\"$issuerState\"}".toByteArray()))
@@ -209,31 +185,12 @@ class ChaseOffersSourceTest {
     }
     @After fun close() { context.deleteSharedPreferences(preferenceName) }
 
-    /** Model the observed missing callback channels without altering the browser's resource loads. */
-    private class MissingRendererCallbackView(context: Context) : WebView(context) {
-        override fun setWebViewClient(client: android.webkit.WebViewClient) {
-            super.setWebViewClient(object : android.webkit.WebViewClient() {
-                override fun onPageStarted(v: WebView, url: String?, icon: android.graphics.Bitmap?) = client.onPageStarted(v, url, icon)
-                override fun onPageFinished(v: WebView, url: String?) = client.onPageFinished(v, url)
-                override fun onLoadResource(v: WebView, url: String?) {
-                    if (android.net.Uri.parse(url.orEmpty()).lastPathSegment !in ChaseOffersFreshness.RENDERERS) client.onLoadResource(v, url)
-                }
-                override fun shouldInterceptRequest(v: WebView, request: android.webkit.WebResourceRequest): WebResourceResponse? =
-                    if (request.url.lastPathSegment in ChaseOffersFreshness.RENDERERS)
-                        WebResourceResponse("application/javascript", "UTF-8", ByteArrayInputStream(ByteArray(0)))
-                    else client.shouldInterceptRequest(v, request)
-                override fun shouldOverrideUrlLoading(v: WebView, request: android.webkit.WebResourceRequest) = client.shouldOverrideUrlLoading(v, request)
-                override fun onReceivedError(v: WebView, request: android.webkit.WebResourceRequest, error: android.webkit.WebResourceError) = client.onReceivedError(v, request, error)
-                override fun onRenderProcessGone(v: WebView, detail: android.webkit.RenderProcessGoneDetail) = client.onRenderProcessGone(v, detail)
-            })
-        }
-    }
-
-    @Test fun browserLoadedRenderersStillQualifyFreshExactCardRowsWithoutNativeNotifications() = runBlocking {
-        missingRendererCallbacks = true; networkRead = true; offerCount = 2
+    // Owner report 2026-12-18: Chase renamed its offer scripts and every offer became Unknown.
+    @Test fun freshExactCardRowsQualifyWithoutAnyKnownChaseScriptNames() = runBlocking {
+        networkRead = true; offerCount = 2
         runSource()
         assertEquals(2, reads.size)
-        assertTrue("Actual loaded resources and exact native account reads must not lose every enrollment state", reads.all { read ->
+        assertTrue("A fresh exact-account read must keep the issuer's enrollment states", reads.all { read ->
             read.status == OfferReadStatus.COMPLETE && read.offers.size == 2 && read.offers.all { it.enrollment == OfferEnrollment.ADDED }
         })
         assertEquals(mapOf(ChaseOffersFreshnessState.QUALIFIED to 2), initialEvidence)
@@ -253,23 +210,6 @@ class ChaseOffersSourceTest {
         assertTrue("No other card document is opened", requests.drop(1).none { it.contains(controls[0]) })
     }
 
-    @Test fun pageTamperingCannotForgeMissingRendererResources() = runBlocking {
-        missingRendererCallbacks = true; networkRead = true; offerCount = 2
-        omitRendererResources = true; forgeBrowserEvidence = true
-        runSource()
-        assertEquals(2, reads.size)
-        assertTrue(reads.all { read -> read.offers.all { it.enrollment == OfferEnrollment.UNKNOWN } })
-        assertEquals(mapOf(ChaseOffersFreshnessState.RENDERER to 2), initialEvidence)
-    }
-
-    @Test fun browserOwnedResourcesStillQualifyWhenThePageReplacesResourceMethodsAndSender() = runBlocking {
-        missingRendererCallbacks = true; networkRead = true; offerCount = 2; forgeBrowserEvidence = true
-        runSource()
-        assertEquals(2, reads.size)
-        assertTrue(reads.all { read -> read.offers.all { it.enrollment == OfferEnrollment.ADDED } })
-        assertEquals(mapOf(ChaseOffersFreshnessState.QUALIFIED to 2), initialEvidence)
-    }
-
     @Test fun realWebViewReadsMoreThanOneBatchOnEveryLinkedCardWithoutEnrollment() = runBlocking {
         runSource()
         assertEquals(2, observations.size)
@@ -280,6 +220,15 @@ class ChaseOffersSourceTest {
         assertTrue(reads.all { it.status == OfferReadStatus.COMPLETE && it.offers.size == 301 })
         assertTrue(reads.flatMap { it.offers }.all { it.enrollment == OfferEnrollment.UNKNOWN && it.eligibility == OfferEligibility.UNKNOWN })
         assertTrue(requests.all { it.startsWith("https://secure.chase.com/web/auth/dashboard") })
+    }
+    // Owner report 2026-12-18: Chase keeps most offers' terms in the marketing copy, with no dedicated terms field.
+    @Test fun marketingCopyBecomesTheTermsWhenChaseHasNoDedicatedTerms() = runBlocking {
+        offerCount = 1; detailCopy = true; noDedicatedTerms = true
+        runSource()
+        assertEquals(2, reads.size)
+        assertTrue(reads.all { read -> read.offers.single().let {
+            it.description == "Fixture reward summary" && it.terms == "Fixture marketing summary"
+        } })
     }
     @Test fun issuerRewardAndMarketingDescriptionsAreRetainedWithoutOpeningAnOffer() = runBlocking {
         offerCount = 1; detailCopy = true
@@ -407,30 +356,12 @@ class ChaseOffersSourceTest {
         }
     }
 
-    @Test fun lateRendererCallbacksQualifyRowsBeforeTheCardViewIsReleased() = runBlocking {
-        networkRead = true; rendererDelayMs = 3_000; offerCount = 2
-        runSource()
-        assertEquals(2, reads.size)
-        assertTrue("Rows appearing before native renderer callbacks must wait within the existing read budget",
-            reads.all { read -> read.offers.size == 2 && read.offers.all { it.enrollment == OfferEnrollment.ADDED } })
-        assertTrue(initialEvidence[ChaseOffersFreshnessState.QUALIFIED] == 2)
-    }
-
-    @Test fun firstLoadRendererCallbacksQualifyEveryCardOnlyInAFreshView() = runBlocking {
-        networkRead = true; rendererOnFirstViewLoadOnly = true; offerCount = 2
-        runSource()
-        assertEquals(2, reads.size)
-        assertTrue("Each card must acquire its own native renderer evidence without inheriting discovery evidence",
-            reads.flatMap { it.offers }.all { it.enrollment == OfferEnrollment.ADDED && it.sourceFresh })
-        assertTrue(reads.all { it.status == OfferReadStatus.COMPLETE })
-    }
-
     @Test fun freshUncachedInitialReadConfirmsAddedWithoutAnyEnrollmentAction() = runBlocking {
         networkRead = true; offerCount = 2
         runSource()
         assertEquals(2, reads.size)
         assertTrue(reads.all { it.offers.size == 2 && it.status == OfferReadStatus.COMPLETE })
-        assertTrue("Initial-read evidence: $initialEvidence; script requests by document: ${rendererRequests.groupingBy { it }.eachCount()}", reads.flatMap { it.offers }.all { it.enrollment == OfferEnrollment.ADDED })
+        assertTrue("Initial-read evidence: $initialEvidence", reads.flatMap { it.offers }.all { it.enrollment == OfferEnrollment.ADDED })
         assertTrue(reads.flatMap { it.offers }.all { it.eligibility == OfferEligibility.UNKNOWN })
         assertTrue(cacheModes.all { it == android.webkit.WebSettings.LOAD_NO_CACHE })
     }
@@ -439,17 +370,13 @@ class ChaseOffersSourceTest {
         runSource()
         assertEquals(2, reads.size)
         assertTrue(reads.all { it.offers.size == 2 && it.status == OfferReadStatus.COMPLETE })
-        assertTrue("Initial-read evidence: $initialEvidence; script requests by document: ${rendererRequests.groupingBy { it }.eachCount()}", reads.flatMap { it.offers }.all { it.enrollment == OfferEnrollment.NOT_ADDED })
+        assertTrue("Initial-read evidence: $initialEvidence", reads.flatMap { it.offers }.all { it.enrollment == OfferEnrollment.NOT_ADDED })
         assertTrue(requests.size >= 3)
     }
-    @Test fun wrongAccountRequestAndChangedRendererCannotConfirmCachedAddedState() = runBlocking {
+    @Test fun wrongAccountRequestCannotConfirmCachedAddedState() = runBlocking {
         networkRead = true; wrongRoutingAccount = true; offerCount = 2
         runSource()
         assertEquals(2, reads.size)
-        assertTrue(reads.flatMap { it.offers }.all { it.enrollment == OfferEnrollment.UNKNOWN })
-        reads.clear(); queued.clear(); wrongRoutingAccount = false; changedRenderer = true
-        runSource()
-        assertEquals("Stored counts/statuses: ${reads.map { it.status to it.offers.size }}; documents: ${requests.size}; evidence: $initialEvidence", 2, reads.count { it.offers.isNotEmpty() })
         assertTrue(reads.flatMap { it.offers }.all { it.enrollment == OfferEnrollment.UNKNOWN })
     }
 

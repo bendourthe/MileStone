@@ -28,6 +28,20 @@ class RefreshDetailTest {
             assertFalse(detail.label().startsWith("Read benefits"))
         }
     }
+    @Test fun theStageLeavesTheCardPositionToTheCardRow() {
+        val detail = RefreshDetail(RefreshStep.READING_TRACKERS, 2, 5)
+        assertEquals("Reading spending and credit trackers", detail.stage())
+        assertEquals("card 2 of 5", detail.position())
+        assertEquals("Read benefits", RefreshDetail.cardOutcome("read", 5, 5).stage())
+    }
+    @Test fun aPositionNeedsBothNumbersAndACardStep() {
+        assertNull(RefreshDetail(RefreshStep.READING_CARD, 2).position())
+        assertEquals("A tally's total fills a reader's missing one", "card 2 of 3", RefreshDetail(RefreshStep.READING_CARD, 2).position(3))
+        assertNull("A position past the known total is not shown", RefreshDetail(RefreshStep.READING_CARD, 4).position(3))
+        assertNull("A found count is not a position", RefreshDetail(RefreshStep.CARDS_FOUND, 4).position(4))
+        assertNull("Offer counts stay in the stage", RefreshDetail(RefreshStep.CHECKING_OFFER, 1, 5).position())
+        assertEquals("Checking offer 1 of 5", RefreshDetail(RefreshStep.CHECKING_OFFER, 1, 5).stage())
+    }
     @Test fun outOfRangeCountsAreRejected() {
         assertThrows(IllegalArgumentException::class.java) { RefreshDetail(RefreshStep.READING_CARD, 5, 4) }
         assertThrows(IllegalArgumentException::class.java) { RefreshDetail(RefreshStep.CHECKING_OFFER, -1, 4) }

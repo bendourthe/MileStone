@@ -7,6 +7,7 @@ import com.bendourthe.milestone.domain.CardKey
 import com.bendourthe.milestone.domain.CardList
 import com.bendourthe.milestone.domain.FailureReason
 import com.bendourthe.milestone.domain.SelectorStrategy
+import com.bendourthe.milestone.sync.mfa.VerificationMethod
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -44,6 +45,18 @@ enum class SignInStop {
 
     /** The sign-in ended short of the account: on another page, or back on the form with no error shown. */
     UNFINISHED,
+
+    /** The page showed a visible robot check (CAPTCHA); MileStone never answers one. */
+    CHALLENGE,
+
+    /** A verification step offered nothing MileStone recognizes: the site changed its sign-in steps. */
+    UNKNOWN_STEP,
+
+    /** The site rejected an entered code; codes are never retried, since banks lock code entry. */
+    CODE_REJECTED,
+
+    /** Only app approval remains and nobody tapped "Approve sign-in", or the approval expired or was denied. */
+    APPROVAL_NEEDED,
 }
 
 /** Messages posted by `assets/extract.js`. */
@@ -73,6 +86,35 @@ sealed interface BridgeMessage {
     /** After MileStone's submit, the sign-in form came back showing the site's error. */
     data object Refused : BridgeMessage
 
+    /**
+     * A verification page's offered methods as counts, never labels. [inventoryId] changes whenever the page's
+     * offer changes after settling; [anotherWay] is true when the page shows a "Try another way" style control.
+     */
+    data class MethodsOffered(val inventoryId: Int, val counts: Map<VerificationMethod, Int>, val anotherWay: Boolean) : BridgeMessage
+
+    /** The page already sent a code, with no choice offered, over [channels] (SMS_CODE and/or EMAIL_CODE). */
+    data class CodeSent(val channels: Set<VerificationMethod>) : BridgeMessage
+
+    /** The page already sent an app-approval push without MileStone choosing it ("check your app"). */
+    data object ApprovalPending : BridgeMessage
+
+    /** A recognized verification page on which no method could be recognized. */
+    data object UnknownStep : BridgeMessage
+
+    /** The page shows a visible robot check (CAPTCHA). */
+    data object Challenge : BridgeMessage
+
+    /** The page acted on a `useMethod` command for [method]. */
+    data class MethodStarted(val method: VerificationMethod) : BridgeMessage
+
+    /** The page showed how [method] ended: the site rejected the code, or refused the approval. */
+    data class MethodResult(val method: VerificationMethod, val outcome: MethodOutcome) : BridgeMessage
+
+    enum class MethodOutcome { REJECTED, DENIED }
+
+    /** The page had no "another way" control to press. */
+    data object AnotherWayMissing : BridgeMessage
+
     /** Benefits mode: the card switcher's cards (name and last digits only). */
     data class Cards(val list: CardList) : BridgeMessage
 
@@ -87,7 +129,17 @@ sealed interface BridgeMessage {
         val drafts: List<BenefitDraft>,
         val ready: PageDiagnostics? = null,
         val next: String? = null,
+        /** The page's link to the card product's terms page, as its validated slug (v0.10.0 Phase 5). */
+        val termsSlug: String? = null,
     ) : BridgeMessage
+
+    /** One benefit's terms (v0.10.0 Phase 5): its [title] and the text of its terms container only. */
+    data class BenefitTerms(val title: String, val terms: String) : BridgeMessage {
+        override fun toString() = "BenefitTerms(title=${title.length} chars, terms=${terms.length} chars)"
+    }
+
+    /** A terms page sent all its terms; [headings] is how many it found. */
+    data class TermsDone(val headings: Int) : BridgeMessage
 
     /** Benefits mode: the page could not be read; [why] is one of a fixed set of reasons, [ready] as for [Benefits]. */
     data class BenefitsUnreadable(val why: String, val ready: PageDiagnostics? = null) : BridgeMessage
@@ -198,6 +250,17 @@ object BridgeProtocol {
     }.toString()
 
     /**
+     * Benefit terms mode (v0.10.0 Phase 5): read the terms page's headings and the text after each, click nothing,
+     * and report each benefit's terms, then [BridgeMessage.TermsDone].
+     */
+    fun benefitTermsConfig(spec: BenefitsSpec, nonce: String, timeoutMs: Long): String = buildJsonObject {
+        put("mode", "benefitTerms")
+        put("nonce", nonce)
+        put("timeoutMs", timeoutMs)
+        put("selectors", buildJsonObject { spec.selectors["termsHeading"]?.let { put("termsHeading", it) } })
+    }.toString()
+
+    /**
      * Chase benefits mode (ADR-0009). [listCards] asks for the card-selector sheet's cards; [targetControl] asks the
      * script to select that card first. The control id travels only between this app and the page.
      */
@@ -220,6 +283,21 @@ object BridgeProtocol {
         if (lastName.isNotEmpty()) put("lastName", lastName)
     }.toString()
 
+    /** Asks the page to act on [method] from the inventory [inventoryId]; the page re-checks the control first. */
+    fun useMethodCommand(nonce: String, method: VerificationMethod, inventoryId: Int): String = buildJsonObject {
+        put("command", "useMethod")
+        put("nonce", nonce)
+        put("method", method.name)
+        put("inventoryId", inventoryId)
+    }.toString()
+
+    /** Asks the page to press its own "Try another way" control on the verification page of [inventoryId]. */
+    fun anotherWayCommand(nonce: String, inventoryId: Int): String = buildJsonObject {
+        put("command", "anotherWay")
+        put("nonce", nonce)
+        put("inventoryId", inventoryId)
+    }.toString()
+
     fun codeCommand(nonce: String, code: String): String = buildJsonObject {
         put("command", "code")
         put("nonce", nonce)
@@ -227,14 +305,19 @@ object BridgeProtocol {
     }.toString()
 
     private const val MAX_BENEFITS_MESSAGE = 256 * 1024
-    private val BENEFITS_TYPES = setOf("cards", "benefits", "benefitsUnreadable")
+    private val BENEFITS_TYPES = setOf("cards", "benefits", "benefitsUnreadable", "benefitTerms", "termsDone")
     private val UNREADABLE_REASONS = setOf("timeout", "switch", "noSuchCard", "page")
     private val PAGES = setOf("activity", "rewards", "viewAll")
     private val TOP_FIELDS = mapOf(
         "cards" to setOf("type", "nonce", "cards", "complete"),
-        "benefits" to setOf("type", "nonce", "lastDigits", "page", "trackers", "listed", "ready", "next", "highlights"),
+        "benefits" to setOf("type", "nonce", "lastDigits", "page", "trackers", "listed", "ready", "next", "highlights", "termsPath"),
         "benefitsUnreadable" to setOf("type", "nonce", "why", "trackers", "switcher", "ready"),
+        "benefitTerms" to setOf("type", "nonce", "title", "terms"),
+        "termsDone" to setOf("type", "nonce", "headings"),
     )
+
+    /** The most benefits one terms page may report (the 2026-12-17 Platinum capture has 82). */
+    const val MAX_TERMS_HEADINGS = 200
 
     /**
      * Returns null for anything malformed or carrying a nonce other than [expectedNonce]. Benefits messages are
@@ -268,6 +351,19 @@ object BridgeProtocol {
             "code" -> BridgeMessage.CodeRequested
             "verification" -> if (json.keys == setOf("type", "nonce")) BridgeMessage.VerificationRequired else null
             "pressedAgain" -> BridgeMessage.PressedAgain
+            "methods" -> parseMethods(json)
+            "codeSent" -> parseCodeSent(json)
+            "approvalPending" -> if (json.keys == setOf("type", "nonce")) BridgeMessage.ApprovalPending else null
+            "unknownStep" -> if (json.keys == setOf("type", "nonce")) BridgeMessage.UnknownStep else null
+            "challenge" -> if (json.keys == setOf("type", "nonce")) BridgeMessage.Challenge else null
+            "anotherWayMissing" -> if (json.keys == setOf("type", "nonce")) BridgeMessage.AnotherWayMissing else null
+            "methodStarted" -> if (json.keys == setOf("type", "nonce", "method"))
+                VerificationMethod.fromName(json.string("method"))?.let { BridgeMessage.MethodStarted(it) } else null
+            "methodResult" -> if (json.keys == setOf("type", "nonce", "method", "outcome")) {
+                val method = VerificationMethod.fromName(json.string("method"))
+                val outcome = BridgeMessage.MethodOutcome.entries.firstOrNull { it.name == json.string("outcome") }
+                if (method != null && outcome != null) BridgeMessage.MethodResult(method, outcome) else null
+            } else null
             "prepared" -> if (json.keys == setOf("type", "nonce", "fields"))
                 json.string("fields")?.takeIf { FILLED_FIELDS.matches(it) }?.let { BridgeMessage.Prepared(it) } else null
             "filled" -> BridgeMessage.Filled(
@@ -307,12 +403,22 @@ object BridgeProtocol {
             val ready = PageDiagnostics.parse(json["ready"])
             // `next` is a control field: only `viewAll`, only from a Rewards page.
             val next = json["next"]?.let { field -> (field as? JsonPrimitive)?.takeIf { it.isString && it.content == "viewAll" && page == "rewards" }?.content ?: return null }
+            // `termsPath` names the card product's terms page; a path outside the fixed terms prefix is ignored.
+            val termsSlug = json["termsPath"]?.let { field ->
+                (field as? JsonPrimitive)?.takeIf { it.isString }?.content?.let(BenefitTermsReader::productSlug)
+            }
             if (digits == null || page == null || drafts == null || listsOnRewards || ready?.kind?.let { it != pageKind } == true) {
                 null
             } else {
-                BridgeMessage.Benefits(digits, page, drafts, ready, next)
+                BridgeMessage.Benefits(digits, page, drafts, ready, next, termsSlug)
             }
         }
+        "benefitTerms" -> {
+            val title = json.string("title")?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_TEXT }
+            val terms = json.string("terms")?.takeIf { it.isNotBlank() && it.length <= com.bendourthe.milestone.domain.BenefitTerms.MAX_CHARS }
+            if (title == null || terms == null) null else BridgeMessage.BenefitTerms(title, terms)
+        }
+        "termsDone" -> (json["headings"] as? JsonPrimitive)?.intOrNull?.takeIf { it in 0..MAX_TERMS_HEADINGS }?.let { BridgeMessage.TermsDone(it) }
         else -> {
             val ready = PageDiagnostics.parse(json["ready"])
             if (ready != null && ready.kind != pageKind) null else json.string("why")?.takeIf { it in UNREADABLE_REASONS }?.let { BridgeMessage.BenefitsUnreadable(it, ready) }
@@ -387,6 +493,36 @@ object BridgeProtocol {
                 else -> null
             }
         }
+    }
+
+    /** At most this many controls per method; a larger count is not a page MileStone understands. */
+    private const val MAX_METHOD_COUNT = 9
+    private const val MAX_INVENTORY_ID = 1_000_000
+    private val CODE_CHANNELS = setOf(VerificationMethod.SMS_CODE, VerificationMethod.EMAIL_CODE)
+
+    /** Exact fields, known method names only, counts 1..9 and a bounded inventory id; anything else drops the message. */
+    private fun parseMethods(json: JsonObject): BridgeMessage? {
+        if (json.keys != setOf("type", "nonce", "inventoryId", "counts", "anotherWay")) return null
+        val id = (json["inventoryId"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull?.takeIf { it in 1..MAX_INVENTORY_ID } ?: return null
+        val another = (json["anotherWay"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull ?: return null
+        val raw = json["counts"] as? JsonObject ?: return null
+        val counts = raw.entries.associate { (name, value) ->
+            val method = VerificationMethod.fromName(name) ?: return null
+            val count = (value as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull?.takeIf { it in 1..MAX_METHOD_COUNT } ?: return null
+            method to count
+        }
+        return BridgeMessage.MethodsOffered(id, counts, another)
+    }
+
+    private fun parseCodeSent(json: JsonObject): BridgeMessage? {
+        if (json.keys != setOf("type", "nonce", "channels")) return null
+        val raw = json["channels"] as? JsonArray ?: return null
+        if (raw.isEmpty() || raw.size > CODE_CHANNELS.size) return null
+        val channels = raw.map { item ->
+            (item as? JsonPrimitive)?.takeIf { it.isString }?.let { VerificationMethod.fromName(it.content) }?.takeIf { it in CODE_CHANNELS }
+                ?: return null
+        }.toSet()
+        return if (channels.size == raw.size) BridgeMessage.CodeSent(channels) else null
     }
 
     private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.jsonPrimitive?.content

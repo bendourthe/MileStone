@@ -123,4 +123,16 @@ class ChaseOffersEnvelopeTest {
         }
         assertNull(decode(packet().put("accountsComplete", true).put("accounts", JSONArray().put("fixture-account").put("fixture-account"))))
     }
+
+    @Test fun debugFactsAreCountsWithNamesThatCannotCarryOfferContent() {
+        // Owner report 2026-12-18: every Chase offer came back UNKNOWN; the debug read counts status names and failed checks.
+        val facts = JSONObject().put("status:NEW", 160).put("incomplete:endTimestamp", 160).put("conflict", 2)
+        val decoded = requireNotNull(decode(packet().put("limitFlags", 0).put("facts", facts)))
+        assertEquals(mapOf("status:NEW" to 160, "incomplete:endTimestamp" to 160, "conflict" to 2), decoded.facts)
+        assertTrue(requireNotNull(decode()).facts.isEmpty())
+        // A name with text beyond letters and underscores, or a count out of range, is refused.
+        assertNull(decode(packet().put("facts", JSONObject().put("status:Coffee Co 10%", 1))))
+        assertNull(decode(packet().put("facts", JSONObject().put("status:NEW", -1))))
+        assertNull(decode(packet().put("facts", JSONObject().put("status:NEW", "1"))))
+    }
 }

@@ -5,7 +5,7 @@
 - **Author**: Benjamin Dourthe
 - **Template**: MADR
 - **Origin**: v0.8.0 card library and purchase recommendations, T001
-- **Related**: [ADR-0003](0003-sync-only-catalog-and-reconnect.md), [ADR-0009](0009-chase-benefits.md), [ADR-0010](0010-merchant-offers.md), [CardPointers comparison](../releases/v0/v0.8/comparisons/v0.8.0-comparison-cardpointers.md)
+- **Related**: [ADR-0003](0003-sync-only-catalog-and-reconnect.md), [ADR-0009](0009-chase-benefits.md), [ADR-0010](0010-merchant-offers.md), [CardPointers comparison](../archives/v0/v0.8/comparisons/v0.8.0-comparison-cardpointers.md)
 - **Supersedes**: -
 - **Superseded by**: -
 

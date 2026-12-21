@@ -58,7 +58,6 @@ fun SettingsScreen(
 ) {
     val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
     val refreshInterval by viewModel.refreshInterval.collectAsStateWithLifecycle()
-    val refreshOffersOnOpen by viewModel.refreshOffersOnOpen.collectAsStateWithLifecycle()
     var showLicenses by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
@@ -80,7 +79,7 @@ fun SettingsScreen(
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             GroupTitle("Automatic refresh")
             Text(
-                "When every program refreshes by itself. If the phone missed that time, opening MileStone catches up. A program that failed tries again each time you open MileStone. The refresh button and a program's menu refresh any time.",
+                "When every program refreshes by itself. If the phone missed that time, opening MileStone catches up once. Opening MileStone never retries a program that failed; the refresh button and a program's menu refresh any time.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -95,12 +94,6 @@ fun SettingsScreen(
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             GroupTitle("Offers")
             offerSettings()
-            ListItem(
-                headlineContent = { Text("Refresh offers when app opens") },
-                trailingContent = { Switch(checked = refreshOffersOnOpen, onCheckedChange = null) },
-                modifier = Modifier.toggleable(value = refreshOffersOnOpen, role = Role.Switch,
-                    onValueChange = viewModel::setRefreshOffersOnOpen),
-            )
             if (benefitReminders != null) {
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 GroupTitle("Notifications")

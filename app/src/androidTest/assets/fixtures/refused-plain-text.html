@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Synthetic sign-in that refuses in plain text</title></head>
+<body>
+<form id="signin">
+  <label>Username <input type="text" name="username" autocomplete="username"></label>
+  <label>Password <input type="password" name="password"></label>
+  <div class="message" id="error"></div>
+  <button type="submit">Sign In</button>
+</form>
+<script>
+  // G22: the refusal is plain text with no alert role or live region. A second press would sign in, so a session
+  // that does not recognize the refusal reads a balance instead of stopping.
+  var presses = 0;
+  var form = document.getElementById('signin');
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (++presses === 1) {
+      document.getElementById('error').textContent = 'Incorrect username or password.';
+      return;
+    }
+    document.body.innerHTML = '<span class="points-balance">9,876</span>';
+  });
+</script>
+</body>
+</html>

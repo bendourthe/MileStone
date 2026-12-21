@@ -182,6 +182,8 @@
     document.querySelectorAll('.carouselExploreMoreVirtualGridContainer').length===0;
   const sourceAccountData=accountData(account),sourceAccounts=sourceAccountData.accounts.map(x=>x.id);
   const ids=[...offers.keys()],rows=[];
+  // Counts only, for the debug log: status names and which detail checks failed (owner report 2026-12-18: every offer UNKNOWN).
+  const facts={},bump=k=>{facts[k]=(facts[k]||0)+1;};
   if(request.mode==='rows')for(const id of ids){
     if(!wanted.has(id))continue;
     const item=offers.get(id),display=own(item.offer,'offerDisplayDetails'),merchant=own(item.offer,'merchantDetails');
@@ -189,17 +191,29 @@
     const controls=item.controls?.marked ? item.controls : replicas?.length===1 ? replicas[0] : null;
     const state=own(item.offer,'offerStatusName'),categories=own(item.offer,'offerCategories');
     const fields=detailFields(item.offer),[reward,marketing,terms,endDate,endTimestamp]=fields;
-    const description=[...new Set([reward.value,marketing.value].filter(value=>value&&value.trim()))].join('\n\n');
+    if(diagnostics){bump('status:'+(typeof state==='string'&&/^[A-Z_]{1,40}$/.test(state)?state:'OTHER'));if(item.conflict)bump('conflict');
+      ['reward','marketing','terms','endDate','endTimestamp'].forEach((n,i)=>{if(!fields[i].complete)bump('incomplete:'+n);});
+      // Field names only, never values: which display and offer fields hold text, to find where terms live (owner
+      // report 2026-12-19: two of three offers had no terms). Capped at 50 so the status and incomplete names stay under the envelope's 64-name limit.
+      const named=(prefix,object,keep)=>{if(!object||typeof object!=='object')return;
+        for(const key of Object.keys(object).slice(0,80)){if(!keep(own(object,key)))continue;
+          const name=prefix+':'+(/^[A-Za-z_]{1,40}$/.test(key)?key:'OTHER');if(name in facts||Object.keys(facts).length<50)bump(name);}};
+      named('display',display,value=>typeof value==='string'&&value.trim()!=='');
+      named('offer',item.offer,value=>value!=null&&(typeof value==='object'||typeof value==='string'&&value.trim()!==''));}
+    // Chase shows reward, marketing copy and terms in one details panel. When it has no dedicated terms field, the
+    // marketing copy carries the offer's terms, so it is stored as terms (owner report 2026-12-18).
+    const ownTerms=!!(terms.value&&terms.value.trim()),marketingTerms=!ownTerms&&!!(marketing.value&&marketing.value.trim());
+    const description=[...new Set([reward.value,marketingTerms?null:marketing.value].filter(value=>value&&value.trim()))].join('\n\n');
     const detailsComplete=fields.every(field=>field.complete)&&description.length<=8192;
     const category=Array.isArray(categories)&&categories.length===1?text(own(own(categories,'0'),'offerCategoryName'),128):null;
     rows.push({id,category,merchant:text(own(merchant,'merchantName'),256),title:text(own(display,'offerHeaderText'),1024),
-      description:text(description,8192)||null,terms:terms.value,
+      description:text(description,8192)||null,terms:marketingTerms?marketing.value:terms.value,
       endDate:endDate.complete?endDate.value:'',endTimestamp:endTimestamp.value,
       state:!item.conflict&&(detailsComplete||state==='ACTIVATED')&&['ACTIVATED','NEW','SERVED'].includes(state)?state:'UNKNOWN',
       add:!item.conflict&&controls?.add===true,check:!item.conflict&&controls?.check===true});
   }
   const packet={version:1,nonce:request.nonce,complete,limited,accountsComplete:sourceAccountData.complete,accounts:sourceAccounts,ids,rows};
-  if(diagnostics)packet.limitFlags=limitFlags;
+  if(diagnostics){packet.limitFlags=limitFlags;packet.facts=facts;}
   const result=JSON.stringify(packet);
   return result.length<=2097152?result:null;
 })(__MILESTONE_OFFERS_REQUEST__);

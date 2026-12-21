@@ -75,6 +75,11 @@ fun DashboardScreen(
     benefitsPrograms: Set<String> = emptySet(),
     onOpenBenefits: (programId: String) -> Unit = {},
     onSignIn: (programId: String) -> Unit = {},
+    /** "Approve sign-in" on a tile: one tap that starts one sign-in allowed to send an app approval (ADR-0012). */
+    onApproveSignIn: (programId: String) -> Unit = {},
+    onCancelApproval: (programId: String) -> Unit = {},
+    /** Continue in a tile's Retry dialog (ADR-0012, D7). */
+    onRetry: (programId: String, action: RetryAction) -> Unit = { _, _ -> },
     onSearch: (() -> Unit)? = null,
     refreshCardCount: Int? = null,
     refreshingPage: Boolean = false,
@@ -147,7 +152,8 @@ fun DashboardScreen(
                 onRefresh = { if (!busy && state.canRefresh) confirmPullRefresh = true },
                 modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).testTag("programsPullRefresh"),
             ) {
-                TileList(visibleState, viewModel, tileMenuItems, onSignIn, benefitsPrograms, onOpenBenefits, PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = padding.calculateBottomPadding() + 80.dp), reveal, validateReveal, onRevealInvalid, allowReorder = filterCategory == null)
+                TileList(visibleState, viewModel, tileMenuItems, onSignIn, benefitsPrograms, onOpenBenefits, PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = padding.calculateBottomPadding() + 80.dp), reveal, validateReveal, onRevealInvalid, allowReorder = filterCategory == null,
+                    onApproveSignIn = onApproveSignIn, onCancelApproval = onCancelApproval, onRetry = onRetry)
             }
         }
     }
@@ -204,6 +210,10 @@ private fun TileList(
     validateReveal: suspend (com.bendourthe.milestone.ui.search.SearchReveal) -> com.bendourthe.milestone.ui.search.SearchValidation,
     onRevealInvalid: (com.bendourthe.milestone.ui.search.SearchValidation) -> Unit,
     allowReorder: Boolean = true,
+    onApproveSignIn: (programId: String) -> Unit = {},
+    onCancelApproval: (programId: String) -> Unit = {},
+    /** Continue in a tile's Retry dialog (ADR-0012, D7). */
+    onRetry: (programId: String, action: RetryAction) -> Unit = { _, _ -> },
 ) {
     val listState = rememberLazyListState()
     var highlightedProgram by remember(reveal) { mutableStateOf<String?>(null) }
@@ -283,6 +293,9 @@ private fun TileList(
                         showDragHandle = (state.canReorder && allowReorder),
                         onRemove = { viewModel.remove(tile.programId) },
                         onErrorClick = { onSignIn(tile.programId) },
+                        onApprove = { onApproveSignIn(tile.programId) },
+                        onCancelApproval = { onCancelApproval(tile.programId) },
+                        onRetry = { action -> onRetry(tile.programId, action) },
                         onOpen = if (tile.programId in benefitsPrograms) ({ onOpenBenefits(tile.programId) }) else null,
                         extraMenuItems = { close -> tileMenuItems(tile, close) },
                         modifier = Modifier

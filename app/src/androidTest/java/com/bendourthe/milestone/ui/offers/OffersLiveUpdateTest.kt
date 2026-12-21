@@ -21,27 +21,27 @@ class OffersLiveUpdateTest {
         merchant, "Fixture offer", description = "Fixture description", terms = "Fixture terms", enrollment = OfferEnrollment.ADDED)
     private fun source(offers: List<MerchantOffer>, observed: Long) = listOf(OffersProgramUi(program,
         listOf(OffersCardUi(card, card.name, OfferSnapshot(card.key, OfferReadStatus.COMPLETE, offers, observed)))))
-    private fun tile(id: String = "fixture") = "expandableOffer_${card.cardId}_$id"
+    private fun tile(id: String = "fixture") = "offerTile_${card.cardId}_$id"
     private fun waitTile(id: String = "fixture") = rule.waitUntil(10_000) {
         rule.onAllNodesWithTag(tile(id)).fetchSemanticsNodes().isNotEmpty()
     }
 
-    @Test fun metadataUpdateKeepsTheTileAndExpandedDetailsInTheIntermediateFrame() {
+    @Test fun metadataUpdateKeepsTheTileInTheIntermediateFrameAndATapOpensTheOffer() {
         val offers = listOf(offer())
         var programs by mutableStateOf(source(offers, 1))
-        rule.setContent { MileStoneTheme { StoredOffersBrowser(programs, {}, simple = true) } }
+        val opened = mutableListOf<String>()
+        rule.setContent { MileStoneTheme { StoredOffersBrowser(programs, { opened += it.id }, simple = true) } }
         waitTile()
-        rule.onNodeWithTag(tile()).performClick()
-        rule.onNodeWithText("Fixture description", useUnmergedTree = true).assertIsDisplayed()
         rule.mainClock.autoAdvance = false
         try {
             rule.runOnIdle { programs = source(offers.map { it.copy(sourceFresh = true,
                 eligibility = OfferEligibility.ELIGIBLE, lastConfirmedAddedEpochMs = 2) }, 2) }
             rule.mainClock.advanceTimeByFrame()
             rule.onNodeWithTag(tile()).assertIsDisplayed()
-            rule.onNodeWithText("Fixture description", useUnmergedTree = true).assertIsDisplayed()
             rule.onNodeWithTag("storedOffersUpdating").assertDoesNotExist()
         } finally { rule.mainClock.autoAdvance = true }
+        rule.onNodeWithTag(tile()).performClick()
+        rule.runOnIdle { org.junit.Assert.assertEquals(listOf("fixture"), opened) }
     }
 
     @Test fun confirmedAdditionKeepsTheScrollAnchorWhileTheNewProjectionBuilds() {

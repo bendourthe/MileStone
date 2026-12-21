@@ -84,7 +84,7 @@ fun AutoSignInDialog(
                     Text("Keep your saved sign-in and change text-code reading without entering your password again.")
                     TextButton(onClick = { replaceSavedSignIn = true }) { Text("Change saved sign-in") }
                 } else {
-                Text("Save your ${program.displayName} sign-in once. MileStone signs in with it now, and again when you open MileStone after the session ends.")
+                Text("Save your ${program.displayName} sign-in once. MileStone signs in with it now, and again by itself when the session ends.")
                 OutlinedTextField(
                     value = username,
                     onValueChange = { username = it },
@@ -126,6 +126,12 @@ fun AutoSignInDialog(
                         Text("Enter codes texted by ${program.displayName}")
                     }
                 }
+                // v0.9.0 decision 6.1: codes would come only from mail notifications, which the owner keeps off (ADR-0012).
+                Text(
+                    EMAILED_CODES_LIMIT,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(
                     "Encrypted with a key that never leaves this phone. Never backed up or sent anywhere.",
                     style = MaterialTheme.typography.bodySmall,
@@ -171,3 +177,8 @@ private fun requestUnrestrictedBattery(context: Context) {
         )
     }
 }
+
+/** Why MileStone never waits for an emailed code (v0.9.0 decision 6.1, ADR-0012). */
+internal const val EMAILED_CODES_LIMIT =
+    "MileStone does not read emailed codes, because it could read them only from your mail app's notifications. " +
+        "A site that sends only an emailed code needs you to enter it."

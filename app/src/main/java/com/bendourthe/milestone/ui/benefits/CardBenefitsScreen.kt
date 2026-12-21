@@ -40,6 +40,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
@@ -70,7 +72,7 @@ fun CardBenefitsScreen(viewModel: BenefitsViewModel, key: CardKey, onBack: () ->
     validateReveal: suspend (SearchReveal, CardPageSource?) -> SearchValidation = { _, _ -> SearchValidation.UNAVAILABLE },
     onRevealInvalid: (SearchValidation) -> Unit = {}, snackbarHostState: androidx.compose.material3.SnackbarHostState? = null,
     onRefresh: (() -> Unit)? = null, onStopRefresh: (() -> Unit)? = null, isRefreshing: Boolean = false,
-    refreshProgress: com.bendourthe.milestone.sync.RefreshProgress? = null) {
+    refreshProgress: com.bendourthe.milestone.sync.RefreshProgress? = null, onOpenBenefit: ((String) -> Unit)? = null) {
     val flow = remember(key) { viewModel.card(key) }
     val page by flow.collectAsStateWithLifecycle(initialValue = LOADING)
     var showWelcome by rememberSaveable(key.programId, key.cardId) { mutableStateOf(false) }
@@ -96,7 +98,8 @@ fun CardBenefitsScreen(viewModel: BenefitsViewModel, key: CardKey, onBack: () ->
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Benefits") }
         }
         if (isRefreshing) com.bendourthe.milestone.ui.components.PageRefreshProgress(refreshProgress,
-            cardLabel = page?.displayName?.takeIf { refreshProgress?.card == key })
+            cardLabel = page?.displayName?.takeIf { refreshProgress?.card == key },
+            page = com.bendourthe.milestone.sync.RefreshPage.BENEFITS)
     } }, snackbarHost = { snackbarHostState?.let { androidx.compose.material3.SnackbarHost(it) } }) { padding ->
         val current = page
         if (current == null || current === LOADING) {
@@ -207,7 +210,8 @@ fun CardBenefitsScreen(viewModel: BenefitsViewModel, key: CardKey, onBack: () ->
                         }
                     }
                     items(section.items, key = { it.key }) { item ->
-                        BenefitRow(item, highlighted = reveal?.consumed == true && !reveal.invalidated && target?.benefitKey == item.key)
+                        BenefitRow(item, highlighted = reveal?.consumed == true && !reveal.invalidated && target?.benefitKey == item.key,
+                            onOpen = onOpenBenefit?.let { open -> { open(item.key) } })
                     }
                 }
             }
@@ -225,8 +229,11 @@ fun CardBenefitsScreen(viewModel: BenefitsViewModel, key: CardKey, onBack: () ->
 }
 
 @Composable
-internal fun BenefitRow(item: BenefitUi, highlighted: Boolean = false) {
+internal fun BenefitRow(item: BenefitUi, highlighted: Boolean = false, onOpen: (() -> Unit)? = null) {
     ElevatedCard(Modifier.fillMaxWidth().then(if (highlighted) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium) else Modifier)
+        .then(if (onOpen != null) Modifier.clip(MaterialTheme.shapes.medium)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Open details", onClick = onOpen)
+            .testTag("benefitRow:${item.key}") else Modifier)
         .semantics(mergeDescendants = true) { if (highlighted) { stateDescription = "Search result"; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite } }) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (highlighted) Text("Search result", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)

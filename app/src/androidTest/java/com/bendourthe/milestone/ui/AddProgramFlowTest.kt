@@ -70,8 +70,6 @@ class AddProgramFlowTest {
     }
 
     private val settings = object : SettingsRepository {
-        override val refreshOffersOnOpen = kotlinx.coroutines.flow.MutableStateFlow(true)
-        override suspend fun setRefreshOffersOnOpen(enabled: Boolean) { refreshOffersOnOpen.value = enabled }
 
         private val state = MutableStateFlow(SortMode.ALPHABETICAL)
         override val sortMode = state

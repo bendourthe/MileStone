@@ -1,5 +1,12 @@
 # MileStone: Progress Dashboard
 
+## Queued Plans (2026-12-15)
+
+Owner order: v0.9.0 sign-in robustness, then v0.10.0 refresh and benefits fixes.
+
+- [x] v0.9.0 Sign-In Robustness (released 2026-12-21, PR #58): [plan](releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md), 9 phases, 42 tasks. Multi-method sign-in with fallback, background re-sign-in (3 per program per day, none 22:00 to 07:00), one-tap app approval, CAPTCHA stop, sign-in lanes, emailed codes or the stated limit, Retry dialog, browser swipes, gaps G11, G12, G14, G16, G22. ADR-0012, Room 10 to 11.
+- [x] v0.10.0 Refresh and Benefits Fixes (released 2026-12-21, PR #59): [plan](releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md), renamed from v0.9.0 on 2026-12-15. Runs after v0.9.0; ADR-0013, Room 11 to 12.
+
 ## v0.7.0 Benefits Category Grouping (Shipped and Archived)
 
 Before the owner UI changes, implemented and locally qualified `v0.7.0` on branch `feat/v0.7.0-benefits-category-grouping` in `C:\Users\BEDOURTHE\.worktrees\milestone\2026-12-09-v0.7.0-benefits-category-grouping` (Phases 1-4 local work complete; `T001`-`T018` checked; `T019` held before remote push/PR/release per owner Option B instruction). Canonical qualification passed in `reports/v07-final-qualified/summary.md` (`source_sha256=c94009f9d18161caa821d3a94eb3b14d3b572c3f8df9a1ae2e6c5db6ec259ef7`, debug APK SHA-256 `2cd7a5f7b014bbd3eed51adbb7989beec51a83b8463d93e1d09c6cd6ff5ed1e8`): `full` passed all 7 groups (931 unit cases, 0 failures, 0 errors, 16 existing skips, 11998/16860 = 71.16% unit coverage, `handbook-freshness` PASS, `handbook-render` PASS, `security` PASS with 0 findings), `platform` passed both groups on `emulator-5554` (324 instrumentation cases, 0 failures, 0 errors, 0 skips, 15351/16862 = 91.04% paired combined line coverage, optimized Search `p95 = 96.6015 ms <= 200 ms` with 30 samples and 3 warmups, synthetic 25-program/100-card/2,020-benefit/34-offer projection `896.54 ms`), and `report` passed. Evidence: [v0.7.0 last-phase evidence](archives/v0/v0.7/development/v0.7.0-last-phase-evidence.md). Released as tag `v0.7.0`; the closed v0.7 records, with a finalized known-gaps ledger (0 open; 37 inherited items migrated to v0.8), are in the [v0.7 archive](archives/v0/v0.7/).
@@ -10,7 +17,7 @@ Before the owner UI changes, implemented and locally qualified `v0.7.0` on branc
 - [x] Confirm saved grouping persistence with the owner and verify the five corrected institution-navigation tests on the emulator. The full profile passed on the corrected test sources (reports/v07-final-qualified-3).
 - [x] Verify the owner-reviewed candidate on the emulator (324 cases, 0 failures, 0 errors, 0 skips, 91.10% combined coverage, Search p95 92.008 ms).
 - [x] Pass the final combined report and merge [PR #40](https://github.com/bendourthe/MileStone/pull/40) into develop after the required CI result passes (T019).
-- [x] Publish v0.7.0, carry the 37 inherited gaps to [v0.8](releases/v0/v0.8/known-gaps.md), and archive v0.7.
+- [x] Publish v0.7.0, carry the 37 inherited gaps to [v0.8](archives/v0/v0.8/known-gaps.md), and archive v0.7.
 
 ## v0.6.0 Shipped and Archived
 
@@ -597,18 +604,18 @@ The current read-only checks leave v0.1 remote-approval/archive predicates, v0.2
 
 **Current full-local qualification, 2026-11-28:** All seven groups pass at source d1824377: 808 unit cases, zero failures/errors, 14 existing skips, 74.77% unit-only line coverage, current handbook freshness/render and zero security findings. T012 is locally checked. exec:41650 is now running complete 268-case emulator runtime and paired coverage. The final platform result, live Ink/source acceptance, native reconciliation and integration/release remain open. Later plan readiness and official-source discovery are recorded without changing v0.7/v0.8 or their completion marks.
 
-## v0.8.1 Benefit Progress Hotfix (Integrated, Release in Progress)
+## v0.8.1 Benefit Progress Hotfix (Released)
 
-Implementation run, 2026-12-12 to 2026-12-14, on branch `fix/v0.8.1-benefit-progress`. After one Benefits refresh, every Amex and Chase credit shows a progress bar; the owner accepted it on the phone. See the [last-phase evidence](releases/v0/v0.8/development/v0.8.1-last-phase-evidence.md). [PR #52](https://github.com/bendourthe/MileStone/pull/52) passed the required CI result and merged into develop at `04f1cbe` on 2026-12-14.
+Implementation run, 2026-12-12 to 2026-12-14, on branch `fix/v0.8.1-benefit-progress`. After one Benefits refresh, every Amex and Chase credit shows a progress bar; the owner accepted it on the phone. See the [last-phase evidence](archives/v0/v0.8/development/v0.8.1-last-phase-evidence.md). [PR #52](https://github.com/bendourthe/MileStone/pull/52) passed the required CI result and merged into develop at `04f1cbe` on 2026-12-14.
 
 - [x] Phase 1: coverage diagnostics, read budget sized by card count, title match, badge amounts, missing-amount reasons.
 - [x] Phase 2: in-page expansion, Chase credit pages, $0 for untracked credits, Spending goals; local gate, deep pass, owner acceptance (T018); integration merged on green (T019).
-- [ ] Publish v0.8.1, carry the open gaps to v0.9, and archive v0.8.
+- [x] Publish v0.8.1 (tag `v0.8.1`), carry the 43 open gaps to v0.9, and archive v0.8.
 - [ ] Next: the sign-in robustness plan (owner requirement, before v0.9.0), then the v0.9.0 refresh and benefits fixes plan.
 
 ## v0.8.0 Card Library and Purchase Recommendations (Released)
 
-Implementation run, 2026-12-11 to 2026-12-12, on branch `feat/v0.8.0-adoption-cardpointers` in `C:\Users\BEDOURTHE\.worktrees\milestone\2026-12-11-v0.8.0-adoption-cardpointers`. Phases 1-6 are committed locally (`22ba186`, `1f08ae6`, `5da2d99`, `7dc8524`, `3b24d17`, `09e651f`; T001-T019 met). The bundled library is revision 3: 14 US and Canadian institutions, 268 products, 185 reviewed and 70 partial in the frozen inventories, named blocked conditions in [catalog-coverage.md](releases/v0/v0.8/development/catalog-coverage.md). Phase 7 passed its local gate on 2026-12-12: full (1,004 unit cases, 0 failures, 71.83% coverage), platform (335 device cases, 0 failures, 0 skips, 91.33% combined coverage; Search p95 29.8 ms, Purchase p95 37.6 ms, both under 200 ms) and report, in `reports/v080-final3`; the owner accepted it on the phone (T027). See the [last-phase evidence](releases/v0/v0.8/development/v0.8.0-last-phase-evidence.md). [PR #47](https://github.com/bendourthe/MileStone/pull/47) passed the required CI result after one test-ordering fix and merged into develop at `49b240a` on 2026-12-12.
+Implementation run, 2026-12-11 to 2026-12-12, on branch `feat/v0.8.0-adoption-cardpointers` in `C:\Users\BEDOURTHE\.worktrees\milestone\2026-12-11-v0.8.0-adoption-cardpointers`. Phases 1-6 are committed locally (`22ba186`, `1f08ae6`, `5da2d99`, `7dc8524`, `3b24d17`, `09e651f`; T001-T019 met). The bundled library is revision 3: 14 US and Canadian institutions, 268 products, 185 reviewed and 70 partial in the frozen inventories, named blocked conditions in [catalog-coverage.md](archives/v0/v0.8/development/catalog-coverage.md). Phase 7 passed its local gate on 2026-12-12: full (1,004 unit cases, 0 failures, 71.83% coverage), platform (335 device cases, 0 failures, 0 skips, 91.33% combined coverage; Search p95 29.8 ms, Purchase p95 37.6 ms, both under 200 ms) and report, in `reports/v080-final3`; the owner accepted it on the phone (T027). See the [last-phase evidence](archives/v0/v0.8/development/v0.8.0-last-phase-evidence.md). [PR #47](https://github.com/bendourthe/MileStone/pull/47) passed the required CI result after one test-ordering fix and merged into develop at `49b240a` on 2026-12-12.
 
 - [x] Phases 1-6: library contract, multi-provider catalog and maintenance tool, manual wallet, purchase engine, offer integration, Purchase and library screens.
 - [x] Phase 7 local gate: full, platform and report profiles; owner acceptance on the phone (T027).
@@ -617,9 +624,9 @@ Implementation run, 2026-12-11 to 2026-12-12, on branch `feat/v0.8.0-adoption-ca
 
 ### Planning record
 
-Planning checkpoint, 2026-11-21: [CardPointers comparison](releases/v0/v0.8/comparisons/v0.8.0-comparison-cardpointers.md) seeds the owner-approved v0.8.0 plan. The owner rejected Amex/Chase-only library coverage and selected asking only for missing purchase context. Seven review lenses ran and all seven unique findings were resolved. Planning refresh, 2026-12-11: v0.6.0 and v0.7.0 shipped, so the plan was re-validated against the integrated tree; see the [refresh record](releases/v0/v0.8/development/planning/plan-refresh-20261211.md). All implementation tasks remain open; approval covers the planning documents only.
+Planning checkpoint, 2026-11-21: [CardPointers comparison](archives/v0/v0.8/comparisons/v0.8.0-comparison-cardpointers.md) seeds the owner-approved v0.8.0 plan. The owner rejected Amex/Chase-only library coverage and selected asking only for missing purchase context. Seven review lenses ran and all seven unique findings were resolved. Planning refresh, 2026-12-11: v0.6.0 and v0.7.0 shipped, so the plan was re-validated against the integrated tree; see the [refresh record](archives/v0/v0.8/development/planning/plan-refresh-20261211.md). All implementation tasks remain open; approval covers the planning documents only.
 
 - [x] Compare product-library, offer-enrollment and purchase-recommendation patterns, including source-security and reverse-engineering assessments.
 - [x] Proposed v0.6 and v0.7 plan amendments: superseded, because both versions shipped without them; the v0.8 refresh absorbs what still applies.
-- [x] Finalize the owner-confirmed [plan](releases/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md) with the broader provider coverage, missing-context decision and [seven-lens review](releases/v0/v0.8/development/planning/plan-review.md).
+- [x] Finalize the owner-confirmed [plan](archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md) with the broader provider coverage, missing-context decision and [seven-lens review](archives/v0/v0.8/development/planning/plan-review.md).
 - [ ] Refresh the plan against the integrated v0.6/v0.7 tree and complete green planning-document integration through PR27. Implementation remains separately unapproved.

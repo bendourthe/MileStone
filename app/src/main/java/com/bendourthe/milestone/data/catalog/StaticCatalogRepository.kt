@@ -102,6 +102,7 @@ class StaticCatalogRepository : CatalogRepository {
             textKeywords: Set<String> = setOf(id, name.lowercase(java.util.Locale.ROOT)),
             asksLastName: Boolean = false,
             benefits: BenefitsSpec? = null,
+            approvalAppName: String? = APPROVAL_APP_NAMES[id],
         ) = Program(
             programId = id,
             displayName = name,
@@ -120,7 +121,11 @@ class StaticCatalogRepository : CatalogRepository {
             textKeywords = textKeywords,
             asksLastName = asksLastName,
             benefits = benefits,
+            approvalAppName = approvalAppName,
         )
+
+        /** Issuer apps that approve sign-ins, by program (ADR-0012); other programs use their display name. */
+        private val APPROVAL_APP_NAMES = mapOf("amex" to "Amex", "chase" to "Chase", "capitalone" to "Capital One")
 
         /**
          * Verified against the 2026-11-12 captures of four cards (ADR-0008): Amex's own test ids, plus the h4 inside a
@@ -129,7 +134,7 @@ class StaticCatalogRepository : CatalogRepository {
         val AMEX_BENEFITS = BenefitsSpec(
             entryUrl = "https://global.americanexpress.com/rewards",
             host = "global.americanexpress.com",
-            paths = setOf("/rewards", "/card-benefits/activity", "/card-benefits/view-all"),
+            paths = setOf("/rewards", "/card-benefits/activity", "/card-benefits/view-all", "/card-benefits/terms"),
             selectors = mapOf(
                 "combobox" to "[data-testid=simple_switcher_combobox]",
                 "option" to "[data-testid=simple_switcher_listbox] [role=option]",
@@ -153,6 +158,10 @@ class StaticCatalogRepository : CatalogRepository {
                 "viewAllLink" to "a[href*='/card-benefits/view-all']",
                 "rewardsPath" to "/rewards",
                 "viewAllPath" to "/card-benefits/view-all",
+                // The card product's terms page, one per product, linked from the view-all page (2026-12-17 captures).
+                "termsLink" to "a[href*='/card-benefits/terms/']",
+                "termsPath" to "/card-benefits/terms/",
+                "termsHeading" to "main div.font-weight-bold",
             ),
         )
 
@@ -187,6 +196,8 @@ class StaticCatalogRepository : CatalogRepository {
                 "creditDetail" to "[data-testid=benefit-status-tile]",
                 "creditTracker" to "[data-testid=benefit-status-tracker-container]",
                 "creditStatus" to "[data-testid=iconFooterTitle]",
+                // Each benefit's terms, with its h3 title, in the page's slide-in panel (2026-12-17 captures).
+                "terms" to "div.termsAndConditions",
             ),
             adapter = BenefitsAdapter.CHASE,
         )

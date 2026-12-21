@@ -71,3 +71,35 @@
 **Avoid**: Card product, cardholder account, universal point value.
 
 **Relationships**: Many card products can earn the same program's units, and a program can exist without an associated card or connected account.
+
+## Verification Method
+
+**Definition**: One way a site lets a signed-in user prove identity after the password: app approval, texted code, emailed code, voice call, authenticator, or passkey.
+
+**Avoid**: MFA option, second factor choice, delivery channel.
+
+**Relationships**: Offered in a method inventory reported by the page script; chosen by the sign-in router. "Another way" is a navigation link that reveals more methods, not a method.
+
+## Session End
+
+**Definition**: The moment a session read for a program that was connected lands on the site's sign-in form or signed-out marker, opening one generation in which background sign-in may try once.
+
+**Avoid**: Logout, expiry guess, timeout.
+
+**Relationships**: A timeout, network error, or unknown page is not a session end. A successful read or sign-in closes the generation.
+
+## Presence
+
+**Definition**: The two minutes after the user taps Refresh, Retry, Continue, or Approve sign-in for a program, measured on the device's elapsed clock, during which MileStone may trigger an app approval for that program.
+
+**Avoid**: App open, foreground, user active.
+
+**Relationships**: Opening or resuming the app is not presence; background runs never have presence.
+
+## Auto-Push Program
+
+**Definition**: A program whose site sends an app-approval push by itself as soon as the password is accepted, without MileStone choosing a method.
+
+**Avoid**: Push-only program, app-approval program.
+
+**Relationships**: Owner decision 2026-12-15 keeps such programs in background sign-in, inside the daily cap and quiet hours.

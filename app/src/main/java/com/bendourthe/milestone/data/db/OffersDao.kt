@@ -51,4 +51,7 @@ interface OffersDao {
     @Query("UPDATE offer_snapshots SET status = 'FAILED' WHERE programId = :programId AND cardId = :cardId")
     suspend fun invalidateProductSnapshot(programId: String, cardId: String)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun addHistory(addition: OfferAdditionEntity)
+    @Query("DELETE FROM merchant_offers WHERE programId IN (:programs)") suspend fun deleteOffers(programs: List<String>)
+    @Query("DELETE FROM offer_source_presence WHERE programId IN (:programs)") suspend fun deletePresence(programs: List<String>)
+    @Query("DELETE FROM offer_snapshots WHERE programId IN (:programs)") suspend fun deleteSnapshots(programs: List<String>)
 }

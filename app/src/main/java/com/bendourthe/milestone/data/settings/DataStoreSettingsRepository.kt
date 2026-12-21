@@ -44,20 +44,12 @@ class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : S
         store.edit { it[REFRESH_INTERVAL] = interval.name }
     }
 
-    override val refreshOffersOnOpen: Flow<Boolean> = prefs
-        .map { it[REFRESH_OFFERS_ON_OPEN] ?: true }
-        .distinctUntilChanged()
-
-    override suspend fun setRefreshOffersOnOpen(enabled: Boolean) {
-        store.edit { it[REFRESH_OFFERS_ON_OPEN] = enabled }
-    }
-
     companion object {
         const val STORE_NAME = "settings"
         private const val TAG = "MileStoneSettings"
         /** A new key, because "sortMode" holds choices made before By category existed and became the default. */
         private val SORT_MODE = stringPreferencesKey("sortModeV2")
         private val REFRESH_INTERVAL = stringPreferencesKey("refreshInterval")
-        private val REFRESH_OFFERS_ON_OPEN = booleanPreferencesKey("refreshOffersOnOpen")
+        // "refreshOffersOnOpen" stays in existing stores unread: opening MileStone no longer refreshes (ADR-0013).
     }
 }

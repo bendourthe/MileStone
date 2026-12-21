@@ -61,10 +61,8 @@ class ChaseOfferActionPortTest {
     private var enrollmentDelay=0L
     private var watchLifetime=false
     private var poisonRouting=false
-    private var poisonRenderer=false
     private enum class SnapshotHydration { NONE, IDS, ACCOUNTS, CHURN, REMOVE_TARGET, LATE_TARGET }
     private var nativeFallbackOnly=false
-    private var rendererOnFirstViewLoadOnly=false
     private val pageLoadsInView=AtomicInteger(0)
     private var mirrorSetupDelay=0L
     private var confirmationDocumentDelay=0L
@@ -93,6 +91,8 @@ class ChaseOfferActionPortTest {
         override suspend fun markVerified(programId:String,nowEpochMs:Long)=error("No session mutation")
         override suspend fun clear(programId:String)=error("No session deletion")
         override suspend fun clearAll()=error("No session deletion")
+        override suspend fun claimReSignIn(programId:String)=error("No background sign-in")
+        override suspend fun recordReSignInOutcome(programId:String,outcome:String)=error("No background sign-in")
     }
     private val host=object:WebViewHost{
         override suspend fun <T> withAttachedWebView(block:suspend(WebView)->T):T=withContext(Dispatchers.Main){
@@ -112,7 +112,6 @@ class ChaseOfferActionPortTest {
                             super.evaluateJavascript(canonicalManifest(script)){value->
                                 if(super.getUrl()?.contains("fixtureCanonical=1")==true){
                                     canonicalTransitions.incrementAndGet()
-                                    ChaseOffersFreshness.RENDERERS.forEach{name->webViewClient.onLoadResource(this,"https://asset.chase.com/web/library/moip/$name")}
                                 }
                                 callback?.onReceiveValue(if(alreadyCanonical)value else "null")
                             }
@@ -230,11 +229,10 @@ class ChaseOfferActionPortTest {
             return result;
         })()"""
     }
-    private fun html(includeRenderers:Boolean=true)="""<html><style>[data-testid='commerce-tile']{width:200px;height:100px}
+    private fun html()="""<html><style>[data-testid='commerce-tile']{width:200px;height:100px}
       svg{width:40px;height:40px}</style><body>
       <button id='account' data-testid='account-selector-trigger'>Fixture</button>
       <div class='offerTileGridSectionContainer'><div id='grid' class='carouselExploreMoreGridContainer'></div></div>
-      ${ChaseOffersFreshness.RENDERERS.filterNot{!includeRenderers||nativeFallbackOnly||poisonRenderer&&mutations.isNotEmpty()}.joinToString(""){name->"<script src='https://asset.chase.com/web/library/moip/$name'></script>"}}
       <script>
       const key='__reactFiber'+'${'$'}'+'fixture';
       const selected=new URLSearchParams(location.hash.split('?')[1]||'').get('accountId')||'fixture-account-alpha';
@@ -255,8 +253,7 @@ class ChaseOfferActionPortTest {
         val path=request.url.path
         if(request.isForMainFrame){
             if(documentRequests.incrementAndGet()>=3&&confirmationDocumentDelay>0)Thread.sleep(confirmationDocumentDelay)
-            val firstLoad=pageLoadsInView.getAndIncrement()==0
-            return WebResourceResponse("text/html","UTF-8",ByteArrayInputStream(html(!rendererOnFirstViewLoadOnly||firstLoad).toByteArray()))
+            return WebResourceResponse("text/html","UTF-8",ByteArrayInputStream(html().toByteArray()))
         }
         if(path=="/fixture-bank-enroll"){
             assertEquals("POST",request.method)
@@ -270,7 +267,7 @@ class ChaseOfferActionPortTest {
         if(path in ChaseOffersFreshness.READ_PATHS){
             val route=request.requestHeaders.entries.single{it.key.equals("path-params",true)}.value
             val account=JSONObject(route).getJSONArray("primaryDigitalAccountIdentifierList").getString(0)
-            val state=if(account in added || (poisonRouting||poisonRenderer)&&mutations.isNotEmpty())"ACTIVATED" else "SERVED"
+            val state=if(account in added || poisonRouting&&mutations.isNotEmpty())"ACTIVATED" else "SERVED"
             return WebResourceResponse("application/json","UTF-8",ByteArrayInputStream("{\"state\":\"$state\"}".toByteArray()))
         }
         return WebResourceResponse("application/javascript","UTF-8",ByteArrayInputStream(ByteArray(0)))
@@ -297,15 +294,7 @@ class ChaseOfferActionPortTest {
         assertEquals(OfferActionCounts(added=2),ledger.observeCounts("chase").first())
         for(card in cards)assertEquals(1,store.observeOffers(card).first().additionHistory.size)
     }
-    @Test fun firstLoadRendererCallbacksStillRequireFreshCardAndMirrorConfirmation()=runBlocking{
-        rendererOnFirstViewLoadOnly=true
-        execute()
-        assertEquals(accounts.toSet(),mutations.toSet())
-        assertEquals(2,mutations.size)
-        assertEquals(OfferActionCounts(added=2),ledger.observeCounts("chase").first())
-        for(card in cards)assertEquals(1,store.observeOffers(card).first().additionHistory.size)
-    }
-    @Test fun nativeRendererFallbackSurvivesSameDocumentRouting()=runBlocking{
+    @Test fun sameDocumentRoutingStillAddsAndConfirmsEveryCard()=runBlocking{
         nativeFallbackOnly=true
         execute()
         assertTrue(canonicalTransitions.get()>=accounts.size)
@@ -416,7 +405,7 @@ class ChaseOfferActionPortTest {
         for(card in cards)assertEquals(1,store.observeOffers(card).first().additionHistory.size)
     }
     @Test fun oversizedMarketingCannotConcealACardRestriction()=runBlocking{
-        firstCardDescription="Offer limited to one card per customer. "+"x".repeat(8193)
+        firstCardDescription="Enroll in a paid membership to receive this offer. "+"x".repeat(8193)
         execute()
         assertEquals(listOf(accounts[1]),mutations.toList())
         assertEquals(OfferActionCounts(added=1,pending=1),ledger.observeCounts("chase").first())
@@ -424,7 +413,7 @@ class ChaseOfferActionPortTest {
         assertEquals(1,store.observeOffers(cards[1]).first().additionHistory.size)
     }
     @Test fun marketingRestrictionCannotBeHiddenByDedicatedOrdinaryTerms()=runBlocking{
-        timestampOnly=true;firstCardDescription="Offer limited to one card per customer."
+        timestampOnly=true;firstCardDescription="Enroll in a paid membership to receive this offer."
         execute()
         assertEquals(listOf(accounts[1]),mutations.toList())
         assertEquals(OfferActionCounts(added=1,pending=1),ledger.observeCounts("chase").first())
@@ -466,47 +455,30 @@ class ChaseOfferActionPortTest {
         for(card in cards)assertEquals(1,store.observeOffers(card).first().additionHistory.size)
     }
     @Test fun unverifiedRestrictionOnFirstCardDoesNotBlockIndependentSecondCard()=runBlocking{
-        firstCardTerms="This offer is limited to 1 Visa card."
+        firstCardTerms="Enroll in a paid membership to receive this offer."
         execute()
         assertEquals(listOf(accounts[1]),mutations.toList())
         assertEquals(OfferActionCounts(added=1,pending=1),ledger.observeCounts("chase").first())
         assertEquals(OfferPendingReason.RESTRICTION_UNVERIFIED,ledger.observeCardWork(cards[0]).first().single().reason)
     }
-    @Test fun unfamiliarCardCapacityStaysPendingWithoutBlockingTheIndependentCard()=runBlocking{
-        firstCardTerms="Only a pair of eligible cards may receive this offer."
+    // Owner decision 2026-12-18 (The Farmer's Dog): card-count wording is added on every card that shows it.
+    @Test fun cardCountWordingStillAddsBothCardsInEitherDiscoveryOrder()=runBlocking{
+        firstCardTerms="This offer is limited to 1 U.S. Bank credit card. Only a pair of eligible cards may receive this offer."
         execute(order=listOf(1,0))
-        assertEquals(listOf(accounts[1]),mutations.toList())
-        assertEquals(OfferActionCounts(added=1,pending=1),ledger.observeCounts("chase").first())
-        assertEquals(OfferPendingReason.RESTRICTION_UNVERIFIED,ledger.observeCardWork(cards[0]).first().single().reason)
-    }
-    @Test fun shortAvailabilityLimitStaysPendingWithoutBlockingTheIndependentCard()=runBlocking{
-        firstCardTerms="Offer valid for a few eligible cards."
-        execute()
-        assertEquals(listOf(accounts[1]),mutations.toList())
-        assertEquals(OfferActionCounts(added=1,pending=1),ledger.observeCounts("chase").first())
-        assertEquals(OfferPendingReason.RESTRICTION_UNVERIFIED,ledger.observeCardWork(cards[0]).first().single().reason)
-    }
-    @Test fun numericRestrictionRemainsPendingWithReversedDiscoveryOrder()=runBlocking{
-        firstCardTerms="This offer is limited to 1 U.S. Bank credit card."
-        execute(order=listOf(1,0))
-        assertEquals(listOf(accounts[1]),mutations.toList())
-        assertEquals(OfferActionCounts(added=1,pending=1),ledger.observeCounts("chase").first())
-        assertEquals(OfferPendingReason.RESTRICTION_UNVERIFIED,ledger.observeCardWork(cards[0]).first().single().reason)
+        assertEquals(accounts.toSet(),mutations.toSet());assertEquals(2,mutations.size)
+        assertEquals(OfferActionCounts(added=2),ledger.observeCounts("chase").first())
     }
     private suspend fun verifyBadMirror(){
         execute(limit=1)
         assertEquals(OfferActionCounts(unknown=1,pending=1),ledger.observeCounts("chase").first())
         assertTrue(store.observeOffers(cards[0]).first().additionHistory.isEmpty())
-        poisonRouting=false;poisonRenderer=false
+        poisonRouting=false
         execute(limit=2)
         assertEquals(1,mutations.count{it==accounts[0]})
         assertEquals(OfferActionCounts(added=2),ledger.observeCounts("chase").first())
     }
     @Test fun wrongAccountMirrorCannotConfirmPoisonedActivatedDisplay()=runBlocking{
         poisonRouting=true;verifyBadMirror()
-    }
-    @Test fun missingRendererMirrorCannotConfirmPoisonedActivatedDisplay()=runBlocking{
-        poisonRenderer=true;verifyBadMirror()
     }
     @Test fun cancellingNestedMirrorClosesBothViewsAndReconcilesWithoutResendingTarget()=runBlocking{
         poisonRouting=true

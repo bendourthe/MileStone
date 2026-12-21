@@ -14,6 +14,12 @@ class BenefitsReadBudget(private val deadlineAt: Long) {
     fun timeLeftMs(now: Long): Long = deadlineAt - now
 
     /** What one page may take: [MAX_PAGE_MS] at most, never past the deadline (at least 1 s, so a page can report). */
+    /**
+     * A benefit terms page starts only with a whole page's time left. Terms run after every card's progress pages, so
+     * they never take time from progress (v0.10.0 Phase 5).
+     */
+    fun allowsTermsPage(now: Long): Boolean = timeLeftMs(now) >= TERMS_PAGE_RESERVE_MS
+
     fun pageTimeoutMs(now: Long): Long = (timeLeftMs(now) - MARGIN_MS).coerceIn(1_000L, MAX_PAGE_MS)
 
     /**
@@ -42,6 +48,7 @@ class BenefitsReadBudget(private val deadlineAt: Long) {
         const val FIRST_PAGE_RESERVE_MS = 20_000L
         const val ACTIVITY_PAGE_RESERVE_MS = 20_000L
         const val VIEW_ALL_PAGE_RESERVE_MS = 20_000L
+        const val TERMS_PAGE_RESERVE_MS = 20_000L
         const val CARD_START_MIN_MS = 10_000L
 
         /** Loading the entry page and switching to a card, which every card's first page also spends. */
@@ -50,7 +57,7 @@ class BenefitsReadBudget(private val deadlineAt: Long) {
         /** No program gets less than the fixed budget it had before the read was sized by card count. */
         const val MIN_TOTAL_MS = 120_000L
 
-        /** The hard upper limit: a long read holds one of the two fetch permits for its whole length. */
+        /** The hard upper limit: a long read holds a long-read lane slot (SyncLanes) for its whole length. */
         const val MAX_TOTAL_MS = 8 * 60_000L
 
         /**

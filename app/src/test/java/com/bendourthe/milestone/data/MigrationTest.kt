@@ -163,6 +163,52 @@ class MigrationTest {
         db.close()
     }
 
+    @Test
+    fun version11KeepsEveryAccountAndStartsSignInStateEmpty() {
+        helper.createDatabase(10).apply {
+            execSQL(
+                "INSERT INTO loyalty_accounts (programId, balance, balanceOrigin, lastUpdatedEpochMs, lastAttemptEpochMs, consecutiveFailures, " +
+                    "sortOrder, status, lastErrorCode, addedEpochMs) VALUES ('amex', 142500, 'SCRAPED', 7, 7, 2, 0, 'ERROR', 'signin_unfinished', 1)",
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(11)
+
+        assertEquals(
+            listOf(listOf("amex", "142500", "2", "ERROR", "signin_unfinished", "0", null, null, "0", "0")),
+            db.rows(
+                "SELECT programId, balance, consecutiveFailures, status, lastErrorCode, consecutiveUnfinished, signInStopReason, " +
+                    "preferredMethod, backgroundSignInsCount, approvalPushesCount FROM loyalty_accounts",
+                10,
+            ),
+        )
+        db.close()
+    }
+
+    @Test
+    fun version12KeepsCardsAndBenefitsAndAddsAnEmptyTermsTableTiedToCards() {
+        helper.createDatabase(11).apply {
+            execSQL("INSERT INTO loyalty_accounts (programId, consecutiveFailures, sortOrder, status, addedEpochMs) VALUES ('amex', 0, 0, 'CONNECTED', 1)")
+            execSQL("INSERT INTO cards (programId, cardId, lastDigits, name, sortOrder, cardListReadEpochMs, benefitsReadEpochMs, benefitsReadGeneration) " +
+                "VALUES ('amex', '1234', '1234', 'Synthetic Platinum', 0, 10, 11, 3)")
+            execSQL("INSERT INTO benefits (stableKey, programId, cardId, section, position, title, completed) " +
+                "VALUES ('amex|1234|hotel', 'amex', '1234', 'CREDIT_EARNED', 0, 'Hotel Credit', 0)")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(12)
+
+        assertEquals(listOf(listOf("amex", "1234", "3")), db.rows("SELECT programId, cardId, benefitsReadGeneration FROM cards", 3))
+        assertEquals(listOf(listOf("amex|1234|hotel", "Hotel Credit")), db.rows("SELECT stableKey, title FROM benefits", 2))
+        assertEquals(listOf(listOf("0")), db.rows("SELECT COUNT(*) FROM benefit_terms", 1))
+        db.execSQL("PRAGMA foreign_keys = ON")
+        db.execSQL("INSERT INTO benefit_terms (programId, cardId, termsKey, terms, readEpochMs) VALUES ('amex', '1234', 'hotel', 'Synthetic terms', 12)")
+        db.execSQL("DELETE FROM cards WHERE programId = 'amex' AND cardId = '1234'")
+        assertEquals("Removing a card removes its terms", listOf(listOf("0")), db.rows("SELECT COUNT(*) FROM benefit_terms", 1))
+        db.close()
+    }
+
     private fun SQLiteConnection.rows(sql: String, columns: Int): List<List<String?>> = prepare(sql).use { statement ->
         buildList {
             while (statement.step()) add((0 until columns).map { if (statement.isNull(it)) null else statement.getText(it) })

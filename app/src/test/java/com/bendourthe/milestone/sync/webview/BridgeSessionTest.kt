@@ -179,7 +179,7 @@ class BridgeSessionTest {
             autoSignIn = AutoSignInPlan(canFill = true, readTexts = true)) { "resumed" }
         resumed.onNavigated("https://www.hilton.com/verify")
         resumed.onMessage("""{"type":"ready"}""", origin, true)
-        assertEquals(BridgeAction.AwaitCode, resumed.onMessage("""{"type":"code","nonce":"resumed"}""", origin, true))
+        assertEquals(BridgeAction.AwaitCode(com.bendourthe.milestone.sync.mfa.CodeSource.SMS, AutoSignInSupport.CODE_WAIT_MS), resumed.onMessage("""{"type":"code","nonce":"resumed"}""", origin, true))
     }
 
     @Test fun resumedCodeWithoutTextPermissionReportsTheRequiredStep() {
@@ -204,20 +204,24 @@ class BridgeSessionTest {
         val resumed = BridgeSession(program.copy(textKeywords = setOf("fixture")), headless = true,
             autoSignIn = AutoSignInPlan(true, true)) { "resumed" }
         resumed.onMessage("""{"type":"ready"}""", origin, true)
-        assertEquals(BridgeAction.AwaitCode, resumed.onMessage("""{"type":"code","nonce":"resumed"}""", origin, true))
+        assertEquals(BridgeAction.AwaitCode(com.bendourthe.milestone.sync.mfa.CodeSource.SMS, AutoSignInSupport.CODE_WAIT_MS), resumed.onMessage("""{"type":"code","nonce":"resumed"}""", origin, true))
         resumed.onMessage("""{"type":"timeout","nonce":"resumed"}""", origin, true)
         assertNull(resumed.onMessage("""{"type":"code","nonce":"resumed"}""", origin, true))
         assertFalse(resumed.finished)
         assertTrue(resumed.codeCommand("123456") != null)
     }
 
-    @Test fun anUnchangedPostPasswordPageDoesNotReceiveRepeatedBlindWaits() {
+    @Test fun anUnchangedPostPasswordBalancePageIsLoadedOnceMoreThenTimesOut() {
         val bridge = BridgeSession(program, headless = true, autoSignIn = AutoSignInPlan(true, false)) { "stalled" }
         bridge.onNavigated("https://www.hilton.com/login")
         bridge.onMessage("""{"type":"ready"}""", origin, true)
         assertEquals(BridgeAction.FillCredentials, bridge.onMessage("""{"type":"login","nonce":"stalled"}""", origin, true))
         bridge.onMessage("""{"type":"filled","submitted":true,"fields":"username,password","nonce":"stalled"}""", origin, true)
         bridge.onNavigated("https://www.hilton.com/account")
+        bridge.onMessage("""{"type":"ready"}""", origin, true)
+        // One fresh load (owner's Marriott report, 2026-12-18), never repeated waits on the same page.
+        assertEquals(BridgeAction.NavigateToDashboard,
+            bridge.onMessage("""{"type":"timeout","awaitingInput":false,"nonce":"stalled"}""", origin, true))
         bridge.onMessage("""{"type":"ready"}""", origin, true)
         assertEquals(BridgeAction.Emit(BridgeEvent.Failed(FailureReason.Timeout)),
             bridge.onMessage("""{"type":"timeout","awaitingInput":false,"nonce":"stalled"}""", origin, true))

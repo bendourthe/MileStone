@@ -11,7 +11,9 @@ MileStone first reads the existing session. If sign-in is required, its bridge u
 | Password form | Submit once through the recognized form control | An explicit issuer refusal stops automatic password attempts |
 | One text-delivery choice | With text-reading permission, follow the choice and its rendered send control; otherwise request user verification | Multiple destinations require a choice by the user |
 | Verification-code field | Detect the field independently of text-reading permission; use one authorized matching text code when permission is enabled | Otherwise show that a texted code is needed |
-| App approval, email verification or an ambiguous method choice | Report verification needed; do not guess a destination or approval | Open Sign in and complete the issuer step |
+| Several verification methods offered | Choose by the method router below; never a method with several destinations | Only when no allowed method remains |
+| App approval | Wait up to 2 minutes without clicking, only when the user is present or the site pushed by itself | Approve in the issuer's app |
+| Robot check (CAPTCHA) | Stop at once and pause automatic sign-in for the program | Retry opens the sign-in page |
 | Unrecognized form or page | Preserve saved data and report the unresolved sign-in | Inspect the actual page; do not repeatedly submit the password |
 
 ## Form Readiness
@@ -31,12 +33,12 @@ Local fixtures establish only the structures they exercise. Candidate-specific i
 
 ## Flow Update Recovery
 
-An unfinished saved sign-in stopped by an older flow revision receives one recovery after the flow changes. A persisted revision marker prevents repeated attempts on every opening, including after cancellation or storage failure. Explicit password refusal is never cleared by this recovery. Known unfinished accounts enter saved sign-in directly instead of waiting through an old-session read; other accounts may still reuse their current session. The returned set of actually released older unfinished stops supplies that opening's single recovery admission; password-refusal stops and unrelated programs receive no such exception. A manual Refresh continues to use the same authentication flow. Live success and timing must be measured separately from local tests.
+An unfinished saved sign-in stopped by an older flow revision receives one recovery after the flow changes. Opening MileStone prepares that release, and the next scheduled or manual run uses it; a persisted revision marker prevents a repeated release, including after cancellation or storage failure. Explicit password refusal is never cleared by this recovery. Known unfinished accounts enter saved sign-in directly instead of waiting through an old-session read; other accounts may still reuse their current session. Only the released older unfinished stops get that one recovery; password-refusal stops and unrelated programs receive no such exception. A manual Refresh continues to use the same authentication flow. Live success and timing must be measured separately from local tests.
 
 
-## Startup Selection
+## Opening the App
 
-A successful snapshot at or after the selected schedule boundary is current. Opening MileStone skips current connected programs and refreshes due data or a genuine visible issue, subject to the existing failed-attempt backoff. A background reader finding an expired session preserves the saved data and its existing status; it does not manufacture a startup sign-in issue. Its observed session expiry still lets the next due or explicit refresh sign in without repeating the signed-out read. Foreground work starts only when the activity is resumed and the device is unlocked, once per visible visit. A qualified flow update can grant one turn to an older unfinished state, including an unblocked state whose earlier update turn was interrupted; later openings use ordinary backoff again. Explicit manual refresh bypasses freshness/backoff selection. An idle program shows no green connection label merely because other programs are recovering. Password refusal, ambiguous verification and saved-sign-in stops retain their independent protections. An unchanged post-password page receives no extra full waiting windows; a real navigation or an authorized code wait is handled by its existing state.
+Opening MileStone signs in to nothing and retries nothing ([ADR-0013](../decisions/0013-refresh-on-schedule-or-request.md)). It contacts an issuer only for one catch-up per schedule period, when that period's scheduled refresh did not run, or Android ended the app before it finished; the catch-up is that scheduled refresh, run in the keep-alive service, and it never signs in to a program paused after a refused password. A successful snapshot at or after the selected schedule boundary is current. A background reader finding an expired session preserves the saved data and its existing status; it does not manufacture a sign-in issue. Its observed session expiry still lets the next scheduled or explicit refresh sign in without repeating the signed-out read. Explicit manual refresh bypasses freshness and backoff selection. An idle program shows no green connection label merely because other programs are recovering. Password refusal, ambiguous verification and saved-sign-in stops retain their independent protections. An unchanged post-password page receives no extra full waiting windows; a real navigation or an authorized code wait is handled by its existing state.
 
 
 ## Offers Session Checks
@@ -61,6 +63,36 @@ MileStone receives authorized text codes in memory and does not log or store mes
 
 For an existing saved program, its three-dot menu includes Automatic sign-in. The dialog can change text-code reading without asking for the saved username, password or surname again. Enabling it requests Android RECEIVE_SMS only when needed. A text-only setting change does not request notifications or battery exemptions, replace credentials, or clear a stopped-sign-in state. An unblocked saved sign-in resumes once after enabling text reading. Change saved sign-in remains available for replacing credentials explicitly.
 
-The shared verifier recognizes pre-password Confirm it's you, verification and identity-confirmation headings. A single text-code method can continue under the existing text-reading grant. Set up email is a security-setting change and remains a user step. Email retrieval and app approvals have no automatic integration here; the app must surface those methods rather than silently setting up an address or approving another app. An unrecognized future step remains unresolved until its behavior is qualified. Program text keywords are issuer-bound, including Alaska and Atmos aliases; this does not establish every live issuer message format.
+The shared verifier recognizes pre-password Confirm it's you, verification and identity-confirmation headings. A single text-code method can continue under the existing text-reading grant. Set up email is a security-setting change and remains a user step. Emailed codes are not read (ADR-0012, decision 6.1), and MileStone never approves anything in another app; an app approval is the user's one tap. An unrecognized future step remains unresolved until its behavior is qualified. Program text keywords are issuer-bound, including Alaska and Atmos aliases; this does not establish every live issuer message format.
 
 A KEEP_ALIVE read that returns an unrecognized page without usable data preserves the existing status and error, just like a quiet timeout or parse miss. Manual refresh continues to report such a failure. This prevents a background miss from manufacturing a new sign-in warning; it does not clear an older failure without successful evidence.
+
+## Verification Methods and Fallback
+
+The page script lists every method a verification page offers, after the page settles, and reports a code sent, an approval pending, an unknown step or a robot check. The router tries the program's last successful method, then a texted code, then app approval when the user is present; emailed codes are not read. Voice calls, authenticator apps and passkeys are never chosen. At most 3 methods per sign-in, each once, and at most 2 presses of the site's own "another way" control; browser back is never used. A choice is clicked by name and inventory id after the page classifies the control again, and controls labelled "not me", "report", "lock", "freeze", "recover", "reset" or "cancel" are never pressed. A texted code waits 60 s when another method remains and 120 s when it is the last; an approval waits 120 s. A sign-in has 180 s of active page work; code and approval waits pause that clock, and a 6-minute cap covers the whole sign-in. Full rules: [ADR-0012](../decisions/0012-background-sign-in-and-method-fallback.md).
+
+## Refusals and Robot Checks
+
+A refused password, a rejected code or a robot check pauses automatic sign-in for the program; an unfinished sign-in pauses on its third stop in a row. A refusal counts when an accessible error marker, or a short plain text saying the sign-in details were wrong, appeared or changed after the password was typed; standing text never counts. A stopped sign-in is delivered within 3 s even when the page stops answering, so a refusal never becomes a retryable timeout. A robot check is never solved; Kasada and a silent Turnstile cannot be seen by the page (known gap DF-42).
+
+A pause is lifted only by the user: Refresh on the Programs page or on the program's tile lifts every pause. A Benefits or Offers refresh lifts other pauses but skips a program paused after a refused password and shows "Sign-in paused: password refused. Refresh from Programs or update the password." ([ADR-0013](../decisions/0013-refresh-on-schedule-or-request.md)).
+
+## App Approval and Presence
+
+A program is present for 2 minutes after the user taps Approve sign-in on its tile, or taps Retry, then Continue, for a sign-in that tries once more. Opening the app never counts. A push uses up the tap; at most 1 push per program per 10 minutes and 3 per local day, stored with the account. While waiting, the tile reads "Approve in your <app> app" with Cancel, and the sign-in runs on a display a service owns, so it survives MileStone leaving the screen.
+
+## Background Re-Sign-In
+
+The 15-minute keep-alive signs a program in again when its own read lands on the sign-in page, once per session end, at most 3 times per program per local day, never between 22:00 and 07:00, and only in the first 20 minutes of a run. It never chooses app approval and never lifts a pause; a site that pushes an approval by itself is waited for quietly. An attempt cut off by the system is not tried again for that session end. Keep-alive results stay off the tiles (they are written to the diagnostics file only), except the sign-in stop that paused automatic sign-in, which only the user can lift ([ADR-0012](../decisions/0012-background-sign-in-and-method-fallback.md), 2026-12-18). A sign-in error shown after the submit got HTTP 403 or 429 counts as unfinished, not as a refused password. A user Refresh, Approve sign-in or app open during a background sign-in that already sent the password joins it, so the password is sent once.
+
+## Sign-In Lanes
+
+Session reads, sign-ins and long reads (Benefits, Offers, card inventory, one card) have separate lanes of 2 slots each, so a long read never holds up a balance read or a sign-in. Background sign-ins use at most one sign-in slot, leaving one for a sign-in the user starts; tap-free programs go before one that last needed approval. A queued sign-in shows "Waiting to sign in". Each step logs `wait=<ms> work=<ms>`, and its budget starts after admission.
+
+## Retry Dialog
+
+A timeout or a stopped sign-in other than a refused password shows Retry on the tile. The dialog, "Automatic sign-in failed", says what Continue does: a timeout reads again without signing in; an unfinished sign-in, a missing code, a verification step or an interrupted attempt signs in once with the user present, then opens the sign-in page; a robot check, changed steps or a rejected code open the sign-in page. A refused password keeps its chip, which asks for the password.
+
+## Browser Swipes
+
+In the sign-in browser, a horizontal swipe past the page edge moves back, and forward only after going back. The system edge gesture stays Back, a swipe that starts on the page's own slider or sideways-scrolling area belongs to the page, and swipes are off while a robot check shows. A history move resets the session's sign-in flags, so the page reached that way is handled fresh.

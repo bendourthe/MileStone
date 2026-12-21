@@ -49,8 +49,15 @@ data class TileUiState(
     val hasSavedSignIn: Boolean = false,
     val typeLabel: String = "",
     val categoryLabel: String = "",
+    /** The sign-in waits for the user to approve in the issuer's app; the tile offers Cancel (ADR-0012). */
+    val awaitingApproval: Boolean = false,
+    /** The program texts codes and reading them is off; Retry's dialog suggests turning it on (D7). */
+    val suggestTextReading: Boolean = false,
 ) {
     val isSyncing: Boolean get() = syncStatus != null
+
+    /** Only app approval remains: the tile offers "Approve sign-in", one tap that sends one push. */
+    val canApprove: Boolean get() = !isSyncing && errorReason == FailureReason.ApprovalNeeded
 }
 
 data class DashboardUiState(
@@ -88,7 +95,12 @@ class DashboardViewModel(
     private val requestRefresh: (programId: String) -> Unit = {},
     /** Programs with a saved sign-in: a session that ended for one of them signs in again by itself, so it needs no prompt. */
     savedSignIns: Flow<Set<String>> = flowOf(emptySet()),
-    recoveringOnOpen: Flow<Boolean> = flowOf(false),
+    /** Programs whose saved sign-in reads texted codes; Retry suggests turning it on for the others (D7). */
+    textReadingOn: Flow<Set<String>> = flowOf(emptySet()),
+    /** Reads a program again without signing in: Retry's Continue after a timeout (D7). */
+    private val requestReadAgain: (programId: String) -> Unit = {},
+    /** Records the user's tap for a program, so the sign-in it starts may choose app approval (ADR-0012, D5). */
+    private val recordPresence: (programId: String) -> Unit = {},
     private val requestPageRefresh: ((RefreshPage) -> Unit)? = null,
     val refreshingPages: StateFlow<Set<RefreshPage>> = MutableStateFlow(emptySet()),
     private val requestScopedPageRefresh: ((RefreshPage, RefreshTarget) -> Unit)? = null,
@@ -108,13 +120,17 @@ class DashboardViewModel(
 
     fun refresh(programId: String) = requestRefresh(programId)
 
+    fun readAgain(programId: String) = requestReadAgain(programId)
+
+    fun markPresent(programId: String) = recordPresence(programId)
+
     private val dragOrder = MutableStateFlow<List<TileUiState>?>(null)
     private val messageChannel = Channel<String>(Channel.BUFFERED)
     val messages: Flow<String> = messageChannel.receiveAsFlow()
 
     private val live: Flow<DashboardUiState> = settings.sortMode.flatMapLatest { mode ->
-        combine(observeDashboard(mode), syncState, savedSignIns, recoveringOnOpen) { entries, sync, saved, recovering ->
-            DashboardUiState(isLoading = false, sortMode = mode, tiles = entries.map { it.toTile(sync[it.program.programId], it.program.programId in saved, recovering) })
+        combine(observeDashboard(mode), syncState, savedSignIns, textReadingOn) { entries, sync, saved, texts ->
+            DashboardUiState(isLoading = false, sortMode = mode, tiles = entries.map { it.toTile(sync[it.program.programId], it.program.programId in saved, it.program.programId in texts) })
         }
     }
 
@@ -162,7 +178,7 @@ class DashboardViewModel(
         }
     }
 
-    private fun DashboardEntry.toTile(sync: ProgramSyncState?, hasSavedSignIn: Boolean, recovering: Boolean) = TileUiState(
+    private fun DashboardEntry.toTile(sync: ProgramSyncState?, hasSavedSignIn: Boolean, readsTexts: Boolean = false) = TileUiState(
         programId = program.programId,
         displayName = program.displayName,
         monogram = program.monogram,
@@ -173,14 +189,19 @@ class DashboardViewModel(
         lastUpdatedLabel = lastUpdatedLabel(account.lastUpdatedEpochMs, clock()),
         syncStatus = when (sync) {
             ProgramSyncState.Syncing -> if (account.status == AccountStatus.CONNECTED) "Syncing..." else "Connecting..."
+            ProgramSyncState.WaitingToSignIn -> "Waiting to sign in"
             ProgramSyncState.SigningIn -> "Signing in..."
             ProgramSyncState.AwaitingCode -> "Waiting for the texted code..."
+            ProgramSyncState.AwaitingApproval -> "Approve in your ${program.approvalAppName ?: program.displayName} app"
             ProgramSyncState.Idle, null -> null
         },
-        needsReconnect = account.status == AccountStatus.NEEDS_RECONNECT && !hasSavedSignIn && !recovering && (sync == null || sync == ProgramSyncState.Idle),
+        awaitingApproval = sync == ProgramSyncState.AwaitingApproval,
+        // The inventory of offered methods is not stored, so a program that can text codes stands in for one that offered a text.
+        suggestTextReading = hasSavedSignIn && !readsTexts && program.textKeywords.isNotEmpty() &&
+            account.lastError in setOf(FailureReason.CodeMissing, FailureReason.VerificationRequired, FailureReason.SignInUnfinished),
+        needsReconnect = account.status == AccountStatus.NEEDS_RECONNECT && !hasSavedSignIn && (sync == null || sync == ProgramSyncState.Idle),
         hasSavedSignIn = hasSavedSignIn,
-        errorReason = account.lastError.takeIf { account.status == AccountStatus.ERROR && (sync == null || sync == ProgramSyncState.Idle) &&
-            (!recovering || it == FailureReason.PasswordRefused || it == FailureReason.CodeMissing || it == FailureReason.VerificationRequired) },
+        errorReason = account.lastError.takeIf { account.status == AccountStatus.ERROR && (sync == null || sync == ProgramSyncState.Idle) },
         canSync = program.canSync,
         isConnected = account.status == AccountStatus.CONNECTED,
         typeLabel = program.balanceUnit.typeLabel,

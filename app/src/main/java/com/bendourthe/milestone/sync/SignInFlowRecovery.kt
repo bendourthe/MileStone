@@ -30,7 +30,9 @@ internal class SignInFlowRecovery(private val preferences: SharedPreferences, pr
                 } ?: continue
                 val unfinishedUpdate = account.lastError == FailureReason.SignInUnfinished &&
                     (account.programId != "delta" || previousRevision < revision)
-                if (account.status == AccountStatus.ERROR && (unfinishedUpdate || accountAttention || deltaTimeout)) {
+                // A pause for a refused password, a robot check or a rejected code is never lifted here (ADR-0012).
+                val protectedPause = status.blocked && account.pauseReason != SignInStopReason.UNFINISHED
+                if (account.status == AccountStatus.ERROR && !protectedPause && (unfinishedUpdate || accountAttention || deltaTimeout)) {
                     if (status.blocked) unblock(account.programId)
                     recovered += account.programId
                     DiagnosticLog.i("MileStoneSignIn", if (accountAttention || deltaTimeout) "${account.programId} startup selection: flow-update"

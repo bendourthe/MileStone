@@ -133,7 +133,9 @@ internal class AmexOffersSource(
                         }
                         if (!connected() || reader.selected()?.sameCard(choice) != true) break
                         val unadded = available.rows.filterNot { it.id in addedIds }.map { it.stored(card, hasher, OfferEnrollment.NOT_ADDED) }
-                        val complete = addedList?.countedAll == true && available.complete && available.countedAll &&
+                        // Amex sends no total count, so a list is whole when it reports no further page and every
+                        // data row matched a visible marker (owner report 2026-12-19: every card "partially read").
+                        val complete = addedList != null && !addedList.partial && available.complete &&
                             available.rows.none { it.id in addedIds }
                         val combined = OfferRead(source, card, time, now().coerceAtLeast(time + 1),
                             if (complete) OfferReadStatus.COMPLETE else OfferReadStatus.PARTIAL,

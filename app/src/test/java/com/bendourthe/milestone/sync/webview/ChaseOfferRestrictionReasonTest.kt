@@ -32,8 +32,12 @@ class ChaseOfferRestrictionReasonTest {
     @Test fun absentOfferMarkerHasItsOwnReason() =
         rejects(ChaseOfferRestrictionReason.MISSING_OFFER_MARKER, offer("Earn cash back on purchases."))
 
-    @Test fun cardCapacityHasItsOwnReason() =
-        rejects(ChaseOfferRestrictionReason.CARD_CAPACITY, offer("Offer is limited to one card."))
+    // Owner decision 2026-12-18: card-count wording no longer holds an offer back.
+    @Test fun cardCountWordingIsAddedLikeAnyOtherOffer() {
+        val seen = mutableListOf<ChaseOfferRestrictionReason>()
+        assertSame(OfferRestriction.Ordinary, ChaseOfferActionPolicy.restriction(offer("Offer is limited to one card."), true, now, seen::add))
+        assertTrue(seen.isEmpty())
+    }
 
     @Test fun additionalActivationHasItsOwnReason() =
         rejects(ChaseOfferRestrictionReason.ACTIVATION_CLAUSE, offer("Offer requires enrollment in a paid service."))

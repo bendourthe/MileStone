@@ -157,12 +157,19 @@ internal class AmexOffersPageReader(private val view: WebView, private val gener
 
     class Added(val rows: List<Row>, val countedAll: Boolean, val partial: Boolean)
 
+    private val loggedOfferFields = mutableSetOf<String>()
+
     suspend fun added(expected: Card): List<Row>? = addedList(expected)?.rows
 
     suspend fun addedList(expected: Card): Added? {
         val result = evaluate(offers, "readAdded(${JSONObject.quote(expected.label)})") as? JSONObject
             ?: run { maybeLogListProbe("added"); return null }
         val rows = decode(result.optJSONArray("rows") ?: return null) ?: return null
+        // Owner report 2026-12-18: no Amex offer had terms. Field names only, once per card, never the card label.
+        result.optJSONArray("fields")?.takeIf { it.length() > 0 && loggedOfferFields.add(expected.label) }?.let { names ->
+            DiagnosticLog.i("MileStoneOffers", "amex offer fields without terms: " +
+                (0 until names.length()).map { names.optString(it) }.filter { OFFER_FIELD_NAME.matches(it) }.joinToString(","))
+        }
         return Added(rows, result.optBoolean("countedAll"), result.optBoolean("partial"))
     }
 
@@ -263,3 +270,6 @@ internal class AmexOffersPageReader(private val view: WebView, private val gener
         runCatching { JSONTokener(result).nextValue() }.getOrNull()
     }
 }
+
+/** An offer field name as the script reports it: letters only, one optional nested level; never a value or an id. */
+private val OFFER_FIELD_NAME = Regex("^[a-z][A-Za-z]{0,39}(\\.[a-z][A-Za-z]{0,39})?$")

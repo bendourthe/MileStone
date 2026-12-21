@@ -76,6 +76,7 @@ import com.bendourthe.milestone.ui.catalog.CatalogViewModel
 import com.bendourthe.milestone.ui.catalog.ProgramCatalogScreen
 import com.bendourthe.milestone.ui.dashboard.DashboardScreen
 import com.bendourthe.milestone.ui.dashboard.DashboardViewModel
+import com.bendourthe.milestone.ui.dashboard.RetryAction
 import com.bendourthe.milestone.ui.settings.SettingsScreen
 import com.bendourthe.milestone.ui.settings.SettingsViewModel
 import kotlinx.serialization.Serializable
@@ -123,6 +124,10 @@ data object CardLibrary
 @Serializable
 data class CardBenefits(val programId: String, val cardId: String)
 
+/** One benefit's details. In-app only: no deep link, and the route (it carries the benefit key) is never logged. */
+@Serializable
+data class BenefitDetails(val programId: String, val cardId: String, val key: String)
+
 private data class TopLevel(
     val route: Any,
     val routeClass: KClass<*>,
@@ -159,8 +164,17 @@ fun MileStoneApp(
     /** Purchase comparison and card library (ADR-0011); built from the container when not given. */
     createPurchaseViewModel: (() -> com.bendourthe.milestone.ui.purchase.PurchaseViewModel)? = null,
     createCardLibraryViewModel: (() -> com.bendourthe.milestone.ui.cards.CardLibraryViewModel)? = null,
+    /** Short notices from page refreshes, such as a program skipped after a refused password. */
+    pageNotices: kotlinx.coroutines.flow.Flow<String> = kotlinx.coroutines.flow.emptyFlow(),
+    /** Page refreshes MileStone's process ended during, offered on their own page (ADR-0013, D2). */
+    unfinishedRefreshes: kotlinx.coroutines.flow.StateFlow<Map<RefreshPage, com.bendourthe.milestone.sync.PendingPageRefresh>> =
+        kotlinx.coroutines.flow.MutableStateFlow(emptyMap()),
+    onUnfinishedRefresh: (com.bendourthe.milestone.sync.PendingPageRefresh, com.bendourthe.milestone.ui.components.UnfinishedRefreshChoice) -> Unit = { _, _ -> },
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(pageNotices) {
+        pageNotices.collect { snackbarHostState.showSnackbar(it, withDismissAction = true, duration = androidx.compose.material3.SnackbarDuration.Long) }
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val showBar = listOf(Catalog::class, Search::class, Purchase::class, CardLibrary::class).none { destination?.hasRoute(it) == true }
@@ -172,6 +186,7 @@ fun MileStoneApp(
 
     val navigationScope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val approvalContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     var bottomBarHeight by remember { mutableStateOf(0.dp) }
     val openSearchFor: (com.bendourthe.milestone.domain.SearchTab?) -> Unit = { tab ->
         navController.navigate(Search) { launchSingleTop = true }
@@ -181,6 +196,17 @@ fun MileStoneApp(
     val openBenefitsSearch: () -> Unit = { openSearchFor(com.bendourthe.milestone.domain.SearchTab.BENEFITS) }
     val openOffersSearch: () -> Unit = { openSearchFor(com.bendourthe.milestone.domain.SearchTab.OFFERS) }
     val activity = LocalActivity.current
+    val unfinished by unfinishedRefreshes.collectAsStateWithLifecycle()
+    val currentPage = when (topLevels.firstOrNull { top ->
+        destination?.hierarchy?.any { d -> (listOf(top.routeClass) + top.children).any { d.hasRoute(it) } } == true }?.route) {
+        Dashboard -> RefreshPage.PROGRAMS
+        Benefits -> RefreshPage.BENEFITS
+        Offers -> RefreshPage.OFFERS
+        else -> null
+    }
+    unfinished[currentPage]?.let { record ->
+        com.bendourthe.milestone.ui.components.UnfinishedRefreshDialog(record) { choice -> onUnfinishedRefresh(record, choice) }
+    }
 
     Scaffold(
         bottomBar = {
@@ -261,6 +287,19 @@ fun MileStoneApp(
                             navController.navigate(ProgramBenefits(programId)) { launchSingleTop = true }
                         },
                         onSignIn = { programId -> signIn?.connect(programId) },
+                        onApproveSignIn = { programId -> com.bendourthe.milestone.sync.background.ApprovalSignInService.start(approvalContext, programId) },
+                        onCancelApproval = { programId -> com.bendourthe.milestone.sync.background.ApprovalSignInService.cancel(approvalContext, programId) },
+                        onRetry = { programId, action ->
+                            when (action) {
+                                RetryAction.READ_AGAIN -> dashboardViewModel.readAgain(programId)
+                                // The tap makes the user present, so this one sign-in may also choose app approval.
+                                RetryAction.SIGN_IN_ONCE -> {
+                                    dashboardViewModel.markPresent(programId)
+                                    signIn?.connect(programId)
+                                }
+                                RetryAction.OPEN_SIGN_IN -> signIn?.open(programId)
+                            }
+                        },
                         onSearch = openSearch,
                         refreshCardCount = refreshCardCount,
                         refreshingPage = RefreshPage.PROGRAMS in refreshingPages,
@@ -335,7 +374,7 @@ fun MileStoneApp(
                         onSearch = openBenefitsSearch,
                         onRefresh = { target -> dashboardViewModel.refreshPage(RefreshPage.BENEFITS, target) }, isRefreshing = RefreshPage.BENEFITS in refreshingPages,
                         onStopRefresh = { dashboardViewModel.stopPage(RefreshPage.BENEFITS) }, refreshProgress = refreshProgress[RefreshPage.BENEFITS],
-                        onOpenOffer = { offer -> navController.navigate(OfferDetails(offer.card.programId, offer.card.cardId, offer.id, offer.sourceVersion)) { launchSingleTop = true } },
+                        onOpenBenefit = { card, benefitKey -> navController.navigate(BenefitDetails(card.programId, card.cardId, benefitKey)) { launchSingleTop = true } },
                     )
                 }
             }
@@ -346,7 +385,8 @@ fun MileStoneApp(
                         snackbarHostState = snackbarHostState, programId = route.programId, onBackToPrograms = { navController.popBackStack() }, onSearch = openBenefitsSearch,
                         onRefresh = { target -> dashboardViewModel.refreshPage(RefreshPage.BENEFITS, target) }, isRefreshing = RefreshPage.BENEFITS in refreshingPages,
                         onStopRefresh = { dashboardViewModel.stopPage(RefreshPage.BENEFITS) }, refreshProgress = refreshProgress[RefreshPage.BENEFITS],
-                        connections = connections, onAddSignIn = { programId, connectionId -> signIn?.openConnection(programId, connectionId) })
+                        connections = connections, onAddSignIn = { programId, connectionId -> signIn?.openConnection(programId, connectionId) },
+                        onOpenBenefit = { card, benefitKey -> navController.navigate(BenefitDetails(card.programId, card.cardId, benefitKey)) { launchSingleTop = true } },)
                 }
             }
             composable<CardBenefits> { entry ->
@@ -383,8 +423,23 @@ fun MileStoneApp(
                             onRefresh = { dashboardViewModel.refreshPage(RefreshPage.BENEFITS, com.bendourthe.milestone.sync.RefreshTarget(key.programId, key)) },
                             onStopRefresh = { dashboardViewModel.stopPage(RefreshPage.BENEFITS) }, isRefreshing = RefreshPage.BENEFITS in refreshingPages,
                             refreshProgress = refreshProgress[RefreshPage.BENEFITS],
+                            onOpenBenefit = { benefitKey -> navController.navigate(BenefitDetails(key.programId, key.cardId, benefitKey)) { launchSingleTop = true } },
                             reveal = request, validateReveal = { visit, source -> resultSearch?.validateReveal(visit, source) ?: SearchValidation.UNAVAILABLE }, onRevealInvalid = invalid, snackbarHostState = snackbarHostState)
                     }
+                }
+            }
+            composable<BenefitDetails> { entry ->
+                DestinationInsets(bottom) {
+                    val route = entry.toRoute<BenefitDetails>()
+                    val key = remember(route) { runCatching { CardKey(route.programId, route.cardId) }.getOrNull() }
+                    if (key == null) LaunchedEffect(Unit) { navController.popBackStack() }
+                    // "Load terms now" is a single-card Benefits refresh, which reads the card's terms while they are missing.
+                    else com.bendourthe.milestone.ui.benefits.BenefitDetailsScreen(benefits, key, route.key, onBack = { navController.popBackStack() },
+                        onLoadTerms = { dashboardViewModel.refreshPage(RefreshPage.BENEFITS, com.bendourthe.milestone.sync.RefreshTarget(key.programId, key)) },
+                        // Any running Benefits refresh that covers this card reads its missing terms, so the screen shows it loading.
+                        loadingTerms = RefreshPage.BENEFITS in refreshingPages && refreshProgress[RefreshPage.BENEFITS]?.target.let { target ->
+                            target == null || target.card == key || target.card == null && (target.programId == null || target.programId == key.programId)
+                        })
                 }
             }
             composable<Search> { entry ->
@@ -482,7 +537,6 @@ private fun appBenefitsViewModel(): BenefitsViewModel {
             container.accounts,
             reminders = container.reminderSettings,
             displaySettings = container.benefitsDisplaySettings,
-            offers = container.offers,
         )
     }
 }
@@ -498,8 +552,8 @@ private fun appOffersViewModel(): com.bendourthe.milestone.ui.offers.OffersViewM
             offers = container.offers, cardLinks = container.offerCardLinks, actions = container.offerActions,
             amexChoices = container.amexOfferChoices,
             resumeAmexEnrollment = {
-                if (!com.bendourthe.milestone.sync.background.ManualOffersRefreshService.start(appContext,
-                        programId = "amex", skipCardInventory = true)) {
+                if (!com.bendourthe.milestone.sync.background.ManualPageRefreshService.start(appContext, RefreshPage.OFFERS,
+                        com.bendourthe.milestone.sync.RefreshTarget(programId = "amex"), skipCardInventory = true)) {
                     container.syncManager.refreshPage(RefreshPage.OFFERS,
                         com.bendourthe.milestone.sync.RefreshTarget(programId = "amex"))
                 }

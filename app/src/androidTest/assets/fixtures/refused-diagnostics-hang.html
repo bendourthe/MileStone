@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Synthetic sign-in whose page hangs after a refusal</title></head>
+<body>
+<form id="signin">
+  <label>Username <input type="text" name="username" autocomplete="username"></label>
+  <label>Password <input type="password" name="password"></label>
+  <p role="alert" id="error"></p>
+  <button type="submit">Sign In</button>
+</form>
+<script>
+  // G22: right after the page script reports the refusal, the page's own thread hangs for 30 s, as a stuck page does,
+  // so MileStone's diagnostics script cannot answer. The refusal must still be delivered as a refusal.
+  var bridge = window.MileStoneBridge;
+  if (bridge) {
+    var send = bridge.postMessage.bind(bridge);
+    bridge.postMessage = function (message) {
+      send(message);
+      // The message is already on its way; the page thread then stays busy, so no script can answer for 30 s.
+      if (String(message).indexOf('"refused"') >= 0) {
+        var end = Date.now() + 30000;
+        while (Date.now() < end) {}
+      }
+    };
+  }
+  var form = document.getElementById('signin');
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    document.getElementById('error').textContent = 'That password is not right.';
+  });
+</script>
+</body>
+</html>

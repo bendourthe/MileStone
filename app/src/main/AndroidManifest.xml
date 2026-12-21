@@ -43,7 +43,12 @@
             android:foregroundServiceType="dataSync" />
 
         <service
-            android:name=".sync.background.ManualOffersRefreshService"
+            android:name=".sync.background.ManualPageRefreshService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <service
+            android:name=".sync.background.ApprovalSignInService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
