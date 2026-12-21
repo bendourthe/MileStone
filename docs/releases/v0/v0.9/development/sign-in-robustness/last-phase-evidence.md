@@ -42,6 +42,7 @@ This release:
   - **HIDDEN email issuers**: none. No program sends emailed codes to the owner, and the owner keeps mail notifications off (DF-44).
   - **D4 auto-push consequence**: an issuer that pushes an approval by itself can push while the user is away, at most 3 times per program per day and never between 22:00 and 07:00 (ADR-0012, Consequences).
 - **G11** (texted-code reading off for a program that texts codes): the Retry dialog now suggests turning it on (Phase 7). Closing it waits for the owner's 9.9 result.
+- **T034 reconciliation, 2026-12-20**: owner acceptance (9.9) added DF-45, the "Password refused" label on a pause from before v0.9.0. It closed no other item: no separate owner result was reported for G11, G12, G14, G16, G17 or G22, so DF-8, DF-11, DF-12 and DF-17 stay open. The v0.9 file now has 2 NI and 44 DF open, 1 resolved.
 
 ## Living docs architecture
 
@@ -248,4 +249,9 @@ Started 2026-12-16 about 13:00 on the owner's phone (Pixel, Android 17, by USB),
   - **Log window**: `diagnostics.log` keeps only its newest 512 KB, about 7 hours here (03:12 to 09:58), so the 72-hour collection needs a copy at each USB connection, not one at the end. Earlier lines, including the stops that paused Capital One and Hilton, are already gone.
 - **Interim report, 2026-12-17 evening** (owner, no log copy): opening the app still started the open-time refresh (expected on the v0.9.0 build; v0.10.0 removes it under ADR-0013). Amex signed in by itself. No program showed "Password refused" or Retry.
 
-Result: pending (window ends about 2026-12-19 13:00).
+Result: **accepted by the owner on 2026-12-20** ("I think we're ready to publish. You have my approval"), after phone use from 2026-12-16 to 2026-12-20, alongside the v0.10.0 test builds. During that time the phone's automatic sign-ins finished on their own (for example Amex and Chase, `outcome=success`, 2026-12-19 and 2026-12-20). The window did not settle the following, which stay open:
+- G17 Capital One: the typed username is still not accepted by the hidden sign-in (DF-11).
+- G12, G14, G16 and G22: no separate owner result was reported, so DF-8, DF-11, DF-12 and DF-17 stay open.
+- Approve sign-in (checklist item 3), texted-code reading (item 4) and the swipe gestures (item 6): no separate owner report.
+- The Hilton "Password refused" label for a pause from before v0.9.0: new DF-45.
+- The 72-hour log collection was not made: the log keeps only about 7 hours (see the interim report).

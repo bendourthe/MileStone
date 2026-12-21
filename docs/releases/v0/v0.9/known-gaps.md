@@ -12,7 +12,7 @@
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 43 | 1 |
+| Deferred (DF) | 44 | 1 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 0 | 0 |
@@ -1051,6 +1051,13 @@
 - **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 6.1 to 6.3
 - **Reason**: A notification listener could read an emailed code only from the mail app's notifications. The owner keeps email notifications off and will not turn them on, and none of the owner's programs sent an emailed code in December 2026, so the listener (6.2) was not built. Saved sign-ins never choose an emailed code, and the Automatic sign-in dialog states the limit.
 - **Suggested next step**: If a program starts sending only emailed codes, weigh reading the code from the issuer's verification page flow or from mail through a route that needs no notification, under a new decision record.
+
+#### DF-45 - A pause from before v0.9.0 reads as "Password refused"
+
+- **Source phase**: v0.9.0 Phase 9, owner acceptance (interim report 2026-12-17)
+- **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 1.3 ("legacy blocks read as refused")
+- **Reason**: A sign-in paused before v0.9.0 has no recorded reason, and `LoyaltyAccount.pauseReason` reads it as REFUSED, so Hilton's tile showed "Password refused" although no refusal was observed; one tap signed it in. Keeping the pause (no automatic retype) is right; only the label is wrong. It can happen once per program after the upgrade, and the owner's only case (Hilton) is cleared.
+- **Suggested next step**: Label a reason-less legacy pause "Sign-in paused" instead of "Password refused", with a unit test on `pauseReason`.
 
 ### Resolved
 
