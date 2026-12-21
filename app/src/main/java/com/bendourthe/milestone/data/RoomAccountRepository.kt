@@ -10,6 +10,7 @@ import com.bendourthe.milestone.domain.BalanceOrigin
 import com.bendourthe.milestone.domain.BalanceSnapshot
 import com.bendourthe.milestone.domain.FailureReason
 import com.bendourthe.milestone.domain.LoyaltyAccount
+import com.bendourthe.milestone.domain.SignInStopReason
 import com.bendourthe.milestone.domain.SyncResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -46,6 +47,8 @@ class RoomAccountRepository(private val db: MileStoneDatabase) : AccountReposito
                         )
                     }
                     dao.setStatus(programId, AccountStatus.CONNECTED.name, null, 0, completedEpochMs)
+                    // A successful read or sign-in ends any stop streak (ADR-0012).
+                    dao.setSignInStop(programId, 0, null)
                 }
                 SyncResult.NeedsReconnect ->
                     dao.setStatus(programId, AccountStatus.NEEDS_RECONNECT.name, null, current.consecutiveFailures, completedEpochMs)
@@ -55,6 +58,35 @@ class RoomAccountRepository(private val db: MileStoneDatabase) : AccountReposito
                     dao.setStatus(programId, AccountStatus.UNSUPPORTED.name, null, current.consecutiveFailures, null)
             }
         }
+    }
+
+    override suspend fun recordSignInStop(programId: String, reason: SignInStopReason): Boolean =
+        db.withTransaction {
+            val current = dao.get(programId) ?: return@withTransaction false
+            val (unfinished, pause) = SignInStopReason.afterStop(current.consecutiveUnfinished, reason)
+            dao.setSignInStop(programId, unfinished, reason.name)
+            pause
+        }
+
+    override suspend fun setPreferredMethod(programId: String, method: String?) {
+        dao.setPreferredMethod(programId, method)
+    }
+
+    override suspend fun countBackgroundSignIn(programId: String, epochDay: Long, max: Int): Boolean =
+        db.withTransaction {
+            val current = dao.get(programId) ?: return@withTransaction false
+            val used = if (current.backgroundSignInsDay == epochDay) current.backgroundSignInsCount else 0
+            if (used >= max) return@withTransaction false
+            dao.setBackgroundSignIns(programId, epochDay, used + 1)
+            true
+        }
+
+    override suspend fun recordApprovalPush(programId: String, epochDay: Long, count: Int, elapsedMs: Long) {
+        dao.recordApprovalPush(programId, epochDay, count, elapsedMs)
+    }
+
+    override suspend fun clearSignInState(programId: String) {
+        dao.clearSignInState(programId)
     }
 
     override suspend fun markNeedsReconnect(programId: String) {
@@ -88,4 +120,10 @@ private fun LoyaltyAccountEntity.toDomain() = LoyaltyAccount(
     sortOrder = sortOrder,
     status = runCatching { AccountStatus.valueOf(status) }.getOrDefault(AccountStatus.ERROR),
     lastError = FailureReason.fromCode(lastErrorCode),
+    consecutiveUnfinished = consecutiveUnfinished,
+    signInStopReason = SignInStopReason.fromName(signInStopReason),
+    preferredMethod = preferredMethod,
+    approvalPushesDay = approvalPushesDay,
+    approvalPushesCount = approvalPushesCount,
+    lastApprovalPushElapsedMs = lastApprovalPushElapsedMs,
 )

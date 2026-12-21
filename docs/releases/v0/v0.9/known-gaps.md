@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-15
-**Open items**: 43
+**Open items**: 44
 
 ## v0.9.0
 
@@ -12,7 +12,7 @@
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 41 | 0 |
+| Deferred (DF) | 44 | 1 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 0 | 0 |
@@ -219,6 +219,7 @@
 
 | G16 | World of Hyatt's automatic sign-in is judged refused after filling only the password. One attempt logged no HTTP error after submit, so Hyatt rejected nothing: the page found no username box, and a password box was still showing afterward. On the emulator Hyatt serves a bot-protection challenge page (two scripts and an iframe, matching Kasada), so its form can be inspected only on a physical device. Since then, a stop like this opens the site instead of asking for the password again. Later attempts met a page with one password box and two buttons; the fill pressed the form's first button, which can be a typeless show-password toggle, so the submit now prefers a Sign in style label and skips reveal toggles (fixture `identity-first.html` proves it). The real flow was then found: Hyatt's email step emails a sign-in link that cannot open in MileStone, and its "Sign in with password" choice, which is not a button or a link with an address, leads to email, password, and last name; signing in by hand that way succeeded. The route search now covers any visible element labeled exactly as the route (fixture `password-route.html` proves it). After a manual sign-in, a refresh on opening reads the balance, but every background keep-alive refresh is sent to `world.hyatt.com`, which is outside Hyatt's allowed hosts, then times out on a near-empty `www.hyatt.com` page. | Confirm the next automatic Hyatt sign-in on a device; find why only the background refresh is sent to `world.hyatt.com` before deciding whether that host belongs in the feasibility record. | Phase 9; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
+- **v0.9.0 Phase 8 (2026-12-16)**: still open; it closes only on a physical-device result, because the emulator gets Hyatt's Kasada challenge. The row's host question is outdated: `world.hyatt.com` has been in Hyatt's allowed hosts since v0.1.0 (commit `a3de3e4`). What remains is why a background read stops on a near-empty `www.hyatt.com` page. Since Phase 5, a keep-alive read that lands on Hyatt's sign-in page signs in once by itself. Needed: on the owner's phone, the Phase 1 diagnostics lines (`page shape`, `methods=`, `sign-in stopped`) from one Hyatt keep-alive after its session ends.
 - **Migrated from**: v0.4.0#DF-8 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
 
@@ -300,6 +301,7 @@
 
 | G12 | Capital One's first automatic sign-in after a save stopped twice on its verification site and then worked; the controls left on the page were not captured because the phone's log buffer rotated. | The sign-in shape log on the next stop. | ADR-0004; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
+- **v0.9.0 Phase 8 (2026-12-16)**: still open; no capture of Capital One's verification page exists, so no `capitalone-verification.html` fixture could be built. Needed: from the owner's phone, the Phase 1 `methods=` line and the `sign-in stopped` shape and error-marker lines of one Capital One sign-in that reaches its verification site, or a capture-build capture of that page (structure only, kept in `fixtures-private`). With those, the method router either handles the page or the page becomes a fixture.
 - **Migrated from**: v0.4.0#DF-11 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
 
@@ -327,6 +329,7 @@
 
 | G14 | Air Canada Aeroplan cannot sign in by itself: its sign-in form opens only from a button on the Air Canada page, so the hidden sign-in lands on a page it does not recognize. The user signs in once on the site, and again whenever the session ends (it lasted under 26 hours in one test). The hidden sign-in now presses a visible "Sign in" control once on a page with no form; Aeroplan then reaches a third page with only 7 elements and no form, likely an interstitial. A later attempt submitted, went through 11 pages, and stopped on an Air Canada page that is not the account page: no password box, no choice buttons, no send-code button, three text boxes, one checkbox, and 21 buttons. The shape alone cannot tell a verification step from a signed-out page with a booking form. One hidden sign-in submitted on `www.aircanada.com` and read the balance 25 s later without help, the first automatic Aeroplan sign-in on record. | A capture of the signed-out Air Canada page and of the page after "Sign in", to see what the near-empty page waits for. | Phase 8; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
+- **v0.9.0 Phase 8 (2026-12-16)**: still open; no capture of the signed-out Air Canada page or of the page after "Sign in" exists in saved evidence (`fixtures-private` holds only Amex pages), so no `aeroplan-open-form-button.html` fixture was built and `extract.js` was not changed. Needed: capture-build captures of the signed-out `www.aircanada.com` page and of the near-empty page after the "Sign in" press, structure only.
 - **Migrated from**: v0.4.0#DF-12 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
 
@@ -462,6 +465,11 @@
 
 | G22 | Sign-in edge cases from the Tier 3 hostile review, not reproduced: a refusal the site shows only in a plain element or on the username box is not recognized, so the password may be pressed again and stops as unfinished (blocked on the third); a refusal whose diagnostics callback never returns can end as a retryable timeout without blocking; a standing alert on the page after a sign-in can count as refused; a transient Keystore error deletes the saved sign-in; the opening summary can list a program whose refresh was cancelled. | Watch the diagnostics file for these shapes; fix each with a fixture when one appears on a live site. | Tier 3 review; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
+- **v0.9.0 Phase 8 (2026-12-16)**: three of the five cases are fixed with fixtures.
+  - A refusal shown only as plain text or under the username box now counts as refused when it appeared after the sign-in was typed: `refused-plain-text.html` and `refused-username-box.html`, with `standing-help-text-signin.html` proving that standing text never counts.
+  - A refusal whose diagnostics callback never returns is now delivered after 3 s: `refused-diagnostics-hang.html`.
+  - A standing alert judged refused was already covered by `standing-notice-signin.html` and `refused-in-standing-notice.html`.
+  - Still open and out of the plan's scope: a transient Keystore error deletes the saved sign-in (a vault change), and the opening summary can list a cancelled refresh (a dashboard change).
 - **Migrated from**: v0.4.0#DF-17 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
 
@@ -1013,16 +1021,6 @@
 - **Migrated from**: v0.8.1#DF-79 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-40 - A long benefits read holds a shared fetch permit for up to 8 minutes
-
-- **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (adversarial review, 2026-12-12)
-- **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.4; ADR-0008 clarification 2026-12-12
-- **Reason**: The benefits read is sized from the stored card count, up to 8 minutes, and holds one of the two fetch permits for its length. With two programs of about nine cards on a slow site, other programs' balance reads wait that long. The plan accepted this trade-off and capped it at 8 minutes.
-- **Suggested next step**: Measure the sized reads on the owner's phone; if balance reads wait noticeably, give benefits reads their own permit or size from the cards the read will visit.
-
-- **Migrated from**: v0.8.1#DF-80 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
 #### DF-41 - A card whose activity page is cut on its first read stores no trackers
 
 - **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (fix cycle 1, 2026-12-12)
@@ -1033,7 +1031,36 @@
 - **Migrated from**: v0.8.1#DF-81 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
+#### DF-42 - Some bot checks cannot be seen from the page
+
+- **Source phase**: v0.9.0 Phase 1 (T003)
+- **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 1.2 CAPTCHA stop
+- **Reason**: The page script detects a robot check by visible frames, elements and text. Kasada challenges are invisible to the page (the site answers with HTTP 429 and no visible challenge), and a Cloudflare Turnstile widget's own checkbox sits inside a cross-origin frame, so an interactive Turnstile counts only when the page also says "verify you are human". Such a page ends as a timeout or an unfinished sign-in instead of a robot-check stop.
+- **Suggested next step**: When the owner's 72-hour diagnostics (Phase 9.9) show an unfinished stop with HTTP 429 or a Turnstile frame, add that structure as a fixture and treat it as a challenge.
+
+#### DF-43 - Erasing a session profile that was never created can crash in WebView
+
+- **Source phase**: v0.9.0 Phase 5 (T020, functional check of the debug end-session receiver)
+- **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 5.2 debug receiver
+- **Reason**: On the API 36 test emulator, `ProfileStore.getProfile` for a program whose profile was never created threw a `NullPointerException` inside WebView (`ProfileImpl.<init>`) instead of returning null, and the process died. The debug receiver now checks `profileNames()` first. `SessionProfiles.signOut` calls the same `clearProfileData` without that check; whether a signed-out program can lack a profile, and whether the crash also happens once WebView is loaded in the process, was not established.
+- **Suggested next step**: Add an instrumented test that signs out a program whose profile was never created; if it crashes, check `profileNames()` in `WebViewProfileBackend.clearProfileData`.
+
+#### DF-44 - Emailed sign-in codes are not read
+
+- **Source phase**: v0.9.0 Phase 6 (T023, decision 6.1)
+- **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 6.1 to 6.3
+- **Reason**: A notification listener could read an emailed code only from the mail app's notifications. The owner keeps email notifications off and will not turn them on, and none of the owner's programs sent an emailed code in December 2026, so the listener (6.2) was not built. Saved sign-ins never choose an emailed code, and the Automatic sign-in dialog states the limit.
+- **Suggested next step**: If a program starts sending only emailed codes, weigh reading the code from the issuer's verification page flow or from mail through a route that needs no notification, under a new decision record.
+
+#### DF-45 - A pause from before v0.9.0 reads as "Password refused"
+
+- **Source phase**: v0.9.0 Phase 9, owner acceptance (interim report 2026-12-17)
+- **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 1.3 ("legacy blocks read as refused")
+- **Reason**: A sign-in paused before v0.9.0 has no recorded reason, and `LoyaltyAccount.pauseReason` reads it as REFUSED, so Hilton's tile showed "Password refused" although no refusal was observed; one tap signed it in. Keeping the pause (no automatic retype) is right; only the label is wrong. It can happen once per program after the upgrade, and the owner's only case (Hilton) is cleared.
+- **Suggested next step**: Label a reason-less legacy pause "Sign-in paused" instead of "Password refused", with a unit test on `pauseReason`.
+
 ### Resolved
 
 | ID | Title | Resolved in | Notes |
 |---|---|---|---|
+| DF-40 | A long benefits read holds a shared fetch permit for up to 8 minutes | v0.9.0 Phase 4 | Long reads (Benefits, Offers, card inventory, one card) have their own lane in `SyncLanes`, so they no longer hold a session-read or sign-in slot. Proof: `SyncLanesTest.sessionReadsAndSignInsStartAtOnceWhileBothLongReadsRunForEightMinutes`, `SyncManagerBenefitsTest.anotherProgramsRefreshFinishesWhileAnEightMinuteBenefitsReadRuns`. |

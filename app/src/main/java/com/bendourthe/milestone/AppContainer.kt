@@ -20,6 +20,9 @@ import com.bendourthe.milestone.sync.background.BenefitReminderScheduler
 import com.bendourthe.milestone.sync.background.BenefitReminders
 import com.bendourthe.milestone.sync.background.PreferencesReminderSettings
 import com.bendourthe.milestone.domain.AccountStatus
+import com.bendourthe.milestone.domain.SignInStopReason
+import com.bendourthe.milestone.sync.SignInContext
+import com.bendourthe.milestone.sync.mfa.VerificationMethod
 import com.bendourthe.milestone.domain.CatalogRepository
 import com.bendourthe.milestone.domain.SettingsRepository
 import com.bendourthe.milestone.domain.usecase.ObserveDashboard
@@ -36,7 +39,6 @@ import com.bendourthe.milestone.sync.webview.SessionProfiles
 import com.bendourthe.milestone.sync.webview.WebViewProfileBackend
 import com.bendourthe.milestone.data.credentials.FileCredentialVault
 import com.bendourthe.milestone.data.credentials.KeystoreSecretBox
-import com.bendourthe.milestone.domain.FailureReason
 import com.bendourthe.milestone.domain.Program
 import com.bendourthe.milestone.domain.MerchantOffer
 import com.bendourthe.milestone.domain.OfferActionTarget
@@ -151,26 +153,52 @@ class AppContainer(context: Context) {
     @Volatile
     var scheduledRun = false
 
-    /** A saved password is used while MileStone is on screen or at the scheduled refresh, never by the keep-alive. */
-    fun autoSignIn(program: Program): AutoSignInSupport =
-        if (webViewHost == null && !scheduledRun) {
+    /** When the current keep-alive service run started, on the monotonic clock; null when none runs (ADR-0012). */
+    @Volatile
+    var keepAliveRunStartedAt: Long? = null
+
+    /**
+     * A saved password is used when a fetch's [context] carries permission (SyncManager decides which runs may sign in,
+     * ADR-0012), or, for a visible sign-in without a context, while MileStone is on screen or at the scheduled refresh.
+     */
+    fun autoSignIn(program: Program, context: SignInContext? = null): AutoSignInSupport =
+        if (context == null && webViewHost == null && !scheduledRun) {
             AutoSignInSupport.NONE
         } else {
-            AutoSignInSupport.forProgram(program, vault, codeInbox).reporting { step -> syncManager.markStep(program.programId, step) }
+            AutoSignInSupport.forProgram(program, vault, codeInbox).let { base ->
+                if (base === AutoSignInSupport.NONE) base
+                // Every approval wait counts as one push toward the program's limits (ADR-0012, D5).
+                else AutoSignInSupport(base.plan, base.credentials, base.awaitCode) { approvalPresence.recordPush(program.programId) }
+            }.reporting { step -> syncManager.markStep(program.programId, step) }
         }
+
+    /** Who tapped "Approve sign-in" for which program, and the app-approval push limits (ADR-0012). */
+    val approvalPresence: com.bendourthe.milestone.sync.ApprovalPresence by lazy {
+        com.bendourthe.milestone.sync.ApprovalPresence(
+            elapsed = android.os.SystemClock::elapsedRealtime,
+            epochDay = { java.time.LocalDate.now().toEpochDay() },
+            onPush = { id, day, count, elapsedMs -> scope.launch { accounts.recordApprovalPush(id, day, count, elapsedMs) } },
+        )
+    }
 
     private fun canSignInAutomatically(programId: String): Boolean =
         vault.statuses.value[programId]?.let { it.saved && !it.blocked } == true
 
     /**
-     * A refused password stops automatic sign-in at once, so a changed password cannot lock the account. A sign-in
-     * that stopped on an unknown page a third time in a row stops too. Each refresh makes one attempt, and failed
-     * startup recovery respects backoff; a missing texted code or form sends no wrong password.
+     * A refused password or a robot check stops automatic sign-in at once, so a changed password cannot lock the
+     * account and a challenge is never met with another attempt. A sign-in that stopped unfinished a third time in a
+     * row stops too; only unfinished stops count toward that (ADR-0012). The account record decides in one
+     * transaction; the vault's stopped flag is the gate at the secret.
      */
     private suspend fun onSignInStopped(programId: String, why: SignInStop) {
-        val previous = accounts.observeAccounts().first().firstOrNull { it.programId == programId }
-        val thirdUnfinished = previous?.lastError == FailureReason.SignInUnfinished && previous.consecutiveFailures >= 2
-        if (why == SignInStop.REFUSED || (why == SignInStop.UNFINISHED && thirdUnfinished)) vault.block(programId)
+        val reason = when (why) {
+            SignInStop.REFUSED -> SignInStopReason.REFUSED
+            SignInStop.CHALLENGE -> SignInStopReason.CHALLENGE
+            SignInStop.UNFINISHED, SignInStop.NOT_FILLED, SignInStop.UNKNOWN_STEP -> SignInStopReason.UNFINISHED
+            SignInStop.CODE_REJECTED -> SignInStopReason.CODE_REJECTED
+            SignInStop.NO_CODE, SignInStop.VERIFICATION_REQUIRED, SignInStop.APPROVAL_NEEDED -> SignInStopReason.OTHER
+        }
+        if (accounts.recordSignInStop(programId, reason)) vault.block(programId)
     }
 
     val returns = ReturnTracker()
@@ -233,10 +261,27 @@ class AppContainer(context: Context) {
     val syncManager: SyncManager by lazy {
         SyncManager(
             accounts, sessions, catalog,
-            HeadlessWebViewBalanceSource(profiles, autoSignIn = ::autoSignIn, onAutoSignInStopped = ::onSignInStopped),
+            HeadlessWebViewBalanceSource(
+                profiles,
+                autoSignIn = ::autoSignIn,
+                onAutoSignInStopped = ::onSignInStopped,
+                preferredMethod = { id -> VerificationMethod.fromName(accounts.observeAccounts().first().firstOrNull { it.programId == id }?.preferredMethod) },
+                onMethodSucceeded = { id, method -> accounts.setPreferredMethod(id, method.name) },
+            ),
             scope,
             host = { webViewHost ?: backgroundHost },
             canSignInAutomatically = ::canSignInAutomatically,
+            presence = approvalPresence,
+            // Only a keep-alive service run may sign in from the background, and only in its first 20 minutes.
+            backgroundSignIn = com.bendourthe.milestone.sync.background.BackgroundSignInPolicy(
+                sessions, accounts, ::canSignInAutomatically,
+                runMayStartSignIns = {
+                    keepAliveRunStartedAt?.let { android.os.SystemClock.elapsedRealtime() - it <
+                        com.bendourthe.milestone.sync.background.BackgroundSignInPolicy.RUN_SIGN_IN_WINDOW_MS } == true
+                },
+            ),
+            onUserJoinedSignIn = { approvalPresence.recordTap(it) },
+            signInPaused = { id -> vault.statuses.value[id]?.let { it.saved && it.blocked } == true },
             onResult = ::onSyncResult,
             scheduledBefore = { now -> settings.refreshInterval.first().lastAt(now) },
             benefitsSource = AdapterBenefitsSource(
@@ -361,6 +406,7 @@ class AppContainer(context: Context) {
         syncManager.stop(programId)
         sessionProfiles.signOut(programId)
         vault.delete(programId)
+        accounts.clearSignInState(programId)
         // With other sign-ins of this program, only the cards the legacy sign-in alone reached are removed.
         if (!connectionSessions.afterLegacySignOut(programId)) syncManager.clearCards(programId)
     }
@@ -377,6 +423,19 @@ class AppContainer(context: Context) {
         // Benefit reminders: their channel and the daily check (refreshOnOpen catches up a day the phone missed).
         AndroidReminderNotifier.createChannel(appContext)
         BenefitReminderScheduler.schedule(appContext)
+        // App-approval push limits survive a restart (ADR-0012). A failed read starts with no counts
+        // instead of crashing; a push still needs the user's tap.
+        scope.launch {
+            try {
+                accounts.observeAccounts().first().forEach {
+                    approvalPresence.restore(it.programId, it.approvalPushesDay, it.approvalPushesCount, it.lastApprovalPushElapsedMs)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DiagnosticLog.w("MileStoneSignIn", "Approval push counts not restored: ${e.javaClass.simpleName}")
+            }
+        }
         // Also runs at every process start, which includes the one after a restart clears the alarm.
         scope.launch { settings.refreshInterval.collect { ScheduledRefreshScheduler.schedule(appContext, it) } }
     }

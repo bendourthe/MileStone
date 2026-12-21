@@ -120,6 +120,8 @@ data class Program(
     val textKeywords: Set<String> = emptySet(),
     /** The site's password sign-in also asks for the member's last name (Hyatt). */
     val asksLastName: Boolean = false,
+    /** The short name of the issuer's own app, as in "Approve in your Amex app"; null uses the program name. */
+    val approvalAppName: String? = null,
     /** Where the program's card benefits are read; null for programs without a Benefits tab entry. */
     val benefits: BenefitsSpec? = null,
 ) {
@@ -211,8 +213,27 @@ sealed class FailureReason(val code: String) {
     /** MileStone's sign-in stopped on a page it does not recognize, or found no form to fill. */
     data object SignInUnfinished : FailureReason("signin_unfinished")
 
+    /** The site showed a robot check (CAPTCHA); MileStone never solves one and pauses automatic sign-in (ADR-0012). */
+    data object ChallengeShown : FailureReason("challenge_shown")
+
+    /** A verification step offered nothing MileStone recognizes: the site changed its sign-in steps. */
+    data object UnknownStep : FailureReason("unknown_step")
+
+    /** The site rejected an entered code; automatic sign-in pauses so code entry is not locked. */
+    data object CodeRejected : FailureReason("code_rejected")
+
+    /** Only app approval remains; the tile offers "Approve sign-in", one tap that sends one push (ADR-0012). */
+    data object ApprovalNeeded : FailureReason("approval_needed")
+
+    /**
+     * A background sign-in that never finished, because Android stopped it or the process ended. It is shown instead
+     * of a second attempt for the same session end, and never pauses automatic sign-in (ADR-0012).
+     */
+    data object Interrupted : FailureReason("interrupted")
+
     /** A stopped automatic sign-in, as opposed to a failure reading the balance. */
-    val isSignInStop: Boolean get() = this == PasswordRefused || this == CodeMissing || this == VerificationRequired || this == SignInUnfinished
+    val isSignInStop: Boolean get() = this == PasswordRefused || this == CodeMissing || this == VerificationRequired ||
+        this == SignInUnfinished || this == ChallengeShown || this == UnknownStep || this == CodeRejected || this == ApprovalNeeded
 
     companion object {
         /** Maps a stored code back to a reason; unknown codes become [Unexpected]. */
@@ -230,6 +251,11 @@ sealed class FailureReason(val code: String) {
             CodeMissing.code -> CodeMissing
             VerificationRequired.code -> VerificationRequired
             SignInUnfinished.code -> SignInUnfinished
+            ChallengeShown.code -> ChallengeShown
+            UnknownStep.code -> UnknownStep
+            CodeRejected.code -> CodeRejected
+            Interrupted.code -> Interrupted
+            ApprovalNeeded.code -> ApprovalNeeded
             else -> Unexpected
         }
     }
@@ -252,6 +278,57 @@ data class LoyaltyAccount(
     val sortOrder: Int,
     val status: AccountStatus,
     val lastError: FailureReason?,
-)
+    /** Consecutive unfinished automatic sign-ins; any other stop or a success resets it (ADR-0012). */
+    val consecutiveUnfinished: Int = 0,
+    /** Why automatic sign-in last stopped, as recorded with the stop; null when none was recorded. */
+    val signInStopReason: SignInStopReason? = null,
+    /** The verification method name that last led to the balance; tried first next time (ADR-0012). */
+    val preferredMethod: String? = null,
+    /** Local epoch day of the counted app-approval pushes, how many, and the last one on the monotonic clock. */
+    val approvalPushesDay: Long? = null,
+    val approvalPushesCount: Int = 0,
+    val lastApprovalPushElapsedMs: Long? = null,
+) {
+    /**
+     * The reason a paused saved sign-in is paused. A pause recorded before v0.9.0 has no reason, so it reads as a
+     * refused password unless the account's last error says the sign-in was merely unfinished or missed a code:
+     * the safe reading never lets a later rule retype a password the site already refused.
+     */
+    val pauseReason: SignInStopReason
+        get() = signInStopReason ?: when (lastError) {
+            FailureReason.SignInUnfinished, FailureReason.CodeMissing, FailureReason.UnknownStep -> SignInStopReason.UNFINISHED
+            FailureReason.CodeRejected -> SignInStopReason.CODE_REJECTED
+            FailureReason.ChallengeShown -> SignInStopReason.CHALLENGE
+            else -> SignInStopReason.REFUSED
+        }
+}
+
+/** Why an automatic sign-in stopped, as the account record keeps it (ADR-0012). */
+enum class SignInStopReason {
+    REFUSED,
+    CHALLENGE,
+    UNFINISHED,
+    CODE_REJECTED,
+    /** A stop that never pauses: a missing code or a verification step the user must complete. */
+    OTHER,
+    ;
+
+    companion object {
+        /** Consecutive unfinished stops that pause automatic sign-in. */
+        const val UNFINISHED_PAUSE_AT = 3
+
+        fun fromName(name: String?): SignInStopReason? = entries.firstOrNull { it.name == name }
+
+        /**
+         * The unfinished count after a stop for [reason], and whether automatic sign-in pauses. Only an unfinished stop
+         * counts toward the pause; any other stop resets the count.
+         */
+        fun afterStop(previousUnfinished: Int, reason: SignInStopReason): Pair<Int, Boolean> = when (reason) {
+            UNFINISHED -> (previousUnfinished.coerceAtLeast(0) + 1).let { it to (it >= UNFINISHED_PAUSE_AT) }
+            REFUSED, CHALLENGE, CODE_REJECTED -> 0 to true
+            OTHER -> 0 to false
+        }
+    }
+}
 
 data class BalanceSnapshot(val programId: String, val balance: Long, val origin: BalanceOrigin, val epochMs: Long)

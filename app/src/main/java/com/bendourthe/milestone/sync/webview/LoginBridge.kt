@@ -55,9 +55,37 @@ class LoginBridge(
     /** Read-only pending-card discovery; omitted for Capture and headless balance reads. */
     private val onChaseOffersPage: (suspend (com.bendourthe.milestone.sync.extract.ChaseOfferAccount,
         com.bendourthe.milestone.sync.extract.ChaseOfferObservation) -> Unit)? = null,
+    /** The sign-in's time budget; code waits pause it (ADR-0012). Null for visible sign-ins and session reads. */
+    private val deadline: com.bendourthe.milestone.sync.SignInDeadline? = null,
+    /** Whether app approval may be chosen right now (presence, ADR-0012). */
+    approvalAllowedNow: () -> Boolean = { false },
+    /** How long an app approval is waited for. */
+    private val approvalWaitMs: Long = APPROVAL_WAIT_MS,
 ) {
     private val session = BridgeSession(program, headless, scriptTimeoutMs, autoSignIn = autoSignIn.plan,
-        startAtLogin = startAtLogin, remainingScriptTimeoutMs = remainingScriptTimeoutMs)
+        startAtLogin = startAtLogin, remainingScriptTimeoutMs = remainingScriptTimeoutMs, approvalAllowedNow = approvalAllowedNow)
+
+    /** The verification method that led to the balance, once one did. */
+    val succeededMethod get() = session.succeededMethod
+
+    /** When MileStone last chose a verification method; a code for it counts only from then. */
+    private var methodChosenAtMs: Long? = null
+
+    /** The running approval window, cancelled when the sign-in ends (ADR-0012). */
+    private var approvalTimer: kotlinx.coroutines.Job? = null
+
+    private fun startApprovalWait(timeoutMs: Long, reply: JavaScriptReplyProxy) {
+        if (approvalTimer?.isActive == true) return
+        deadline?.beginWait(com.bendourthe.milestone.sync.SignInDeadline.Wait.APPROVAL, timeoutMs)
+        autoSignIn.approvalStarted()
+        DiagnosticLog.i(TAG, "${program.programId} waiting for app approval up to ${timeoutMs / 1000} s")
+        approvalTimer = scope.launch {
+            kotlinx.coroutines.delay(timeoutMs)
+            deadline?.endWait()
+            handle(session.approvalExpired(), reply)
+            session.drainLogs().forEach { DiagnosticLog.i(TAG, "${program.programId} $it") }
+        }
+    }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var signInSubmittedAtMs: Long? = null
     private val profileName = SessionProfiles.profileName(sessionKey)
@@ -67,6 +95,8 @@ class LoginBridge(
     private val _host = MutableStateFlow<String?>(null)
     private val _progress = MutableStateFlow(0)
     private val _canGoBack = MutableStateFlow(false)
+    private val _canGoForward = MutableStateFlow(false)
+    private val _challengeShown = MutableStateFlow(false)
     private var destroyed = false
     private var profileConfigured = false
     private var documentGeneration = 0L
@@ -82,6 +112,12 @@ class LoginBridge(
     val progress: StateFlow<Int> = _progress.asStateFlow()
     val canGoBack: StateFlow<Boolean> = _canGoBack.asStateFlow()
 
+    /** True only after the user moved back, as in a browser (D8). */
+    val canGoForward: StateFlow<Boolean> = _canGoForward.asStateFlow()
+
+    /** A robot check is on the visible page; swipe navigation is off while it shows (D8). */
+    val challengeShown: StateFlow<Boolean> = _challengeShown.asStateFlow()
+
     fun start(beforeLoad: () -> Unit = {}) {
         WebViewConfig.configure(webView, profileName)
         profileConfigured = true
@@ -95,6 +131,8 @@ class LoginBridge(
         }
         WebViewCompat.addWebMessageListener(webView, BridgeProtocol.JS_OBJECT_NAME, session.originRules) { _, message, sourceOrigin, isMainFrame, reply ->
             handle(session.onMessage(message.data, sourceOrigin.toString(), isMainFrame), reply)
+            session.drainLogs().forEach { DiagnosticLog.i(TAG, "${program.programId} $it") }
+            _challengeShown.value = session.challengeShown
         }
         WebViewCompat.addDocumentStartJavaScript(webView, script, session.originRules)
         webView.webViewClient = Client()
@@ -135,7 +173,15 @@ class LoginBridge(
     }
 
     fun goBack() {
-        if (webView.canGoBack()) webView.goBack()
+        if (!webView.canGoBack()) return
+        session.onHistoryMove()
+        webView.goBack()
+    }
+
+    fun goForward() {
+        if (!webView.canGoForward()) return
+        session.onHistoryMove()
+        webView.goForward()
     }
 
     /**
@@ -174,7 +220,20 @@ class LoginBridge(
     private fun stopDiagnostics(event: BridgeEvent.AutoSignInStopped) {
         val scripts = listOf(SIGN_IN_SHAPE_JS, TEXT_FIELDS_JS, ERROR_MARKERS_JS, SUBMIT_SHAPE_JS) +
             if (BuildConfig.DEBUG) listOf(FORM_READINESS_SHAPE_JS) else emptyList()
+        // A hung page may never answer the diagnostics script; the stop (a refused password above all) is delivered
+        // anyway after a short wait, so it can never turn into a retryable timeout (G22).
+        var delivered = false
+        val fallback = scope.launch {
+            kotlinx.coroutines.delay(STOP_DIAGNOSTICS_WAIT_MS)
+            if (delivered) return@launch
+            delivered = true
+            DiagnosticLog.i(TAG, "${program.programId} sign-in stopped (${event.why}); diagnostics unavailable: the page did not answer")
+            deliver(event)
+        }
         webView.evaluateJavascript(scripts.joinToString(",", "[", "]")) { encoded ->
+            fallback.cancel()
+            if (delivered) return@evaluateJavascript
+            delivered = true
             val values = diagnosticArray(encoded, scripts.size)
             val shape = countMetadata(values?.optString(0), 11)
             val fields = values?.optString(1)?.takeIf { it.length <= 1_024 && TEXT_FIELD_PATTERN.matches(it) }
@@ -218,11 +277,28 @@ class LoginBridge(
                     }
                 }
             }
-            BridgeAction.AwaitCode -> scope.launch {
-                val since = (signInSubmittedAtMs ?: clock()) - CODE_LOOKBACK_MS
-                val code = autoSignIn.awaitCode(since)
+            is BridgeAction.UseMethod -> {
+                methodChosenAtMs = clock()
+                DiagnosticLog.i(TAG, "${program.programId} method=${action.method} chosen")
+                reply.postMessage(action.command)
+                if (action.method == com.bendourthe.milestone.sync.mfa.VerificationMethod.APP_APPROVAL) {
+                    startApprovalWait(approvalWaitMs, reply)
+                }
+            }
+            is BridgeAction.AwaitApproval -> startApprovalWait(minOf(action.timeoutMs, approvalWaitMs), reply)
+            is BridgeAction.AwaitCode -> scope.launch {
+                // A code counts only from when its method was chosen, or from this session's own password submission.
+                // A verification page resumed with nothing submitted here keeps the short lookback for a code
+                // that was sent just before (sign-in recovery handbook, "Step Detection").
+                val since = methodChosenAtMs ?: signInSubmittedAtMs ?: (clock() - CODE_LOOKBACK_MS)
+                deadline?.beginWait(com.bendourthe.milestone.sync.SignInDeadline.Wait.CODE, action.timeoutMs)
+                val code = try {
+                    autoSignIn.awaitCode(com.bendourthe.milestone.sync.mfa.CodeRequest(action.source, action.timeoutMs, since))
+                } finally {
+                    deadline?.endWait()
+                }
                 if (code == null) {
-                    DiagnosticLog.i(TAG, "${program.programId} no verification text arrived")
+                    DiagnosticLog.i(TAG, "${program.programId} no verification code arrived source=${action.source}")
                     handle(session.codeUnavailable(), reply)
                 } else {
                     session.codeCommand(code)?.let {
@@ -231,6 +307,7 @@ class LoginBridge(
                     }
                 }
             }
+            is BridgeAction.Log -> DiagnosticLog.i(TAG, "${program.programId} ${action.line}")
             null -> Unit
         }
     }
@@ -253,6 +330,8 @@ class LoginBridge(
     }
 
     private fun deliver(event: BridgeEvent) {
+        approvalTimer?.cancel()
+        if (deadline?.waiting == true) deadline.endWait()
         if (event is BridgeEvent.Extracted) flushCookies()
         if (session.headless && event !is BridgeEvent.Extracted) {
             DiagnosticLog.i(TAG, "${program.programId} headless $event on ${_host.value}, pages=${session.readyCount}, ${session.lastTimeout}")
@@ -301,6 +380,8 @@ class LoginBridge(
             session.onNavigated(url)
             _host.value = HostPolicy.httpsHost(url) ?: url.toUri().host
             _canGoBack.value = view.canGoBack()
+            _canGoForward.value = view.canGoForward()
+            _challengeShown.value = session.challengeShown
         }
 
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
@@ -322,9 +403,12 @@ class LoginBridge(
                 } else if (response.statusCode != HTTP_TOO_MANY_REQUESTS) {
                     fail(FailureReason.Network(response.statusCode))
                 }
-            } else if (session.signInSubmitted && response.statusCode >= 400 && loggedSignInErrors++ < MAX_SIGN_IN_ERROR_LOGS) {
+            } else if (session.signInSubmitted && response.statusCode >= 400) {
                 // Tells a refused password (401) from a bot check that rejected the submit (403, 429).
-                DiagnosticLog.i(TAG, "${program.programId} HTTP ${response.statusCode} ${request.method} on ${HostPolicy.httpsHost(url)} after sign-in")
+                session.onSignInHttpStatus(response.statusCode, request.method)
+                if (loggedSignInErrors++ < MAX_SIGN_IN_ERROR_LOGS) {
+                    DiagnosticLog.i(TAG, "${program.programId} HTTP ${response.statusCode} ${request.method} on ${HostPolicy.httpsHost(url)} after sign-in")
+                }
             }
         }
 
@@ -345,6 +429,9 @@ class LoginBridge(
 
     private companion object {
         const val TAG = "MileStoneBridge"
+
+        /** How long a stopped sign-in waits for its diagnostics before it is delivered without them (G22). */
+        const val STOP_DIAGNOSTICS_WAIT_MS = 3_000L
         private val FORM_READINESS_PATTERN = Regex("\"\\d{1,7}(?:,\\d{1,7}){9}\"")
         private val PAGE_SHAPE_PATTERN = Regex("\"\\d{1,7}(?:,\\d{1,7}){6},(?:loading|interactive|complete),\\d{1,7}\"")
         private const val TEXT_FIELD_TOKEN = "[a-z?-]{1,20}/[a-z?-]{1,20}/-?\\d{1,10}/[a-z?-]{1,20}"

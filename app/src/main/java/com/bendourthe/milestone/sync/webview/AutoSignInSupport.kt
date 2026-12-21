@@ -4,13 +4,17 @@ import com.bendourthe.milestone.data.credentials.CredentialVault
 import com.bendourthe.milestone.data.credentials.Credentials
 import com.bendourthe.milestone.domain.Program
 import com.bendourthe.milestone.sync.ProgramSyncState
+import com.bendourthe.milestone.sync.mfa.CodeRequest
+import com.bendourthe.milestone.sync.mfa.CodeSource
 import com.bendourthe.milestone.sync.mfa.OneTimeCodeInbox
 
 /** What a bridge needs to sign in for the user; the password is read only when a sign-in form appears. */
 class AutoSignInSupport(
     val plan: AutoSignInPlan,
     val credentials: suspend () -> Credentials?,
-    val awaitCode: suspend (sinceEpochMs: Long) -> String?,
+    val awaitCode: suspend (request: CodeRequest) -> String?,
+    /** Told when the sign-in starts waiting for an app approval, for the tile's status. */
+    val approvalStarted: () -> Unit = {},
 ) {
     /** Tells [onStep] when the saved password is typed and when a texted code is awaited, for the tile's status. */
     fun reporting(onStep: (ProgramSyncState) -> Unit): AutoSignInSupport =
@@ -20,7 +24,8 @@ class AutoSignInSupport(
             AutoSignInSupport(
                 plan,
                 credentials = { onStep(ProgramSyncState.SigningIn); credentials() },
-                awaitCode = { since -> onStep(ProgramSyncState.AwaitingCode); awaitCode(since) },
+                awaitCode = { request -> onStep(ProgramSyncState.AwaitingCode); awaitCode(request) },
+                approvalStarted = { onStep(ProgramSyncState.AwaitingApproval); approvalStarted() },
             )
         }
 
@@ -33,15 +38,27 @@ class AutoSignInSupport(
 
     companion object {
         val NONE = AutoSignInSupport(AutoSignInPlan.NONE, { null }, { null })
+        /** The longest wait for a texted code: used when it is the last method left (ADR-0012). */
         const val CODE_WAIT_MS = 120_000L
+
+        /** A texted code wait when another method remains to fall back to. */
+        const val SMS_WAIT_WITH_FALLBACK_MS = 60_000L
+
+        /** An emailed code wait. */
+        const val EMAIL_WAIT_MS = 90_000L
 
         fun forProgram(program: Program, vault: CredentialVault, inbox: OneTimeCodeInbox): AutoSignInSupport {
             val status = vault.statuses.value[program.programId]
             if (status == null || !status.saved || status.blocked) return NONE
             return AutoSignInSupport(
-                AutoSignInPlan(canFill = true, readTexts = status.readTexts),
+                // Emailed codes are never read (v0.9.0 decision 6.1): they could come only from mail notifications,
+                // which the owner keeps off, so readMail stays false and the router never chooses EMAIL_CODE.
+                AutoSignInPlan(canFill = true, readTexts = status.readTexts, readMail = false),
                 credentials = { vault.usable(program.programId) },
-                awaitCode = { since -> inbox.await(program.textKeywords, since, CODE_WAIT_MS) },
+                awaitCode = { request ->
+                    if (request.source != CodeSource.SMS) null
+                    else inbox.await(program.textKeywords, request.sinceEpochMs, request.timeoutMs, request.source)
+                },
             )
         }
     }

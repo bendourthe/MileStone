@@ -1,11 +1,11 @@
 # ADR-0005: Password Sign-In Only When the App Opens, with Stop Reasons
 
-- **Status**: Accepted
+- **Status**: Accepted, superseded in part by ADR-0012
 - **Date**: 2026-11-09
 - **Template**: MADR
 - **Origin**: decisions after Capital One showed Reconnect and then reconnected by itself when tapped
 - **Supersedes**: in [ADR-0004](0004-keep-alive-and-automatic-sign-in.md), background automatic sign-in and the rule that every stopped sign-in blocks automatic sign-in
-- **Superseded by**: -
+- **Superseded by**: [ADR-0012](0012-background-sign-in-and-method-fallback.md), in part: the driver "No password is typed while the user is away from the app", the bullet "The keep-alive never types a password", and the 2026-11-11 sentence "The keep-alive never reaches the sign-in step"
 
 ## Context and Problem Statement
 

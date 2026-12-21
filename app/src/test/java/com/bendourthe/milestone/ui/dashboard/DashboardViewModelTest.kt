@@ -67,14 +67,34 @@ class DashboardViewModelTest {
             assertTrue(tile.isSyncing)
             assertFalse(tile.needsReconnect)
 
+            sync.value = mapOf("amex" to ProgramSyncState.WaitingToSignIn)
+            assertEquals("Waiting to sign in", awaitUntil { it.tiles.single().syncStatus != "Connecting..." }.tiles.single().syncStatus)
             sync.value = mapOf("amex" to ProgramSyncState.SigningIn)
-            assertEquals("Signing in...", awaitUntil { it.tiles.single().syncStatus != "Connecting..." }.tiles.single().syncStatus)
+            assertEquals("Signing in...", awaitUntil { it.tiles.single().syncStatus != "Waiting to sign in" }.tiles.single().syncStatus)
             sync.value = mapOf("amex" to ProgramSyncState.AwaitingCode)
             assertEquals("Waiting for the texted code...", awaitUntil { it.tiles.single().syncStatus != "Signing in..." }.tiles.single().syncStatus)
             sync.value = emptyMap()
             val stopped = awaitUntil { !it.tiles.single().isSyncing }.tiles.single()
             assertNull(stopped.syncStatus)
             assertTrue(stopped.needsReconnect)
+        }
+    }
+
+    @Test
+    fun anApprovalWaitNamesTheAppAndAnApprovalNeededTileOffersOneTap() = runTest(dispatcher) {
+        accounts.addAccount("amex", AccountStatus.CONNECTED, now)
+        sync.value = mapOf("amex" to ProgramSyncState.AwaitingApproval)
+        viewModel().uiState.test {
+            val waiting = awaitUntil { it.tiles.isNotEmpty() && it.tiles.single().isSyncing }.tiles.single()
+            assertEquals("Approve in your ${waiting.displayName} app", waiting.syncStatus)
+            assertTrue(waiting.awaitingApproval)
+            assertFalse(waiting.canApprove)
+
+            accounts.applySyncResult("amex", SyncResult.Failure(FailureReason.ApprovalNeeded), now)
+            sync.value = emptyMap()
+            val needed = awaitUntil { !it.tiles.single().isSyncing && it.tiles.single().errorReason != null }.tiles.single()
+            assertTrue(needed.canApprove)
+            assertFalse(needed.awaitingApproval)
         }
     }
 

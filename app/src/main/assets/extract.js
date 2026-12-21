@@ -98,12 +98,7 @@
   var SUBMIT = /^(sign in( with password)?|sign on|log in|log on|login|continue|next|submit|verify|confirm|done)$/i;
   var REVEAL = /^(show|hide|reveal|view)( (the |your )?password)?$|^toggle .*password/i;
   var CHOOSE_TEXT = /\b(text( message)?|sms)\b/i;
-  // A delivery option names the masked phone number or the code it sends.
-  var MASKED_OR_CODE = /([*\u2022x]{2,}|\d{4}\b|\bcode\b)/i;
-  var SEND_CODE = /^(continue|next|send( (the |my |a )?(one.time |verification |security )?code)?|get (a )?code|text me( the code)?|send text( message)?)$/i;
-  var APP_APPROVAL = /\b(confirm|approve|sign in|open|use)\b.*\b(mobile app|banking app|authenticator|our app)\b/i;
   var EMAIL_SETUP = /\b(set[ -]?up|add|register|configure)\b.*\be-?mail\b/i;
-  var EMAIL_DELIVERY = /\b(e.?mail)\b.*\b(code|link)\b|\b(code|link)\b.*\be.?mail\b|\b(voice call|call me)\b/i;
   var SAVE_DEVICE = /^(yes,? )?(save|trust|remember)( this)? (device|browser|computer)$/i;
   // An account-type choice after sign-in (Delta); the personal account is the one MileStone reads.
   var PERSONAL = /^personal\b/i;
@@ -172,10 +167,33 @@
     });
   }
 
+  // A refusal some sites show only as plain text, or under the username box, with no alert role (G22): a short,
+  // visible element whose own text says the sign-in details were wrong. Like the markers above, it counts only when
+  // it appeared or changed after MileStone typed, so standing help such as "Forgot your password?" never counts.
+  var REFUSAL_WORD = '(?:incorrect|invalid|wrong|not (?:right|valid|recogni[sz]ed)|(?:does ?n[o\u2019\']t|did ?n[o\u2019\']t) match)';
+  var REFUSAL_SUBJECT = '(?:password|user ?(?:name|id)|e-?mail|credentials|sign[- ]?in|log[- ]?in|details)';
+  var REFUSAL_TEXT = new RegExp('\\b' + REFUSAL_WORD + '\\b[^.!?]{0,60}\\b' + REFUSAL_SUBJECT + '\\b|\\b' +
+    REFUSAL_SUBJECT + '\\b[^.!?]{0,60}\\b' + REFUSAL_WORD + '(?:\\b|$)', 'i');
+
+  function plainRefusals() {
+    return visibleOnly(deepQuery('p, div, span, small, li, em, strong')).filter(function (el) {
+      if (el.children.length > 2) return false;
+      var text = (el.textContent || '').trim();
+      var box = el.getBoundingClientRect();
+      return text.length > 0 && text.length <= MAX_TEXT && box.width > 1 && box.height > 1 && REFUSAL_TEXT.test(text);
+    }).map(function (el) { return { el: el, text: (el.textContent || '').trim() }; });
+  }
+
+  // What can show a refused password: the accessible markers, plus a refusal written as plain text.
+  function signInMarkers() {
+    return errorMarkers().concat(plainRefusals());
+  }
+
   // A marker already showing the same thing before the sign-in was typed (a standing notice) is not about this
   // sign-in, so only a marker that appeared or changed since [before] counts. Without [before], every marker counts.
-  function hasVisibleError(before) {
-    return errorMarkers().some(function (now) {
+  // [markers] defaults to the accessible markers; a password refusal also passes the plain-text ones.
+  function hasVisibleError(before, markers) {
+    return (markers || errorMarkers()).some(function (now) {
       return !(before || []).some(function (old) { return old.el === now.el && old.text === now.text; });
     });
   }
@@ -358,7 +376,8 @@
     return last.isConnected ? submitFrom(last) : true;
   }
 
-  // After MileStone's own sign-in: prefer a texted code over app approval, and accept "remember this device".
+  // After MileStone's own sign-in: accept "remember this device" and pick the personal account. Verification methods
+  // are chosen by the app from the reported inventory (ADR-0012), never here.
   function stepAfterSignIn(state) {
     var save = clickable(SAVE_DEVICE);
     if (save && !state.savedDevice) {
@@ -373,47 +392,215 @@
       personal.click();
       return;
     }
-    if (codeFields().length || hasVisiblePasswordField()) return;
-    var verificationPage = deepQuery('h1, h2, h3, legend, [role="heading"]').some(function (el) {
-      return isVisible(el) && /\b(verification|verify|security code|one.time code|confirm your identity|confirm (?:it['\u2019]s|this is) you|secure your account|multi[ -]?factor authentication|two[ -]step verification|receive.*code)\b/i.test(label(el));
+  }
+
+  // ---- Commands from the app's verification router (ADR-0012) -----------------------------------------------
+  // Only an allowlisted continue control is ever pressed, and never one that reports, locks or recovers the account.
+  var CONTINUE_ALLOW = /^(send( (the |my |a )?(one.time |verification |security )?code)?|continue|next|submit|verify|get (a )?code|text me( the code)?|e-?mail me( the code)?|send (text|e-?mail)( message)?|send notification)$/i;
+  // Controls that change the account rather than choose a method are never pressed, even when their label also names
+  // a method ("Stop text messages", "Update phone for text messages").
+  var CONTROL_DENY = /\b(not me|wasn['\u2019]?t me|report|lock|freeze|recover|reset|cancel|stop|opt[- ]?out|unsubscribe|remove|delete|update|change|edit|disable|turn off)\b/i;
+  var CHOICE_ROLES = /^(radio|option|menuitemradio|tab)$/i;
+
+  function isChoice(el) {
+    return (el.tagName === 'INPUT' && el.type === 'radio') || CHOICE_ROLES.test(attr(el, 'role')) || el.tagName === 'LABEL' || el.tagName === 'LI';
+  }
+
+  function selected(el) {
+    if (el.tagName === 'INPUT') return !!el.checked;
+    return attr(el, 'aria-checked') === 'true' || attr(el, 'aria-selected') === 'true';
+  }
+
+  function continueControl() {
+    var controls = visibleOnly(deepQuery('button, input[type="submit"], [role="button"]')).filter(function (el) {
+      return !el.disabled && attr(el, 'aria-disabled') !== 'true';
     });
-    if (!state.afterSignIn && !verificationPage) return;
-    if (state.choseText) {
-      var send = clickable(SEND_CODE);
-      if (send && !state.sentText && send !== state.textOption) {
-        state.sentText = true;
-        send.click();
-      }
-      return;
+    for (var i = 0; i < controls.length; i++) {
+      var text = label(controls[i]);
+      if (CONTINUE_ALLOW.test(text) && !CONTROL_DENY.test(text)) return controls[i];
     }
-    var controls = visibleOnly(deepQuery('input[type="radio"], button, [role="radio"], [role="button"], label, a[href]'));
-    var options = controls.filter(function (el) {
-      var text = label(el);
-      return CHOOSE_TEXT.test(text) && !/e-?mail|call|voice|alert/i.test(text);
-    }).map(function (el) { return el.control || el; }).filter(function (el, index, all) {
-      return all.indexOf(el) === index && !all.some(function (other) { return other !== el && el.contains(other); });
+    return null;
+  }
+
+  // Acts on one method of the current inventory: the control is classified again at click time, so a control that
+  // moved or changed meaning is never pressed; a stale or ambiguous command makes the page report its offer again.
+  function useMethod(message, state) {
+    if (message.inventoryId !== state.inventoryId) { state.postedSig = null; return; }
+    var found = methodControls().filter(function (f) { return f.method === message.method; });
+    if (found.length !== 1 || CONTROL_DENY.test(label(found[0].el))) { state.postedSig = null; return; }
+    var el = found[0].el;
+    state.currentMethod = message.method;
+    el.click();
+    post({ type: 'methodStarted', method: message.method, nonce: state.nonce });
+    if (!isChoice(el)) return;
+    // A choice must read as selected before anything is sent, so a pre-selected default is never what goes out.
+    if (!selected(el) && el.tagName === 'INPUT') el.checked = true;
+    if (el.tagName === 'INPUT' && !selected(el)) { state.postedSig = null; return; }
+    var go = continueControl();
+    if (!go) { post({ type: 'unknownStep', nonce: state.nonce }); return; }
+    go.click();
+  }
+
+  function anotherWay(message, state) {
+    if (message.inventoryId && message.inventoryId !== state.inventoryId) { state.postedSig = null; return; }
+    var control = clickable(ANOTHER_WAY);
+    if (!control || CONTROL_DENY.test(label(control))) { post({ type: 'anotherWayMissing', nonce: state.nonce }); return; }
+    state.postedSig = null;
+    state.inventorySig = null;
+    control.click();
+  }
+
+  // While an app approval is awaited: a page saying the request was denied ends that method; nothing is pressed.
+  var APPROVAL_DENIED = /\b(request|sign.?in|log.?in|attempt)\b.{0,30}\b(was |has been )?(denied|declined|rejected)\b|\byou (denied|declined|rejected)\b/i;
+
+  function checkApprovalDenied(state) {
+    if (state.currentMethod !== 'APP_APPROVAL' || state.deniedSent) return;
+    if (!pageNotices().some(function (text) { return APPROVAL_DENIED.test(text); })) return;
+    state.deniedSent = true;
+    post({ type: 'methodResult', method: 'APP_APPROVAL', outcome: 'DENIED', nonce: state.nonce });
+  }
+
+  // After the app entered a code: the same code box back with a new error means the site rejected it.
+  function checkCodeRejected(state) {
+    if (!state.codeEnteredAt || state.rejectionSent || Date.now() - state.codeEnteredAt < REJECTION_SETTLE_MS) return;
+    if (!codeFields().length || !hasVisibleError(state.markersBeforeCode)) return;
+    state.rejectionSent = true;
+    post({ type: 'methodResult', method: state.currentMethod || 'SMS_CODE', outcome: 'REJECTED', nonce: state.nonce });
+  }
+
+  // ---- Verification inventory and robot checks (v0.9.0, ADR-0012) ------------------------------------------
+  // What a verification page offers, posted as method names and counts only, never labels. Precedence keeps one
+  // control from counting as two methods: an "authenticator app" is AUTHENTICATOR, not APP_APPROVAL.
+  var VERIFICATION_HEADING = /\b(verification|verify|security code|one.time code|confirm your identity|confirm (?:it['\u2019]s|this is) you|secure your account|multi[ -]?factor authentication|two[ -]step verification|receive.*code)\b/i;
+  var METHOD_PATTERNS = [
+    ['AUTHENTICATOR', /\bauthenticator\b/i],
+    ['PASSKEY', /\b(pass ?key|security key)\b/i],
+    ['VOICE_CALL', /\b(voice( call)?|call me|phone call)\b/i],
+    ['EMAIL_CODE', /\be-?mail\b/i],
+    ['SMS_CODE', /\b(text( message)?|sms)\b/i],
+    ['APP_APPROVAL', /\b(send|push)\b.{0,30}\bnotification\b|\bnotification\b.{0,30}\b(device|phone)\b|\b(approve|confirm|use|open|sign in|verify)\b.{0,30}\b(mobile|banking|our|the|your|[a-z]+) app\b/i]
+  ];
+  var ANOTHER_WAY = /^(try (another|a different) way|choose (a )?(different|another) (method|option|way)|(other|more) (options|ways)|use (a )?different (method|option))$/i;
+  var ALREADY_SENT = /\b(we (have |'ve |just )?sent|was sent|has been sent|we texted|we e-?mailed)\b/i;
+  var APPROVAL_SENT = /\b(we (have |'ve |just )?sent|check your|open your|waiting for)\b.{0,40}\b(notification|push|approval|app)\b|\bapprove (the|this|your) (sign.?in|request|login)\b/i;
+  var INVENTORY_SETTLE_MS = 750;
+  var REJECTION_SETTLE_MS = 1500;
+  var UNKNOWN_SETTLE_MS = 2000;
+
+  function methodOf(text) {
+    if (!text || EMAIL_SETUP.test(text)) return null;
+    for (var i = 0; i < METHOD_PATTERNS.length; i++) if (METHOD_PATTERNS[i][1].test(text)) return METHOD_PATTERNS[i][0];
+    return null;
+  }
+
+  // Method controls: radios, buttons, links and labels, outermost duplicates removed (a label wrapping its radio).
+  function methodControls() {
+    var controls = visibleOnly(deepQuery('input[type="radio"], button, [role="radio"], [role="button"], [role="link"], [role="option"], label, a[href]'));
+    var found = [];
+    controls.forEach(function (el) {
+      var method = methodOf(label(el));
+      if (!method) return;
+      var target = el.control || el;
+      if (found.some(function (f) { return f.el === target || f.el.contains(target) || target.contains(f.el); })) return;
+      found.push({ el: target, method: method });
     });
-    if (options.length === 1 && !state.allowTextDelivery) {
-      if (!state.verificationSent) {
-        state.verificationSent = true;
-        post({ type: 'code', nonce: state.nonce });
+    return found;
+  }
+
+  // Short visible text on the page (headings, paragraphs, labels), compared inside the page only.
+  function pageNotices() {
+    return visibleOnly(deepQuery('h1, h2, h3, h4, legend, [role="heading"], p, label, [role="status"]'))
+      .map(function (el) { return (el.textContent || '').replace(/\s+/g, ' ').trim(); })
+      .filter(function (text) { return text.length > 0 && text.length <= 240; });
+  }
+
+  function isVerificationPage() {
+    return deepQuery('h1, h2, h3, legend, [role="heading"]').some(function (el) {
+      return isVisible(el) && VERIFICATION_HEADING.test(label(el));
+    });
+  }
+
+  // Posts what a verification page offers once its offer has held still; nothing here clicks or types. Returns true
+  // while an offer is still settling, so no verification decision is taken on a partial page.
+  function reportVerification(state, config) {
+    if (hasVisiblePasswordField()) { state.inventorySig = null; return false; }
+    var verificationPage = isVerificationPage();
+    if (!config.afterSignIn && !verificationPage) { state.inventorySig = null; return false; }
+    var notices = pageNotices();
+    var sig, message;
+    if (codeFields().length) {
+      var sent = notices.filter(function (text) { return ALREADY_SENT.test(text); });
+      if (!sent.length) { state.inventorySig = null; return false; }
+      var channels = [];
+      if (sent.some(function (text) { return /\b(text|sms|phone|mobile)\b/i.test(text); })) channels.push('SMS_CODE');
+      if (sent.some(function (text) { return /\be-?mail/i.test(text); })) channels.push('EMAIL_CODE');
+      if (!channels.length) { state.inventorySig = null; return false; }
+      sig = 'codeSent:' + channels.join(',');
+      message = { type: 'codeSent', channels: channels };
+    } else {
+      var counts = {};
+      methodControls().forEach(function (found) { counts[found.method] = Math.min(9, (counts[found.method] || 0) + 1); });
+      var names = Object.keys(counts).sort();
+      var anotherWay = !!clickable(ANOTHER_WAY);
+      if (names.length) {
+        sig = 'methods:' + names.map(function (n) { return n + counts[n]; }).join(',') + ':' + anotherWay;
+        message = { type: 'methods', counts: counts, anotherWay: anotherWay };
+      } else if (notices.some(function (text) { return APPROVAL_SENT.test(text); })) {
+        sig = 'approvalPending';
+        message = { type: 'approvalPending' };
+      } else if (verificationPage && clickable(EMAIL_SETUP)) {
+        // Setting up an email address is a security change only the user makes (sign-in recovery handbook).
+        sig = 'emailSetup';
+        message = { type: 'verification' };
+      } else if (verificationPage) {
+        sig = 'unknownStep';
+        message = { type: 'unknownStep' };
+      } else {
+        state.inventorySig = null;
+        return false;
       }
-      return;
     }
-    if (options.length === 1) {
-      state.choseText = true;
-      state.textOption = options[0];
-      options[0].click();
-      // A button can request the code itself; a radio/label must be followed by an explicit send control.
-      state.sentText = options[0].tagName === 'BUTTON' || attr(options[0], 'role') === 'button';
-      return;
+    if (sig !== state.inventorySig) {
+      state.inventorySig = sig;
+      state.inventorySince = Date.now();
+      return sig !== 'unknownStep';
     }
-    if (!state.verificationSent && (options.length > 1 || controls.some(function (el) {
-      return APP_APPROVAL.test(label(el)) || EMAIL_DELIVERY.test(label(el)) || EMAIL_SETUP.test(label(el));
-    }))) {
-      state.verificationSent = true;
-      post({ type: 'verification', nonce: state.nonce });
+    if (sig === state.postedSig) return false;
+    // An unknown step is not a reason to hold back other decisions; a settling inventory is.
+    var settle = sig === 'unknownStep' ? UNKNOWN_SETTLE_MS : INVENTORY_SETTLE_MS;
+    if (Date.now() - state.inventorySince < settle) return sig !== 'unknownStep';
+    state.postedSig = sig;
+    if (message.type === 'approvalPending') state.currentMethod = 'APP_APPROVAL';
+    message.nonce = config.nonce;
+    if (message.type === 'methods') message.inventoryId = ++state.inventoryId;
+    post(message);
+    return false;
+  }
+
+  // A visible robot check. An invisible reCAPTCHA badge or a Turnstile widget that checks silently is not one.
+  var CHALLENGE_TEXT = /\b(i['\u2019]?m not a robot|verify (that )?you(?:['\u2019]re| are) (a )?human|select all (the )?(images|squares)|press (&|and) hold)\b/i;
+
+  function largeEnough(el) {
+    if (!isVisible(el)) return false;
+    var box = el.getBoundingClientRect();
+    return box.width > 40 && box.height > 40;
+  }
+
+  function hasVisibleChallenge() {
+    var text = pageNotices().concat(visibleOnly(deepQuery('button, [role="checkbox"], [role="button"]')).map(label));
+    var humanText = text.some(function (t) { return CHALLENGE_TEXT.test(t); });
+    if (humanText) return true;
+    var frames = deepQuery('iframe');
+    for (var i = 0; i < frames.length; i++) {
+      var src = attr(frames[i], 'src');
+      if (!src || !largeEnough(frames[i])) continue;
+      if (/(google\.com|recaptcha\.net)\/recaptcha\//i.test(src)) {
+        if (/\/bframe/i.test(src) || (/\/anchor/i.test(src) && !/[?&]size=invisible\b/i.test(src))) return true;
+        continue;
+      }
+      if (/(^|\.)hcaptcha\.com\//i.test(src.replace(/^https?:\/\//, '.')) || /(arkoselabs\.com|funcaptcha\.com|captcha\.px-cdn\.net|captcha-delivery\.com|_incapsula_resource)/i.test(src)) return true;
     }
+    return visibleOnly(deepQuery('#px-captcha, #sec-cpt-if, #sec-if-cpt, awswaf-captcha')).some(largeEnough);
   }
 
   function findMatches(config) {
@@ -456,7 +643,7 @@
     // The error markers on screen just before the saved sign-in was typed on this page.
     var markersBeforeFill = null;
     var pressedAgain = false;
-    var afterState = { savedDevice: false, choseText: false, sentText: false, choseAccount: false, verificationSent: false, nonce: config.nonce, afterSignIn: config.afterSignIn, allowTextDelivery: config.allowTextDelivery };
+    var afterState = { savedDevice: false, choseAccount: false, nonce: config.nonce, afterSignIn: config.afterSignIn, allowTextDelivery: config.allowTextDelivery, inventorySig: null, inventorySince: 0, postedSig: null, inventoryId: 0, currentMethod: null, codeEnteredAt: 0, markersBeforeCode: null, rejectionSent: false, deniedSent: false };
     var startedAt = Date.now();
     var openedSignIn = false;
     var signedOutSeenAt = null;
@@ -464,6 +651,7 @@
     var choseRoute = false;
     var identitySince = null;
     var identitySent = false;
+    var challengeSent = false;
 
     // The deep scan walks every element, so it runs at most every LOGIN_SCAN_MS rather than on each mutation.
     function scheduleLoginScan() {
@@ -471,6 +659,15 @@
       loginScanTimer = setTimeout(function () {
         loginScanTimer = null;
         if (done) return;
+        // A hidden sign-in stops at a visible robot check before typing or pressing anything (ADR-0012).
+        if (config.handleVerification && hasVisibleChallenge()) {
+          pendingSubmit = null;
+          if (!challengeSent) {
+            challengeSent = true;
+            post({ type: 'challenge', nonce: config.nonce });
+          }
+          return;
+        }
         tryPendingSubmit();
         if (done) return;
         var passwordVisible = hasVisiblePasswordField();
@@ -497,7 +694,7 @@
           loginSent = true;
           // Only a form showing the site's error counts as a refused password; one without could be the site
           // sending the sign-in back for another reason, which a later attempt may get past.
-          var refused = submittedHere ? hasVisibleError(markersBeforeFill) : config.afterSignIn && hasVisibleError();
+          var refused = submittedHere ? hasVisibleError(markersBeforeFill, signInMarkers()) : config.afterSignIn && hasVisibleError(null, signInMarkers());
           post({ type: refused ? 'refused' : 'login', nonce: config.nonce });
           return;
         }
@@ -526,7 +723,11 @@
             opener.click();
           }
         }
-        if (config.afterSignIn || config.handleVerification) stepAfterSignIn(afterState);
+        if (config.afterSignIn || config.handleVerification) {
+          checkCodeRejected(afterState);
+          checkApprovalDenied(afterState);
+          if (!reportVerification(afterState, config)) stepAfterSignIn(afterState);
+        }
         if (config.reveal && !revealed && !passwordVisible && Date.now() - startedAt >= REVEAL_MS && !read()) {
           var revealer = visibleOnly(deepQuery(config.reveal))[0];
           if (revealer) {
@@ -563,7 +764,7 @@
     function command(message) {
       if (message.command === 'fill' && typeof message.password === 'string') {
         if (pendingSubmit) return;
-        markersBeforeFill = errorMarkers();
+        markersBeforeFill = signInMarkers();
         fillSignIn(typeof message.username === 'string' ? message.username : '', message.password,
           typeof message.lastName === 'string' ? message.lastName : '', function (field, fields) {
           if (done) return;
@@ -573,7 +774,17 @@
           scheduleLoginScan();
         });
       } else if (message.command === 'code' && typeof message.code === 'string') {
+        afterState.markersBeforeCode = errorMarkers();
+        afterState.codeEnteredAt = Date.now();
+        afterState.rejectionSent = false;
         reportFilled(fillCode(message.code));
+      } else if (message.command === 'useMethod' && typeof message.method === 'string' && typeof message.inventoryId === 'number') {
+        // A new method leads to a new code box, which is reported again.
+        codeSent = false;
+        useMethod(message, afterState);
+      } else if (message.command === 'anotherWay' && typeof message.inventoryId === 'number') {
+        codeSent = false;
+        anotherWay(message, afterState);
       }
     }
 
@@ -608,7 +819,7 @@
       clearTimeout(timeoutTimer);
       timeoutTimer = setTimeout(function () {
         // A late fill can leave less time than the refusal settle; keep an already visible new error.
-        if (submittedHere && hasVisiblePasswordField() && hasVisibleError(markersBeforeFill)) {
+        if (submittedHere && hasVisiblePasswordField() && hasVisibleError(markersBeforeFill, signInMarkers())) {
           finish({ type: 'refused', nonce: config.nonce });
           return;
         }

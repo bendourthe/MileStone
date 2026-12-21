@@ -583,7 +583,7 @@ class HeadlessSyncFixtureTest {
                 if (it.isForMainFrame) requests.incrementAndGet()
                 WebResourceResponse("text/html", "utf-8", 503, "Unavailable", emptyMap(),
                     "<html><body>Fixture unavailable</body></html>".byteInputStream())
-            }, autoSignIn = {
+            }, autoSignIn = { _, _ ->
                 credentialPlans.incrementAndGet()
                 com.bendourthe.milestone.sync.webview.AutoSignInSupport.NONE
             })
@@ -618,7 +618,7 @@ class HeadlessSyncFixtureTest {
                 "/profile/en-US/account-overview" -> WebResourceResponse("text/html", "utf-8", "<div class='points-balance'>142,500</div>".byteInputStream())
                 else -> WebResourceResponse("text/html", "utf-8", "<div>Unexpected fixture path</div>".byteInputStream())
             }
-        }, autoSignIn = {
+        }, autoSignIn = { _, _ ->
             com.bendourthe.milestone.sync.webview.AutoSignInSupport(
                 com.bendourthe.milestone.sync.webview.AutoSignInPlan(true, false),
                 credentials = { credentials.incrementAndGet(); com.bendourthe.milestone.data.credentials.Credentials("fixture-member", "fixture-password", "Fixture") },

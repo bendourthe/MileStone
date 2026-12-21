@@ -37,6 +37,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -45,6 +46,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -109,12 +111,15 @@ class BridgeFixtureTest {
         textKeywords: Set<String> = emptySet(),
         programId: String = "fixture",
         checkSessionAtLogin: Boolean = false,
+        approvalAllowed: Boolean = false,
+        approvalWaitMs: Long = com.bendourthe.milestone.sync.webview.APPROVAL_WAIT_MS,
     ): LoginBridge {
         lateinit var created: LoginBridge
         scenario.onActivity { activity ->
             created = LoginBridge(
                 WebView(activity), fixtureProgram(login, dashboard = if (headless) page else "dashboard.html", reveal, textKeywords, checkSessionAtLogin).copy(programId = programId), WebViewProfileBackend(), serve,
                 headless = headless, scriptTimeoutMs = scriptTimeoutMs, autoSignIn = autoSignIn,
+                approvalAllowedNow = { approvalAllowed }, approvalWaitMs = approvalWaitMs,
             )
             activity.setContentView(created.webView)
             created.start()
@@ -251,6 +256,40 @@ class BridgeFixtureTest {
     fun aPasswordRefusedWithAnErrorStopsWithoutPressingAgain() = runBlocking {
         val event = withTimeout(40_000) { open("refused-with-error.html", headless = true, autoSignIn = saved()).events.first() }
         assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED), event)
+    }
+
+    @Test
+    fun aRefusalShownOnlyAsPlainTextStopsAsRefused() = runBlocking {
+        val event = withTimeout(40_000) { open("refused-plain-text.html", headless = true, autoSignIn = saved()).events.first() }
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED), event)
+    }
+
+    @Test
+    fun aRefusalShownOnTheUsernameBoxStopsAsRefused() = runBlocking {
+        val event = withTimeout(40_000) { open("refused-username-box.html", headless = true, autoSignIn = saved()).events.first() }
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED), event)
+    }
+
+    @Test
+    fun standingTextThatReadsLikeARefusalIsNotJudgedRefused() = runBlocking {
+        // Not refused: the page answered nothing new, so the stop is unfinished and the password was pressed once.
+        val event = withTimeout(45_000) { open("standing-help-text-signin.html", headless = true, autoSignIn = saved()).events.first() }
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.UNFINISHED), event)
+        val submissions = CompletableDeferred<String>()
+        scenario.onActivity { bridge!!.webView.evaluateJavascript("presses") { submissions.complete(it) } }
+        assertEquals("1", withTimeout(5_000) { submissions.await() })
+    }
+
+    @Test
+    fun aRefusalIsDeliveredEvenWhenThePageHangsBeforeItsDiagnosticsAnswer() = runBlocking {
+        val id = "fixture-hang"
+        val before = diagnostics(id).toSet()
+        val event = withTimeout(30_000) {
+            open("refused-diagnostics-hang.html", headless = true, autoSignIn = saved(), programId = id).events.first()
+        }
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.REFUSED), event)
+        assertEquals("sign-in stopped (REFUSED); diagnostics unavailable: the page did not answer",
+            awaitLine(id, "diagnostics unavailable", before))
     }
 
     @Test
@@ -481,9 +520,9 @@ class BridgeFixtureTest {
         }
     }
 
-    @Test fun appApprovalIsReportedAsARequiredVerificationStep() = runBlocking {
+    @Test fun appApprovalWithoutATapIsReportedAsApprovalNeeded() = runBlocking {
         val event = withTimeout(10_000) { open("app-approval.html", headless = true, autoSignIn = saved()).events.first() }
-        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.VERIFICATION_REQUIRED), event)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.APPROVAL_NEEDED), event)
     }
 
     @Test fun ambiguousTextDestinationsRequireTheUserRatherThanChoosingOne() = runBlocking {
@@ -577,6 +616,259 @@ class BridgeFixtureTest {
             added.substringAfterLast(": ")
         }
         assertEquals(true, Regex("\"\\d+(?:,\\d+){6},(?:loading|interactive|complete),\\d+\"").matches(shape))
+    }
+
+    // ---- v0.9.0 Phase 1: verification inventory and robot checks ----------------------------------------------
+
+    /** Serves the fixtures and answers every other host (challenge providers) with an empty page, so nothing leaves the device. */
+    private val offline: (WebResourceRequest) -> WebResourceResponse? = { request ->
+        if (request.url.host == HOST) loader.shouldInterceptRequest(request.url)
+        else WebResourceResponse("text/html", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
+    }
+
+    private fun diagnostics(programId: String): List<String> {
+        val log = File(app.noBackupFilesDir, "diagnostics.log")
+        return if (log.exists()) log.readLines().filter { " $programId " in it } else emptyList()
+    }
+
+    private suspend fun awaitLine(programId: String, marker: String, before: Set<String>): String = withTimeout(10_000) {
+        var line = diagnostics(programId).lastOrNull { marker in it && it !in before }
+        while (line == null) { delay(50); line = diagnostics(programId).lastOrNull { marker in it && it !in before } }
+        line.substringAfter("$programId ")
+    }
+
+    @Test fun anApprovalOnlyPageWithANotificationLabelIsInventoriedAsAppApproval() = runBlocking {
+        val id = "fixture-inv-approval"
+        val before = diagnostics(id).toSet()
+        open("amex-approval-send-notification.html", headless = true, autoSignIn = saved(), scriptTimeoutMs = 6_000, programId = id)
+        assertEquals("methods=APP_APPROVAL:1 another=0 inventory=1", awaitLine(id, "methods=", before))
+    }
+
+    @Test fun everyMethodOnAListIsCountedOnceAndAnotherWayIsSeparate() = runBlocking {
+        val id = "fixture-inv-all"
+        val before = diagnostics(id).toSet()
+        open("method-list-all.html", headless = true, autoSignIn = saved(), scriptTimeoutMs = 6_000, programId = id)
+        assertEquals(
+            "methods=APP_APPROVAL:1,SMS_CODE:1,EMAIL_CODE:1,VOICE_CALL:1,AUTHENTICATOR:1,PASSKEY:1 another=1 inventory=1",
+            awaitLine(id, "methods=", before),
+        )
+    }
+
+    @Test fun aCodeAlreadySentNamesBothChannels() = runBlocking {
+        val id = "fixture-inv-sent"
+        val before = diagnostics(id).toSet()
+        val waiting = AutoSignInSupport(AutoSignInPlan(canFill = true, readTexts = true),
+            credentials = { Credentials("owner@example.test", "fixture-password", "") }, awaitCode = { delay(5_000); null })
+        open("code-sent-both.html", headless = true, autoSignIn = waiting, textKeywords = setOf("fixture"), scriptTimeoutMs = 8_000, programId = id)
+        assertEquals("code-sent channels=SMS_CODE,EMAIL_CODE", awaitLine(id, "code-sent", before))
+    }
+
+    @Test fun aPushAlreadySentIsReportedWithoutAnyClick() = runBlocking {
+        val id = "fixture-inv-pending"
+        val before = diagnostics(id).toSet()
+        open("approval-pending-auto.html", headless = true, autoSignIn = saved(), scriptTimeoutMs = 8_000, programId = id)
+        // Since Phase 3 a push the site already sent is waited for, never clicked (D4).
+        assertEquals("waiting for app approval up to 120 s", awaitLine(id, "waiting for app approval", before))
+    }
+
+    @Test fun anUnrecognizedVerificationStepStopsAsChangedSteps() = runBlocking {
+        val opened = open("unknown-verification.html", headless = true, autoSignIn = saved(), scriptTimeoutMs = 8_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.UNKNOWN_STEP), withTimeout(12_000) { opened.events.first() })
+    }
+
+    private fun submits(bridge: LoginBridge): String {
+        val result = CompletableDeferred<String>()
+        scenario.onActivity { bridge.webView.evaluateJavascript("String(window.submits||0)+':'+((document.getElementById('p')||{}).value||'').length") { result.complete(it) } }
+        return runBlocking { withTimeout(5_000) { result.await() } }
+    }
+
+    @Test fun aVisibleCheckboxChallengeStopsBeforeAnythingIsTyped() = runBlocking {
+        val opened = open("captcha-checkbox.html", headless = true, autoSignIn = saved(), serve = offline, scriptTimeoutMs = 8_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.CHALLENGE), withTimeout(10_000) { opened.events.first() })
+        assertEquals("\"0:0\"", submits(opened))
+    }
+
+    @Test fun anInvisibleBadgeAndASilentWidgetAreNotChallenges() = runBlocking {
+        for (page in listOf("captcha-invisible-badge.html", "turnstile-noninteractive.html")) {
+            val opened = open(page, headless = true, serve = offline, scriptTimeoutMs = 8_000)
+            assertEquals(page, BridgeEvent.LoginRequired, withTimeout(10_000) { opened.events.first() })
+        }
+    }
+
+    @Test fun aPressAndHoldPageIsAChallenge() = runBlocking {
+        val opened = open("press-and-hold.html", headless = true, serve = offline, scriptTimeoutMs = 8_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.CHALLENGE), withTimeout(10_000) { opened.events.first() })
+    }
+
+    @Test fun aChallengeAfterThePasswordStopsWithoutASecondSubmission() = runBlocking {
+        val opened = open("captcha-after-password.html", headless = true, autoSignIn = saved(), serve = offline, scriptTimeoutMs = 10_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.CHALLENGE), withTimeout(15_000) { opened.events.first() })
+        assertEquals("\"1:0\"", submits(opened))
+    }
+
+    // ---- v0.9.0 Phase 2: method router with fallback -------------------------------------------------------
+
+    private fun readsCodes(mail: Boolean = false, code: (com.bendourthe.milestone.sync.mfa.CodeRequest) -> String?) = AutoSignInSupport(
+        AutoSignInPlan(canFill = true, readTexts = true, readMail = mail),
+        credentials = { error("A verification-only page must not request a password") },
+        awaitCode = { request -> code(request) },
+    )
+
+    private fun page(bridge: LoginBridge, script: String): String {
+        val result = CompletableDeferred<String>()
+        scenario.onActivity { bridge.webView.evaluateJavascript(script) { result.complete(it) } }
+        return runBlocking { withTimeout(5_000) { result.await() } }
+    }
+
+    @Test fun approvalWithoutPresenceFallsBackThroughAnotherWayToATextedCode() = runBlocking {
+        val opened = open("approval-then-another-way-sms.html", headless = true, textKeywords = setOf("fixture"),
+            autoSignIn = readsCodes { "123456" }, scriptTimeoutMs = 15_000)
+        assertEquals(BridgeEvent.Extracted(12_345), withTimeout(25_000) { opened.events.first() })
+        assertEquals("\"0:1\"", page(opened, "String(window.approvals||0)+':'+String(window.textClicks||0)"))
+        assertEquals(com.bendourthe.milestone.sync.mfa.VerificationMethod.SMS_CODE, opened.succeededMethod)
+    }
+
+    @Test fun aTextThatNeverArrivesFallsBackToAnEmailedCode() = runBlocking {
+        val sources = mutableListOf<com.bendourthe.milestone.sync.mfa.CodeSource>()
+        val opened = open("sms-no-code-then-email-list.html", headless = true, textKeywords = setOf("fixture"),
+            autoSignIn = readsCodes(mail = true) { request ->
+                sources += request.source
+                if (request.source == com.bendourthe.milestone.sync.mfa.CodeSource.MAIL) "654321" else null
+            }, scriptTimeoutMs = 15_000)
+        assertEquals(BridgeEvent.Extracted(6_789), withTimeout(25_000) { opened.events.first() })
+        assertEquals(listOf(com.bendourthe.milestone.sync.mfa.CodeSource.SMS, com.bendourthe.milestone.sync.mfa.CodeSource.MAIL), sources.toList())
+        assertEquals(com.bendourthe.milestone.sync.mfa.VerificationMethod.EMAIL_CODE, opened.succeededMethod)
+    }
+
+    @Test fun aRejectedCodeStopsWithoutEnteringASecondCode() = runBlocking {
+        val opened = open("code-rejected.html", headless = true, textKeywords = setOf("fixture"),
+            autoSignIn = readsCodes { "111111" }, scriptTimeoutMs = 15_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.CODE_REJECTED), withTimeout(25_000) { opened.events.first() })
+        assertEquals("\"1\"", page(opened, "String(window.submits||0)"))
+    }
+
+    @Test fun anAccountReportingButtonIsNeverPressed() = runBlocking {
+        val opened = open("this-wasnt-me-only-submit.html", headless = true, textKeywords = setOf("fixture"),
+            autoSignIn = readsCodes { null }, scriptTimeoutMs = 10_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.UNKNOWN_STEP), withTimeout(15_000) { opened.events.first() })
+        assertEquals("\"0\"", page(opened, "String(window.reported||0)"))
+    }
+
+    @Test fun aPreselectedApprovalIsReplacedByTheChosenTextBeforeContinuing() = runBlocking {
+        val opened = open("preselected-approval-radio.html", headless = true, textKeywords = setOf("fixture"),
+            autoSignIn = readsCodes { null }, scriptTimeoutMs = 6_000)
+        withTimeout(15_000) { opened.events.first() }
+        assertEquals("\"sms\"", page(opened, "String(window.sent)"))
+    }
+
+    @Test fun anOptionInsertedLaterIsNeverPressedInPlaceOfTheChosenOne() = runBlocking {
+        val opened = open("late-option-inserted.html", headless = true, textKeywords = setOf("fixture"),
+            autoSignIn = readsCodes { null }, scriptTimeoutMs = 8_000)
+        withTimeout(15_000) { opened.events.first() }
+        delay(1_500)
+        assertEquals(false, page(opened, "String(window.clicked||'')").contains("approval"))
+    }
+
+    // ---- v0.9.0 Phase 3: app approval with one tap ----------------------------------------------------------
+
+    @Test fun anApprovalWithPresenceIsSentOnceAndWaitedForUntilTheAccountPage() = runBlocking {
+        val opened = open("approval-wait-success.html", headless = true, autoSignIn = saved(), approvalAllowed = true, scriptTimeoutMs = 8_000)
+        assertEquals(BridgeEvent.Extracted(4_321), withTimeout(30_000) { opened.events.first() })
+        assertEquals("\"1\"", page(opened, "String(window.approvals||0)"))
+        assertEquals(com.bendourthe.milestone.sync.mfa.VerificationMethod.APP_APPROVAL, opened.succeededMethod)
+    }
+
+    @Test fun anApprovalThatNeverComesEndsAsApprovalNeededWithOnePush() = runBlocking {
+        val opened = open("approval-wait-never.html", headless = true, autoSignIn = saved(), approvalAllowed = true,
+            approvalWaitMs = 4_000, scriptTimeoutMs = 3_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.APPROVAL_NEEDED), withTimeout(20_000) { opened.events.first() })
+        assertEquals("\"1\"", page(opened, "String(window.approvals||0)"))
+    }
+
+    @Test fun aDeniedApprovalIsNeverSentAgain() = runBlocking {
+        val opened = open("approval-denied.html", headless = true, autoSignIn = saved(), approvalAllowed = true, scriptTimeoutMs = 8_000)
+        assertEquals(BridgeEvent.AutoSignInStopped(SignInStop.APPROVAL_NEEDED), withTimeout(20_000) { opened.events.first() })
+        assertEquals("\"1\"", page(opened, "String(window.approvals||0)"))
+    }
+
+    @Test fun anApprovalOnAServiceOwnedDisplayCompletesAfterTheActivityStops() = runBlocking {
+        val program = fixtureProgram("approval-wait-success.html", dashboard = "approval-wait-success.html")
+        val source = com.bendourthe.milestone.sync.webview.HeadlessWebViewBalanceSource(
+            WebViewProfileBackend(), interceptor = { loader.shouldInterceptRequest(it.url) },
+            autoSignIn = { _, _ -> saved() },
+        )
+        val host = com.bendourthe.milestone.sync.background.VirtualDisplayWebViewHost(app)
+        val context = SignInContext(RefreshReason.MANUAL, program.programId, SignInDeadline()) { true }
+        val result = scope.async(Dispatchers.Main) {
+            kotlinx.coroutines.withContext(context) { source.fetch(program, host, 60_000, signIn = true) }
+        }
+        // The user switches to the issuer's app to approve: MileStone's own window stops.
+        delay(2_000)
+        scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        assertEquals(com.bendourthe.milestone.domain.SyncResult.Success(4_321), withTimeout(40_000) { result.await() })
+    }
+
+    @Test fun aRefreshOverFixtureProgramsLogsEachStepsWaitAndWorkInsideItsBudget() = runBlocking {
+        val fixtures = listOf("fixture-lane-a", "fixture-lane-b").map { fixtureProgram("dashboard.html").copy(programId = it) }
+        val catalog = object : CatalogRepository {
+            override val programs = fixtures
+            override fun program(programId: String): Program? = fixtures.firstOrNull { it.programId == programId }
+            override fun search(query: String) = fixtures
+        }
+        val host = com.bendourthe.milestone.sync.background.VirtualDisplayWebViewHost(app)
+        val source = com.bendourthe.milestone.sync.webview.HeadlessWebViewBalanceSource(
+            WebViewProfileBackend(), interceptor = { loader.shouldInterceptRequest(it.url) },
+            autoSignIn = { _, _ -> saved() },
+        )
+        val manager = SyncManager(accounts, sessions, catalog, source, scope, host = { host })
+        val before = fixtures.flatMap { diagnostics(it.programId) }.toSet()
+        fixtures.map { p -> scope.async(Dispatchers.Main) { manager.connect(p.programId, serviceHost = host) } }
+            .forEach { assertEquals(SyncResult.Success(142_500), withTimeout(60_000) { it.await() }) }
+        withTimeout(60_000) { manager.refreshAll(RefreshReason.MANUAL).join() }
+        for (p in fixtures) {
+            val steps = diagnostics(p.programId).filter { it !in before && " wait=" in it }.map { it.substringAfter("${p.programId} ") }
+            steps.forEach { android.util.Log.i("LaneEvidence", "${p.programId} $it") }
+            val signIn = steps.single { it.startsWith("sign-in wait=") }
+            assertTrue(signIn, signIn.substringAfter("work=").toLong() < SyncManager.AUTO_SIGN_IN_TIMEOUT_MS)
+            val read = steps.single { it.startsWith("session-read wait=") }
+            assertTrue(read, read.substringAfter("work=").toLong() < SyncManager.FETCH_TIMEOUT_MS)
+        }
+    }
+
+    @Test fun aKeepAliveReadOnASignInFormSignsInOnceAndTheNextRunReadsTheLiveSession() = runBlocking {
+        val id = "fixture-keepalive"
+        var program = fixtureProgram("external-submit.html", dashboard = "external-submit.html").copy(programId = id)
+        val catalog = object : CatalogRepository {
+            override val programs get() = listOf(program)
+            override fun program(programId: String): Program? = program.takeIf { it.programId == programId }
+            override fun search(query: String) = listOf(program)
+        }
+        val host = com.bendourthe.milestone.sync.background.VirtualDisplayWebViewHost(app)
+        val source = com.bendourthe.milestone.sync.webview.HeadlessWebViewBalanceSource(
+            WebViewProfileBackend(), interceptor = { loader.shouldInterceptRequest(it.url) },
+            autoSignIn = { _, _ -> saved() },
+        )
+        var now = System.currentTimeMillis()
+        accounts.addAccount(id, AccountStatus.CONNECTED, now - 3_600_000)
+        sessions.markConnected(id, now - 3_600_000)
+        val policy = com.bendourthe.milestone.sync.background.BackgroundSignInPolicy(sessions, accounts, { true },
+            now = { java.time.LocalDateTime.of(2026, 12, 16, 10, 0) })
+        val manager = SyncManager(accounts, sessions, catalog, source, scope, host = { host }, clock = { now },
+            canSignInAutomatically = { true }, backgroundSignIn = policy)
+        val before = diagnostics(id).toSet()
+        // The issuer ended the session: the balance page shows its sign-in form.
+        withTimeout(120_000) { manager.refreshAll(RefreshReason.KEEP_ALIVE).join() }
+        assertEquals(9_876L, accounts.observeAccounts().first().single { it.programId == id }.balance)
+        // The next keep-alive finds the session alive and reads the balance without signing in.
+        program = program.copy(dashboardUrl = "https://$HOST/assets/fixtures/dashboard.html")
+        now += 3_600_000
+        withTimeout(60_000) { manager.refreshAll(RefreshReason.KEEP_ALIVE).join() }
+        val lines = diagnostics(id).filter { it !in before }.map { it.substringAfter("$id ") }
+        lines.filter { "signIn=true" in it || "background sign-in" in it || "refresh " in it }
+            .forEach { android.util.Log.i("KeepAliveEvidence", "$id $it") }
+        assertEquals(1, lines.count { it == "sign-in starting: reason=KEEP_ALIVE signIn=true" })
+        assertEquals(1, lines.count { it == "background sign-in allowed" })
+        assertEquals(142_500L, accounts.observeAccounts().first().single { it.programId == id }.balance)
     }
 
     private fun saved() = AutoSignInSupport(

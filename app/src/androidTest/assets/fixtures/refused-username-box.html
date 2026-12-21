@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Synthetic sign-in that refuses on the username box</title></head>
+<body>
+<form id="signin">
+  <label>Username <input type="text" name="username" id="username" autocomplete="username"></label>
+  <small id="username-help"></small>
+  <label>Password <input type="password" name="password"></label>
+  <button type="submit">Sign In</button>
+</form>
+<script>
+  // G22: the site marks the username box invalid and writes its message under it, not on the password box.
+  var presses = 0;
+  var form = document.getElementById('signin');
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (++presses === 1) {
+      document.getElementById('username').setAttribute('aria-invalid', 'true');
+      document.getElementById('username-help').textContent = 'Invalid username or password';
+      return;
+    }
+    document.body.innerHTML = '<span class="points-balance">9,876</span>';
+  });
+</script>
+</body>
+</html>

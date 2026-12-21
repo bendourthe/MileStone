@@ -18,6 +18,15 @@ data class LoyaltyAccountEntity(
     val status: String,
     val lastErrorCode: String?,
     val addedEpochMs: Long,
+    // Version 11 (v0.9.0, ADR-0012): sign-in stop state and counters, all with defaults for existing rows.
+    @ColumnInfo(defaultValue = "0") val consecutiveUnfinished: Int = 0,
+    val signInStopReason: String? = null,
+    val preferredMethod: String? = null,
+    val backgroundSignInsDay: Long? = null,
+    @ColumnInfo(defaultValue = "0") val backgroundSignInsCount: Int = 0,
+    val approvalPushesDay: Long? = null,
+    @ColumnInfo(defaultValue = "0") val approvalPushesCount: Int = 0,
+    val lastApprovalPushElapsedMs: Long? = null,
 )
 
 @Entity(

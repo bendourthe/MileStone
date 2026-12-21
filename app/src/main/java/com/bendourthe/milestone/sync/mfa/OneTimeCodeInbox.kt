@@ -4,8 +4,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** Where a one-time code came from: a text (RECEIVE_SMS) or the chosen mail app's notification (ADR-0012). */
+enum class CodeSource { SMS, MAIL }
+
+/** One wait for a code: from [source], at most [timeoutMs], counting only codes received at or after [sinceEpochMs]. */
+data class CodeRequest(val source: CodeSource, val timeoutMs: Long, val sinceEpochMs: Long)
+
 /** A code read from a text, held in memory only until one sign-in uses it. [toString] never prints the code. */
-class OneTimeCode(val value: String, val receivedEpochMs: Long, internal val body: String) {
+class OneTimeCode(val value: String, val receivedEpochMs: Long, internal val body: String, val source: CodeSource = CodeSource.SMS) {
     override fun toString() = "OneTimeCode(<redacted>)"
 }
 
@@ -16,30 +22,40 @@ class OneTimeCode(val value: String, val receivedEpochMs: Long, internal val bod
 class OneTimeCodeInbox(private val clock: () -> Long = System::currentTimeMillis) {
     private val codes = MutableStateFlow<List<OneTimeCode>>(emptyList())
 
-    fun offer(body: String) {
+    fun offer(body: String, source: CodeSource = CodeSource.SMS) {
         val value = OneTimeCodeParser.extract(body) ?: return
         val now = clock()
-        codes.value = codes.value.filter { now - it.receivedEpochMs < TTL_MS } + OneTimeCode(value, now, body.lowercase())
+        codes.value = codes.value.filter { now - it.receivedEpochMs < TTL_MS } + OneTimeCode(value, now, body.lowercase(), source)
     }
 
-    /** Waits up to [timeoutMs] for a code that arrived after [sinceEpochMs] and names one of [keywords]. */
-    suspend fun await(keywords: Set<String>, sinceEpochMs: Long, timeoutMs: Long): String? {
+    /**
+     * Waits up to [timeoutMs] for a code from [source] that arrived at or after [sinceEpochMs] and names one of
+     * [keywords]. Codes from that source naming the program that arrived before [sinceEpochMs] are dropped first, so a
+     * late code from an earlier attempt or method is never entered.
+     */
+    suspend fun await(keywords: Set<String>, sinceEpochMs: Long, timeoutMs: Long, source: CodeSource = CodeSource.SMS): String? {
         if (keywords.isEmpty()) return null
+        discardBefore(keywords, sinceEpochMs, source)
         return withTimeoutOrNull(timeoutMs) {
-            codes.first { list -> list.any { it.matches(keywords, sinceEpochMs) } }
-            take(keywords, sinceEpochMs)
+            codes.first { list -> list.any { it.matches(keywords, sinceEpochMs, source) } }
+            take(keywords, sinceEpochMs, source)
         }
     }
 
     @Synchronized
-    private fun take(keywords: Set<String>, sinceEpochMs: Long): String? {
-        val match = codes.value.lastOrNull { it.matches(keywords, sinceEpochMs) } ?: return null
+    private fun discardBefore(keywords: Set<String>, sinceEpochMs: Long, source: CodeSource) {
+        codes.value = codes.value.filterNot { it.source == source && it.receivedEpochMs < sinceEpochMs && keywords.any { k -> namesKeyword(it.body, k) } }
+    }
+
+    @Synchronized
+    private fun take(keywords: Set<String>, sinceEpochMs: Long, source: CodeSource): String? {
+        val match = codes.value.lastOrNull { it.matches(keywords, sinceEpochMs, source) } ?: return null
         codes.value -= match
         return match.value
     }
 
-    private fun OneTimeCode.matches(keywords: Set<String>, sinceEpochMs: Long): Boolean =
-        receivedEpochMs >= sinceEpochMs && clock() - receivedEpochMs < TTL_MS && keywords.any { namesKeyword(body, it) }
+    private fun OneTimeCode.matches(keywords: Set<String>, sinceEpochMs: Long, source: CodeSource): Boolean =
+        this.source == source && receivedEpochMs >= sinceEpochMs && clock() - receivedEpochMs < TTL_MS && keywords.any { namesKeyword(body, it) }
 
     companion object {
         const val TTL_MS = 5 * 60_000L

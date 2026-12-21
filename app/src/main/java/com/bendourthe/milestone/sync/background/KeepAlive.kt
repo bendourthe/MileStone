@@ -159,6 +159,9 @@ class KeepAliveService : Service() {
             try {
                 container.vaultReady()
                 container.backgroundHost = VirtualDisplayWebViewHost(this@KeepAliveService)
+                // Background sign-ins may start only early in the run, well below the service's daily time limit, and
+                // a user run that arrives after a password was sent joins it instead of replacing it (ADR-0012).
+                container.keepAliveRunStartedAt = android.os.SystemClock.elapsedRealtime()
                 do {
                     val scheduled = scheduledPending.also { scheduledPending = false }
                     container.scheduledRun = scheduled
@@ -169,6 +172,7 @@ class KeepAliveService : Service() {
                     }
                 } while (scheduledPending)
             } finally {
+                container.keepAliveRunStartedAt = null
                 container.backgroundHost = null
                 withContext(Dispatchers.Main) { stopSelf() }
             }

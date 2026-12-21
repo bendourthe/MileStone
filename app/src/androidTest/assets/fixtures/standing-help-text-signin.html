@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Synthetic sign-in with standing help text</title></head>
+<body>
+<form id="signin">
+  <label>Username <input type="text" name="username" autocomplete="username"></label>
+  <label>Password <input type="password" name="password"></label>
+  <p class="help">Incorrect password? Reset it from the help page.</p>
+  <button type="submit">Sign In</button>
+</form>
+<script>
+  // Plain text that reads like a refusal stands on the page before anything is typed, so it is not about this
+  // sign-in. The first press does nothing, so the sign-in must stop as unfinished, never as refused.
+  var presses = 0;
+  var form = document.getElementById('signin');
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (++presses < 2 || !form.querySelector('input[name="password"]').value) return;
+    document.body.innerHTML = '<span class="points-balance">9,876</span>';
+  });
+</script>
+</body>
+</html>

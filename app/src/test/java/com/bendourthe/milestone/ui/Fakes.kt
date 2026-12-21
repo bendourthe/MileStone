@@ -96,6 +96,7 @@ class FakeAccounts : AccountRepository {
                     is SyncResult.Success -> a.copy(
                         balance = result.balance, balanceOrigin = BalanceOrigin.SCRAPED, lastUpdatedEpochMs = completedEpochMs,
                         status = AccountStatus.CONNECTED, lastError = null, consecutiveFailures = 0, lastAttemptEpochMs = completedEpochMs,
+                        consecutiveUnfinished = 0, signInStopReason = null,
                     )
                     SyncResult.NeedsReconnect -> a.copy(status = AccountStatus.NEEDS_RECONNECT, lastError = null, lastAttemptEpochMs = completedEpochMs)
                     is SyncResult.Failure -> a.copy(status = AccountStatus.ERROR, lastError = result.reason, consecutiveFailures = a.consecutiveFailures + 1, lastAttemptEpochMs = completedEpochMs)
@@ -103,6 +104,40 @@ class FakeAccounts : AccountRepository {
                 }
             }
         }
+    }
+
+    val stopsRecorded = mutableListOf<Pair<String, com.bendourthe.milestone.domain.SignInStopReason>>()
+
+    override suspend fun recordSignInStop(programId: String, reason: com.bendourthe.milestone.domain.SignInStopReason): Boolean {
+        val current = accounts.value.firstOrNull { it.programId == programId } ?: return false
+        stopsRecorded += programId to reason
+        val (unfinished, pause) = com.bendourthe.milestone.domain.SignInStopReason.afterStop(current.consecutiveUnfinished, reason)
+        accounts.update { list ->
+            list.map { if (it.programId == programId) it.copy(consecutiveUnfinished = unfinished, signInStopReason = reason) else it }
+        }
+        return pause
+    }
+
+    override suspend fun setPreferredMethod(programId: String, method: String?) = accounts.update { list ->
+        list.map { if (it.programId == programId) it.copy(preferredMethod = method) else it }
+    }
+
+    /** Background sign-ins counted per program: the local epoch day and how many. */
+    val backgroundSignIns = mutableMapOf<String, Pair<Long, Int>>()
+    override suspend fun countBackgroundSignIn(programId: String, epochDay: Long, max: Int): Boolean {
+        if (accounts.value.none { it.programId == programId }) return false
+        val used = backgroundSignIns[programId]?.takeIf { it.first == epochDay }?.second ?: 0
+        if (used >= max) return false
+        backgroundSignIns[programId] = epochDay to used + 1
+        return true
+    }
+
+    override suspend fun recordApprovalPush(programId: String, epochDay: Long, count: Int, elapsedMs: Long) = accounts.update { list ->
+        list.map { if (it.programId == programId) it.copy(approvalPushesDay = epochDay, approvalPushesCount = count, lastApprovalPushElapsedMs = elapsedMs) else it }
+    }
+
+    override suspend fun clearSignInState(programId: String) = accounts.update { list ->
+        list.map { if (it.programId == programId) it.copy(consecutiveUnfinished = 0, signInStopReason = null, preferredMethod = null) else it }
     }
 
     override suspend fun markNeedsReconnect(programId: String) = accounts.update { list ->
@@ -130,6 +165,15 @@ class FakeSessions : SessionStore {
         records.remove(programId)
     }
     override suspend fun clearAll() = records.clear()
+    override suspend fun claimReSignIn(programId: String): com.bendourthe.milestone.data.session.ReSignInClaim {
+        val record = records[programId] ?: return com.bendourthe.milestone.data.session.ReSignInClaim.NoSession
+        if (record.reSignInTried) return com.bendourthe.milestone.data.session.ReSignInClaim.AlreadyTried(record.reSignInOutcome)
+        records[programId] = record.copy(reSignInForConnectedAt = record.connectedAtEpochMs, reSignInOutcome = null)
+        return com.bendourthe.milestone.data.session.ReSignInClaim.Claimed
+    }
+    override suspend fun recordReSignInOutcome(programId: String, outcome: String) {
+        records[programId]?.takeIf { it.reSignInTried }?.let { records[programId] = it.copy(reSignInOutcome = outcome) }
+    }
 }
 
 class FakeSettings(initial: SortMode = SortMode.ALPHABETICAL) : SettingsRepository {

@@ -62,6 +62,28 @@ abstract class LoyaltyDao {
     abstract suspend fun applyScraped(programId: String, balance: Long, completedEpochMs: Long): Int
 
     @Query(
+        "UPDATE loyalty_accounts SET approvalPushesDay = :day, approvalPushesCount = :count, " +
+            "lastApprovalPushElapsedMs = :elapsedMs WHERE programId = :programId",
+    )
+    abstract suspend fun recordApprovalPush(programId: String, day: Long, count: Int, elapsedMs: Long): Int
+
+    @Query("UPDATE loyalty_accounts SET backgroundSignInsDay = :day, backgroundSignInsCount = :count WHERE programId = :programId")
+    abstract suspend fun setBackgroundSignIns(programId: String, day: Long, count: Int): Int
+
+    @Query("UPDATE loyalty_accounts SET preferredMethod = :method WHERE programId = :programId")
+    abstract suspend fun setPreferredMethod(programId: String, method: String?): Int
+
+    @Query("UPDATE loyalty_accounts SET consecutiveUnfinished = :unfinished, signInStopReason = :reason WHERE programId = :programId")
+    abstract suspend fun setSignInStop(programId: String, unfinished: Int, reason: String?): Int
+
+    @Query(
+        "UPDATE loyalty_accounts SET consecutiveUnfinished = 0, signInStopReason = NULL, preferredMethod = NULL, " +
+            "backgroundSignInsDay = NULL, backgroundSignInsCount = 0, approvalPushesDay = NULL, approvalPushesCount = 0, " +
+            "lastApprovalPushElapsedMs = NULL WHERE programId = :programId",
+    )
+    abstract suspend fun clearSignInState(programId: String): Int
+
+    @Query(
         """
         UPDATE loyalty_accounts
         SET status = :status, lastErrorCode = :errorCode, consecutiveFailures = :consecutiveFailures,

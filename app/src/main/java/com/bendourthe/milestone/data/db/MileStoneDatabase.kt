@@ -30,7 +30,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ManualCardEntity::class,
         OwnedCardAssumptionEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = MileStoneDatabase.RemoveManualEntry::class),
@@ -45,6 +45,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AutoMigration(from = 8, to = 9),
         // Version 10 adds the manual wallet tables (ADR-0011); no existing table or row changes.
         AutoMigration(from = 9, to = 10),
+        // Version 11 adds sign-in stop state and counters to loyalty_accounts (ADR-0012); existing rows get defaults.
+        AutoMigration(from = 10, to = 11),
     ],
 )
 abstract class MileStoneDatabase : RoomDatabase() {

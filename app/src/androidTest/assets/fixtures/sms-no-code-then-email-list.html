@@ -1,0 +1,5 @@
+<!doctype html><html><head><title>Synthetic text then email</title><script>
+function list(){document.body.innerHTML='<h1>Verify your identity</h1><button type="button" onclick="smsPage()">Text me at (***) ***-0000</button><button type="button" onclick="emailPage()">Email me a code</button>';}
+function smsPage(){document.body.innerHTML='<h1>Enter your security code</h1><p>We sent a code to your phone.</p><input autocomplete="one-time-code" type="text" aria-label="Security code"><a href="#" onclick="list();return false">Try another way</a>';}
+function emailPage(){document.body.innerHTML='<h1>Enter the code we emailed you</h1><form onsubmit="window.entered=document.getElementById(\'c\').value;document.body.innerHTML=\'<div class=points-balance>6,789</div>\';return false"><label for="c">Security code</label><input id="c" autocomplete="one-time-code" type="text"><button type="submit">Verify</button></form>';}
+</script></head><body onload="list()"></body></html>

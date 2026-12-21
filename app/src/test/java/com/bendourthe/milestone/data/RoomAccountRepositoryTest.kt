@@ -9,6 +9,7 @@ import com.bendourthe.milestone.domain.AccountStatus
 import com.bendourthe.milestone.domain.BalanceOrigin
 import com.bendourthe.milestone.domain.FailureReason
 import com.bendourthe.milestone.domain.SyncResult
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -126,5 +127,39 @@ class RoomAccountRepositoryTest {
         assertEquals(100L, account("amex").balance)
         repo.markNeedsReconnect("amex")
         assertEquals(AccountStatus.NEEDS_RECONNECT, account("amex").status)
+    }
+
+    @Test
+    fun aStopStreakPausesOnTheThirdUnfinishedAndResetsOnSuccess() = runTest {
+        repo.addAccount("amex", AccountStatus.CONNECTED, 1)
+        assertFalse(repo.recordSignInStop("amex", com.bendourthe.milestone.domain.SignInStopReason.UNFINISHED))
+        assertFalse(repo.recordSignInStop("amex", com.bendourthe.milestone.domain.SignInStopReason.UNFINISHED))
+        assertTrue(repo.recordSignInStop("amex", com.bendourthe.milestone.domain.SignInStopReason.UNFINISHED))
+        assertEquals(3, account("amex").consecutiveUnfinished)
+        assertEquals(com.bendourthe.milestone.domain.SignInStopReason.UNFINISHED, account("amex").signInStopReason)
+
+        repo.applySyncResult("amex", SyncResult.Success(1_000), 5)
+        assertEquals(0, account("amex").consecutiveUnfinished)
+        assertNull(account("amex").signInStopReason)
+    }
+
+    @Test
+    fun concurrentStopsNeverReadTheSameOldCount() = runTest {
+        repo.addAccount("amex", AccountStatus.CONNECTED, 1)
+        val pauses = kotlinx.coroutines.coroutineScope {
+            List(3) { async { repo.recordSignInStop("amex", com.bendourthe.milestone.domain.SignInStopReason.UNFINISHED) } }.map { it.await() }
+        }
+        assertEquals(3, account("amex").consecutiveUnfinished)
+        assertEquals(1, pauses.count { it })
+    }
+
+    @Test
+    fun signOutStateIsClearedAndAMissingAccountNeverPauses() = runTest {
+        repo.addAccount("amex", AccountStatus.CONNECTED, 1)
+        assertTrue(repo.recordSignInStop("amex", com.bendourthe.milestone.domain.SignInStopReason.CHALLENGE))
+        repo.clearSignInState("amex")
+        assertEquals(0, account("amex").consecutiveUnfinished)
+        assertNull(account("amex").signInStopReason)
+        assertFalse(repo.recordSignInStop("absent", com.bendourthe.milestone.domain.SignInStopReason.REFUSED))
     }
 }

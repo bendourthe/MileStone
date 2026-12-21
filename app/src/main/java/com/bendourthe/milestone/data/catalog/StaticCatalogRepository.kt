@@ -102,6 +102,7 @@ class StaticCatalogRepository : CatalogRepository {
             textKeywords: Set<String> = setOf(id, name.lowercase(java.util.Locale.ROOT)),
             asksLastName: Boolean = false,
             benefits: BenefitsSpec? = null,
+            approvalAppName: String? = APPROVAL_APP_NAMES[id],
         ) = Program(
             programId = id,
             displayName = name,
@@ -120,7 +121,11 @@ class StaticCatalogRepository : CatalogRepository {
             textKeywords = textKeywords,
             asksLastName = asksLastName,
             benefits = benefits,
+            approvalAppName = approvalAppName,
         )
+
+        /** Issuer apps that approve sign-ins, by program (ADR-0012); other programs use their display name. */
+        private val APPROVAL_APP_NAMES = mapOf("amex" to "Amex", "chase" to "Chase", "capitalone" to "Capital One")
 
         /**
          * Verified against the 2026-11-12 captures of four cards (ADR-0008): Amex's own test ids, plus the h4 inside a

@@ -76,6 +76,7 @@ import com.bendourthe.milestone.ui.catalog.CatalogViewModel
 import com.bendourthe.milestone.ui.catalog.ProgramCatalogScreen
 import com.bendourthe.milestone.ui.dashboard.DashboardScreen
 import com.bendourthe.milestone.ui.dashboard.DashboardViewModel
+import com.bendourthe.milestone.ui.dashboard.RetryAction
 import com.bendourthe.milestone.ui.settings.SettingsScreen
 import com.bendourthe.milestone.ui.settings.SettingsViewModel
 import kotlinx.serialization.Serializable
@@ -172,6 +173,7 @@ fun MileStoneApp(
 
     val navigationScope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val approvalContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     var bottomBarHeight by remember { mutableStateOf(0.dp) }
     val openSearchFor: (com.bendourthe.milestone.domain.SearchTab?) -> Unit = { tab ->
         navController.navigate(Search) { launchSingleTop = true }
@@ -261,6 +263,19 @@ fun MileStoneApp(
                             navController.navigate(ProgramBenefits(programId)) { launchSingleTop = true }
                         },
                         onSignIn = { programId -> signIn?.connect(programId) },
+                        onApproveSignIn = { programId -> com.bendourthe.milestone.sync.background.ApprovalSignInService.start(approvalContext, programId) },
+                        onCancelApproval = { programId -> com.bendourthe.milestone.sync.background.ApprovalSignInService.cancel(approvalContext, programId) },
+                        onRetry = { programId, action ->
+                            when (action) {
+                                RetryAction.READ_AGAIN -> dashboardViewModel.readAgain(programId)
+                                // The tap makes the user present, so this one sign-in may also choose app approval.
+                                RetryAction.SIGN_IN_ONCE -> {
+                                    dashboardViewModel.markPresent(programId)
+                                    signIn?.connect(programId)
+                                }
+                                RetryAction.OPEN_SIGN_IN -> signIn?.open(programId)
+                            }
+                        },
                         onSearch = openSearch,
                         refreshCardCount = refreshCardCount,
                         refreshingPage = RefreshPage.PROGRAMS in refreshingPages,
