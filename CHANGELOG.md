@@ -6,6 +6,48 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-21
+
+### Changed
+
+- Opening MileStone no longer refreshes anything, except one catch-up when a scheduled refresh did not run in its period. Each page refreshes only its own data, in a service that keeps running when you leave the app; if Android stops it, the next open offers Continue, Start over or Not now.
+- Offers appear only on the Offers page. The Offers refresh shows one bar from 0 to 100% that follows the expected time of sign-in, reading cards, adding offers and removing outdated ones.
+- Refresh notifications never play a sound or vibrate, and show the MileStone logo, in one color, in the status bar.
+
+### Added
+
+- A details screen for every benefit and offer. Benefits show the issuer's terms; offers show an Offer details section and a Terms and conditions section.
+- Amex offer terms are read for every offer, and Chase offer terms are read for every offer: when Chase gives no separate terms, they are taken from the end of the offer's text ("Offer expires...", "Offer valid...").
+- Offers limited by card are added to every card that shows them.
+
+### Fixed
+
+- Benefits progress counts the cards first, so it no longer shows "0 of 7 cards checked" at the start.
+- Spending goals read "spent" instead of "earned".
+- Amex offer lists read without a total count no longer show "Offer list partially read".
+- After a texted code, MileStone declines Amex's offer to save the device.
+- On the first open after this update, current Chase and Amex offers are cleared once and listed again by the next Offers refresh with their text split into details and terms; the record of offers MileStone added is kept.
+
+## [0.9.0] - 2026-12-21
+
+### Added
+
+- Saved sign-ins try another method when the first is not offered: a texted code read from the phone's messages, the issuer's app approval when the issuer offers it, or the saved password alone.
+- Background re-sign-in keeps sessions alive without codes, at most 3 times per program per day and never between 22:00 and 07:00.
+- A Retry dialog on a stopped tile offers Continue and Cancel and names why the sign-in stopped; it suggests turning on texted-code reading when a program texts codes.
+- Swipe back and forward in the sign-in browser.
+
+### Changed
+
+- A visible robot check stops the sign-in and asks you to finish it; robot checks the page cannot see are not reported.
+- Sign-ins and long reads (Benefits, Offers) run in separate lanes, so a long read never holds up a sign-in.
+
+### Fixed
+
+- A sign-in blocked right after the password counts as unfinished, not as a refused password.
+- When the page after the password shows no balance, MileStone loads the balance page once more.
+- Keep-alive results no longer change the tiles unless a sign-in is paused.
+
 ## [0.8.1] - 2026-12-14
 
 ### Fixed

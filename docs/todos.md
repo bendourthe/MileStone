@@ -4,8 +4,8 @@
 
 Owner order: v0.9.0 sign-in robustness, then v0.10.0 refresh and benefits fixes.
 
-- [ ] v0.9.0 Sign-In Robustness: [plan](releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md), 9 phases, 42 tasks. Multi-method sign-in with fallback, background re-sign-in (3 per program per day, none 22:00 to 07:00), one-tap app approval, CAPTCHA stop, sign-in lanes, emailed codes or the stated limit, Retry dialog, browser swipes, gaps G11, G12, G14, G16, G22. ADR-0012, Room 10 to 11.
-- [ ] v0.10.0 Refresh and Benefits Fixes: [plan](releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md), renamed from v0.9.0 on 2026-12-15. Runs after v0.9.0; ADR-0013, Room 11 to 12.
+- [x] v0.9.0 Sign-In Robustness (released 2026-12-21, PR #58): [plan](releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md), 9 phases, 42 tasks. Multi-method sign-in with fallback, background re-sign-in (3 per program per day, none 22:00 to 07:00), one-tap app approval, CAPTCHA stop, sign-in lanes, emailed codes or the stated limit, Retry dialog, browser swipes, gaps G11, G12, G14, G16, G22. ADR-0012, Room 10 to 11.
+- [x] v0.10.0 Refresh and Benefits Fixes (released 2026-12-21, PR #59): [plan](releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md), renamed from v0.9.0 on 2026-12-15. Runs after v0.9.0; ADR-0013, Room 11 to 12.
 
 ## v0.7.0 Benefits Category Grouping (Shipped and Archived)
 
