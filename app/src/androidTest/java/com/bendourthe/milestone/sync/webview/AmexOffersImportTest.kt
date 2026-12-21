@@ -203,7 +203,8 @@ class AmexOffersImportTest {
             assertEquals("Shared merchant", choice.title)
             assertEquals(second, choice.cards.first().key)
             assertTrue(choices.choose(choice, choice.cards.last(), false))
-            // Seed the same absence on both cards. Only the first card supplies source totals on both tabs.
+            // Seed the same absence on both cards. Amex sends no total (owner report 2026-12-19, 73c6fe1): a list with no
+            // further page whose rows all match a visible marker is whole, so each card drops the withdrawn offer.
             val withdrawnId = keys().hash("amex:offer", "withdrawn")
             for (previous in reads.groupBy { it.card }.values.map { it.last() }) {
                 val absent = previous.offers.first().copy(id = withdrawnId)
@@ -213,7 +214,7 @@ class AmexOffersImportTest {
             source.read(requireNotNull(StaticCatalogRepository().program("amex")), host, 60_000)
             assertEquals(OfferPresence.NO_LONGER_LISTED,
                 store.observeOffers(card).first().offers.single { it.id == withdrawnId }.presence)
-            assertEquals(OfferPresence.LISTED,
+            assertEquals(OfferPresence.NO_LONGER_LISTED,
                 store.observeOffers(second).first().offers.single { it.id == withdrawnId }.presence)
             val secondPass = enroll.run(host, { true }) { _, _, _ -> }
             assertEquals(1, secondPass.confirmed)

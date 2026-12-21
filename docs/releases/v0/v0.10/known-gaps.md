@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-20
-**Open items**: 10
+**Open items**: 9
 
 ## v0.10.0
 
@@ -17,7 +17,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 | Deferred (DF) | 3 | 5 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
-| Missing tests / coverage gaps (MT) | 3 | 1 |
+| Missing tests / coverage gaps (MT) | 2 | 2 |
 | Quality-gate gaps (QG) | 4 | 0 |
 
 ### Open Items
@@ -110,6 +110,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, 6.9 and 6.10
 - **Reason**: On `emulator-5554`, `ChaseOffersSourceTest` failed 4 of 19 twice on 2026-12-20 (`freshExactCardRowsQualifyWithoutAnyKnownChaseScriptNames`, `recreatedDocumentDropsOldOptimisticStateBeforeConfirmingNotAdded`, `exactCardReadStoresAndQueuesOnlyTheSelectedCard`, `aGrowingManifestIsRestartedBeforeLeavingTheCurrentCard`), with a test process ANR "failed to complete startup" under memory pressure; the same ANR appears in that emulator's log on 2026-12-19. After a restart the emulator did not finish booting. The last change (`b43adce`) does not touch the Chase card read these tests drive.
 - **Suggested next step**: Read the pull request's platform profile result for this class; if it fails there too, reproduce on a fresh local emulator before any fix.
+- **Resolved 2026-12-21**: the platform profile of pull request #59 ran `ChaseOffersSourceTest` on a fresh emulator with no failure (1 failure in 370 tests, in `AmexOffersImportTest`, fixed separately).
 
 #### MT-1 - No automated end-to-end test that opening the app contacts no issuer
 

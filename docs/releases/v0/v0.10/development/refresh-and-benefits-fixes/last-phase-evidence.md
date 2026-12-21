@@ -241,5 +241,7 @@ Result: **accepted by the owner on 2026-12-20** ("I think we're ready to publish
 
 ## Publication and integration
 
-Pending. This branch is built on the unmerged v0.9.0 branch (`3f736b1`), so it publishes after v0.9.0 merges into `develop`: refresh onto the new `develop`, rerun the affected checks, then push once and open the pull request into `develop` with explicit approval. CI on that pull request runs the fast, full and platform profiles, including the optimized search viewport check.
+- Rebased onto the v0.9.0 branch after #58 merged (`314b19c`); only the generated handbook HTML conflicted, rebuilt from the Markdown; the app source equals the owner-tested build. Full local profile: `full: PASS`.
+- Owner approval: "I think we're ready to publish. You have my approval" (2026-12-20). Pushed once; pull request #59 into `develop`.
+- First CI run: fast validation pass; repository validation failed in the platform profile, 1 of 370 device tests: `AmexOffersImportTest.signedInPageReachesDashboardStoreThroughProgramReader` expected the withdrawn offer `LISTED` on the second card but read `NO_LONGER_LISTED`. Reproduced on a cold-booted `emulator-5554` (4 tests, 1 failure). Cause: the test still asserted the rule `73c6fe1` replaced on the owner's report of 2026-12-19 (Amex sends no total, so a list with no further page whose rows all match is whole). The assertion now expects the new rule; the class passed 4 of 4 locally. `ChaseOffersSourceTest` passed in that CI run, which settles MT-4.
 
