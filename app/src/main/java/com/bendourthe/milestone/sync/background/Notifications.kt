@@ -249,7 +249,7 @@ object Notifications {
             .setShowWhen(true)
             .setContentIntent(open)
             .setAutoCancel(true)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
             .build()
         context.getSystemService(NotificationManager::class.java).notify(textCodeId(origin.program.id), notification)
     }
