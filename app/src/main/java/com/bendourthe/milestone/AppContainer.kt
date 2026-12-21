@@ -234,6 +234,20 @@ class AppContainer(context: Context) {
         com.bendourthe.milestone.sync.PendingPageRefresh>>(emptyMap())
     private val unfinishedChecked = java.util.concurrent.atomic.AtomicBoolean(false)
 
+    /**
+     * Owner request 2026-12-20: remove every current Chase and Amex offer once, so the next Offers refresh adds them
+     * again with Offer details and Terms and conditions split correctly. Local only; addition history stays.
+     */
+    private val OFFER_TEXT_RESET = "offer_text_split_2026_12_20"
+
+    private suspend fun clearOfferTextOnce() {
+        val prefs = appContext.getSharedPreferences("offer_store_resets", Context.MODE_PRIVATE)
+        if (prefs.getBoolean(OFFER_TEXT_RESET, false)) return
+        (offers as? com.bendourthe.milestone.data.db.RoomOffersRepository)?.clearCurrentOffers(setOf("chase", "amex"))
+        prefs.edit().putBoolean(OFFER_TEXT_RESET, true).apply()
+        DiagnosticLog.i("MileStoneOffers", "Current Chase and Amex offers cleared for a fresh read")
+    }
+
     /** Reads the records left by a process that ended mid-refresh; contacts no issuer. Runs once per process. */
     private suspend fun checkUnfinishedRefreshes() {
         if (!unfinishedChecked.compareAndSet(false, true)) return
@@ -285,6 +299,7 @@ class AppContainer(context: Context) {
      * it (ADR-0013).
      */
     suspend fun refreshOnOpen(summarize: Boolean) {
+        clearOfferTextOnce()
         checkUnfinishedRefreshes()
         // Catches up a reminder check the phone missed; records keep it from repeating one already posted.
         benefitReminders.check()

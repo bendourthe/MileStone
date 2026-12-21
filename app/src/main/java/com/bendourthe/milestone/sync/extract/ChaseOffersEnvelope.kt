@@ -48,10 +48,14 @@ internal class ChaseOffersEnvelope private constructor(
         val date = row.fields["endDate"]
         val expiry = if (date != null) runCatching { LocalDate.parse(date).toEpochDay() }.getOrNull()
             else row.fields["endTimestamp"]?.let { runCatching { LocalDate.parse(it, DateTimeFormatter.ISO_DATE_TIME).toEpochDay() }.getOrNull() }
+        // Owner report 2026-12-20: without termsAndConditionsText, Chase puts the terms at the end of the marketing copy.
+        val listedTerms = row.fields["terms"]?.let(::plain)?.takeIf(String::isNotBlank)
+        val copy = row.fields["description"]?.let(::plain)
+        val (description, terms) = if (listedTerms != null) copy to listedTerms else splitChaseCopy(copy)
         MerchantOffer(card, localId(keys, raw), row.fields["merchant"]?.takeIf(String::isNotBlank) ?: "Merchant unavailable",
             row.fields["title"]?.takeIf(String::isNotBlank) ?: "Offer details unavailable",
-            row.fields["description"]?.let(::plain), OfferEligibility.UNKNOWN, enrollment,
-            date ?: row.fields["endTimestamp"], terms = row.fields["terms"]?.let(::plain),
+            description, OfferEligibility.UNKNOWN, enrollment,
+            date ?: row.fields["endTimestamp"], terms = terms,
             category = row.fields["category"]?.takeIf(String::isNotBlank), expiryEpochDay = expiry,
             sourceFresh = serverReadFresh)
     }
@@ -167,3 +171,28 @@ internal class ChaseOffersEnvelope private constructor(
         }
     }
 }
+
+/**
+ * Splits Chase marketing copy into the offer's details and its terms (owner screenshots 2026-12-20: "Offer expires
+ * 12/31/2026. Offer valid on first payment only..." follows the description and the merchant's blurb). The terms start at
+ * the first line, after at least one line of details, that opens like Chase terms; failing that, at the first such
+ * sentence inside the text. Copy that only opens like terms is all terms; copy with no such start is all details.
+ */
+internal fun splitChaseCopy(copy: String?): Pair<String?, String?> {
+    val text = copy?.trim()?.takeIf(String::isNotEmpty) ?: return null to null
+    if (CHASE_TERMS_START.containsMatchIn(text)) return null to text
+    val lines = text.split('\n')
+    val line = (1 until lines.size).firstOrNull { CHASE_TERMS_START.containsMatchIn(lines[it].trimStart()) }
+    val at = if (line != null) lines.take(line).sumOf { it.length + 1 }
+        else CHASE_TERMS_SENTENCE.find(text)?.range?.first?.takeIf { it > 0 }
+    if (at == null) return text to null
+    val details = text.substring(0, at).trim().takeIf(String::isNotEmpty)
+    val terms = text.substring(at).trim().takeIf(String::isNotEmpty)
+    return if (details == null || terms == null) text to null else details to terms
+}
+
+private val CHASE_TERMS_START = Regex(
+    "^(offers?\\s+(only\\s+)?(expires?|valid|ends?|not\\s+valid|available)\\b|valid\\s+(only|on|through|until)\\b|expires?\\s|terms\\b)",
+    RegexOption.IGNORE_CASE)
+private val CHASE_TERMS_SENTENCE = Regex("(?<=[.!?]\\s)offers?\\s+(only\\s+)?(expires?|valid)\\b", RegexOption.IGNORE_CASE)
+

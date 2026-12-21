@@ -51,7 +51,10 @@ fun OfferDetailsScreen(viewModel: OffersViewModel, card: CardKey?, offerId: Stri
                 item { OfferCardContext(row.offer, row.program, row.card.card, row.card.title) }
                 // The details screen opens only an offer currently added to this card (isCurrentAdded).
                 item { Text("Added to card", style = MaterialTheme.typography.labelLarge, modifier = Modifier.testTag("offerStatus")) }
-                row.offer.description?.takeIf(String::isNotBlank)?.let { description -> item { Text(compactTerms(description)) } }
+                // Owner rule 2026-12-20: every offer shows an Offer details section and a Terms and conditions section.
+                item { Text("Offer details", style = MaterialTheme.typography.titleMedium) }
+                item { Text(row.offer.description?.takeIf(String::isNotBlank)?.let(::compactTerms) ?: offerDetailsMissing(row.program.displayName),
+                    modifier = Modifier.testTag("offerDescription")) }
                 item { Text("Terms and conditions", style = MaterialTheme.typography.titleMedium) }
                 // Terms are plain text: no links and no markup are rendered.
                 item { Text(row.offer.terms?.takeIf(String::isNotBlank)?.let(::compactTerms) ?: offerTermsMissing(row.program.displayName),
@@ -60,6 +63,10 @@ fun OfferDetailsScreen(viewModel: OffersViewModel, card: CardKey?, offerId: Stri
         }
     }
 }
+
+/** The issuer's list gave no description for this offer. */
+internal fun offerDetailsMissing(issuer: String) =
+    "MileStone could not read this offer's details. See the offer on the ${issuer.ifBlank { "issuer's" }} site."
 
 /** The reader found no terms in the offer it read; the issuer may still show them with the offer. */
 internal fun offerTermsMissing(issuer: String) =
