@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-21
+
+### Added
+
+- For every sign-in code text from one of your programs, MileStone says whether it requested that code: "MileStone requested this United code" when it was signing in to that program then or within 10 minutes, or "MileStone did not request this United code" otherwise. It works at any time, also when MileStone is closed and for background and scheduled refreshes. The notice is silent, private on the lock screen, and never shows or keeps the code.
+
+### Fixed
+
+- A texted code typed one digit per box is recognized when the boxes set no length limit (United), so United signs in on its own instead of showing Retry.
+
 ## [0.10.0] - 2026-12-21
 
 ### Changed
