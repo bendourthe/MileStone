@@ -2,8 +2,8 @@
 
 **Project**: MileStone
 **Status**: in-progress
-**Last updated**: 2026-12-18
-**Open items**: 9
+**Last updated**: 2026-12-20
+**Open items**: 10
 
 ## v0.10.0
 
@@ -17,7 +17,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 | Deferred (DF) | 3 | 5 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
-| Missing tests / coverage gaps (MT) | 2 | 1 |
+| Missing tests / coverage gaps (MT) | 3 | 1 |
 | Quality-gate gaps (QG) | 4 | 0 |
 
 ### Open Items
@@ -103,6 +103,13 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Fix**: the script-name check is removed (ADR-0010, "2026-12-18: Chase Script Names Not Pinned"); tests `ChaseOffersFreshnessTest.anyChaseScriptNamesQualifyOnceTheExactAccountReadIsSeen` and `ChaseOffersSourceTest.freshExactCardRowsQualifyWithoutAnyKnownChaseScriptNames`.
 - **Suggested next step**: Close after the owner's next Offers refresh shows `added` and `notAdded` counts above 0 in the `chase content` line and Chase offers in the Offers list.
 - **Resolution**: Closed 2026-12-18 after the owner's Offers refresh on `d18ef2e`: Chase states read as added or not added on all three cards, and MileStone added 45 offers (15, 16 and 14). The two offers left were held by the card-limit rule, removed the same day by owner decision (ADR-0010, "2026-12-18: Card-Count Wording Is Added On Every Card").
+
+#### MT-4 - The local emulator could not rerun the Chase source tests after the last change
+
+- **Source phase**: v0.10.0 owner phone test fixes (2026-12-20)
+- **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, 6.9 and 6.10
+- **Reason**: On `emulator-5554`, `ChaseOffersSourceTest` failed 4 of 19 twice on 2026-12-20 (`freshExactCardRowsQualifyWithoutAnyKnownChaseScriptNames`, `recreatedDocumentDropsOldOptimisticStateBeforeConfirmingNotAdded`, `exactCardReadStoresAndQueuesOnlyTheSelectedCard`, `aGrowingManifestIsRestartedBeforeLeavingTheCurrentCard`), with a test process ANR "failed to complete startup" under memory pressure; the same ANR appears in that emulator's log on 2026-12-19. After a restart the emulator did not finish booting. The last change (`b43adce`) does not touch the Chase card read these tests drive.
+- **Suggested next step**: Read the pull request's platform profile result for this class; if it fails there too, reproduce on a fresh local emulator before any fix.
 
 #### MT-1 - No automated end-to-end test that opening the app contacts no issuer
 
