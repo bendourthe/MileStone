@@ -73,7 +73,7 @@ object Notifications {
         )
         manager.createNotificationChannel(
             soundless(NotificationChannel(TEXT_CODE_CHANNEL, "Sign-in codes", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "A program may text you a code because MileStone is signing in for you"
+                description = "Whether a program's code text came from MileStone"
             }),
         )
     }
@@ -230,16 +230,17 @@ object Notifications {
     }
 
     /**
-     * Owner request 2026-12-21: a texted code MileStone caused must not look like someone else signing in. Silent, with
-     * the time shown so it can be matched to the text; one per program, replaced by the next.
+     * Owner request 2026-12-21: for every code text from one of the owner's programs, say whether MileStone caused it,
+     * so a code MileStone requested is not mistaken for someone else signing in, and one it did not request stands out.
+     * Silent, with the time shown; one per program, replaced by the next.
      */
-    fun textCodeRequested(context: Context, program: Program) {
+    fun textCodeOrigin(context: Context, origin: com.bendourthe.milestone.sync.mfa.TextCodeOrigin) {
         if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
-        val open = PendingIntent.getActivity(context, textCodeId(program.programId),
+        val open = PendingIntent.getActivity(context, textCodeId(origin.program.id),
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val (title, text) = textCodeNotice(program.displayName)
+        val (title, text) = textCodeNotice(origin.program.name, origin.byMileStone)
         val notification = Notification.Builder(context, TEXT_CODE_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -250,13 +251,16 @@ object Notifications {
             .setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .build()
-        context.getSystemService(NotificationManager::class.java).notify(textCodeId(program.programId), notification)
+        context.getSystemService(NotificationManager::class.java).notify(textCodeId(origin.program.id), notification)
     }
 
     /** The notice's title and text; names the program only, never a code. */
-    internal fun textCodeNotice(program: String): Pair<String, String> =
-        "MileStone asked $program for a sign-in code" to
-            "If $program texts you a code now, MileStone requested it while signing in for you. You don't need to do anything."
+    internal fun textCodeNotice(program: String, byMileStone: Boolean): Pair<String, String> = if (byMileStone)
+        "MileStone requested this $program code" to
+            "MileStone was signing in to $program for you when this code was sent. You don't need to do anything."
+    else
+        "MileStone did not request this $program code" to
+            "MileStone was not signing in to $program. If you didn't request this code yourself, check your $program account."
 
     private fun textCodeId(programId: String) = 2000 + (programId.hashCode() and 0xFFFF)
 

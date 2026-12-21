@@ -27,8 +27,8 @@ class HeadlessWebViewBalanceSource(
     private val preferredMethod: suspend (programId: String) -> VerificationMethod? = { null },
     /** Called when a verification method led to the balance. */
     private val onMethodSucceeded: suspend (programId: String, method: VerificationMethod) -> Unit = { _, _ -> },
-    /** A hidden sign-in led the issuer to text a code; the owner is told it came from MileStone. */
-    private val onTextCodeExpected: (Program) -> Unit = {},
+    /** Records hidden sign-ins, so a program's code text can be told apart from one MileStone did not cause. */
+    private val signInActivity: com.bendourthe.milestone.sync.mfa.SignInActivity? = null,
 ) : BalanceSource {
     override suspend fun fetch(program: Program, host: WebViewHost, budgetMs: Long, signIn: Boolean): SyncResult {
         if (!program.canSync) return SyncResult.Unsupported
@@ -50,7 +50,7 @@ class HeadlessWebViewBalanceSource(
                 },
                 deadline = deadline,
                 approvalAllowedNow = { context?.presence?.invoke() == true },
-                onTextCodeExpected = { onTextCodeExpected(program) },
+                signInActivity = signInActivity,
             )
             try {
                 bridge.start()

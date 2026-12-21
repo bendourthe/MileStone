@@ -167,6 +167,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 } else AutoSignInSupport.NONE,
                                 sessionKey = connection ?: program.programId,
+                                signInActivity = container.signInActivity,
                                 onChaseOffersPage = if (program.programId == "chase" && BuildConfig.BUILD_TYPE != "capture") {
                                     { account, observation -> container.recordChaseOffersSource(connection ?: program.programId, account, observation) }
                                 } else null,
