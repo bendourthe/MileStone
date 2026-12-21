@@ -84,6 +84,8 @@ internal class ChaseOffersSource(
     private inner class Run(private val host: WebViewHost, private val connection: Connection,
                             private val keys: BindingHasher, private val deadline: Long, private val onlyCard: CardKey?,
                             private val onStored: (OfferRead) -> Unit, private val deferCleanup: Boolean) {
+        // Debug probe: once per refresh, not once per app process, so a run that is not logged cannot hide later ones.
+        private var detailsProbed = false
         private suspend fun <T> withDocument(read: suspend (ChaseOffersDocument) -> T): T =
             host.withAttachedWebView { view ->
                 val profile = ConnectionSessions.profileName(connection.connectionId)
@@ -101,6 +103,9 @@ internal class ChaseOffersSource(
                 }
             }
         }
+
+        /** Names why a card's offers were not read, so a card that ends early leaves a line (phone 2026-12-20 10:12). */
+        private fun skipped(reason: String) = DiagnosticLog.i("MileStoneOffers", "chase card skipped: $reason")
 
         suspend fun read() {
             // Discovery resources cannot stand in for a card document's renderer evidence.
@@ -123,25 +128,22 @@ internal class ChaseOffersSource(
                 if (SystemClock.elapsedRealtime() >= deadline) return
                 val account = accounts[hash] ?: continue
                 withDocument { document ->
-                    val opened = document.open(account) ?: return@withDocument
+                    val opened = document.open(account) ?: run { skipped("not-opened"); return@withDocument }
                     var page: ChaseOffersPageReader.Page = opened
                     val source = OfferSourceKey(connection.connectionId, OfferSourceKind.CHASE_ACCOUNT, hash)
-                    if (source !in admittedKeys) return@withDocument
+                    if (source !in admittedKeys) { skipped("not-admitted"); return@withDocument }
                     val observed = observedAt
                     val card = page.account.resolveCard(connection, connection.connectionId, keys, links) ?: run { DiagnosticLog.i("MileStoneOffers", "chase discovery: card-match-required"); null }
                     if (card == null) return@withDocument
                     onCardReading(card, account.label)
-                    document.awaitInitialRenderer(page)
-                    if (!document.current(page)) return@withDocument
+                    if (!document.current(page)) { skipped("page-changed-before-manifest"); return@withDocument }
                     // The first manifest can predate the final grid. Require a fresh complete
                     // manifest and matching complete rows before admitting cleanup.
-                    if (!page.data.complete) {
-                        page = document.refreshManifest(page)?.takeIf { it.data.complete } ?: page
-                    }
+                    page = document.awaitCompleteManifest(page)
                     var raw = identifiers(page)
-                    if (!document.current(page)) return@withDocument
+                    if (!document.current(page)) { skipped("page-changed-after-manifest"); return@withDocument }
                     val selected = cursor.takeOffers(source, card, raw.keys, page.data.complete,
-                        raw.size.coerceIn(1, 250)) ?: return@withDocument
+                        raw.size.coerceIn(1, 250)) ?: run { skipped("no-offer-batch"); return@withDocument }
                     val rows = linkedMapOf<String, MerchantOffer>()
                     val requested = mutableSetOf<String>()
                     var batch = selected
@@ -171,7 +173,6 @@ internal class ChaseOffersSource(
                         val fresh = evidence == ChaseOffersFreshnessState.QUALIFIED
                         if (com.bendourthe.milestone.BuildConfig.DEBUG) {
                             DiagnosticLog.i("MileStoneOffers", "chase initial read evidence: $evidence")
-                            DiagnosticLog.i("MileStoneOffers", "chase renderer evidence (tile,root): ${document.rendererEvidence()}")
                         }
                         val converted = withContext(Dispatchers.Default) {
                             val active = currentCoroutineContext()
@@ -204,6 +205,20 @@ internal class ChaseOffersSource(
                     if (com.bendourthe.milestone.BuildConfig.DEBUG && status == OfferReadStatus.PARTIAL) {
                         document.layoutCounts(page)?.let { counts -> DiagnosticLog.i("MileStoneOffers",
                             "chase layout (grids,tiles,positions,totalKinds,total,invalid,carousels,ordinary,virtual,visibleVirtual,carouselTiles): $counts") }
+                    }
+                    // Last on this page: opening a details view may change the page. One already-added offer per refresh.
+                    if (com.bendourthe.milestone.BuildConfig.DEBUG && !detailsProbed) {
+                        val targets = rows.values.asSequence().filter { it.enrollment == OfferEnrollment.ADDED && it.terms.isNullOrBlank() }
+                            .mapNotNull { offer -> raw.values.firstOrNull { ChaseOffersEnvelope.localId(keys, it) == offer.id }?.let { it to offer.merchant } }
+                            .take(2).toList()
+                        if (targets.isEmpty()) DiagnosticLog.i("MileStoneOffers", "chase details probe skipped: no-added-offer-without-terms")
+                        else {
+                            detailsProbed = true
+                            DiagnosticLog.i("MileStoneOffers", "chase details probe started")
+                            DiagnosticLog.i("MileStoneOffers", "chase details probe " +
+                                "(opened|second,found|sameBlock|merchantInView|merchantInBlock|lengthBucket|second|same for a second offer): " +
+                                (document.detailsProbe(page, targets[0], targets.getOrNull(1)) ?: "unavailable"))
+                        }
                     }
                 }
             }

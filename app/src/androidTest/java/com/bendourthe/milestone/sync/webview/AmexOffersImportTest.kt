@@ -13,7 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.bendourthe.milestone.ui.offers.ExpandableOfferTile
+import com.bendourthe.milestone.ui.offers.OfferTile
 import com.bendourthe.milestone.data.RoomAccountRepository
 import com.bendourthe.milestone.data.catalog.StaticCatalogRepository
 import com.bendourthe.milestone.data.db.*
@@ -203,7 +203,8 @@ class AmexOffersImportTest {
             assertEquals("Shared merchant", choice.title)
             assertEquals(second, choice.cards.first().key)
             assertTrue(choices.choose(choice, choice.cards.last(), false))
-            // Seed the same absence on both cards. Only the first card supplies source totals on both tabs.
+            // Seed the same absence on both cards. Amex sends no total (owner report 2026-12-19, 73c6fe1): a list with no
+            // further page whose rows all match a visible marker is whole, so each card drops the withdrawn offer.
             val withdrawnId = keys().hash("amex:offer", "withdrawn")
             for (previous in reads.groupBy { it.card }.values.map { it.last() }) {
                 val absent = previous.offers.first().copy(id = withdrawnId)
@@ -213,7 +214,7 @@ class AmexOffersImportTest {
             source.read(requireNotNull(StaticCatalogRepository().program("amex")), host, 60_000)
             assertEquals(OfferPresence.NO_LONGER_LISTED,
                 store.observeOffers(card).first().offers.single { it.id == withdrawnId }.presence)
-            assertEquals(OfferPresence.LISTED,
+            assertEquals(OfferPresence.NO_LONGER_LISTED,
                 store.observeOffers(second).first().offers.single { it.id == withdrawnId }.presence)
             val secondPass = enroll.run(host, { true }) { _, _, _ -> }
             assertEquals(1, secondPass.confirmed)
@@ -228,14 +229,18 @@ class AmexOffersImportTest {
 
             val savedCard = Card("amex", second.cardId, secondProduct, 0, 1, null)
             val program = StaticCatalogRepository().program("amex")
+            var opened = false
             activity.scenario.onActivity { owner ->
                 owner.setContent {
-                    MaterialTheme { ExpandableOfferTile(newlyAdded, program, savedCard, secondProduct) }
+                    MaterialTheme { OfferTile(newlyAdded, program, savedCard, secondProduct) { opened = true } }
                 }
             }
             compose.onNodeWithText("Example shop").assertIsDisplayed().performClick()
-            compose.onNodeWithText("Qualifying purchase").assertIsDisplayed()
-            compose.onNodeWithText("One enrollment per member.").assertIsDisplayed()
+            compose.runOnIdle { assertTrue("A tap opens the offer's details screen", opened) }
+            // The details screen shows these imported texts (OffersNavigationTest covers the screen).
+            val imported = listOfNotNull(newlyAdded.title, newlyAdded.description, newlyAdded.terms).joinToString("\n")
+            assertTrue("Qualifying purchase" in imported)
+            assertTrue("One enrollment per member." in imported)
         } finally { db.close() }
     }
 

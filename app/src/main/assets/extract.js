@@ -100,6 +100,10 @@
   var CHOOSE_TEXT = /\b(text( message)?|sms)\b/i;
   var EMAIL_SETUP = /\b(set[ -]?up|add|register|configure)\b.*\be-?mail\b/i;
   var SAVE_DEVICE = /^(yes,? )?(save|trust|remember)( this)? (device|browser|computer)$/i;
+  // A save-device prompt MileStone cannot answer with a plain save (Amex wants a device name first) is declined, as the
+  // owner does by hand (2026-12-18); only on a page whose text offers to save, remember or trust this device.
+  var NOT_NOW = /^(not now|skip( for now)?|maybe later|remind me later|no,? thanks|not this time|don.t save|do not save)$/i;
+  var DEVICE_PROMPT = /\b(save|remember|trust|recogni[sz]e)\b[^.?!]{0,40}\b(device|browser|computer)\b/i;
   // An account-type choice after sign-in (Delta); the personal account is the one MileStone reads.
   var PERSONAL = /^personal\b/i;
   var BUSINESS = /^business\b/i;
@@ -384,6 +388,12 @@
       state.savedDevice = true;
       tickRememberBoxes();
       save.click();
+      return;
+    }
+    var later = clickable(NOT_NOW);
+    if (later && !state.declinedDevice && DEVICE_PROMPT.test((document.body && document.body.innerText) || '')) {
+      state.declinedDevice = true;
+      later.click();
       return;
     }
     var personal = clickable(PERSONAL);
@@ -879,6 +889,101 @@
     return text ? text.slice(0, max) : null;
   }
 
+  // ---- Benefit terms (v0.10.0 Phase 5) ----------------------------------------------------------------------------
+  // Terms are read only: text is taken from a terms container, nothing is clicked, and footnote markers (sup) are
+  // left out of titles. Each benefit's terms travel in their own message, capped, so no message grows past its limit.
+  var TERMS_MAX = 16384;
+  var MAX_TERMS_HEADINGS = 200;
+
+  function titleWithoutNotes(el) {
+    if (!el) return null;
+    var copy = el.cloneNode(true);
+    Array.prototype.forEach.call(copy.querySelectorAll('sup'), function (note) { note.remove(); });
+    return clean(copy, MAX_TEXT);
+  }
+
+  // Text of terms content: one line per block element or line break; form controls and buttons are skipped.
+  function termsText(nodes) {
+    var parts = [];
+    function visit(node) {
+      if (node.nodeType === 3) { parts.push(node.data); return; }
+      if (node.nodeType !== 1) return;
+      var tag = node.tagName;
+      if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(tag)) return;
+      if (tag === 'BR') { parts.push('\n'); return; }
+      var block = /^(P|DIV|LI|UL|OL|H[1-6]|TR|SECTION|TABLE)$/.test(tag);
+      if (block) parts.push('\n');
+      if (tag === 'LI') parts.push('- ');
+      for (var child = node.firstChild; child; child = child.nextSibling) visit(child);
+      if (block) parts.push('\n');
+    }
+    nodes.forEach(visit);
+    var text = parts.join('').split('\n').map(function (line) {
+      return stripIdentifiers(line.replace(/[ \t\u00a0]+/g, ' ').trim());
+    }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    return text.slice(0, TERMS_MAX);
+  }
+
+  function postTerms(title, terms, nonce) {
+    if (title && terms) post({ type: 'benefitTerms', title: title, terms: terms, nonce: nonce });
+  }
+
+  // A card product's terms page (Amex): each heading, then the text up to the next heading. Waits until the headings
+  // hold still for a moment, then reports every benefit and ends with the heading count.
+  function startBenefitTerms(config) {
+    var s = config.selectors || {};
+    var done = false;
+    var last = -1;
+    var stableSince = Date.now();
+    function finish(message) {
+      if (done) return;
+      done = true;
+      clearInterval(timer);
+      clearTimeout(cap);
+      if (message) post(message);
+    }
+    function headings() {
+      return s.termsHeading ? Array.prototype.slice.call(document.querySelectorAll(s.termsHeading)) : [];
+    }
+    function report() {
+      if (done) return;
+      // Stop scanning before posting, so a page that makes reading throw is never reported twice.
+      done = true;
+      clearInterval(timer);
+      clearTimeout(cap);
+      var heads = [];
+      try {
+        heads = headings().slice(0, MAX_TERMS_HEADINGS);
+        heads.forEach(function (head, i) {
+          var nextHead = heads[i + 1] || null;
+          var nodes = [];
+          for (var node = head.nextSibling; node && node !== nextHead; node = node.nextSibling) {
+            if (nextHead && node.nodeType === 1 && node.contains(nextHead)) break;
+            nodes.push(node);
+          }
+          postTerms(titleWithoutNotes(head), termsText(nodes), config.nonce);
+        });
+      } catch (e) {
+        // A page that could not be read fails as a whole, so a partial set never replaces the stored terms.
+        post({ type: 'benefitsUnreadable', why: 'page', nonce: config.nonce });
+        return;
+      }
+      post({ type: 'termsDone', headings: heads.length, nonce: config.nonce });
+    }
+    function scan() {
+      var count = headings().length;
+      if (count === 0 || count !== last) { last = count; stableSince = Date.now(); return; }
+      if (document.readyState === 'complete' && Date.now() - stableSince >= 1500) report();
+    }
+    var timer = setInterval(scan, 400);
+    var cap = setTimeout(report, Math.max(1000, config.timeoutMs || 15000));
+    return {
+      nonce: config.nonce,
+      stop: function () { finish(null); },
+      command: function () {},
+    };
+  }
+
   function lastDigitsOf(el) {
     var text = el ? (el.textContent || '').replace(/\D/g, '') : '';
     return /^\d{4,5}$/.test(text) ? text : null;
@@ -1135,6 +1240,14 @@
         next: next,
         nonce: config.nonce,
       };
+      // A benefits page may link the card product's terms page; only its path is sent, and the app checks it.
+      if (s.termsLink) {
+        var termsLink = document.querySelector(s.termsLink);
+        try {
+          var termsUrl = termsLink ? new URL(termsLink.getAttribute('href'), location.href) : null;
+          if (termsUrl && termsUrl.origin === location.origin) message.termsPath = termsUrl.pathname;
+        } catch (e) { /* no terms path */ }
+      }
       // The Rewards page's highlight titles only, so a finished tracker can be named without the view-all list.
       if (kind === 'rewards') {
         message.highlights = Array.prototype.map.call(document.querySelectorAll(s.listLink), function (link) {
@@ -1602,6 +1715,13 @@
       // More than the caps allow would be a silent partial list: report it so the card keeps its stored benefits.
       if (deepQuery(s.group).length > CHASE_MAX_GROUPS || deepQuery(s.row).length > CHASE_MAX_ROWS ||
           deepQuery(s.tracker).length > CHASE_MAX_TRACKERS) return unreadable('overflow', 'page');
+      if (s.terms) deepQuery(s.terms).slice(0, MAX_TERMS_HEADINGS).forEach(function (block) {
+        var head = block.querySelector('h3');
+        var rest = Array.prototype.filter.call(block.childNodes, function (node) {
+          return node !== head && !(head && node.nodeType === 1 && node.contains(head));
+        });
+        postTerms(titleWithoutNotes(head), termsText(rest), config.nonce);
+      });
       finish({
         type: 'chaseBenefits',
         control: controlId,
@@ -1926,6 +2046,11 @@
     if (config && config.mode === 'benefits' && typeof config.nonce === 'string' && config.selectors) {
       if (run) run.stop();
       run = startBenefits(config);
+      return;
+    }
+    if (config && config.mode === 'benefitTerms' && typeof config.nonce === 'string' && config.selectors) {
+      if (run) run.stop();
+      run = startBenefitTerms(config);
       return;
     }
     if (config && config.mode === 'chaseBenefits' && typeof config.nonce === 'string' && config.selectors) {

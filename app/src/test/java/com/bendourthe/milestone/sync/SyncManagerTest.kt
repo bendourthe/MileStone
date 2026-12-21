@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,7 +55,7 @@ class SyncManagerTest {
     private val autoSignIn = mutableSetOf<String>()
     private val results = mutableListOf<Triple<String, SyncResult, RefreshReason?>>()
 
-    private fun TestScope.manager(scheduledBefore: suspend (Long) -> Long = { it }) = SyncManager(
+    private fun TestScope.manager(scheduledBefore: suspend (Long) -> Long = { it }, runLog: SyncRunLog = SyncRunLog.UNLIMITED) = SyncManager(
         accounts = accounts,
         sessions = sessions,
         catalog = catalog,
@@ -76,6 +77,7 @@ class SyncManagerTest {
         canSignInAutomatically = { it in autoSignIn },
         scheduledBefore = scheduledBefore,
         onResult = { id, result, reason -> results += Triple(id, result, reason) },
+        runLog = runLog,
     )
 
     @Test
@@ -84,7 +86,7 @@ class SyncManagerTest {
         readBehavior = { SyncResult.NeedsReconnect }
         // The stalled issuer would answer just after the sign-in deadline (ADR-0012), so it never gets the chance.
         behavior = { id -> if (id == "p1") delay(180_001); SyncResult.Success(5_000) }
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(AccountStatus.CONNECTED, accounts.accounts.value.single { it.programId == "p2" }.status)
         assertEquals(AccountStatus.ERROR, accounts.accounts.value.single { it.programId == "p1" }.status)
         assertEquals(SyncManager.AUTO_SIGN_IN_TIMEOUT_MS, testScheduler.currentTime)
@@ -95,7 +97,7 @@ class SyncManagerTest {
         for (id in ids) { connected(id, status = AccountStatus.ERROR); autoSignIn += id }
         readBehavior = { delay(180_000); SyncResult.NeedsReconnect }
         behavior = { delay(180_000); SyncResult.Success(5_000) }
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(SyncManager.FETCH_TIMEOUT_MS * (ids.size / SyncManager.MAX_CONCURRENT_FETCHES), testScheduler.currentTime)
         assertEquals(0, running)
         assertEquals(ids.size, accounts.syncWrites.size)
@@ -107,10 +109,10 @@ class SyncManagerTest {
         connected("p1", status = AccountStatus.NEEDS_RECONNECT)
         connected("p2", status = AccountStatus.NEEDS_RECONNECT)
         autoSignIn += "p1"
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(listOf("p1"), fetches)
         assertEquals(AccountStatus.CONNECTED, account("p1").status)
-        assertEquals(Triple("p1", SyncResult.Success(5_000), RefreshReason.ON_START), results.single())
+        assertEquals(Triple("p1", SyncResult.Success(5_000), RefreshReason.SCHEDULED), results.single())
     }
 
     @Test
@@ -268,7 +270,7 @@ class SyncManagerTest {
     @Test
     fun successUpdatesBalanceAndVerifiesSession() = runTest {
         connected("p1")
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(5_000L, account("p1").balance)
         assertEquals(AccountStatus.CONNECTED, account("p1").status)
         assertEquals(base, sessions.get("p1")?.lastVerifiedEpochMs)
@@ -278,7 +280,7 @@ class SyncManagerTest {
     fun loginPageYieldsNeedsReconnect() = runTest {
         connected("p1")
         behavior = { SyncResult.NeedsReconnect }
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(AccountStatus.NEEDS_RECONNECT, account("p1").status)
     }
 
@@ -286,7 +288,7 @@ class SyncManagerTest {
     fun timeoutIsMeasuredFromPermitAcquisition() = runTest {
         listOf("p1", "p2", "p3").forEach { connected(it) }
         behavior = { delay(120_000); SyncResult.Success(1) }
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(listOf(FailureReason.Timeout, FailureReason.Timeout, FailureReason.Timeout), listOf("p1", "p2", "p3").map { account(it).lastError })
         assertEquals(listOf(base + 30_000, base + 30_000, base + 60_000), listOf("p1", "p2", "p3").map { account(it).lastAttemptEpochMs })
     }
@@ -296,7 +298,7 @@ class SyncManagerTest {
         connected("p1")
         behavior = { delay(1_000); SyncResult.Success(5_000) }
         val manager = manager()
-        val all = manager.refreshAll(RefreshReason.ON_START)
+        val all = manager.refreshAll(RefreshReason.SCHEDULED)
         runCurrent()
         val manual = manager.refresh("p1", RefreshReason.MANUAL)
         all.join()
@@ -312,11 +314,11 @@ class SyncManagerTest {
         val manager = manager()
         val keepAlive = manager.refreshAll(RefreshReason.KEEP_ALIVE)
         runCurrent()
-        val open = manager.refreshAll(RefreshReason.ON_START)
+        val open = manager.refreshAll(RefreshReason.SCHEDULED)
         keepAlive.join()
         open.join()
         assertEquals(listOf("p1", "p1"), fetches)
-        assertEquals(listOf(RefreshReason.ON_START), results.map { it.third })
+        assertEquals(listOf(RefreshReason.SCHEDULED), results.map { it.third })
         assertTrue(manager.state.value.isEmpty())
     }
 
@@ -325,7 +327,7 @@ class SyncManagerTest {
         connected("p1", status = AccountStatus.NEEDS_RECONNECT, lastAttempt = base - SyncManager.MIN_INTERVAL_MS)
         connected("p2", status = AccountStatus.NEEDS_RECONNECT, lastAttempt = base - SyncManager.MIN_INTERVAL_MS)
         autoSignIn += "p1"
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(listOf("p1"), fetches)
     }
 
@@ -334,39 +336,13 @@ class SyncManagerTest {
         ids.forEach { connected(it) }
         behavior = { delay(1_000); SyncResult.Success(5_000) }
         val manager = manager()
-        val job = manager.refreshAll(RefreshReason.ON_START)
+        val job = manager.refreshAll(RefreshReason.SCHEDULED)
         runCurrent()
         assertEquals(ids.toSet(), manager.state.value.keys)
         job.join()
         assertEquals(14, fetches.size)
         assertEquals(2, maxRunning)
         assertTrue(manager.state.value.isEmpty())
-    }
-
-    @Test
-    fun openingRecoversFailedAndSignedOutAccountsWithoutRefreshingCurrentHealthyBalances() = runTest {
-        // base is Monday 1970-01-12 13:46 UTC, so the last weekly refresh time was Sunday 1970-01-11 00:00 UTC.
-        val hour = 60 * 60_000L
-        connected("sinceSunday", updated = base - hour)
-        connected("signedOutSinceSunday", status = AccountStatus.NEEDS_RECONNECT, updated = base - hour)
-        connected("beforeSunday", updated = base - 40 * hour)
-        connected("future", updated = base + 24 * hour)
-        accounts.accounts.value += LoyaltyAccount("failedSinceSunday", 4_000, null, base - 40 * hour, base - 10 * 60_000L, 1, 9, AccountStatus.ERROR, FailureReason.Timeout)
-        accounts.accounts.value += LoyaltyAccount("failedBeforeSunday", 4_000, null, base - 50 * hour, base - 40 * hour, 1, 10, AccountStatus.ERROR, FailureReason.Timeout)
-        autoSignIn += listOf("signedOutSinceSunday", "failedSinceSunday", "failedBeforeSunday")
-        val programs = listOf("sinceSunday", "signedOutSinceSunday", "beforeSunday", "future", "failedSinceSunday", "failedBeforeSunday")
-        val manager = SyncManager(
-            accounts, sessions, FakeCatalog(programs.map { testProgram(it, capability = SyncCapability.Automatic(spec)) }),
-            { program, _, _, _ -> fetches += program.programId; SyncResult.Success(5_000) },
-            backgroundScope, { Host }, { base + testScheduler.currentTime },
-            canSignInAutomatically = { it in autoSignIn },
-            scheduledBefore = { now -> RefreshInterval.WEEKLY.lastAt(now, ZoneOffset.UTC) },
-        )
-        manager.refreshAll(RefreshReason.ON_START).join()
-        assertEquals(setOf("beforeSunday", "future", "failedBeforeSunday", "failedSinceSunday", "signedOutSinceSunday"), fetches.toSet())
-        fetches.clear()
-        manager.refreshAll(RefreshReason.MANUAL).join()
-        assertEquals(programs.toSet(), fetches.toSet())
     }
 
     @Test
@@ -457,7 +433,7 @@ class SyncManagerTest {
             backgroundScope, { Host }, { base + testScheduler.currentTime },
             canSignInAutomatically = { it.startsWith("in") },
         )
-        manager.refreshAll(RefreshReason.ON_START).join()
+        manager.refreshAll(RefreshReason.SCHEDULED).join()
         // The second sign-in slot stays free for one the user starts (SyncLanes).
         assertEquals(1, maxSigningIn)
         assertEquals(3, maxRunning)
@@ -472,7 +448,7 @@ class SyncManagerTest {
         connected("p3")
         sessions.clear("p3")
         val manager = manager()
-        manager.refreshAll(RefreshReason.ON_START).join()
+        manager.refreshAll(RefreshReason.SCHEDULED).join()
         manager.refresh("p1", RefreshReason.MANUAL).join()
         assertEquals(emptyList<String>(), fetches)
     }
@@ -481,7 +457,7 @@ class SyncManagerTest {
     fun noRegisteredHostWritesNothing() = runTest {
         connected("p1")
         hostRegistered = false
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(emptyList<String>(), fetches)
         assertEquals(emptyList<Pair<String, SyncResult>>(), accounts.syncWrites)
     }
@@ -562,7 +538,7 @@ class SyncManagerTest {
         val connect = backgroundScope.launch { manager.connect("p1") }
         runCurrent()
         manager.refresh("p1", RefreshReason.MANUAL).join()
-        manager.refreshAll(RefreshReason.ON_START).join()
+        manager.refreshAll(RefreshReason.SCHEDULED).join()
         // Only the user's sign-in fetched; neither refresh nor a retry submitted the password beside it.
         assertEquals(listOf("p1"), fetches)
         connect.join()
@@ -633,10 +609,10 @@ class SyncManagerTest {
     fun aRefusedPasswordIsNotRetriedOnOpenWhileBlocked() = runTest {
         connected("p1", status = AccountStatus.ERROR)
         accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.PasswordRefused) }
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertTrue(fetches.isEmpty())
         autoSignIn += "p1"
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(listOf("p1"), fetches)
     }
 
@@ -657,7 +633,7 @@ class SyncManagerTest {
         listOf("p1", "p2", "p3").forEach { connected(it) }
         behavior = { delay(10_000); SyncResult.Success(5_000) }
         val manager = manager()
-        manager.refreshAll(RefreshReason.ON_START)
+        manager.refreshAll(RefreshReason.SCHEDULED)
         advanceTimeBy(1_000)
         manager.cancelHeadless()
         advanceTimeBy(60_000)
@@ -670,7 +646,7 @@ class SyncManagerTest {
     fun implausibleHeadlessReadIsRejected() = runTest {
         connected("p1", balance = 100_000)
         behavior = { SyncResult.Success(0) }
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(100_000L, account("p1").balance)
         assertEquals(FailureReason.Implausible, account("p1").lastError)
     }
@@ -680,7 +656,7 @@ class SyncManagerTest {
         connected("p1")
         connected("p2")
         behavior = { id -> if (id == "p1") error("boom") else SyncResult.Success(5_000) }
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(FailureReason.Unexpected, account("p1").lastError)
         assertEquals(5_000L, account("p2").balance)
     }
@@ -708,7 +684,7 @@ class SyncManagerTest {
         connected("p1")
         behavior = { delay(10_000); SyncResult.Success(1) }
         val manager = manager()
-        manager.refreshAll(RefreshReason.ON_START)
+        manager.refreshAll(RefreshReason.SCHEDULED)
         advanceTimeBy(1_000)
         manager.applyInteractive("p1", SyncResult.Success(82_410))
         advanceTimeBy(60_000)
@@ -759,7 +735,7 @@ class SyncManagerTest {
         autoSignIn += "p1"
         readBehavior = { delay(30_000); SyncResult.NeedsReconnect }
         behavior = { delay(6_000); SyncResult.Success(5_000) }
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(listOf("p1"), signIns)
         assertEquals(listOf("p1"), fetches)
         assertEquals(6_000L, testScheduler.currentTime)
@@ -778,30 +754,11 @@ class SyncManagerTest {
         for (id in listOf("p1", "p2", "p3")) { connected(id, status = AccountStatus.ERROR); autoSignIn += id }
         accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.SignInUnfinished) }
         behavior = { delay(40_000); SyncResult.Success(5_000) }
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         // App-open sign-ins take one slot at a time; each still gets its own full attempt.
         assertEquals(120_000L, testScheduler.currentTime)
         assertTrue(accounts.accounts.value.all { it.status == AccountStatus.CONNECTED })
         assertEquals(3, signIns.size)
-    }
-
-    @Test fun openingDefersARecentIssueEvenWhenTheBalanceIsCurrent() = runTest {
-        connected("p1", status = AccountStatus.ERROR, updated = base - 1_000, lastAttempt = base - 500, failures = 1)
-        accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.Timeout) }
-        autoSignIn += "p1"
-        manager(scheduledBefore = { base - 60_000 }).refreshAll(RefreshReason.ON_START).join()
-        assertTrue(fetches.isEmpty())
-    }
-
-    @Test fun openingDoesNotRepeatARecentFailedRecoveryButManualRefreshStillRuns() = runTest {
-        connected("p1", status = AccountStatus.ERROR, lastAttempt = base - 1_000, failures = 1)
-        accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.SignInUnfinished) }
-        autoSignIn += "p1"
-        val manager = manager()
-        manager.refreshAll(RefreshReason.ON_START).join()
-        assertTrue(fetches.isEmpty())
-        manager.refresh("p1", RefreshReason.MANUAL).join()
-        assertEquals(listOf("p1"), signIns)
     }
 
     @Test fun aReadTimeoutDoesNotProveThatCredentialsShouldBeSubmitted() = runTest {
@@ -823,59 +780,27 @@ class SyncManagerTest {
         assertEquals(listOf("p1"), fetches)
     }
 
-    @Test fun theQualifiedDeltaUpdateChecksAnOldTimeoutBeforeAnySignIn() = runTest {
-        for (id in listOf("delta", "p1")) {
-            connected(id, status = AccountStatus.ERROR, failures = 5, lastAttempt = base - 1_000)
-            autoSignIn += id
-        }
-        accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.Timeout) }
-        readBehavior = { SyncResult.NeedsReconnect }
-        manager().refreshAll(RefreshReason.ON_START, recoverAfterFlowUpdate = setOf("delta", "p1")).join()
-        assertEquals(listOf("delta", "delta"), fetches)
-        assertEquals(listOf("delta"), signIns)
-        assertEquals(AccountStatus.CONNECTED, account("delta").status)
-        assertEquals(FailureReason.Timeout, account("p1").lastError)
-    }
-
     @Test fun aQualifiedDeltaSessionTimeoutStillCannotSubmitCredentials() = runTest {
         connected("delta", status = AccountStatus.ERROR, failures = 5, lastAttempt = base - 1_000)
         accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.Timeout) }
         autoSignIn += "delta"
         readBehavior = { SyncResult.Failure(FailureReason.Timeout) }
-        manager().refreshAll(RefreshReason.ON_START, recoverAfterFlowUpdate = setOf("delta")).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(listOf("delta"), fetches)
         assertTrue(signIns.isEmpty())
         assertEquals(FailureReason.Timeout, account("delta").lastError)
     }
 
-    @Test fun theQualifiedAeroplanUpdateBypassesBackoffButStillChecksTheSessionFirst() = runTest {
-        for (id in listOf("aeroplan", "p1")) {
-            connected(id, status = AccountStatus.ERROR, failures = 5, lastAttempt = base - 1_000)
-            autoSignIn += id
-        }
-        accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.NeedsAttention) }
-        readBehavior = { SyncResult.NeedsReconnect }
-        manager().refreshAll(RefreshReason.ON_START, recoverAfterFlowUpdate = setOf("aeroplan", "p1")).join()
-        assertEquals(listOf("aeroplan", "aeroplan"), fetches)
-        assertEquals(listOf("aeroplan"), signIns)
-        assertEquals(AccountStatus.CONNECTED, account("aeroplan").status)
-        assertEquals(FailureReason.NeedsAttention, account("p1").lastError)
-    }
-
-    @Test fun aQualifiedFlowUpdateRetriesOnlyTheReleasedOlderUnfinishedStop() = runTest {
-        for (id in listOf("p1", "p2", "p3")) {
-            connected(id, status = AccountStatus.ERROR, lastAttempt = base - 1_000, failures = 8)
-            autoSignIn += id
-        }
+    @Test fun aScheduledRunRetriesUnfinishedSignInsButNeverAPausedRefusedPassword() = runTest {
+        for (id in listOf("p1", "p2", "p3")) connected(id, status = AccountStatus.ERROR, lastAttempt = base - 1_000, failures = 8)
+        // A refused password pauses the saved sign-in, so it is not usable automatically (ADR-0013 safety rule).
+        autoSignIn += listOf("p1", "p2")
         accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = when (it.programId) {
             "p1", "p2" -> FailureReason.SignInUnfinished
             else -> FailureReason.PasswordRefused
         }) }
-        val manager = manager()
-        manager.refreshAll(RefreshReason.ON_START, recoverAfterFlowUpdate = setOf("p1", "p3")).join()
-        assertEquals(listOf("p1"), signIns)
-        assertEquals(AccountStatus.CONNECTED, account("p1").status)
-        assertEquals(AccountStatus.ERROR, account("p2").status)
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
+        assertEquals(setOf("p1", "p2"), signIns.toSet())
         assertEquals(FailureReason.PasswordRefused, account("p3").lastError)
     }
 
@@ -886,7 +811,7 @@ class SyncManagerTest {
         val manager = manager(scheduledBefore = { base - 60_000 })
         manager.refreshAll(RefreshReason.KEEP_ALIVE).join()
         assertEquals(AccountStatus.CONNECTED, account("p1").status)
-        manager.refreshAll(RefreshReason.ON_START).join()
+        manager.refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(listOf("p1"), fetches)
         assertTrue(signIns.isEmpty())
         manager.refresh("p1", RefreshReason.MANUAL).join()
@@ -899,7 +824,7 @@ class SyncManagerTest {
             lastAttempt = base - SyncManager.MIN_INTERVAL_MS, failures = 1)
         accounts.accounts.value = accounts.accounts.value.map { it.copy(lastError = FailureReason.Timeout) }
         autoSignIn += "p1"
-        manager(scheduledBefore = { base - 60_000 }).refreshAll(RefreshReason.ON_START).join()
+        manager(scheduledBefore = { base - 60_000 }).refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(listOf("p1"), fetches)
         assertTrue(signIns.isEmpty())
         assertEquals(AccountStatus.CONNECTED, account("p1").status)
@@ -910,7 +835,7 @@ class SyncManagerTest {
         readBehavior = { SyncResult.NeedsReconnect }
         behavior = { delay(10_000); SyncResult.Success(5_000) }
         val manager = manager()
-        val refresh = manager.refreshAll(RefreshReason.ON_START)
+        val refresh = manager.refreshAll(RefreshReason.SCHEDULED)
         runCurrent()
         assertEquals(1, signIns.size)
         val waiting = listOf("p1", "p2").single { it !in signIns }
@@ -930,7 +855,7 @@ class SyncManagerTest {
         }
         readBehavior = { SyncResult.NeedsReconnect }
         behavior = { delay(1_000); SyncResult.Success(5_000) }
-        manager().refreshAll(RefreshReason.ON_START).join()
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals("p2", signIns.last())
         assertEquals(3, signIns.size)
     }
@@ -944,6 +869,93 @@ class SyncManagerTest {
         assertEquals(listOf("p1"), fetches)
         assertTrue(signIns.isEmpty())
         assertEquals(AccountStatus.NEEDS_RECONNECT, account("p1").status)
+    }
+
+    /** One claim per period, in memory, as the DataStore log decides it. */
+    private class OneClaimPerPeriod : SyncRunLog {
+        val claimed = mutableSetOf<Long>()
+        override suspend fun claimPeriod(periodStart: Long, now: Long, coveredWithoutClaim: suspend () -> Boolean) = claimed.add(periodStart)
+        override suspend fun isClaimed(periodStart: Long, now: Long) = periodStart in claimed
+    }
+
+    @Test fun aSecondScheduledRunInTheSamePeriodStartsNoFetch() = runTest {
+        for (id in listOf("p1", "p2")) connected(id, status = AccountStatus.ERROR)
+        autoSignIn += listOf("p1", "p2")
+        val log = OneClaimPerPeriod()
+        // Both runs fall in the period that began at the last Sunday midnight.
+        val manager = manager(scheduledBefore = { base - 3_600_000 }, runLog = log)
+        manager.refreshAll(RefreshReason.SCHEDULED).join()
+        val first = fetches.size
+        assertTrue(first > 0)
+        // The app-open catch-up, or the alarm firing again, in the same period.
+        manager.refreshAll(RefreshReason.SCHEDULED).join()
+        assertEquals(first, fetches.size)
+        assertEquals(setOf(base - 3_600_000), log.claimed)
+    }
+
+    /** The stored-claim rules of the DataStore log: an unfinished claim goes to the next caller. */
+    private class ClaimsWithEnds : SyncRunLog {
+        val claimed = mutableSetOf<Long>()
+        val finished = mutableSetOf<Long>()
+        var asks = 0
+        override suspend fun claimPeriod(periodStart: Long, now: Long, coveredWithoutClaim: suspend () -> Boolean): Boolean {
+            asks++
+            return periodStart !in finished && claimed.add(periodStart).let { true }
+        }
+        override suspend fun finishPeriod(periodStart: Long) { if (periodStart in claimed) finished += periodStart }
+        override suspend fun isClaimed(periodStart: Long, now: Long) = periodStart in finished
+    }
+
+    @Test fun twoScheduledRunsStartedTogetherInOneProcessFetchOnce() = runTest {
+        connected("p1", status = AccountStatus.ERROR)
+        autoSignIn += "p1"
+        behavior = { delay(1_000); SyncResult.Success(5_000) }
+        val log = ClaimsWithEnds()
+        val manager = manager(scheduledBefore = { base - 3_600_000 }, runLog = log)
+        // The alarm and an app-open catch-up in the same moment; the log alone would let both run.
+        val alarm = manager.refreshAll(RefreshReason.SCHEDULED)
+        runCurrent()
+        assertFalse(manager.scheduledRunDue())
+        val open = manager.refreshAll(RefreshReason.SCHEDULED)
+        alarm.join()
+        open.join()
+        // The second run asked nothing of the log: the live run in this process holds the period.
+        assertEquals(1, log.asks)
+        assertEquals(listOf("p1"), fetches)
+        assertEquals(setOf(base - 3_600_000), log.finished)
+        assertFalse(manager.scheduledRunDue())
+    }
+
+    @Test fun aPeriodWhoseProcessEndedMidRunIsDueAgainAndRunsOnce() = runTest {
+        connected("p1", status = AccountStatus.ERROR)
+        autoSignIn += "p1"
+        val log = ClaimsWithEnds()
+        val period = base - 3_600_000
+        // A process claimed the period and Android ended it before the run recorded its end.
+        assertTrue(log.claimPeriod(period, base))
+        val manager = manager(scheduledBefore = { period }, runLog = log)
+        assertTrue(manager.scheduledRunDue())
+        manager.refreshAll(RefreshReason.SCHEDULED).join()
+        assertEquals(listOf("p1"), fetches)
+        // Every later open in the period contacts no issuer.
+        assertFalse(manager.scheduledRunDue())
+        manager.refreshAll(RefreshReason.SCHEDULED).join()
+        assertEquals(listOf("p1"), fetches)
+    }
+
+    @Test fun aStoppedScheduledRunStillFinishesItsPeriod() = runTest {
+        connected("p1", status = AccountStatus.ERROR)
+        autoSignIn += "p1"
+        behavior = { delay(10_000); SyncResult.Success(5_000) }
+        val log = ClaimsWithEnds()
+        val manager = manager(scheduledBefore = { base - 3_600_000 }, runLog = log)
+        val run = manager.refreshAll(RefreshReason.SCHEDULED)
+        advanceTimeBy(1_000)
+        // The run ends while the process lives (here cancelled): only a process Android ends leaves a claim open.
+        run.cancel()
+        run.join()
+        assertEquals(setOf(base - 3_600_000), log.finished)
+        assertFalse(manager.scheduledRunDue())
     }
 
 }

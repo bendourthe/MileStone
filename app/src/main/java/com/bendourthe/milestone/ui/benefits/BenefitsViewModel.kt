@@ -8,9 +8,6 @@ import com.bendourthe.milestone.domain.BenefitSection
 import com.bendourthe.milestone.domain.CardNames
 import com.bendourthe.milestone.domain.BenefitsDisplaySettings
 import com.bendourthe.milestone.domain.BenefitsGroupingMode
-import com.bendourthe.milestone.domain.OfferReadStatus
-import com.bendourthe.milestone.domain.OfferSnapshot
-import com.bendourthe.milestone.domain.OffersRepository
 import com.bendourthe.milestone.domain.WelcomeBonusSetup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -170,7 +167,6 @@ class BenefitsViewModel(
     private val locale: Locale = Locale.getDefault(),
     private val reminders: ReminderSettings? = null,
     private val displaySettings: BenefitsDisplaySettings? = null,
-    private val offers: OffersRepository? = null,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val programs = catalog.programs.filter { it.benefits != null }
@@ -331,19 +327,17 @@ class BenefitsViewModel(
                     if (added.isEmpty()) {
                         return@flatMapLatest flowOf<CategoryOverviewState>(
                             CategoryOverviewState.Ready(
-                                BenefitsCategoryProjection.project(emptyList(), clock(), zone, locale, hasOfferSource = offers != null),
+                                BenefitsCategoryProjection.project(emptyList(), clock(), zone, locale),
                             ),
                         )
                     }
                     combine(added.map { id -> cardsWithBenefits(id) }) { perProgram ->
                         perProgram.flatMap { it }
-                    }.flatMapLatest { entries ->
-                        val cardKeys = entries.mapTo(mutableSetOf()) { it.first.key }
-                        observeOfferSnapshots(cardKeys).mapLatest { snapshots ->
+                    }.mapLatest { entries ->
                             val seq = projectionSeq.incrementAndGet()
                             val sources = entries.mapNotNull { (card, benefits, prefs) ->
                                 catalog.program(card.programId)?.let { program ->
-                                    CategoryCardSource(program, card, benefits, prefs, snapshots[card.key])
+                                    CategoryCardSource(program, card, benefits, prefs)
                                 }
                             }
                             val sections = withContext(worker) {
@@ -353,7 +347,6 @@ class BenefitsViewModel(
                                     nowMs = clock(),
                                     zone = zone,
                                     locale = locale,
-                                    hasOfferSource = offers != null,
                                     checkActive = { ctx.ensureActive() },
                                 )
                             }
@@ -363,7 +356,6 @@ class BenefitsViewModel(
                             } else {
                                 CategoryOverviewState.Ready(lastGoodCategories ?: sections)
                             }
-                        }
                     }
                 }
                 .catch { error ->
@@ -371,7 +363,7 @@ class BenefitsViewModel(
                     val retained = lastGoodCategories
                     emit(
                         CategoryOverviewState.Ready(
-                            sections = retained ?: BenefitsCategoryProjection.project(emptyList(), clock(), zone, locale, hasOfferSource = false),
+                            sections = retained ?: BenefitsCategoryProjection.project(emptyList(), clock(), zone, locale),
                             readError = "Could not load categorized benefits. Showing last available content.",
                         ),
                     )
@@ -379,34 +371,25 @@ class BenefitsViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoryOverviewState.Loading)
 
-    private fun observeOfferSnapshots(cardKeys: Set<CardKey>): Flow<Map<CardKey, OfferSnapshot>> {
-        val repository = offers ?: return flowOf(emptyMap())
-        if (cardKeys.isEmpty()) return flowOf(emptyMap())
-        return repository.observeOffers(cardKeys).map { snapshots ->
-            cardKeys.associateWith { key ->
-                snapshots[key]?.takeIf { it.card == key } ?: OfferSnapshot(key, OfferReadStatus.FAILED)
-            }
-        }.catch { error ->
-            if (error is CancellationException) throw error
-            emitAll(
-                combine(cardKeys.map { key ->
-                    repository.observeOffers(key).map { snapshot ->
-                        key to (snapshot.takeIf { it.card == key } ?: OfferSnapshot(key, OfferReadStatus.FAILED))
-                    }.catch { cardError ->
-                        if (cardError is CancellationException) throw cardError
-                        emit(key to OfferSnapshot(key, OfferReadStatus.FAILED))
-                    }
-                }) { it.toMap() },
-            )
-        }
-    }
-
     /** One card's page, or null once the card is no longer stored (removed from the account or signed out). */
     fun card(key: CardKey): Flow<CardPageUi?> =
         combine(cards.observeCards(key.programId), cards.observeBenefits(key), preferences(key), settingsErrors) { list, benefits, prefs, errors ->
             list.firstOrNull { it.key == key }?.let { page(it, benefits, clock(), zone, locale, prefs).copy(settingsError = errors[key], source = CardPageSource(it, benefits.toList(), prefs),
                 segmented = isSegmented(catalog.program(key.programId)), segment = it.segment) }
         }
+
+    /**
+     * One benefit's details, kept current while open: a refresh that replaces the card's rows updates it in place, and
+     * a benefit or card no longer stored gives [BenefitDetailsState.Gone].
+     */
+    fun benefit(key: CardKey, benefitKey: String): Flow<BenefitDetailsState> {
+        val issuer = catalog.program(key.programId)?.displayName.orEmpty()
+        return combine(cards.observeCards(key.programId), cards.observeBenefits(key), preferences(key), remindersEnabled,
+            cards.observeTerms(key)) { list, benefits, prefs, on, terms ->
+            list.firstOrNull { it.key == key }?.let { card -> details(card, benefits, prefs, benefitKey, on, clock(), zone, locale, terms, issuer) }
+                ?.let { BenefitDetailsState.Shown(it) } ?: BenefitDetailsState.Gone
+        }
+    }
 
     /** The user's Personal or Business choice for one card; it wins over the sign-ins' declarations and survives refreshes. */
     fun setSegment(key: CardKey, segment: CardSegment) {
@@ -490,12 +473,7 @@ class BenefitsViewModel(
 
         fun page(card: Card, benefits: List<Benefit>, nowMs: Long, zone: ZoneId, locale: Locale,
                  preferences: BenefitsDisplayPreferences = BenefitsDisplayPreferences()): CardPageUi {
-            val welcome = preferences.welcomeBonus?.let { setup ->
-                Benefit(card.key, "local:welcome", BenefitSection.SPEND_PROGRESS, 0, "Welcome bonus",
-                    setup.spentCents, (setup.targetCents - setup.spentCents).coerceAtLeast(0), setup.targetCents,
-                    setup.deadline?.toString(), setup.deadline, null, setup.spentCents >= setup.targetCents,
-                    description = setup.rewardLabel.takeIf { it.isNotBlank() }?.let(::rewardDisplayText))
-            }
+            val welcome = welcomeBenefit(card, preferences)
             val context = missingAmountsContext(card, preferences, zone, locale)
             return CardPageUi(
             name = card.name,
@@ -509,6 +487,68 @@ class BenefitsViewModel(
             alerts = BenefitsAlerts.active(card, benefits, preferences, nowMs, zone, locale),
             listFreshnessNote = BenefitsAlerts.listFreshness(card, benefits, preferences),
         )
+        }
+
+        /** The welcome bonus the user set up on this card, shown as a benefit; stored on the phone only. */
+        fun welcomeBenefit(card: Card, preferences: BenefitsDisplayPreferences): Benefit? = preferences.welcomeBonus?.let { setup ->
+            Benefit(card.key, WELCOME_KEY, BenefitSection.SPEND_PROGRESS, 0, "Welcome bonus",
+                setup.spentCents, (setup.targetCents - setup.spentCents).coerceAtLeast(0), setup.targetCents,
+                setup.deadline?.toString(), setup.deadline, null, setup.spentCents >= setup.targetCents,
+                description = setup.rewardLabel.takeIf { it.isNotBlank() }?.let(::rewardDisplayText))
+        }
+
+        const val WELCOME_KEY = "local:welcome"
+
+        /**
+         * What the details screen says about reminders, by the same rules that post them
+         * ([com.bendourthe.milestone.sync.background.BenefitReminders.isDue]).
+         */
+        fun reminderStatus(card: Card, benefit: Benefit, remindersOn: Boolean, nowMs: Long, zone: ZoneId, locale: Locale): String {
+            if (benefit.section != BenefitSection.CREDIT_EARNED) return "No reminders for this kind of benefit"
+            if (benefit.completed) return "No reminder: completed"
+            if ((benefit.remainingCents ?: 0) <= 0) return "No reminder: nothing left to use"
+            val end = benefit.periodEnd
+            val length = benefit.periodLength
+            if (end == null || length == null) return "No reminder for this credit"
+            if (!remindersOn) return "Reminders are off in Settings"
+            val read = card.benefitsReadEpochMs
+            if (read == null || nowMs - read > STALE_AFTER_MS) return "No reminder until this card's benefits are refreshed"
+            val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+            if (today.isAfter(end)) return "No reminder: the period has ended"
+            val from = end.minusDays(com.bendourthe.milestone.sync.background.BenefitReminders.leadDays(length))
+            return "Reminder from ${from.format(DateTimeFormatter.ofPattern("MMM d", locale))}"
+        }
+
+        /** The details screen for one benefit, or null when no shown item matches [benefitKey]. */
+        fun details(card: Card, benefits: List<Benefit>, preferences: BenefitsDisplayPreferences, benefitKey: String,
+                    remindersOn: Boolean, nowMs: Long, zone: ZoneId, locale: Locale,
+                    terms: List<com.bendourthe.milestone.domain.BenefitTerms> = emptyList(), issuer: String = ""): BenefitDetailsUi? {
+            val welcome = welcomeBenefit(card, preferences)
+            val benefit = (if (benefitKey == WELCOME_KEY) welcome else BenefitsPresentation.resolve(benefits, benefitKey)) ?: return null
+            val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+            return BenefitDetailsUi(
+                item = item(benefit, locale, missingAmountsContext(card, preferences, zone, locale), today),
+                cardName = CardNames.display(card.key.programId, "", card.name),
+                digitsLabel = digitsLabel(card.lastDigits),
+                periodEnd = benefit.periodEnd?.let { "Ends ${it.format(DateTimeFormatter.ofPattern("MMM d, yyyy", locale))}" },
+                reminder = reminderStatus(card, benefit, remindersOn, nowMs, zone, locale),
+            ).withTerms(benefit, terms, issuer, zone, locale)
+        }
+
+        /**
+         * The details' terms area (v0.10.0 Phase 5): the stored terms and when they were read, else why there are
+         * none. "Load terms now" is offered only while the card has no stored terms at all.
+         */
+        private fun BenefitDetailsUi.withTerms(benefit: Benefit, terms: List<com.bendourthe.milestone.domain.BenefitTerms>,
+                                                issuer: String, zone: ZoneId, locale: Locale): BenefitDetailsUi {
+            if (benefit.stableKey == WELCOME_KEY) return copy(termsNote = "No issuer terms for a welcome bonus you set up")
+            val found = com.bendourthe.milestone.domain.BenefitTerms.find(terms, benefit.title)
+            return when {
+                found != null -> copy(terms = found.terms, termsReadLabel = "Details read " +
+                    Instant.ofEpochMilli(found.readEpochMs).atZone(zone).toLocalDate().format(DateTimeFormatter.ofPattern("MMM d, yyyy", locale)))
+                terms.isEmpty() -> copy(canLoadTerms = true)
+                else -> copy(termsNote = "${issuer.ifBlank { "The issuer" }} does not publish terms for this benefit")
+            }
         }
 
         fun missingAmountsContext(card: Card, preferences: BenefitsDisplayPreferences, zone: ZoneId, locale: Locale): MissingAmountsContext {
@@ -589,7 +629,8 @@ class BenefitsViewModel(
             val earned = if (credit && benefit.completed) target ?: benefit.earnedCents
                 else benefit.earnedCents ?: inferredEarned ?: if (untracked && target != null) 0L else null
             val left = knownLeft ?: if (credit && target != null && earned != null && earned in 0..target) target - earned else null
-            val amountLabel = if (benefit.stableKey == "local:welcome") "spent" else "earned"
+            // The reader files every amount the issuer calls "earned" as a credit, so any other tracker's amount is spending.
+            val amountLabel = if (credit || benefit.section == BenefitSection.CREDIT_EARNED) "earned" else "spent"
             val amounts = if (credit && earned != null && target != null) "${money(earned, locale)}/${money(target, locale)}" else listOfNotNull(earned?.let { "${money(it, locale)} $amountLabel" }, left?.let { "${money(it, locale)} left" })
                 .joinToString(" · ").ifEmpty { null }
             val progress = if (credit && benefit.completed) 1f else if (earned != null && target != null && target > 0) (earned.toFloat() / target).coerceIn(0f, 1f) else null

@@ -54,6 +54,8 @@ internal class ChaseOffersPageReader(private val view: WebView, private val gene
         if (data.accountsComplete != page.data.accountsComplete) return@withContext rejected(ChaseRowRejection.ACCOUNT_COVERAGE)
         if (data.accounts.toSet() != page.data.accounts.toSet()) return@withContext rejected(ChaseRowRejection.ACCOUNTS)
         if (data.rowIds != ids.toSet()) return@withContext rejected(ChaseRowRejection.ROWS)
+        if (BuildConfig.DEBUG && data.facts.isNotEmpty()) DiagnosticLog.i("MileStoneOffers",
+            "chase row facts: " + data.facts.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" })
         data
     }
 
@@ -62,6 +64,8 @@ internal class ChaseOffersPageReader(private val view: WebView, private val gene
         val nonce = ByteArray(16).also(random::nextBytes).joinToString("") { "%02x".format(it) }
         val request = JSONObject().put("version", 1).put("nonce", nonce).put("mode", mode)
         if (mode == "rows") request.put("ids", JSONArray(ids))
+        // Debug builds ask for count-only facts (status names, failed checks) to explain unknown offer states.
+        if (mode == "rows" && BuildConfig.DEBUG) request.put("diagnostics", true)
         val encoded = withTimeoutOrNull(5_000) {
             suspendCancellableCoroutine<String?> { continuation ->
                 view.evaluateJavascript(script.replace("__MILESTONE_OFFERS_REQUEST__", request.toString())) { result ->

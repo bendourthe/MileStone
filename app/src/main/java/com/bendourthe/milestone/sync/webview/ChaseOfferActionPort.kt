@@ -117,7 +117,10 @@ internal class ChaseOfferActionPort(
 
         private suspend fun readFresh(sourceDocument: ChaseOffersDocument = document): OfferRead? {
             if (!foreground() || closed || !binding(work)) return unavailableRead(ChaseActionReadStage.CONTEXT, sourceDocument)
-            val selected = sourceDocument.open(account) ?: return unavailableRead(ChaseActionReadStage.OPEN, sourceDocument)
+            // One slow page load should not leave an offer pending until the next refresh (owner report 2026-12-19).
+            val selected = sourceDocument.open(account)
+                ?: (if (!sourceDocument.failed && foreground() && !closed) sourceDocument.open(account) else null)
+                ?: return unavailableRead(ChaseActionReadStage.OPEN, sourceDocument)
             if (selected.account.resolveCard(connection, connection.connectionId, keys, links) != work.target.card) return unavailableRead(ChaseActionReadStage.CARD, sourceDocument)
             val (snapshot, raw, rows) = sourceDocument.qualifiedOffer(selected, work.target.key.offerId)
                 ?: return unavailableRead(ChaseActionReadStage.ROWS, sourceDocument)
@@ -154,7 +157,7 @@ internal class ChaseOfferActionPort(
         private fun unavailableRead(stage: ChaseActionReadStage, sourceDocument: ChaseOffersDocument): OfferRead? {
             if (com.bendourthe.milestone.BuildConfig.DEBUG) com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers",
                 "chase action read unavailable: stage=${stage.name} evidence=${sourceDocument.state(work.target.source.accountHash).name}" +
-                    " renderer=${sourceDocument.rendererEvidence()} failed=${sourceDocument.failed}")
+                    " failed=${sourceDocument.failed}")
             return null
         }
 

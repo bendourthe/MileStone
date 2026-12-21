@@ -111,7 +111,7 @@ internal fun StoredOffersBrowser(programs: List<OffersProgramUi>, onOpen: (Merch
             if (groups.isEmpty()) item("empty") { Text(if (currentRows?.rows.isNullOrEmpty()) emptyMessage else "No offers match these filters") }
             groups.forEach { group ->
                 if (!simple) item("header:${group.key}") { Text(group.title, style = MaterialTheme.typography.titleMedium) }
-                items(group.rows, key = { it.key + ":" + (it.offer.sourceVersion?.let { version -> "${version.length}:$version" } ?: "-") }) { row -> if (simple) ExpandableOfferTile(row.offer, row.program, row.card.card, row.card.title) else StoredOfferTile(row.offer, row.context) { onOpen(row.offer) } }
+                items(group.rows, key = { it.key + ":" + (it.offer.sourceVersion?.let { version -> "${version.length}:$version" } ?: "-") }) { row -> if (simple) OfferTile(row.offer, row.program, row.card.card, row.card.title) { onOpen(row.offer) } else StoredOfferTile(row.offer, row.context) { onOpen(row.offer) } }
             }
         }
     }

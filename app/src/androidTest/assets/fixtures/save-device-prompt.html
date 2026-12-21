@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Synthetic sign-in followed by a save-device prompt that wants a device name</title></head>
+<body>
+<form id="signin">
+  <label>Username <input type="text" name="username" autocomplete="username"></label>
+  <label>Password <input type="password" name="password"></label>
+  <button type="submit">Log In</button>
+</form>
+<script>
+  // After the sign-in, a page asks to save this device under a name, as Amex does; Save needs the name, Not Now leads on.
+  if (location.search.indexOf('step=device') >= 0) {
+    document.body.innerHTML = '<h1>Save this device?</h1><p>Save this device to skip verification next time.</p>' +
+      '<label>Device name <input type="text" id="name" required></label>' +
+      '<button id="save">Save</button><button id="later">Not Now</button><button id="learn">Learn More</button>';
+    document.getElementById('save').addEventListener('click', function () {
+      if (!document.getElementById('name').value) document.getElementById('name').setAttribute('aria-invalid', 'true');
+    });
+    document.getElementById('later').addEventListener('click', function () {
+      document.body.innerHTML = '<span class="points-balance">9,876</span>';
+    });
+  } else {
+    document.getElementById('signin').addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (!document.querySelector('input[name="password"]').value) return;
+      location.href = location.pathname + '?step=device';
+    });
+  }
+</script>
+</body>
+</html>

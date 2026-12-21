@@ -143,7 +143,7 @@ class BenefitsScreenTest {
         rule.setContent { MileStoneTheme { CardBenefitsScreen(viewModel, platinum, onBack = {}, onGone = {}) } }
         val list = rule.onNodeWithTag("cardBenefitsList")
         listOf("Welcome bonus", "Spending goals", "Credits", "Other").forEach { list.performScrollToNode(hasText(it)) }
-        list.performScrollToNode(hasText("\$4,770 earned · \$70,230 left"))
+        list.performScrollToNode(hasText("\$4,770 spent · \$70,230 left"))
         list.performScrollToNode(hasText("No reminder for this credit"))
         list.performScrollToNode(hasTestTag("category_OTHER"))
         rule.onNodeWithTag("category_OTHER").performClick()

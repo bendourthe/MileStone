@@ -54,7 +54,6 @@ import com.bendourthe.milestone.sync.background.ScheduledRefreshScheduler
 import com.bendourthe.milestone.sync.mfa.OneTimeCodeInbox
 import com.bendourthe.milestone.sync.webview.AutoSignInSupport
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -67,6 +66,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 private val Context.settingsStore by preferencesDataStore(DataStoreSettingsRepository.STORE_NAME)
+private val Context.syncRunLogStore by preferencesDataStore(com.bendourthe.milestone.sync.DataStoreSyncRunLog.STORE_NAME)
+private val Context.pendingRefreshStore by preferencesDataStore(com.bendourthe.milestone.sync.PendingPageRefreshStore.STORE_NAME)
 
 /** Builds the app's data and sync objects once; created in [MileStoneApplication.onCreate]. */
 class AppContainer(context: Context) {
@@ -206,16 +207,105 @@ class AppContainer(context: Context) {
     private val openRefreshDone = Channel<Set<String>>(Channel.CONFLATED)
 
     /**
-     * The programs refreshed when MileStone was opened afresh, once that refresh has finished. Nothing is sent when it
-     * refreshed nothing, so an older error on a tile is never announced as news.
+     * The programs an app-open catch-up refreshed, once it has finished. Nothing is sent when it refreshed nothing, so
+     * an older error on a tile is never announced as news (ADR-0013).
      */
     val openRefreshes: Flow<Set<String>> = openRefreshDone.receiveAsFlow()
 
+    /** Set while a catch-up started from an open should end with the open summary. */
+    @Volatile
+    internal var summarizeCatchUp = false
+
+    internal suspend fun announceCatchUp(refreshed: List<String>) {
+        if (summarizeCatchUp && refreshed.isNotEmpty()) openRefreshDone.send(refreshed.toSet())
+        summarizeCatchUp = false
+    }
+
+    /** Page refreshes the process ended during, offered as Continue / Start over / Not now (ADR-0013, D2). */
+    val pendingRefreshes: com.bendourthe.milestone.sync.PendingPageRefreshStore by lazy {
+        com.bendourthe.milestone.sync.PendingPageRefreshStore(appContext.pendingRefreshStore)
+    }
+
+    /**
+     * Unfinished page refreshes from before this process started, offered once as Continue / Start over / Not now. A
+     * record the running service writes belongs to a live refresh and is never offered in the same process.
+     */
+    val offeredRefreshes = kotlinx.coroutines.flow.MutableStateFlow<Map<com.bendourthe.milestone.sync.RefreshPage,
+        com.bendourthe.milestone.sync.PendingPageRefresh>>(emptyMap())
+    private val unfinishedChecked = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Owner request 2026-12-20: remove every current Chase and Amex offer once, so the next Offers refresh adds them
+     * again with Offer details and Terms and conditions split correctly. Local only; addition history stays.
+     */
+    private val OFFER_TEXT_RESET = "offer_text_split_2026_12_20"
+
+    private suspend fun clearOfferTextOnce() {
+        val prefs = appContext.getSharedPreferences("offer_store_resets", Context.MODE_PRIVATE)
+        if (prefs.getBoolean(OFFER_TEXT_RESET, false)) return
+        (offers as? com.bendourthe.milestone.data.db.RoomOffersRepository)?.clearCurrentOffers(setOf("chase", "amex"))
+        prefs.edit().putBoolean(OFFER_TEXT_RESET, true).apply()
+        DiagnosticLog.i("MileStoneOffers", "Current Chase and Amex offers cleared for a fresh read")
+    }
+
+    /** Reads the records left by a process that ended mid-refresh; contacts no issuer. Runs once per process. */
+    private suspend fun checkUnfinishedRefreshes() {
+        if (!unfinishedChecked.compareAndSet(false, true)) return
+        val programs = accounts.observeAccounts().first().map { it.programId }.toSet()
+        val refreshing = syncManager.refreshingPages.value
+        val offered = pendingRefreshes.pending.first().mapNotNull { (page, record) ->
+            val kept = record.resolve(programs, page in refreshing)
+            if (kept == null) pendingRefreshes.clear(page)
+            kept?.let { page to it }
+        }.toMap()
+        if (offered.isNotEmpty()) DiagnosticLog.i("MileStoneSync", "Unfinished refresh offered: ${offered.keys.joinToString { it.name }}")
+        offeredRefreshes.value = offered
+    }
+
+    /** Clears an offered unfinished refresh after the user's choice; Not now also forgets its record. */
+    internal suspend fun answerUnfinishedRefresh(page: com.bendourthe.milestone.sync.RefreshPage, forget: Boolean) {
+        offeredRefreshes.value = offeredRefreshes.value - page
+        if (forget) pendingRefreshes.clear(page)
+    }
+
+    /** Short notices for the visible page, such as a program a page refresh skipped. */
+    val pageNotices = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 4)
+
+    /**
+     * Applies the page's sign-in pause rule before a page refresh (ADR-0013): resumes the pauses the page may lift and
+     * returns the programs it skips, after telling the user why.
+     */
+    internal suspend fun preparePageRefresh(page: com.bendourthe.milestone.sync.RefreshPage,
+        target: com.bendourthe.milestone.sync.RefreshTarget): Set<String> {
+        vaultReady()
+        val pauses = com.bendourthe.milestone.sync.PagePauses.of(page, syncManager.refreshProgramIds(page, target),
+            vault.statuses.value.filterValues { it.blocked }.keys, accounts.observeAccounts().first())
+        pauses.lift.forEach { vault.unblock(it) }
+        if (pauses.skip.isNotEmpty()) {
+            pauses.skip.forEach { DiagnosticLog.i("MileStoneSync", "$it skipped by the ${page.name} refresh: password refused") }
+            pageNotices.tryEmit(com.bendourthe.milestone.sync.PagePauses.REFUSED_NOTICE)
+        }
+        return pauses.skip
+    }
+
+    /** One scheduled refresh per schedule period: the alarm or the app-open catch-up, whichever comes first. */
+    val syncRunLog: com.bendourthe.milestone.sync.SyncRunLog by lazy {
+        com.bendourthe.milestone.sync.DataStoreSyncRunLog(appContext.syncRunLogStore)
+    }
+
+    /**
+     * Opening MileStone does only local work and contacts no issuer, except one catch-up per schedule period when the
+     * scheduled refresh did not run. The catch-up runs in the keep-alive service, so leaving the app does not cancel
+     * it (ADR-0013).
+     */
     suspend fun refreshOnOpen(summarize: Boolean) {
+        clearOfferTextOnce()
+        checkUnfinishedRefreshes()
         // Catches up a reminder check the phone missed; records keep it from repeating one already posted.
         benefitReminders.check()
         vaultReady()
-        val recoveredAfterFlowUpdate = com.bendourthe.milestone.sync.SignInFlowRecovery(appContext.getSharedPreferences("sign-in-flow-recovery", Context.MODE_PRIVATE))
+        // A flow update's release applies to the next scheduled or manual run.
+        com.bendourthe.milestone.sync.SignInFlowRecovery(appContext.getSharedPreferences("sign-in-flow-recovery", Context.MODE_PRIVATE))
             .prepare(accounts.observeAccounts().first(), vault.statuses.value, vault::unblock)
         if (BuildConfig.DEBUG) runCatching {
             vault.statuses.value.forEach { (programId, status) ->
@@ -228,18 +318,9 @@ class AppContainer(context: Context) {
                 DiagnosticLog.i("MileStoneBenefits", "$programId stored benefit coverage: cards=${entries.size} rows=${rows.size} trackers=$trackers numeric=$numeric listed=${rows.size - trackers}")
             }
         }
-        var refreshed = emptyList<String>()
-        val planned = CompletableDeferred<Unit>()
-        val checkOffers = settings.refreshOffersOnOpen.first()
-        val balances = syncManager.refreshAll(RefreshReason.ON_START, recoverAfterFlowUpdate = recoveredAfterFlowUpdate, includeOffers = checkOffers) { refreshed = it; planned.complete(Unit) }
-        balances.invokeOnCompletion { planned.complete(Unit) }
-        planned.await()
-        if (balances.isCancelled) return
-        val offerRefresh = if (checkOffers) syncManager.refreshOffersAll() else null
-        balances.join()
-        if (balances.isCancelled) return
-        if (summarize && refreshed.isNotEmpty()) openRefreshDone.send(refreshed.toSet())
-        offerRefresh?.join()
+        if (!syncManager.scheduledRunDue()) return
+        summarizeCatchUp = summarize
+        if (!com.bendourthe.milestone.sync.background.KeepAliveService.startCatchUp(appContext)) summarizeCatchUp = false
     }
 
     val amexOfferChoices = com.bendourthe.milestone.domain.AmexEnrollmentChoices()
@@ -272,6 +353,7 @@ class AppContainer(context: Context) {
             host = { webViewHost ?: backgroundHost },
             canSignInAutomatically = ::canSignInAutomatically,
             presence = approvalPresence,
+            runLog = syncRunLog,
             // Only a keep-alive service run may sign in from the background, and only in its first 20 minutes.
             backgroundSignIn = com.bendourthe.milestone.sync.background.BackgroundSignInPolicy(
                 sessions, accounts, ::canSignInAutomatically,
@@ -289,6 +371,7 @@ class AppContainer(context: Context) {
                     syncManager.markCardActivity(key.programId, com.bendourthe.milestone.sync.RefreshPhase.UPDATING_BENEFITS, name, key)
                 }, onReadProgress = { id, key, name, detail ->
                     syncManager.markCardActivity(id, com.bendourthe.milestone.sync.RefreshPhase.UPDATING_BENEFITS, name, key, detail)
+                    syncManager.reportCardOutcome(id, detail)
                 }),
                 ChaseBenefitsSource(
                     profiles, sessions,
@@ -297,7 +380,10 @@ class AppContainer(context: Context) {
                         connections.connections(program.programId)
                     },
                     hasher = { bindingHasher },
-                    onCardReading = { id, name -> syncManager.markCardActivity(id, com.bendourthe.milestone.sync.RefreshPhase.UPDATING_BENEFITS, name) },
+                    onReadProgress = { id, name, detail ->
+                        syncManager.markCardActivity(id, com.bendourthe.milestone.sync.RefreshPhase.UPDATING_BENEFITS, name, detail = detail)
+                        syncManager.reportCardOutcome(id, detail)
+                    },
                 ),
             ),
             cards = cards,

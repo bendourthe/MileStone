@@ -23,17 +23,17 @@ class ChasePurchaseTermsPolicyTest {
             assertSame(text, OfferRestriction.Ordinary, policy(text))
     }
 
-    @Test fun purchaseWordsCannotHideExplicitCapacityOrActivationRequirements() {
+    @Test fun purchaseWordsCannotHideAnActivationRequirement() {
+        val text = "Offer rewards one qualifying purchase with your card. Enroll in a paid membership."
+        assertSame(text, OfferRestriction.Unverified, policy(text))
+    }
+
+    // Owner decision 2026-12-18: card-count wording is added on every card.
+    @Test fun cardCountWordingNextToPurchaseWordsIsAdded() {
         for (text in listOf("Offer rewards one qualifying purchase with your card. Only one card can receive the offer.",
             "Offer rewards the first transaction using your card. This offer is shared across your accounts.",
             "Offer provides a one-time cash back credit to your account. Choose a card before adding.",
-            "Offer rewards one qualifying purchase with your card. Enroll in a paid membership."))
-            assertSame(text, OfferRestriction.Unverified, policy(text))
-    }
-
-    @Test fun unfamiliarCardTypesContainingPurchaseWordsRemainUnverified() {
-        for (text in listOf("Offer limited to one qualifying purchase card.",
-            "Offer limited to one eligible transaction card.", "Offer available on one initial payment card."))
-            assertSame(text, OfferRestriction.Unverified, policy(text))
+            "Offer limited to one qualifying purchase card.", "Offer available on one initial payment card."))
+            assertSame(text, OfferRestriction.Ordinary, policy(text))
     }
 }

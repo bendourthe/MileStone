@@ -406,6 +406,13 @@ class BridgeFixtureTest {
     }
 
     @Test
+    fun aSaveDevicePromptThatWantsADeviceNameIsDeclinedAfterSignIn() = runBlocking {
+        // Owner report 2026-12-18: Amex asked to save the device under a name after the texted code, and the sign-in stopped.
+        val event = withTimeout(30_000) { open("save-device-prompt.html", headless = true, autoSignIn = saved()).events.first() }
+        assertEquals(BridgeEvent.Extracted(9_876), event)
+    }
+
+    @Test
     fun aBalanceShownOnlyInAnAccountPanelIsReadAfterPressingItsButton() = runBlocking {
         val event = withTimeout(20_000) {
             open("panel-balance.html", headless = true, reveal = "[data-testid='account-drawer']").events.first()

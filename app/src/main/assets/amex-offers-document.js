@@ -59,14 +59,51 @@
         return value.trim() || null;
     }
 
+    // Amex keeps an offer's terms in terms.details (owner's log, 2026-12-18), as text or a list; markup becomes plain text.
+    function plainText(value, limit) {
+        const parts = [];
+        const add = (item, depth) => {
+            if (depth > 3 || parts.length >= 200) return;
+            if (typeof item === 'string') parts.push(item);
+            else if (Array.isArray(item)) item.slice(0, 200).forEach(entry => add(entry, depth + 1));
+            else if (item && typeof item === 'object') {
+                for (const key of ['text', 'description', 'value', 'content']) add(own(item, key), depth + 1);
+            }
+        };
+        add(value, 0);
+        const text = parts.map(part => part
+            .replace(/<(?:br|\/p|\/li|\/div|\/h[1-6])\b[^>]*>/gi, '\n').replace(/<[^>]*>/g, '')
+            .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>').replace(/&amp;/g, '&')).join('\n').trim();
+        return text && text.length <= limit ? text : null;
+    }
+
     function displayFields(row) {
         const terms = own(row, 'terms');
         return {
             merchant: displayText(own(row, 'merchantName'), 256),
             description: displayText(own(row, 'description'), 8192) || displayText(own(row, 'shortDescription'), 8192),
             terms: displayText(terms, 16384) || displayText(own(terms, 'text'), 16384) ||
-                displayText(own(terms, 'description'), 16384),
+                displayText(own(terms, 'description'), 16384) || plainText(own(terms, 'details'), 16384),
         };
+    }
+
+    // Names only, never values: where an offer row keeps its terms when none of the known fields has them.
+    function fieldNames(list) {
+        const name = /^[a-z][A-Za-z]{0,39}$/;
+        const names = new Set();
+        for (const row of list.slice(0, 20)) {
+            if (!row || typeof row !== 'object') continue;
+            for (const key of Object.getOwnPropertyNames(row)) {
+                if (!name.test(key)) continue;
+                names.add(key);
+                const value = own(row, key);
+                if (value && typeof value === 'object' && !Array.isArray(value)) {
+                    for (const inner of Object.getOwnPropertyNames(value)) if (name.test(inner)) names.add(key + '.' + inner);
+                }
+            }
+        }
+        return [...names].sort().slice(0, 120);
     }
 
     function matchesCard(expectedCardLabel, route) {
@@ -264,7 +301,9 @@
             if (!marker || seenSuccess.has(marker)) return null;
             seenSuccess.add(marker);
         }
-        return { rows: [...rows.values()], countedAll: first.countedAll, partial: first.partial };
+        const read = [...rows.values()];
+        return { rows: read, countedAll: first.countedAll, partial: first.partial,
+            fields: read.length && !read.some(row => row.terms) ? fieldNames(first.list) : [] };
     }
 
     const prevSymbol = Symbol.for('ms.amex.switchPrev');

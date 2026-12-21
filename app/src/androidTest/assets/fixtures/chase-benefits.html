@@ -96,6 +96,20 @@
 
   function label(card) { return card.name + ' (...' + card.digits + ')'; }
 
+  // Each benefit's terms in the page's slide-in panel (v0.10.0 Phase 5): its own h3, its text, a line with the card's
+  // ending (never stored), and an Enroll button the read must never press.
+  function termsPanel(card) {
+    var blocks = [];
+    card.groups.forEach(function (group) { group.rows.forEach(function (row) {
+      blocks.push(el('div', { 'class': 'termsAndConditions' }, [
+        el('h3', { text: row.title }),
+        el('p', { text: 'Synthetic terms for ' + row.title + '.' }),
+        el('p', { text: 'Card ...' + card.digits + ' qualifies.' }),
+        el('button', { text: 'Enroll', onclick: function () { document.body.setAttribute('data-enrolled', 'yes'); } }) ]));
+    }); });
+    return el('div', { 'data-testid': 'slideIn' }, blocks);
+  }
+
   function benefitsPage() {
     var card = cards[selected];
     var groups = card.groups.map(function (group, index) {
@@ -140,7 +154,7 @@
         render(); } }),
       sheet,
       busy ? null : tracker
-    ].concat(busy ? [] : groups));
+    ].concat(busy ? [] : groups).concat(busy ? [] : [ termsPanel(card) ]));
   }
 
   function render() {

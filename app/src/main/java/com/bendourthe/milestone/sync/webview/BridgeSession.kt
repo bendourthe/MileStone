@@ -204,7 +204,8 @@ class BridgeSession(
         return when (val message = BridgeProtocol.parse(data, nonce, program.balanceUnit)) {
             // The balance session passes no benefits spec, so parse never returns benefits messages here.
             null, is BridgeMessage.Cards, is BridgeMessage.Benefits, is BridgeMessage.BenefitsUnreadable,
-            is BridgeMessage.ChaseCards, is BridgeMessage.ChaseKinds, is BridgeMessage.ChaseBenefits, is BridgeMessage.ChaseUnreadable -> null
+            is BridgeMessage.ChaseCards, is BridgeMessage.ChaseKinds, is BridgeMessage.ChaseBenefits, is BridgeMessage.ChaseUnreadable,
+            is BridgeMessage.BenefitTerms, is BridgeMessage.TermsDone -> null
             BridgeMessage.Ready -> {
                 readyCount++
                 loginSeenOnPage = false

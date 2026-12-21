@@ -20,7 +20,9 @@ import com.bendourthe.milestone.MileStoneApplication
 import com.bendourthe.milestone.sync.ForegroundSyncObserver
 import com.bendourthe.milestone.sync.RefreshPage
 import com.bendourthe.milestone.sync.RefreshReason
-import com.bendourthe.milestone.sync.background.ManualOffersRefreshService
+import com.bendourthe.milestone.sync.RefreshTarget
+import com.bendourthe.milestone.sync.background.ManualPageRefreshService
+import com.bendourthe.milestone.ui.components.UnfinishedRefreshChoice
 import com.bendourthe.milestone.sync.background.Notifications
 import com.bendourthe.milestone.sync.webview.ActivityWebViewHost
 import com.bendourthe.milestone.sync.webview.AutoSignInSupport
@@ -85,31 +87,15 @@ class MainActivity : ComponentActivity() {
                     offersRefreshResult = container.syncManager.offersRefreshResult,
                     dismissOffersRefreshResult = container.syncManager::dismissOffersRefreshResult,
                     requestStopPage = container.syncManager::cancelPage,
-                    requestScopedPageRefresh = { page, target ->
-                        if (page != RefreshPage.OFFERS || !ManualOffersRefreshService.start(this@MainActivity)) container.scope.launch {
-                            container.syncManager.refreshProgramIds(page, target).forEach { container.vault.unblock(it) }
-                            val sync = container.syncManager
-                            Notifications.trackPageRefresh(applicationContext, page, sync.refreshProgress, { sync.cancelPage(page) }) {
-                                sync.refreshPage(page, target).join()
-                            }
-                        }
-                    },
-                    requestPageRefresh = { page ->
-                        if (page != RefreshPage.OFFERS || !ManualOffersRefreshService.start(this@MainActivity)) container.scope.launch {
-                            val sync = container.syncManager
-                            sync.refreshProgramIds(page).forEach { container.vault.unblock(it) }
-                            Notifications.trackPageRefresh(applicationContext, page, sync.refreshProgress, { sync.cancelPage(page) }) {
-                                sync.refreshPage(page).join()
-                            }
-                        }
-                    },
+                    requestScopedPageRefresh = { page, target -> requestPage(page, target) },
+                    requestPageRefresh = { page -> requestPage(page, RefreshTarget()) },
                     openRefreshes = container.openRefreshes,
-                    recoveringOnOpen = container.syncManager.recoveringOnOpen,
                     // Tapping Refresh is the user asking to try again, so it also lifts a stopped saved sign-in.
                     requestRefresh = { programId ->
                         container.scope.launch {
                             container.vault.unblock(programId)
-                            container.syncManager.refresh(programId, RefreshReason.MANUAL)
+                            // A tile's Refresh updates that program's balance only (ADR-0013 page scope).
+                            container.syncManager.refresh(programId, RefreshReason.MANUAL, com.bendourthe.milestone.sync.RefreshScopes.BALANCE)
                         }
                     },
                     savedSignIns = container.vault.statuses.map { statuses -> statuses.filterValues { it.saved }.keys },
@@ -158,6 +144,18 @@ class MainActivity : ComponentActivity() {
                         catalog = container.catalog,
                         versionName = BuildConfig.VERSION_NAME,
                         signIn = signInViewModel,
+                        pageNotices = container.pageNotices,
+                        unfinishedRefreshes = container.offeredRefreshes,
+                        onUnfinishedRefresh = { record, choice ->
+                            container.scope.launch {
+                                container.answerUnfinishedRefresh(record.page, forget = choice == UnfinishedRefreshChoice.NOT_NOW)
+                                when (choice) {
+                                    UnfinishedRefreshChoice.CONTINUE -> requestPage(record.page, record.target, only = record.remaining)
+                                    UnfinishedRefreshChoice.START_OVER -> requestPage(record.page, record.target)
+                                    UnfinishedRefreshChoice.NOT_NOW -> Unit
+                                }
+                            }
+                        },
                         createBridge = { context, program ->
                             // An additional sign-in uses its own profile and never the program's saved password.
                             val connection = signInViewModel.activeConnection.value
@@ -192,6 +190,22 @@ class MainActivity : ComponentActivity() {
      * A "needs you" notification opens that program's sign-in. This activity is exported as the launcher, so any app can
      * send this intent: it is honored only with the notification's action, and it never lifts a paused sign-in.
      */
+    /**
+     * Runs a confirmed page refresh in the page refresh service, so leaving MileStone does not stop it (ADR-0013, D2).
+     * When Android does not allow the service, it runs here and stops if MileStone is left.
+     */
+    private fun requestPage(page: RefreshPage, target: RefreshTarget, only: Collection<String>? = null) {
+        val container = (application as MileStoneApplication).container
+        if (ManualPageRefreshService.start(this, page, target, only)) return
+        container.scope.launch {
+            val sync = container.syncManager
+            val skip = container.preparePageRefresh(page, target)
+            Notifications.trackPageRefresh(applicationContext, page, sync.refreshProgress, { sync.cancelPage(page) }) {
+                sync.refreshPage(page, target, skip, only?.toSet()).join()
+            }
+        }
+    }
+
     private fun openRequestedSignIn(intent: Intent?) {
         if (intent?.action != Notifications.ACTION_SIGN_IN) return
         val programId = intent.getStringExtra(EXTRA_PROGRAM_ID) ?: return

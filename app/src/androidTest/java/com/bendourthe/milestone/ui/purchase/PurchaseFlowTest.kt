@@ -91,8 +91,6 @@ class PurchaseFlowTest {
         }
     }
     private val settings = object : SettingsRepository {
-        override val refreshOffersOnOpen = MutableStateFlow(true)
-        override suspend fun setRefreshOffersOnOpen(enabled: Boolean) { refreshOffersOnOpen.value = enabled }
         override val sortMode = MutableStateFlow(SortMode.ALPHABETICAL)
         override val refreshInterval = MutableStateFlow(RefreshInterval.WEEKLY)
         override suspend fun setSortMode(mode: SortMode) { sortMode.value = mode }

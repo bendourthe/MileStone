@@ -177,8 +177,6 @@ class FakeSessions : SessionStore {
 }
 
 class FakeSettings(initial: SortMode = SortMode.ALPHABETICAL) : SettingsRepository {
-        override val refreshOffersOnOpen = kotlinx.coroutines.flow.MutableStateFlow(true)
-        override suspend fun setRefreshOffersOnOpen(enabled: Boolean) { refreshOffersOnOpen.value = enabled }
 
     private val state = MutableStateFlow(initial)
     override val sortMode: Flow<SortMode> = state
@@ -258,9 +256,28 @@ class FakeCards : CardRepository {
         reminders.removeAll { it.periodEnd < today }
     }
 
+    /** Stored terms per card, like the benefit_terms table: added to by reads, removed with their card. */
+    val terms = MutableStateFlow<Map<CardKey, Map<String, com.bendourthe.milestone.domain.BenefitTerms>>>(emptyMap())
+
+    override fun observeTerms(cardKey: CardKey): Flow<List<com.bendourthe.milestone.domain.BenefitTerms>> =
+        terms.map { it[cardKey].orEmpty().values.sortedBy { item -> item.termsKey } }
+
+    override suspend fun applyTerms(cardKey: CardKey, terms: Map<String, String>, readEpochMs: Long) {
+        if (terms.isEmpty() || cards.value.none { it.key == cardKey }) return
+        this.terms.update { stored ->
+            // One terms read is the card's whole set, as in RoomCardRepository.
+            stored + (cardKey to terms.mapValues { (key, text) ->
+                com.bendourthe.milestone.domain.BenefitTerms(cardKey, key, text.take(com.bendourthe.milestone.domain.BenefitTerms.MAX_CHARS), readEpochMs)
+            })
+        }
+    }
+
+    override suspend fun termsReadAt(cardKey: CardKey): Long? = terms.value[cardKey]?.values?.maxOfOrNull { it.readEpochMs }
+
     private fun dropOrphans() {
         val keys = cards.value.map { it.key }.toSet()
         benefits.update { map -> map.filterKeys { it in keys } }
+        terms.update { map -> map.filterKeys { it in keys } }
         reminders.removeAll { it.cardKey !in keys }
     }
 }

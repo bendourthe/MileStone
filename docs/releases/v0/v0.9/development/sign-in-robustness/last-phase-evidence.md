@@ -255,3 +255,11 @@ Result: **accepted by the owner on 2026-12-20** ("I think we're ready to publish
 - Approve sign-in (checklist item 3), texted-code reading (item 4) and the swipe gestures (item 6): no separate owner report.
 - The Hilton "Password refused" label for a pause from before v0.9.0: new DF-45.
 - The 72-hour log collection was not made: the log keeps only about 7 hours (see the interim report).
+
+## Publication and integration
+
+- Full local profile before the push: `python scripts/validate.py --profile full` returned `full: PASS` (all 7 groups; a first run timed out on the Gitleaks positive control in Docker and passed on rerun).
+- Owner approval: "I think we're ready to publish. You have my approval" (2026-12-20).
+- Pushed once: `feat/v0.9.0-sign-in-robustness` at `d0a28ac`; pull request #58 into `develop`.
+- Required checks on the merge result: `Change scope and fast validation` pass (10 s), `Repository validation` pass (1 h 6 min 35 s, full profile plus the Android runtime profile on a fresh CI emulator), `CI result` pass (4 s).
+- Merged 2026-12-21 with a merge commit: `314b19c`.

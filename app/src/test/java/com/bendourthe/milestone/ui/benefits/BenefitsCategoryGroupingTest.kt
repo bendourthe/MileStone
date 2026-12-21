@@ -50,7 +50,7 @@ class BenefitsCategoryGroupingTest {
         testProgram("prog$index", "Institution %02d".format(index), ProgramCategory.CREDIT_CARD)
             .copy(benefits = amexProgram().benefits)
 
-    @Test fun projectionMatchesCanonicalCardPagesAndOffersAcrossMixedInstitutionsAndDuplicateEndings() {
+    @Test fun projectionMatchesCanonicalCardPagesAcrossMixedInstitutionsAndDuplicateEndings() {
         val amexPlat = Card("amex", "1008", "Platinum Card", 0, now, now, segment = CardSegment.PERSONAL)
         val chasePers = Card("chase", "1234", "Sapphire Reserve", 0, now, now, cardId = "c_0000000000000001", segment = CardSegment.PERSONAL)
         val chaseBiz = Card("chase", "1234", "Ink Business Preferred", 1, now, now, cardId = "c_0000000000000002", segment = CardSegment.BUSINESS)
@@ -92,39 +92,19 @@ class BenefitsCategoryGroupingTest {
         )
         val chaseBizPrefs = BenefitsDisplayPreferences(sort = BenefitsSort.NAME_ASC)
 
-        // Same offer id ("offer-shared") on two distinct cards with the same last digits (1234)
-        val sharedOfferPers = MerchantOffer(chasePers.key, "offer-shared", "Coffee Co", "10% back",
-            enrollment = OfferEnrollment.ADDED, eligibility = OfferEligibility.ELIGIBLE,
-            presence = OfferPresence.LISTED, sourceFresh = true, expiryEpochDay = todayEpochDay + 10)
-        val sharedOfferBiz = MerchantOffer(chaseBiz.key, "offer-shared", "Coffee Co", "10% back",
-            enrollment = OfferEnrollment.ADDED, eligibility = OfferEligibility.ELIGIBLE,
-            presence = OfferPresence.LISTED, sourceFresh = true, expiryEpochDay = todayEpochDay + 10)
-        val unaddedOffer = MerchantOffer(chasePers.key, "offer-unadded", "Book Shop", "5% back",
-            enrollment = OfferEnrollment.NOT_ADDED, eligibility = OfferEligibility.ELIGIBLE,
-            presence = OfferPresence.LISTED, sourceFresh = true, expiryEpochDay = todayEpochDay + 10)
-        val expiredOffer = MerchantOffer(chasePers.key, "offer-expired", "Old Store", "15% back",
-            enrollment = OfferEnrollment.ADDED, eligibility = OfferEligibility.ELIGIBLE,
-            presence = OfferPresence.LISTED, sourceFresh = true, expiryEpochDay = todayEpochDay - 1)
-        val unlistedOffer = MerchantOffer(chaseBiz.key, "offer-gone", "Gone Store", "5% back",
-            enrollment = OfferEnrollment.ADDED, eligibility = OfferEligibility.ELIGIBLE,
-            presence = OfferPresence.NO_LONGER_LISTED, sourceFresh = true, expiryEpochDay = todayEpochDay + 10)
-
         val sources = listOf(
-            CategoryCardSource(chaseProgram(), chaseBiz, chaseBizBenefits, chaseBizPrefs,
-                OfferSnapshot(chaseBiz.key, OfferReadStatus.COMPLETE, listOf(sharedOfferBiz, unlistedOffer), now)),
-            CategoryCardSource(amexProgram(), amexPlat, amexBenefits, amexPrefs,
-                OfferSnapshot(amexPlat.key, OfferReadStatus.COMPLETE, emptyList(), now)),
-            CategoryCardSource(chaseProgram(), chasePers, chasePersBenefits, chasePersPrefs,
-                OfferSnapshot(chasePers.key, OfferReadStatus.COMPLETE, listOf(sharedOfferPers, unaddedOffer, expiredOffer), now)),
+            CategoryCardSource(chaseProgram(), chaseBiz, chaseBizBenefits, chaseBizPrefs),
+            CategoryCardSource(amexProgram(), amexPlat, amexBenefits, amexPrefs),
+            CategoryCardSource(chaseProgram(), chasePers, chasePersBenefits, chasePersPrefs),
         )
 
-        val sections = BenefitsCategoryProjection.project(sources, now, zone, locale, hasOfferSource = true)
+        val sections = BenefitsCategoryProjection.project(sources, now, zone, locale)
+        // Offers live on the Offers page only (owner decision 2026-12-18).
         assertEquals(
             listOf(
                 BenefitsOverviewCategory.WELCOME_BONUS,
                 BenefitsOverviewCategory.SPEND_TRACKERS,
                 BenefitsOverviewCategory.CREDITS,
-                BenefitsOverviewCategory.MERCHANT_OFFERS,
                 BenefitsOverviewCategory.OTHER_BENEFITS,
             ),
             sections.map { it.category },
@@ -163,47 +143,11 @@ class BenefitsCategoryGroupingTest {
         assertEquals(3, welcome.itemCount)
         val allKeys = sections.flatMap { it.cards }.flatMap { it.items }.map { it.listKey }
         assertEquals("Every aggregate row key must be globally unique", allKeys.size, allKeys.distinct().size)
-
-        // Verify Merchant offers reuses OffersBrowsing.isCurrent (only 2 current added offers, not unadded/expired/unlisted).
-        val offersSection = sections.single { it.category == BenefitsOverviewCategory.MERCHANT_OFFERS }
-        assertEquals(2, offersSection.itemCount)
-        assertEquals(listOf(chasePers.key, chaseBiz.key), offersSection.cards.map { it.key })
-        // Amex had 0 visible offers, so zero-item card group is omitted.
-        assertFalse(offersSection.cards.any { it.key == amexPlat.key })
-    }
-
-    @Test fun partialAndFailedOfferSnapshotsExposeExplicitStatusWithoutFabricatingAddedState() {
-        val card1 = Card("chase", "4321", "Sapphire Preferred", 0, now, now, cardId = "c_0000000000000010", segment = CardSegment.PERSONAL)
-        val card2 = Card("amex", "9999", "Gold Card", 0, now, now, segment = CardSegment.PERSONAL)
-        val savedOffer = MerchantOffer(card1.key, "o1", "Merchant A", "5% back",
-            enrollment = OfferEnrollment.ADDED, presence = OfferPresence.LISTED, sourceFresh = false,
-            lastConfirmedAddedEpochMs = now - 10_000, expiryEpochDay = todayEpochDay + 5)
-
-        val failedSections = BenefitsCategoryProjection.project(
-            sources = listOf(
-                CategoryCardSource(chaseProgram(), card1, emptyList(), BenefitsDisplayPreferences(),
-                    OfferSnapshot(card1.key, OfferReadStatus.FAILED, listOf(savedOffer), now)),
-                CategoryCardSource(amexProgram(), card2, emptyList(), BenefitsDisplayPreferences(),
-                    OfferSnapshot(card2.key, OfferReadStatus.PARTIAL, emptyList(), now)),
-            ),
-            nowMs = now, zone = zone, locale = locale, hasOfferSource = true,
-        )
-        val offers = failedSections.single { it.category == BenefitsOverviewCategory.MERCHANT_OFFERS }
-        assertEquals("Some card offers could not be updated.", offers.statusNote)
-        assertEquals(1, offers.itemCount)
-        val offerItem = offers.cards.single().items.single() as CategoryOverviewItem.OfferItem
-        assertEquals("Added previously; needs update", offerItem.statusLabel)
-        assertEquals("Offers update unavailable. Showing saved offers.", offers.cards.single().staleNote)
-
-        // All empty benefit categories stay present at zero count.
-        assertEquals(0, failedSections.single { it.category == BenefitsOverviewCategory.CREDITS }.itemCount)
-        assertTrue(failedSections.single { it.category == BenefitsOverviewCategory.CREDITS }.cards.isEmpty())
     }
 
     @Test fun syntheticScaleCorpus25Programs100Cards2000BenefitsHasUniqueKeysAndCanonicalParity() {
         val sources = mutableListOf<CategoryCardSource>()
         var expectedBenefits = 0
-        var expectedOffers = 0
         for (p in 0 until 25) {
             val program = syntheticProgram(p)
             for (c in 0 until 4) {
@@ -231,22 +175,13 @@ class BenefitsCategoryGroupingTest {
                 val page = BenefitsViewModel.page(card, benefits, now, zone, locale, prefs)
                 expectedBenefits += page.sections.sumOf { it.items.size }
 
-                val offer = MerchantOffer(card.key, "shared-offer-id", "Merchant ${cardIndex % 10}", "10% back",
-                    enrollment = if (cardIndex % 3 == 0) OfferEnrollment.ADDED else OfferEnrollment.NOT_ADDED,
-                    presence = OfferPresence.LISTED, sourceFresh = true, expiryEpochDay = todayEpochDay + 14)
-                if (OffersBrowsing.isCurrent(offer, todayEpochDay)) expectedOffers++
-
-                sources += CategoryCardSource(program, card, benefits, prefs,
-                    OfferSnapshot(card.key, OfferReadStatus.COMPLETE, listOf(offer), now))
+                sources += CategoryCardSource(program, card, benefits, prefs)
             }
         }
         assertTrue("Corpus must exceed 2000 displayed benefits", expectedBenefits >= 2000)
 
-        val sections = BenefitsCategoryProjection.project(sources, now, zone, locale, hasOfferSource = true)
-        val projectedBenefits = sections.filter { it.category != BenefitsOverviewCategory.MERCHANT_OFFERS }.sumOf { it.itemCount }
-        val projectedOffers = sections.single { it.category == BenefitsOverviewCategory.MERCHANT_OFFERS }.itemCount
-        assertEquals(expectedBenefits, projectedBenefits)
-        assertEquals(expectedOffers, projectedOffers)
+        val sections = BenefitsCategoryProjection.project(sources, now, zone, locale)
+        assertEquals(expectedBenefits, sections.sumOf { it.itemCount })
 
         val keys = sections.flatMap { it.cards }.flatMap { it.items }.map { it.listKey }
         assertEquals(keys.size, keys.distinct().size)
@@ -263,18 +198,9 @@ class BenefitsCategoryGroupingTest {
             BenefitDraft(BenefitSection.CREDIT_EARNED, "Old Credit", 0, 5_000, 5_000, "Annual", false),
         )), now)
 
-        val gate = CompletableDeferred<Unit>()
-        val offerState = MutableStateFlow(0)
-        val gatedOffers = object : OffersRepository {
-            override fun observeOffers(card: CardKey): Flow<OfferSnapshot> = offerState.map { rev ->
-                if (rev == 0) gate.await()
-                OfferSnapshot(card, OfferReadStatus.COMPLETE, emptyList(), now)
-            }
-        }
+        val vm = BenefitsViewModel(cards, catalog, accounts, { now }, zone, locale, worker = worker)
 
-        val vm = BenefitsViewModel(cards, catalog, accounts, { now }, zone, locale, offers = gatedOffers, worker = worker)
-
-        // While the offer feed latch is held, grouping mode switches immediately and latest mode wins.
+        // While the projection waits on the held worker, grouping mode switches immediately and latest mode wins.
         assertEquals(BenefitsGroupingMode.BY_PROGRAM, vm.groupingMode.value)
         vm.setGroupingMode(BenefitsGroupingMode.BY_CATEGORY)
         assertEquals(BenefitsGroupingMode.BY_CATEGORY, vm.groupingMode.value)
@@ -283,12 +209,10 @@ class BenefitsCategoryGroupingTest {
         vm.setGroupingMode(BenefitsGroupingMode.BY_CATEGORY)
         assertEquals(BenefitsGroupingMode.BY_CATEGORY, vm.groupingMode.value)
 
-        // Replace benefits before releasing the old latch; newer emission cancels stale work and wins.
+        // Replace benefits before the worker runs; the newer emission cancels stale work and wins.
         cards.applyCardBenefits(card, assignBenefitKeys(card, listOf(
             BenefitDraft(BenefitSection.CREDIT_EARNED, "Fresh Credit", 1_000, 4_000, 5_000, "Annual", false),
         )), now + 1_000)
-        offerState.value = 1
-        gate.complete(Unit)
 
         val ready = vm.categoryOverview.first { it is CategoryOverviewState.Ready } as CategoryOverviewState.Ready
         advanceUntilIdle()
@@ -363,7 +287,7 @@ class BenefitsCategoryGroupingTest {
         }
         val search = SearchViewModel(accounts, cards, catalog, null, { now }, zone, locale, worker = mainDispatcher, offers = offerRepo)
 
-        // DashPass is in Other benefits (collapsed by default) and Coffee Co is in Merchant offers (collapsed by default).
+        // DashPass is in Other benefits (collapsed by default); Coffee Co is an offer, shown on the Offers page only.
         search.setQuery("DashPass")
         val benefitResults = search.state.first { it is SearchUiState.Results } as SearchUiState.Results
         assertTrue(benefitResults.results.groups(SearchTab.BENEFITS).flatMap { it.hits }.any { it.entry.title == "DashPass" })

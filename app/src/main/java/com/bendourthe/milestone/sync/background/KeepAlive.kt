@@ -165,11 +165,16 @@ class KeepAliveService : Service() {
                 do {
                     val scheduled = scheduledPending.also { scheduledPending = false }
                     container.scheduledRun = scheduled
+                    var refreshed = emptyList<String>()
                     try {
-                        container.syncManager.refreshAll(if (scheduled) RefreshReason.SCHEDULED else RefreshReason.KEEP_ALIVE).join()
+                        // A scheduled run (alarm or app-open catch-up) returns only after every program's Benefits
+                        // and Offers work, so the WebView host below is released last (ADR-0013).
+                        container.syncManager.refreshAll(if (scheduled) RefreshReason.SCHEDULED else RefreshReason.KEEP_ALIVE,
+                            serviceHost = container.backgroundHost) { refreshed = it }.join()
                     } finally {
                         container.scheduledRun = false
                     }
+                    if (scheduled) container.announceCatchUp(refreshed)
                 } while (scheduledPending)
             } finally {
                 container.keepAliveRunStartedAt = null
@@ -183,6 +188,21 @@ class KeepAliveService : Service() {
     override fun onTimeout(startId: Int, fgsType: Int) {
         job?.cancel()
         stopSelf()
+    }
+
+    companion object {
+        /**
+         * Starts the app-open catch-up: one scheduled refresh in this service, so leaving the app does not cancel it.
+         * Returns false when Android refuses the service (battery restriction); the catch-up then does not run, and
+         * the next open tries again while the period stays unclaimed.
+         */
+        fun startCatchUp(context: Context): Boolean = try {
+            context.startForegroundService(Intent(context, KeepAliveService::class.java).putExtra(KeepAliveReceiver.EXTRA_SCHEDULED, true))
+            true
+        } catch (e: IllegalStateException) {
+            DiagnosticLog.i("MileStoneSync", "Catch-up refresh not started: ${e.javaClass.simpleName}")
+            false
+        }
     }
 
     override fun onDestroy() {

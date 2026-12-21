@@ -54,6 +54,4 @@ interface SettingsRepository {
     suspend fun setSortMode(mode: SortMode)
     val refreshInterval: Flow<RefreshInterval>
     suspend fun setRefreshInterval(interval: RefreshInterval)
-    val refreshOffersOnOpen: Flow<Boolean>
-    suspend fun setRefreshOffersOnOpen(enabled: Boolean)
 }

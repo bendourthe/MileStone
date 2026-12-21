@@ -14,7 +14,6 @@ import com.bendourthe.milestone.sync.extract.ChaseOffersAccounts
 import com.bendourthe.milestone.sync.extract.ChaseOffersEnvelope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -36,19 +35,9 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
         private var navigations = 0
         private val reader = ChaseOffersPageReader(view) { generation }
         private val freshness = ChaseOffersFreshness(keys)
-        private val rendererResources = ChaseRendererResources(view) { documentGeneration ->
-            if (!failed) freshness.browserLoadedRenderers(documentGeneration)
-        }
         private var expectedPage: String? = null
         private var expectedAccount: String? = null
         private var expectedGeneration = 0L
-        private var rendererCallbacks = 0
-        private val resourceRequests = AtomicInteger()
-        private val resourceLoads = AtomicInteger()
-        private val pinnedRequests = AtomicInteger()
-        private val pinnedLoads = AtomicInteger()
-        private var requestsBeforeBegin = 0
-        private var loadsBeforeBegin = 0
         init {
             view.settings.cacheMode = WebSettings.LOAD_NO_CACHE
             view.webViewClient = object : WebViewClient() {
@@ -57,7 +46,7 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
                     // Resource interception can precede the UI page-start callback. Preserve only
                     // the native planned document's pre-armed evidence; redirects/reloads invalidate it.
                     if (url != expectedPage || expectedAccount == null || generation != expectedGeneration)
-                        { freshness.invalidate(); rendererResources.clear() }
+                        freshness.invalidate()
                     expectedGeneration = 0
                     if (url == null || url != "about:blank" && !HostPolicy.isAllowed(url, setOf("chase.com")) || navigations > 1500) {
                         failed = true; view.stopLoading()
@@ -66,17 +55,9 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
                 override fun onPageFinished(view: WebView, url: String?) {
                     if (url != null && url == view.url) finishedPage = url
                 }
-                override fun onLoadResource(view: WebView, url: String?) {
-                    countResource(url, intercepted = false)
-                    // Same-document routing can change the URL without changing native generation.
-                    if (url != null && HostPolicy.httpsHost(view.url.orEmpty()) == "secure.chase.com")
-                        freshness.loadedRenderer(url, generation)
-                    traceRendererCallback(url)
-                }
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                     !HostPolicy.isAllowed(request.url.toString(), setOf("chase.com"))
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                    countResource(request.url.toString(), intercepted = true)
                     freshness.observe(request)
                     return interceptor?.invoke(request)
                 }
@@ -93,28 +74,9 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
                 }
             }
         }
-        /** Callback counts are diagnostic only; they never supply freshness or action permission. */
-        private fun countResource(url: String?, intercepted: Boolean) {
-            if (!com.bendourthe.milestone.BuildConfig.DEBUG) return
-            (if (intercepted) resourceRequests else resourceLoads).incrementAndGet()
-            val pinned = url != null && runCatching { android.net.Uri.parse(url).lastPathSegment }
-                .getOrNull() in ChaseOffersFreshness.RENDERERS
-            if (pinned) (if (intercepted) pinnedRequests else pinnedLoads).incrementAndGet()
-        }
         private fun traceDocument(state: String) {
             if (com.bendourthe.milestone.BuildConfig.DEBUG) com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers",
                 "chase document navigation: $state")
-        }
-        private fun traceRendererCallback(url: String?) {
-            if (!com.bendourthe.milestone.BuildConfig.DEBUG || url == null ||
-                !HostPolicy.isAllowed(url, setOf("chase.com", "chasecdn.com"))) return
-            val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return
-            if (uri.rawFragment != null || uri.path?.substringAfterLast('/') !in ChaseOffersFreshness.RENDERERS) return
-            rendererCallbacks = minOf(rendererCallbacks + 1, 9_999)
-            if (rendererCallbacks <= 4) com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers",
-                "chase renderer callback: armed=${expectedAccount != null} pending=${expectedGeneration > 0} " +
-                    "planned=${view.url == expectedPage} issuer=${HostPolicy.httpsHost(view.url.orEmpty()) == "secure.chase.com"} " +
-                    "renderer=${freshness.rendererEvidence()}")
         }
         private fun pollDeadline() = minOf(deadline, SystemClock.elapsedRealtime() + 10_000)
         private suspend fun <T> poll(probe: suspend () -> T?): T? {
@@ -126,7 +88,7 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
             return null
         }
         private suspend fun navigate(url: String, accountHash: String): Boolean {
-            rendererResources.clear(); freshness.invalidate(); expectedPage = null; expectedAccount = null; expectedGeneration = 0
+            freshness.invalidate(); expectedPage = null; expectedAccount = null; expectedGeneration = 0
             generation++; finishedPage = null
             // Wait for the blank document to commit. Two immediate loadUrl calls may cancel the first,
             // leaving the SPA alive while only its fragment changes. An earlier page's
@@ -143,10 +105,6 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
             generation++; finishedPage = null
             expectedGeneration = generation + 1
             freshness.begin(expectedGeneration, accountHash, SystemClock.elapsedRealtime(), view.settings.cacheMode)
-            rendererResources.arm(expectedGeneration)
-            requestsBeforeBegin = resourceRequests.get()
-            loadsBeforeBegin = resourceLoads.get()
-            rendererCallbacks = 0
             view.loadUrl(url)
             return true
         }
@@ -165,6 +123,18 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
         val updated = reader.manifest() ?: return null
         return updated.takeIf { current(page) && current(it) && it.data.ids.isNotEmpty() &&
             it.account.bindingHash(keys) == page.account.bindingHash(keys) }
+    }
+
+    /** Chase fills its offer grid after the first manifest. Re-read until the list is complete, within the poll
+     * deadline (10 seconds at most), and return the latest accepted snapshot even when it never completes. */
+    suspend fun awaitCompleteManifest(page: ChaseOffersPageReader.Page): ChaseOffersPageReader.Page {
+        val end = pollDeadline()
+        var latest = page
+        while (!latest.data.complete && !failed && SystemClock.elapsedRealtime() < end) {
+            delay(200)
+            latest = refreshManifest(latest) ?: break
+        }
+        return latest
     }
 
     /** Use a consistent exact-card snapshot, letting incomplete issuer lists settle within the existing deadline. */
@@ -222,22 +192,93 @@ internal class ChaseOffersDocument(private val view: WebView, private val keys: 
         }
     }
 
-    /** An observed issuer read can populate rows before its renderer callbacks arrive. */
-    suspend fun awaitInitialRenderer(page: ChaseOffersPageReader.Page) {
-        val end = pollDeadline()
-        val account = page.account.bindingHash(keys)
-        while (current(page) && SystemClock.elapsedRealtime() < end &&
-            state(account) == ChaseOffersFreshnessState.RENDERER) delay(200)
-        if (com.bendourthe.milestone.BuildConfig.DEBUG) com.bendourthe.milestone.DiagnosticLog.i("MileStoneOffers",
-            "chase document resources (requests,loads,pinnedRequests,pinnedLoads,beforeRequests,beforeLoads): " +
-                listOf(resourceRequests.get(), resourceLoads.get(), pinnedRequests.get(), pinnedLoads.get(),
-                    requestsBeforeBegin, loadsBeforeBegin).joinToString(",") { it.coerceIn(0, 99_999).toString() })
+    /**
+     * Debug only (owner decision 2026-12-19: open offers in the background to read their terms). Seventh probe, after
+     * phone 2026-12-20 15:20: the details call `.../digital-customer-targeted-offers/v#/customer-offers` returns no text
+     * of 100+ characters and no terms-named field, so an offer without list terms may have no terms of its own. Opens
+     * two such offers in turn and reports for each `second,found|sameBlock|merchantInView|merchantInBlock|lengthBucket`
+     * for the leaf of 200+ characters naming terms: a block that is the same for both and names neither merchant is a
+     * shared disclaimer. The block's fingerprint stays in the page; no text is logged.
+     */
+    suspend fun detailsProbe(page: ChaseOffersPageReader.Page, first: Pair<String, String>, second: Pair<String, String>?): String? {
+        if (!current(page)) return null
+        val opened = openDetails(first.first) ?: return null
+        if (opened != "ok") return opened
+        val one = awaitBlock(first.second, first = true)
+        val two = if (second == null) "no-second" else {
+            evaluate("(function(){history.back();return 'ok';})()")
+            var again: String? = null
+            for (attempt in 1..6) {
+                delay(1_000)
+                again = openDetails(second.first)
+                if (again == "ok") break
+            }
+            if (again != "ok") "back-${again ?: "unreadable"}" else awaitBlock(second.second, first = false)
+        }
+        return "ok|$one|second|$two"
+    }
+
+    private suspend fun awaitBlock(merchant: String, first: Boolean): String {
+        val name = org.json.JSONObject.quote(merchant.replace(Regex("\\s+"), " ").trim().lowercase().take(40))
+        val script = """(function(){var merchant=$name;var first=$first;var all=[];(function walk(r){Array.from(r.querySelectorAll('*')).forEach(function(e){
+              if(all.length<8000)all.push(e);if(e.shadowRoot)walk(e.shadowRoot);});})(document);
+            function n(s){return (s||'').replace(/\s+/g,' ').trim().toLowerCase();}
+            var named=merchant!==''&&all.some(function(e){return e.children.length===0&&n(e.textContent).indexOf(merchant)>=0;})?1:0;
+            var block=all.filter(function(e){return e.children.length===0&&/terms/i.test(e.textContent||'')&&(e.textContent||'').trim().length>=200;})[0];
+            if(!block)return '0|-|'+named+'|0|0';
+            var t=n(block.textContent),h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;
+            var same;if(first){window.__msHash=h;same='first';}else same=window.__msHash===undefined?'-':window.__msHash===h?'same':'different';
+            var L=t.length;return '1|'+same+'|'+named+'|'+(merchant!==''&&t.indexOf(merchant)>=0?1:0)+'|'+(L<1000?2:L<5000?3:4);})()""".trimIndent()
+        val shape = Regex("\"[01]\\|(first|same|different|-)\\|[01]\\|[01]\\|[0-4]\"")
+        var last = "unreadable"
+        for (second in 1..6) {
+            delay(1_000)
+            val result = evaluate(script)?.takeIf { shape.matches(it) }?.trim('"') ?: continue
+            last = "$second,$result"
+            if (result.startsWith("1|")) break
+        }
+        return last
+    }
+
+    /**
+     * Taps one already-added offer's tile: `ok`, `none` (no single tile) or `add` (the tile can add an offer). Before
+     * the tap it wraps fetch and XHR in the page, so calls naming offer made after the tap are kept for [detailsProbe].
+     */
+    private suspend fun openDetails(rawId: String): String? {
+        val id = org.json.JSONObject.quote(rawId)
+        val script = """(function(){if(!window.__msCapHooked){window.__msCapHooked=true;window.__msCap=[];window.__msArm=false;
+            var rec=function(c){if(window.__msArm&&/offer/i.test(c.url)&&window.__msCap.length<6)window.__msCap.push(c);};
+            var f=window.fetch;if(f)window.fetch=function(i,o){var c={url:String(typeof i==='string'?i:i&&i.url||''),
+              method:String(o&&o.method||i&&i.method||'GET'),body:!!(o&&o.body),bodyText:o&&typeof o.body==='string'?o.body:'',headers:[]};
+              try{var h=o&&o.headers;if(h){if(Array.isArray(h))h.forEach(function(p){c.headers.push(String(p[0]));});
+                else if(typeof h.forEach==='function')h.forEach(function(v,k){c.headers.push(String(k));});
+                else Object.keys(h).forEach(function(k){c.headers.push(k);});
+                c.headerText=JSON.stringify(Array.isArray(h)?h:typeof h.forEach==='function'?Array.from(h.entries?h.entries():[]):h);}}catch(e){}
+              var p=f.apply(this,arguments);p.then(function(r){c.status=r.status;return r.clone().text();})
+                .then(function(t){c.text=t;rec(c);},function(){rec(c);});return p;};
+            var op=XMLHttpRequest.prototype.open,sh=XMLHttpRequest.prototype.setRequestHeader,se=XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.open=function(m,u){this.__ms={url:String(u),method:String(m),headers:[],body:false,bodyText:''};return op.apply(this,arguments);};
+            XMLHttpRequest.prototype.setRequestHeader=function(k,v){if(this.__ms){this.__ms.headers.push(String(k));this.__ms.headerText=(this.__ms.headerText||'')+String(v);}return sh.apply(this,arguments);};
+            XMLHttpRequest.prototype.send=function(b){var x=this,c=x.__ms;if(c){c.body=b!=null;c.bodyText=typeof b==='string'?b:'';
+              x.addEventListener('loadend',function(){c.status=x.status;try{c.text=(x.responseType===''||x.responseType==='text')?x.responseText:'';}catch(e){c.text='';}rec(c);});}
+              return se.apply(this,arguments);};}
+            var id=$id;var grids=document.querySelectorAll('.offerTileGridSectionContainer');
+            var tile=grids.length===1?Array.from(grids[0].querySelectorAll('[data-testid="commerce-tile"]')).filter(function(t){return t.getAttribute('id')===id;}):[];
+            if(tile.length!==1)return 'none';tile=tile[0];
+            if(tile.querySelectorAll('[data-testid="commerce-tile-button"]').length>0)return 'add';
+            window.__msCap=[];window.__msArm=true;tile.click();return 'ok';})()""".trimIndent()
+        return evaluate(script)?.takeIf { Regex("\"(ok|none|add)\"").matches(it) }?.trim('"')
+    }
+
+    private suspend fun evaluate(script: String): String? = withTimeoutOrNull(2_000) {
+        suspendCancellableCoroutine { continuation ->
+            view.evaluateJavascript(script) { result -> if (continuation.isActive) continuation.resume(result) }
+        }
     }
 
     suspend fun rows(page: ChaseOffersPageReader.Page, ids: List<String>): ChaseOffersEnvelope? = reader.rows(page, ids)
-    fun rendererEvidence(): String = freshness.rendererEvidence()
     fun state(accountHash: String): ChaseOffersFreshnessState = freshness.state(generation, accountHash, SystemClock.elapsedRealtime())
     fun current(page: ChaseOffersPageReader.Page): Boolean = !failed && generation == page.generation && view.url == page.url
-    fun markMutationAttempted() { rendererResources.clear(); freshness.invalidate() }
-    fun close() { rendererResources.close(); freshness.invalidate() }
+    fun markMutationAttempted() = freshness.invalidate()
+    fun close() = freshness.invalidate()
 }

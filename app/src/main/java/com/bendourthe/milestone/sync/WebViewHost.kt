@@ -18,4 +18,4 @@ fun interface BalanceSource {
     suspend fun fetch(program: Program, host: WebViewHost, budgetMs: Long, signIn: Boolean): SyncResult
 }
 
-enum class RefreshReason { ON_START, MANUAL, KEEP_ALIVE, SCHEDULED }
+enum class RefreshReason { MANUAL, KEEP_ALIVE, SCHEDULED }
