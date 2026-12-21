@@ -464,6 +464,20 @@ class BridgeFixtureTest {
         assertEquals(BridgeEvent.Extracted(9_876), event)
     }
 
+    @Test
+    fun narrowNumericDigitBoxesWithNoLengthLimitAreACodeToo() = runBlocking {
+        // United, 2026-12-21: six inputmode="numeric" boxes with no maxlength stopped the sign-in as unfinished.
+        val texts = AutoSignInSupport(
+            AutoSignInPlan(canFill = true, readTexts = true),
+            credentials = { Credentials("12345678", "fixture-password", "") },
+            awaitCode = { "123456" },
+        )
+        val event = withTimeout(30_000) {
+            open("code-by-digits-unbounded.html", headless = true, autoSignIn = texts, textKeywords = setOf("fixture")).events.first()
+        }
+        assertEquals(BridgeEvent.Extracted(9_876), event)
+    }
+
 
     @Test fun resumedVerificationReadsAuthorizedTextWithoutSubmittingCredentials() = runBlocking {
         var fills = 0

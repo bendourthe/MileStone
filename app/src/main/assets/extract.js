@@ -202,11 +202,17 @@
     });
   }
 
-  // A code typed one digit per box: four to eight single-character boxes in one form or container.
+  // One box of a code typed one digit per box: a single-character box, or a narrow numeric box with no length limit
+  // (United, 2026-12-21: six inputmode="numeric" boxes and no maxlength). The width keeps out ordinary number fields.
+  function isDigitBox(el) {
+    if (el.readOnly || NOT_CODE.test([attr(el, 'name'), el.id, attr(el, 'aria-label')].join(' '))) return false;
+    if (el.maxLength === 1) return true;
+    return el.maxLength < 0 && attr(el, 'inputmode') === 'numeric' && el.getBoundingClientRect().width <= 80;
+  }
+
+  // A code typed one digit per box: four to eight such boxes in one form or container.
   function digitBoxes() {
-    var boxes = visibleOnly(deepQuery(TEXT_INPUTS + ', [type="password"]')).filter(function (el) {
-      return el.maxLength === 1 && !el.readOnly && !NOT_CODE.test([attr(el, 'name'), el.id, attr(el, 'aria-label')].join(' '));
-    });
+    var boxes = visibleOnly(deepQuery(TEXT_INPUTS + ', [type="password"]')).filter(isDigitBox);
     var groups = [];
     boxes.forEach(function (el) {
       var home = el.form || (el.parentElement && el.parentElement.parentElement) || el.parentElement;
@@ -368,7 +374,7 @@
   function fillCode(code) {
     var fields = codeFields();
     if (!fields.length) return false;
-    var boxes = fields[0].maxLength === 1 && fields.length > 1 ? fields : [fields[0]];
+    var boxes = fields.length > 1 && fields.every(isDigitBox) ? fields : [fields[0]];
     if (boxes.length > 1) {
       if (code.length !== boxes.length) return false;
       boxes.forEach(function (box, i) { type(box, code.charAt(i)); });
