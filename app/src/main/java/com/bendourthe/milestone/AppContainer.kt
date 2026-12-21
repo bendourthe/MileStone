@@ -348,6 +348,7 @@ class AppContainer(context: Context) {
                 onAutoSignInStopped = ::onSignInStopped,
                 preferredMethod = { id -> VerificationMethod.fromName(accounts.observeAccounts().first().firstOrNull { it.programId == id }?.preferredMethod) },
                 onMethodSucceeded = { id, method -> accounts.setPreferredMethod(id, method.name) },
+                onTextCodeExpected = { program -> com.bendourthe.milestone.sync.background.Notifications.textCodeRequested(appContext, program) },
             ),
             scope,
             host = { webViewHost ?: backgroundHost },

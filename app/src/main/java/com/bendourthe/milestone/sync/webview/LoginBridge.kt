@@ -59,6 +59,8 @@ class LoginBridge(
     private val deadline: com.bendourthe.milestone.sync.SignInDeadline? = null,
     /** Whether app approval may be chosen right now (presence, ADR-0012). */
     approvalAllowedNow: () -> Boolean = { false },
+    /** Called once when this sign-in led the issuer to text a code (see [BridgeSession.textCodeExpected]). */
+    private val onTextCodeExpected: () -> Unit = {},
     /** How long an app approval is waited for. */
     private val approvalWaitMs: Long = APPROVAL_WAIT_MS,
 ) {
@@ -96,6 +98,7 @@ class LoginBridge(
     private val _progress = MutableStateFlow(0)
     private val _canGoBack = MutableStateFlow(false)
     private val _canGoForward = MutableStateFlow(false)
+    private var textCodeReported = false
     private val _challengeShown = MutableStateFlow(false)
     private var destroyed = false
     private var profileConfigured = false
@@ -131,6 +134,11 @@ class LoginBridge(
         }
         WebViewCompat.addWebMessageListener(webView, BridgeProtocol.JS_OBJECT_NAME, session.originRules) { _, message, sourceOrigin, isMainFrame, reply ->
             handle(session.onMessage(message.data, sourceOrigin.toString(), isMainFrame), reply)
+            if (session.textCodeExpected && !textCodeReported) {
+                textCodeReported = true
+                DiagnosticLog.i(TAG, "${program.programId} texted code expected; notice shown")
+                onTextCodeExpected()
+            }
             session.drainLogs().forEach { DiagnosticLog.i(TAG, "${program.programId} $it") }
             _challengeShown.value = session.challengeShown
         }

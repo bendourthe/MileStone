@@ -58,6 +58,8 @@ In the normal app, Sign in myself opens the issuer page without looking up or fi
 
 MileStone receives authorized text codes in memory and does not log or store message bodies. It cannot delete a message from the system SMS store with receive permission: [Android restricts provider writes to the default SMS app](https://developer.android.com/reference/android/provider/Telephony). MileStone does not request that role.
 
+When a hidden sign-in leads a program to text a code, MileStone posts one silent "Sign-in codes" notification, "MileStone asked <program> for a sign-in code", with its time, so the text is not mistaken for someone else signing in. It counts a texted code as requested when MileStone chooses a texted code, when the page reports one sent by text, or when a code box appears that is not an emailed code. It still posts when the sign-in then stops (for example with text-code reading off), because the text arrives anyway. A visible sign-in posts nothing, since the owner is signing in. The notification names the program only, never a code.
+
 
 ## Existing Text-Code Settings
 

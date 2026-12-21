@@ -129,6 +129,14 @@ class BridgeSession(
     private val tried = mutableListOf<VerificationMethod>()
     private var navigations = 0
     private var methodInProgress: VerificationMethod? = null
+
+    /**
+     * True once this sign-in led the issuer to text a code: MileStone chose a texted code, the page reported one sent,
+     * or a code box appeared that is not an emailed code. Stays true even when the sign-in then stops, because the
+     * text still arrives (owner request 2026-12-21: tell the user a texted code came from MileStone).
+     */
+    var textCodeExpected = false
+        private set
     private var lastInventory: BridgeMessage.MethodsOffered? = null
 
     /** Diagnostics lines (names and counts only) waiting to be written by the bridge; see [drainLogs]. */
@@ -327,6 +335,7 @@ class BridgeSession(
                 else -> null
             }
         }
+        textCodeExpected = true
         return when {
             readsCodes && CodeSource.SMS !in codeRequested -> {
                 if (methodInProgress == null) {
@@ -357,6 +366,7 @@ class BridgeSession(
             is RouterChoice.Use -> {
                 tried += choice.method
                 methodInProgress = choice.method
+                if (choice.method == VerificationMethod.SMS_CODE) textCodeExpected = true
                 if (choice.method == VerificationMethod.APP_APPROVAL) awaitingApproval = true
                 BridgeAction.UseMethod(choice.method, BridgeProtocol.useMethodCommand(nonceNow, choice.method, m.inventoryId))
             }
@@ -392,6 +402,7 @@ class BridgeSession(
     /** The page already sent a code: wait on the first channel MileStone may read. */
     private fun onCodeSent(m: BridgeMessage.CodeSent): BridgeAction? {
         val line = "code-sent channels=" + m.channels.sortedBy { it.ordinal }.joinToString(",")
+        if (VerificationMethod.SMS_CODE in m.channels) textCodeExpected = true
         // The report settles after the code box appeared, so a channel already requested here is only logged.
         val alreadyRequested = m.channels.any { (it == VerificationMethod.SMS_CODE && CodeSource.SMS in codeRequested) ||
             (it == VerificationMethod.EMAIL_CODE && CodeSource.MAIL in codeRequested) }

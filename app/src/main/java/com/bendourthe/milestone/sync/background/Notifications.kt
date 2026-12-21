@@ -40,6 +40,7 @@ object Notifications {
     private const val PAGE_REFRESH_CHANNEL = "page_refresh_status"
     private const val REFRESH_CHANNEL = "background_refresh"
     private const val NEEDS_YOU_CHANNEL = "sign_in_needed_silent"
+    private const val TEXT_CODE_CHANNEL = "sign_in_code_notice"
     private val RETIRED_CHANNELS = listOf("manual_offers_refresh", "manual_page_refresh",
         "manual_offers_refresh_alert", "manual_page_refresh_alert", "needs_you")
 
@@ -68,6 +69,11 @@ object Notifications {
         manager.createNotificationChannel(
             soundless(NotificationChannel(NEEDS_YOU_CHANNEL, "Sign-in needed", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "A program needs you to finish signing in"
+            }),
+        )
+        manager.createNotificationChannel(
+            soundless(NotificationChannel(TEXT_CODE_CHANNEL, "Sign-in codes", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "A program may text you a code because MileStone is signing in for you"
             }),
         )
     }
@@ -222,6 +228,37 @@ object Notifications {
             .build()
         context.getSystemService(NotificationManager::class.java).notify(needsYouId(program.programId), notification)
     }
+
+    /**
+     * Owner request 2026-12-21: a texted code MileStone caused must not look like someone else signing in. Silent, with
+     * the time shown so it can be matched to the text; one per program, replaced by the next.
+     */
+    fun textCodeRequested(context: Context, program: Program) {
+        if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val open = PendingIntent.getActivity(context, textCodeId(program.programId),
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val (title, text) = textCodeNotice(program.displayName)
+        val notification = Notification.Builder(context, TEXT_CODE_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setShowWhen(true)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .build()
+        context.getSystemService(NotificationManager::class.java).notify(textCodeId(program.programId), notification)
+    }
+
+    /** The notice's title and text; names the program only, never a code. */
+    internal fun textCodeNotice(program: String): Pair<String, String> =
+        "MileStone asked $program for a sign-in code" to
+            "If $program texts you a code now, MileStone requested it while signing in for you. You don't need to do anything."
+
+    private fun textCodeId(programId: String) = 2000 + (programId.hashCode() and 0xFFFF)
 
     fun clearNeedsYou(context: Context, programId: String) {
         context.getSystemService(NotificationManager::class.java).cancel(needsYouId(programId))
