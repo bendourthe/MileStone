@@ -58,6 +58,8 @@ In the normal app, Sign in myself opens the issuer page without looking up or fi
 
 MileStone receives authorized text codes in memory and does not log or store message bodies. It cannot delete a message from the system SMS store with receive permission: [Android restricts provider writes to the default SMS app](https://developer.android.com/reference/android/provider/Telephony). MileStone does not request that role.
 
+For every code text from one of the owner's programs, MileStone posts one silent "Sign-in codes" notification saying whether it caused the text: "MileStone requested this <program> code" or "MileStone did not request this <program> code", with its time. The always-on text receiver runs it for each text, also with MileStone closed, so codes from background and scheduled refreshes are covered. A text counts when it reads as a code (the same wording and digit rules as code reading) and names an added program as a whole word; this sender check applies to every added program, including those with text-code reading off, and never keeps the code or the text (owner decision 2026-12-21, after the trade-off was shown; the code inbox already scans every text in memory). The notification is private on the lock screen. `SignInActivity` keeps, per program, only the time MileStone last typed its saved password, expected its texted code, or showed its sign-in window; a code arriving during that sign-in or within 10 minutes after it is MileStone's. Android lists text conversations above other apps' notifications, and only the default SMS app can silence or delete a text; Google Messages can delete one-time codes after 24 hours in its own settings.
+
 
 ## Existing Text-Code Settings
 

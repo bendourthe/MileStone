@@ -41,6 +41,32 @@ class BridgeSessionVerificationTest {
         BridgeAction.UseMethod(method, BridgeProtocol.useMethodCommand("nonce-$nonces", method, inventory))
 
     @Test
+    fun choosingATextedCodeMarksTheSignInAsTextingTheOwner() {
+        // Owner request 2026-12-21: a text MileStone caused must be announced as MileStone's.
+        val hidden = session()
+        assertFalse(hidden.textCodeExpected)
+        assertEquals(use(VerificationMethod.SMS_CODE, 1), hidden.offer(1, """"SMS_CODE":1"""))
+        assertTrue(hidden.textCodeExpected)
+    }
+
+    @Test
+    fun aCodeBoxMarksATextEvenWhenTextsAreNotReadAndTheSignInStops() {
+        val hidden = session(plan = AutoSignInPlan(canFill = true, readTexts = false))
+        assertEquals(stopped(SignInStop.NO_CODE), hidden.codeField())
+        assertTrue("The issuer texted before MileStone stopped", hidden.textCodeExpected)
+    }
+
+    @Test
+    fun onlyATextedChannelCountsWhenThePageReportsACodeSent() {
+        val email = session()
+        email.send("""{"type":"codeSent","nonce":"nonce-$nonces","channels":["EMAIL_CODE"]}""")
+        assertFalse(email.textCodeExpected)
+        val text = session()
+        text.send("""{"type":"codeSent","nonce":"nonce-$nonces","channels":["SMS_CODE"]}""")
+        assertTrue(text.textCodeExpected)
+    }
+
+    @Test
     fun aHiddenSignInStopsAtTheFirstRobotCheck() {
         val hidden = session()
         assertEquals(stopped(SignInStop.CHALLENGE), hidden.send("""{"type":"challenge","nonce":"nonce-$nonces"}"""))

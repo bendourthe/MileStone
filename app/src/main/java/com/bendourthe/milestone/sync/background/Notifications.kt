@@ -40,6 +40,7 @@ object Notifications {
     private const val PAGE_REFRESH_CHANNEL = "page_refresh_status"
     private const val REFRESH_CHANNEL = "background_refresh"
     private const val NEEDS_YOU_CHANNEL = "sign_in_needed_silent"
+    private const val TEXT_CODE_CHANNEL = "sign_in_code_notice"
     private val RETIRED_CHANNELS = listOf("manual_offers_refresh", "manual_page_refresh",
         "manual_offers_refresh_alert", "manual_page_refresh_alert", "needs_you")
 
@@ -68,6 +69,11 @@ object Notifications {
         manager.createNotificationChannel(
             soundless(NotificationChannel(NEEDS_YOU_CHANNEL, "Sign-in needed", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "A program needs you to finish signing in"
+            }),
+        )
+        manager.createNotificationChannel(
+            soundless(NotificationChannel(TEXT_CODE_CHANNEL, "Sign-in codes", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Whether a program's code text came from MileStone"
             }),
         )
     }
@@ -222,6 +228,41 @@ object Notifications {
             .build()
         context.getSystemService(NotificationManager::class.java).notify(needsYouId(program.programId), notification)
     }
+
+    /**
+     * Owner request 2026-12-21: for every code text from one of the owner's programs, say whether MileStone caused it,
+     * so a code MileStone requested is not mistaken for someone else signing in, and one it did not request stands out.
+     * Silent, with the time shown; one per program, replaced by the next.
+     */
+    fun textCodeOrigin(context: Context, origin: com.bendourthe.milestone.sync.mfa.TextCodeOrigin) {
+        if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val open = PendingIntent.getActivity(context, textCodeId(origin.program.id),
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val (title, text) = textCodeNotice(origin.program.name, origin.byMileStone)
+        val notification = Notification.Builder(context, TEXT_CODE_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setShowWhen(true)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .build()
+        context.getSystemService(NotificationManager::class.java).notify(textCodeId(origin.program.id), notification)
+    }
+
+    /** The notice's title and text; names the program only, never a code. */
+    internal fun textCodeNotice(program: String, byMileStone: Boolean): Pair<String, String> = if (byMileStone)
+        "MileStone requested this $program code" to
+            "MileStone was signing in to $program for you when this code was sent. You don't need to do anything."
+    else
+        "MileStone did not request this $program code" to
+            "MileStone was not signing in to $program. If you didn't request this code yourself, check your $program account."
+
+    private fun textCodeId(programId: String) = 2000 + (programId.hashCode() and 0xFFFF)
 
     fun clearNeedsYou(context: Context, programId: String) {
         context.getSystemService(NotificationManager::class.java).cancel(needsYouId(programId))

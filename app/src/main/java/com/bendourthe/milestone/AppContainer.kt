@@ -138,6 +138,25 @@ class AppContainer(context: Context) {
 
     val codeInbox = OneTimeCodeInbox()
 
+    /** When MileStone last signed in to each program (program ids and times only). */
+    val signInActivity: com.bendourthe.milestone.sync.mfa.SignInActivity by lazy {
+        com.bendourthe.milestone.sync.mfa.SignInActivity.prefs(appContext)
+    }
+
+    /**
+     * Owner request 2026-12-21: tells the owner, for every code text from one of their programs, whether MileStone
+     * caused it. Runs for each received text, also with MileStone closed; the text is matched in memory and dropped.
+     */
+    suspend fun reportCodeText(body: String) {
+        val programs = accounts.observeAccounts().first().mapNotNull { catalog.program(it.programId) }
+            .distinctBy { it.programId }.filter { it.textKeywords.isNotEmpty() }
+            .map { com.bendourthe.milestone.sync.mfa.TextCodeProgram(it.programId, it.displayName, it.textKeywords) }
+        com.bendourthe.milestone.sync.mfa.textCodeOrigins(body, programs, signInActivity).forEach { origin ->
+            DiagnosticLog.i("MileStoneSignIn", "${origin.program.id} code text: by MileStone=${origin.byMileStone}")
+            com.bendourthe.milestone.sync.background.Notifications.textCodeOrigin(appContext, origin)
+        }
+    }
+
     /** Set by the visible activity in `onStart` and cleared in `onStop`. */
     @Volatile
     var webViewHost: WebViewHost? = null
@@ -348,6 +367,7 @@ class AppContainer(context: Context) {
                 onAutoSignInStopped = ::onSignInStopped,
                 preferredMethod = { id -> VerificationMethod.fromName(accounts.observeAccounts().first().firstOrNull { it.programId == id }?.preferredMethod) },
                 onMethodSucceeded = { id, method -> accounts.setPreferredMethod(id, method.name) },
+                signInActivity = signInActivity,
             ),
             scope,
             host = { webViewHost ?: backgroundHost },
