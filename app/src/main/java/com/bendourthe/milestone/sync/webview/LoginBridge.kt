@@ -59,7 +59,7 @@ class LoginBridge(
     private val deadline: com.bendourthe.milestone.sync.SignInDeadline? = null,
     /** Whether app approval may be chosen right now (presence, ADR-0012). */
     approvalAllowedNow: () -> Boolean = { false },
-    /** Records that MileStone is signing in to this program, so its code texts read as MileStone's. */
+    /** Marks this program as signed in to by a MileStone refresh, from [start] to [destroy]; null for other bridges. */
     private val signInActivity: com.bendourthe.milestone.sync.mfa.SignInActivity? = null,
     /** How long an app approval is waited for. */
     private val approvalWaitMs: Long = APPROVAL_WAIT_MS,
@@ -98,14 +98,7 @@ class LoginBridge(
     private val _progress = MutableStateFlow(0)
     private val _canGoBack = MutableStateFlow(false)
     private val _canGoForward = MutableStateFlow(false)
-    private var signingIn = false
-
-    /** Once per bridge: MileStone typed the password, expects a texted code, or shows its sign-in window. */
-    private fun markSigningIn() {
-        if (signingIn) return
-        signingIn = true
-        signInActivity?.begin(program.programId)
-    }
+    private var activityBegun = false
     private val _challengeShown = MutableStateFlow(false)
     private var destroyed = false
     private var profileConfigured = false
@@ -129,8 +122,10 @@ class LoginBridge(
     val challengeShown: StateFlow<Boolean> = _challengeShown.asStateFlow()
 
     fun start(beforeLoad: () -> Unit = {}) {
-        // The visible sign-in window is MileStone's too: a code it brings is not a stranger's.
-        if (!session.headless) markSigningIn()
+        if (signInActivity != null && !activityBegun) {
+            activityBegun = true
+            signInActivity.begin(program.programId)
+        }
         WebViewConfig.configure(webView, profileName)
         profileConfigured = true
         profiles.register(profileName, webView)
@@ -143,7 +138,6 @@ class LoginBridge(
         }
         WebViewCompat.addWebMessageListener(webView, BridgeProtocol.JS_OBJECT_NAME, session.originRules) { _, message, sourceOrigin, isMainFrame, reply ->
             handle(session.onMessage(message.data, sourceOrigin.toString(), isMainFrame), reply)
-            if (session.textCodeExpected) markSigningIn()
             session.drainLogs().forEach { DiagnosticLog.i(TAG, "${program.programId} $it") }
             _challengeShown.value = session.challengeShown
         }
@@ -286,7 +280,6 @@ class LoginBridge(
                             "${program.programId} saved field availability (username,password,lastName): " +
                                 listOf(saved.username, saved.password, saved.lastName).joinToString(",") { value -> if (value.isNotBlank()) "1" else "0" })
                         DiagnosticLog.i(TAG, "${program.programId} automatic sign-in fields requested on ${_host.value}")
-                        markSigningIn()
                         reply.postMessage(it)
                     }
                 }
@@ -330,7 +323,7 @@ class LoginBridge(
     fun destroy(destroyWebView: Boolean = true) {
         if (destroyed) return
         destroyed = true
-        if (signingIn) signInActivity?.end(program.programId)
+        if (activityBegun) signInActivity?.end(program.programId)
         if (session.headless && BuildConfig.DEBUG) {
             DiagnosticLog.i(TAG, "${program.programId} headless closed on ${_host.value}, pages=${session.readyCount} generation=$documentGeneration progress=${_progress.value} finished=${session.finished} ${session.lastTimeout ?: "no-page-timeout"}")
         }

@@ -8,7 +8,9 @@ v0.5.0 adds Chase card benefits. MileStone reads each Chase card's benefits, cre
 
 v0.4.0 added a top-right Search icon for added programs and stored cards and benefits. A program-only query such as Amex includes all its stored card benefits. Selecting a match opens and briefly highlights its exact destination; Back retains the search context. Search runs locally without requesting a refresh or sign-in.
 
-v0.10.1 tells you, for every sign-in code text from one of your programs, whether MileStone requested it, and lets United sign in on its own again.
+v0.10.2 announces a code text as MileStone's only while a MileStone refresh is signing in to that program, and shows every refresh, background ones included, in the status bar.
+
+v0.10.1 announces sign-in code texts that MileStone requested, and lets United sign in on its own again.
 
 v0.10.0 refreshes only on schedule or on request, never just because the app opened, and shows every offer with an Offer details and a Terms and conditions section, including Chase offers whose terms were missing. Refresh notifications are silent and show the MileStone logo in the status bar.
 
@@ -126,7 +128,7 @@ Selector work for a program needs a copy of its real balance page. Captures hold
 
 ## Version
 
-The current version is v0.10.1. It is recorded as the `0.10.1` heading in `CHANGELOG.md` and as `versionName = "0.10.1"` (`versionCode = 13`) in `app/build.gradle.kts`. Releases are tagged `vX.Y.Z` on `main`.
+The current version is v0.10.2. It is recorded as the `0.10.2` heading in `CHANGELOG.md` and as `versionName = "0.10.2"` (`versionCode = 14`) in `app/build.gradle.kts`. Releases are tagged `vX.Y.Z` on `main`.
 
 ## Layout
 

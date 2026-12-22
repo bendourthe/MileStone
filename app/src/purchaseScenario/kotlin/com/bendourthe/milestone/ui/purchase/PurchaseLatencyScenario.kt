@@ -116,11 +116,12 @@ class PurchaseLatencyScenario(private val activity: ComponentActivity) {
         val latch = CountDownLatch(1)
         val start = AtomicLong(0)
         activity.runOnUiThread {
+            // The target is taken before the edit: the worker can publish this edit's result before a later read on a
+            // busy emulator, which then waited for a revision that never came (CI #61 and #65, "result frame not drawn").
+            val target = maxOf((model.state.value.comparison?.revision ?: -1L) + 1, drawnRevision.get() + 1)
+            waiting = target to latch
             start.set(SystemClock.elapsedRealtimeNanos())
             model.setAmount(amount)
-            // The view model numbers each edit; the next comparison revision is at least the current count.
-            waiting = model.state.value.comparison?.revision?.plus(1)?.coerceAtLeast(drawnRevision.get() + 1)?.let { it to latch }
-                ?: ((drawnRevision.get() + 1) to latch)
         }
         check(latch.await(10, TimeUnit.SECONDS)) { "result frame not drawn" }
         return (drawnAtNs.get() - start.get()) / 1_000_000.0

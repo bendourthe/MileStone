@@ -139,7 +139,7 @@ class KeepAliveReceiver : BroadcastReceiver() {
     }
 }
 
-/** Shows a quiet notification while one round of background refreshes runs, then stops. */
+/** Shows a silent notification with the status bar icon while one round of background refreshes runs, then stops. */
 class KeepAliveService : Service() {
     private var job: Job? = null
 
@@ -150,9 +150,10 @@ class KeepAliveService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val notification = Notifications.refreshing(this)
+        val scheduledStart = intent?.getBooleanExtra(KeepAliveReceiver.EXTRA_SCHEDULED, false) == true
+        val notification = Notifications.refreshing(this, scheduled = scheduledStart)
         startForeground(Notifications.REFRESHING_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        if (intent?.getBooleanExtra(KeepAliveReceiver.EXTRA_SCHEDULED, false) == true) scheduledPending = true
+        if (scheduledStart) scheduledPending = true
         if (job?.isActive == true) return START_NOT_STICKY
         val container = (application as MileStoneApplication).container
         job = container.scope.launch {
@@ -165,6 +166,9 @@ class KeepAliveService : Service() {
                 do {
                     val scheduled = scheduledPending.also { scheduledPending = false }
                     container.scheduledRun = scheduled
+                    // The notice names what runs now: a scheduled refresh can follow a keep-alive round.
+                    getSystemService(android.app.NotificationManager::class.java)
+                        .notify(Notifications.REFRESHING_ID, Notifications.refreshing(this@KeepAliveService, scheduled))
                     var refreshed = emptyList<String>()
                     try {
                         // A scheduled run (alarm or app-open catch-up) returns only after every program's Benefits

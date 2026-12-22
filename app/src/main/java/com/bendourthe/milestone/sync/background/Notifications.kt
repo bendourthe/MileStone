@@ -38,11 +38,19 @@ object Notifications {
     // Android fixes a channel's importance and sound at creation, so changed channels get new ids and the old ones go.
     private const val MANUAL_OFFERS_CHANNEL = "offers_refresh_status"
     private const val PAGE_REFRESH_CHANNEL = "page_refresh_status"
-    private const val REFRESH_CHANNEL = "background_refresh"
+    // Owner rule 2026-12-22: every refresh shows its icon, the background ones too (it was IMPORTANCE_MIN, never shown).
+    private const val REFRESH_CHANNEL = "background_refresh_status"
     private const val NEEDS_YOU_CHANNEL = "sign_in_needed_silent"
     private const val TEXT_CODE_CHANNEL = "sign_in_code_notice"
     private val RETIRED_CHANNELS = listOf("manual_offers_refresh", "manual_page_refresh",
-        "manual_offers_refresh_alert", "manual_page_refresh_alert", "needs_you")
+        "manual_offers_refresh_alert", "manual_page_refresh_alert", "needs_you", "background_refresh")
+
+    /** Android 12 and later hold a service notice back up to 10 s; earlier versions show it at once already. */
+    private fun Notification.Builder.showServiceNoticeAtOnce(): Notification.Builder = apply {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+        }
+    }
 
     /** No sound and no vibration on [channel]; the app never makes a sound (owner rule 2026-12-19). */
     internal fun soundless(channel: NotificationChannel): NotificationChannel = channel.apply {
@@ -54,10 +62,10 @@ object Notifications {
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(REFRESH_CHANNEL, "Background refresh", NotificationManager.IMPORTANCE_MIN).apply {
-                description = "Shown briefly while MileStone keeps your programs connected"
+            soundless(NotificationChannel(REFRESH_CHANNEL, "Background refresh", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Shown while MileStone refreshes or checks your programs in the background"
                 setShowBadge(false)
-            },
+            }),
         )
         RETIRED_CHANNELS.forEach(manager::deleteNotificationChannel)
         manager.createNotificationChannel(
@@ -73,15 +81,24 @@ object Notifications {
         )
         manager.createNotificationChannel(
             soundless(NotificationChannel(TEXT_CODE_CHANNEL, "Sign-in codes", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Whether a program's code text came from MileStone"
+                description = "A program texted a code because a MileStone refresh was signing in"
             }),
         )
     }
 
-    fun refreshing(context: Context): Notification =
+    /**
+     * The background service's notice: a scheduled refresh (nightly, or the app-open catch-up), or a keep-alive round
+     * that checks sign-ins. Shown at once, since Android otherwise delays a service notice by up to 10 s and a short
+     * round would end unseen (owner rule 2026-12-22: every refresh is visible).
+     */
+    fun refreshing(context: Context, scheduled: Boolean = false): Notification =
         Notification.Builder(context, REFRESH_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Keeping programs connected")
+            .setContentTitle(if (scheduled) "MileStone is refreshing programs" else "MileStone is checking your programs' sign-ins")
+            .setCategory(Notification.CATEGORY_PROGRESS)
+            .showServiceNoticeAtOnce()
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setOnlyAlertOnce(true)
             .setOngoing(true)
             .build()
 
@@ -114,6 +131,10 @@ object Notifications {
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setOnlyAlertOnce(true)
             .setOngoing(true)
+            // A progress category keeps Android's notification organizer from filing the refresh as a silent
+            // "Suggested" item (owner report 2026-12-22: a Programs refresh showed no status bar icon).
+            .setCategory(Notification.CATEGORY_PROGRESS)
+            .showServiceNoticeAtOnce()
             .addAction(Notification.Action.Builder(null, "Stop", stop).build())
         if (page != RefreshPage.OFFERS) return builder
             .setContentTitle(if (page == RefreshPage.PROGRAMS) "MileStone is refreshing programs" else "MileStone is refreshing benefits")
@@ -185,6 +206,7 @@ object Notifications {
                 if (stage != null && !dismissed) {
                     manager.notify(id, Notification.Builder(context, PAGE_REFRESH_CHANNEL)
                         .setSmallIcon(R.drawable.ic_notification)
+                        .setCategory(Notification.CATEGORY_PROGRESS)
                         .setContentTitle(title)
                         .setContentText(stage)
                         .setStyle(Notification.BigTextStyle().bigText(stage))
@@ -230,17 +252,17 @@ object Notifications {
     }
 
     /**
-     * Owner request 2026-12-21: for every code text from one of the owner's programs, say whether MileStone caused it,
-     * so a code MileStone requested is not mistaken for someone else signing in, and one it did not request stands out.
-     * Silent, with the time shown; one per program, replaced by the next.
+     * Owner rule 2026-12-21: a code text a MileStone refresh triggered is announced as MileStone's, so it is not
+     * mistaken for someone else signing in. Posted only during MileStone's own sign-ins; silent, private on the lock
+     * screen, with the time shown; one per program, replaced by the next.
      */
-    fun textCodeOrigin(context: Context, origin: com.bendourthe.milestone.sync.mfa.TextCodeOrigin) {
+    fun textCodeFromMileStone(context: Context, program: com.bendourthe.milestone.sync.mfa.TextCodeProgram) {
         if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
-        val open = PendingIntent.getActivity(context, textCodeId(origin.program.id),
+        val open = PendingIntent.getActivity(context, textCodeId(program.id),
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val (title, text) = textCodeNotice(origin.program.name, origin.byMileStone)
+        val (title, text) = textCodeNotice(program.name)
         val notification = Notification.Builder(context, TEXT_CODE_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -251,16 +273,13 @@ object Notifications {
             .setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .build()
-        context.getSystemService(NotificationManager::class.java).notify(textCodeId(origin.program.id), notification)
+        context.getSystemService(NotificationManager::class.java).notify(textCodeId(program.id), notification)
     }
 
     /** The notice's title and text; names the program only, never a code. */
-    internal fun textCodeNotice(program: String, byMileStone: Boolean): Pair<String, String> = if (byMileStone)
+    internal fun textCodeNotice(program: String): Pair<String, String> =
         "MileStone requested this $program code" to
-            "MileStone was signing in to $program for you when this code was sent. You don't need to do anything."
-    else
-        "MileStone did not request this $program code" to
-            "MileStone was not signing in to $program. If you didn't request this code yourself, check your $program account."
+            "MileStone was refreshing $program and signing in for you when this code was sent. You don't need to do anything."
 
     private fun textCodeId(programId: String) = 2000 + (programId.hashCode() and 0xFFFF)
 

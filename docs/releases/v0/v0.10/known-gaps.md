@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-20
-**Open items**: 9
+**Open items**: 11
 
 ## v0.10.0
 
@@ -17,7 +17,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 | Deferred (DF) | 3 | 5 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
-| Missing tests / coverage gaps (MT) | 2 | 2 |
+| Missing tests / coverage gaps (MT) | 4 | 2 |
 | Quality-gate gaps (QG) | 4 | 0 |
 
 ### Open Items
@@ -111,6 +111,21 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Reason**: On `emulator-5554`, `ChaseOffersSourceTest` failed 4 of 19 twice on 2026-12-20 (`freshExactCardRowsQualifyWithoutAnyKnownChaseScriptNames`, `recreatedDocumentDropsOldOptimisticStateBeforeConfirmingNotAdded`, `exactCardReadStoresAndQueuesOnlyTheSelectedCard`, `aGrowingManifestIsRestartedBeforeLeavingTheCurrentCard`), with a test process ANR "failed to complete startup" under memory pressure; the same ANR appears in that emulator's log on 2026-12-19. After a restart the emulator did not finish booting. The last change (`b43adce`) does not touch the Chase card read these tests drive.
 - **Suggested next step**: Read the pull request's platform profile result for this class; if it fails there too, reproduce on a fresh local emulator before any fix.
 - **Resolved 2026-12-21**: the platform profile of pull request #59 ran `ChaseOffersSourceTest` on a fresh emulator with no failure (1 failure in 370 tests, in `AmexOffersImportTest`, fixed separately).
+
+#### MT-5 - Device tests that time out only late in a long CI run
+
+- **Source phase**: v0.10.0 and v0.10.1 publication (2026-12-21)
+- **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, 6.10
+- **Reason**: Two release pull requests into `main` failed one device test each on the CI emulator, near the end of a run of about an hour, with code that had passed the same test an hour earlier on `develop`: #61 `PurchaseBenchmarkTest.purchaseResultDrawsWithinTwoHundredMillisecondsAtP95` ("Scenario completion: IllegalStateException", a 10 s or 60 s wait in `PurchaseLatencyScenario`), and #63 `SwipeNavigationTest.aRightSwipeMovesBackAndALeftSwipeMovesForwardOnlyAfterBack` ("Timed out waiting for 15000 ms"). Neither reproduced locally (purchase benchmark passed in 11.9 s; the swipe class passed 3 of 3), and each passed on one rerun of the failed jobs.
+- **Suggested next step**: Record per-test durations from the CI platform report to see whether the emulator slows late in the run; then either give these waits a CI margin or run the benchmark profile on a fresh emulator before the long suite.
+- **Update 2026-12-22**: the purchase benchmark failed the same way on #65. Cause found: `PurchaseLatencyScenario.sample()` read the result revision to wait for after the edit, and the worker can publish the edit's result first on a busy emulator, so the test waited for a revision that never came ("result frame not drawn"). The target is now taken before the edit; both benchmarks passed 3 of 3 on the emulator. `SwipeNavigationTest` (#63) stays open under this item.
+
+#### MT-6 - Card library view-model tests fail rarely on a shared main dispatcher
+
+- **Source phase**: v0.10.2 local gate (2026-12-22)
+- **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, 6.10
+- **Reason**: In one full unit run, `CardLibraryViewModelTest.aCustomCardFromAnUnlistedProviderUsesItsOwnCurrencyAndCashPercent` and `twoCardsOfOneProductCanBeAddedRenamedAndOneRemoved` failed with `Dispatchers.Main is used concurrently with setting it` (and a teardown `lateinit property db has not been initialized`). The class passed alone and in the next full run; v0.10.2 does not touch the card library.
+- **Suggested next step**: Set and reset the test main dispatcher in one rule shared by the class, so another test's dispatcher cannot overlap its setup.
 
 #### MT-1 - No automated end-to-end test that opening the app contacts no issuer
 
