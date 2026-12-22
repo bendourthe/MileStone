@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-22
-**Open items**: 56
+**Open items**: 0
 
 ## v0.10.0
 
@@ -13,58 +13,58 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 
 | Category | Open | Resolved |
 |---|---|---|
-| Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 46 | 6 |
+| Not implemented (NI) | 0 | 0 |
+| Deferred (DF) | 0 | 6 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
-| Missing tests / coverage gaps (MT) | 4 | 2 |
-| Quality-gate gaps (QG) | 4 | 0 |
+| Missing tests / coverage gaps (MT) | 0 | 2 |
+| Quality-gate gaps (QG) | 0 | 0 |
 
 ### Open Items
 
-#### QG-1 - Page refresh device check not run
+#### QG-1 - Page refresh device check not run - MIGRATED to v0.11.0
 
 - **Source phase**: v0.10.0 Phase 2
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 2 Verification Expectation
 - **Reason**: The emulator has no signed-in program, so Refresh is disabled there, and the owner's phone is running the 72-hour v0.9.0 test. Leaving the app during a refresh and the force-stop prompt were proven by unit tests only.
 - **Suggested next step**: In the last phase's human testing on the phone: refresh each page and watch the banner and log; start a Benefits refresh, switch apps, and return; force-stop mid-refresh (`adb shell am force-stop com.bendourthe.milestone`), reopen, and confirm the Continue / Start over / Not now prompt appears with no issuer contact before a choice.
 
-#### QG-2 - Benefits banner device check not run
+#### QG-2 - Benefits banner device check not run - MIGRATED to v0.11.0
 
 - **Source phase**: v0.10.0 Phase 3
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 3 Verification Expectation
 - **Reason**: The emulator has no signed-in program and the owner's phone is running the 72-hour v0.9.0 test, so a live Benefits refresh with Amex and Chase could not run. The two-row layout was checked by an on-device Compose test at 360 dp and the per-card count by unit tests.
 - **Suggested next step**: In the last phase's human testing on the phone: refresh Benefits with Amex and Chase signed in; confirm row 1 shows the program and stage, row 2 the card name and "(card X of Y)", and that the bar and "X of Y cards checked" move after each card of either program.
 
-#### QG-3 - Details screens device check not run
+#### QG-3 - Details screens device check not run - MIGRATED to v0.11.0
 
 - **Source phase**: v0.10.0 Phase 4
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 4 Verification Expectation
 - **Reason**: No signed-in program on the emulator and the owner's phone is in the 72-hour v0.9.0 test. The details screens were checked by instrumented navigation tests with stored data, not with live Amex and Chase reads, so the per-program "offers with terms" counts were not recorded.
 - **Suggested next step**: In the last phase's human testing on the phone: tap a credit on a card page and check title, card, progress, period end, reminder status, enrollment, description and the terms area; tap an Amex and a Chase offer on the Offers page and check their terms or "Terms not provided by <issuer>"; after an Offers refresh, record each program's `offers with terms: n of m` log lines.
 
-#### QG-4 - Benefit terms device check not run
+#### QG-4 - Benefit terms device check not run - MIGRATED to v0.11.0
 
 - **Source phase**: v0.10.0 Phase 5
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 5 Verification Expectation
 - **Reason**: The terms reader was built from the owner's 2026-12-17 captures and proven on synthetic fixtures; no live Benefits refresh ran, because the emulator has no signed-in program and the owner's phone is in the v0.9.0 test. The Amex terms page's load time and the share of benefits whose title matches a terms heading (82 of 100 headings in the captures) are not yet measured live.
 - **Suggested next step**: In the last phase's human testing on the phone: run a Benefits refresh with Amex and Chase; read the `benefits terms page: headings=N stored=M elapsed=` and `terms stored=` log lines; open several credits and check their terms and "Details read <date>"; on a card with no terms, tap "Load terms now" and check the terms arrive.
 
-#### DF-5 - Chase terms are taken from the whole page, and an old product's terms stay until the next terms read
+#### DF-5 - Chase terms are taken from the whole page, and an old product's terms stay until the next terms read - MIGRATED to v0.11.0
 
 - **Source phase**: v0.10.0 Phase 6 (Tier 3 hostile review)
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 5
 - **Reason**: The Chase script reads every `div.termsAndConditions` block in the document. In the owner's captures all blocks sit in one panel for the selected card, but if Chase kept an earlier card's panel in the page after a card switch, that card's terms could be stored under the next card. Separately, a card whose product changed with the same last digits keeps the old product's terms until its next terms read (at most 30 days, or at once with "Load terms now"); a terms read now replaces the card's whole set (fixed in Phase 6).
 - **Suggested next step**: In the owner's live Benefits refresh (QG-4), compare each Chase card's `terms stored=` count with its benefit count; if counts look shared between cards, limit the query to the selected card's panel.
 
-#### DF-6 - Terms freshness is per card, and "does not publish terms" is inferred from a title match
+#### DF-6 - Terms freshness is per card, and "does not publish terms" is inferred from a title match - MIGRATED to v0.11.0
 
 - **Source phase**: v0.10.0 Phase 6 (Goal review)
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5
 - **Reason**: D5 says terms are read for benefits with none stored. The Amex terms page holds a whole product's terms, so the tier asks per card: a card with any terms younger than 30 days is not asked again, and a benefit whose title matches no heading (18 of 100 in the captures) shows "<Issuer> does not publish terms for this benefit" although the issuer may publish them under another heading. "Load terms now" appears only on a card with no terms at all.
 - **Suggested next step**: After QG-4 measures the live match share, either widen the title match (for example on the benefit's description words) or change the wording to "No terms found for this benefit on <Issuer>'s terms page" and offer "Load terms now" on that benefit too.
 
-#### MT-2 - A details navigation test fails rarely with a Compose threading check
+#### MT-2 - A details navigation test fails rarely with a Compose threading check - MIGRATED to v0.11.0
 
 - **Source phase**: v0.10.0 Phase 6 (device profile run 2)
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 4 Stability Gate
@@ -73,14 +73,14 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Seen again 2026-12-19**: `AmexOffersPageReaderTest.readsOnlyTheSelectedCardsConfirmedMerchantRows` failed once in a 52-test run with `ChaseOfferActionPortTest` and `ChaseOffersSourceTest` (51 of 52 passed), then passed in 3 class runs (2 of 2 each). The page script it tests was not changed in that commit.
 - **Suggested next step**: Keep the report folder of the next device run that fails this test (later runs overwrote run 2's report, so its stack trace is lost), then fix the cause the stack shows. The app collects the details state on the main thread, and a search found no documented Compose test pattern for this error, so a test change without the stack would be a guess.
 
-#### MT-3 - A Chase reader test fails when it is the first test of a long emulator run
+#### MT-3 - A Chase reader test fails when it is the first test of a long emulator run - MIGRATED to v0.11.0
 
 - **Source phase**: v0.10.0 owner phone test fixes (2026-12-18)
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5
 - **Reason**: `ChaseOffersSourceTest.issuerRewardAndMarketingDescriptionsAreRetainedWithoutOpeningAnOffer` failed in two full class runs (`expected:<2> but was:<0>`, log `chase discovery: account-list-unavailable`). In the second run it was the first test: 23 seconds passed before discovery started, then the fixture account list did not appear within its 15-second window. It passed 5 of 5 when run alone. The failing step comes before the freshness code changed that day.
 - **Suggested next step**: Warm the WebView before the first Chase source test (one throwaway page load in a class setup), then run the class twice in full.
 
-#### MT-5 - Device tests that time out only late in a long CI run
+#### MT-5 - Device tests that time out only late in a long CI run - MIGRATED to v0.11.0
 
 - **Source phase**: v0.10.0 and v0.10.1 publication (2026-12-21)
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, 6.10
@@ -88,14 +88,14 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Suggested next step**: Record per-test durations from the CI platform report to see whether the emulator slows late in the run; then either give these waits a CI margin or run the benchmark profile on a fresh emulator before the long suite.
 - **Update 2026-12-22**: the purchase benchmark failed the same way on #65. Cause found: `PurchaseLatencyScenario.sample()` read the result revision to wait for after the edit, and the worker can publish the edit's result first on a busy emulator, so the test waited for a revision that never came ("result frame not drawn"). The target is now taken before the edit; both benchmarks passed 3 of 3 on the emulator. `SwipeNavigationTest` (#63) stays open under this item.
 
-#### MT-6 - Card library view-model tests fail rarely on a shared main dispatcher
+#### MT-6 - Card library view-model tests fail rarely on a shared main dispatcher - MIGRATED to v0.11.0
 
 - **Source phase**: v0.10.2 local gate (2026-12-22)
 - **Plan reference**: docs/releases/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, 6.10
 - **Reason**: In one full unit run, `CardLibraryViewModelTest.aCustomCardFromAnUnlistedProviderUsesItsOwnCurrencyAndCashPercent` and `twoCardsOfOneProductCanBeAddedRenamedAndOneRemoved` failed with `Dispatchers.Main is used concurrently with setting it` (and a teardown `lateinit property db has not been initialized`). The class passed alone and in the next full run; v0.10.2 does not touch the card library.
 - **Suggested next step**: Set and reset the test main dispatcher in one rule shared by the class, so another test's dispatcher cannot overlap its setup.
 
-#### DF-9 - Legacy G01
+#### DF-9 - Legacy G01 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G01
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -125,7 +125,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-1 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-10 - Legacy G02
+#### DF-10 - Legacy G02 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G02
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -155,7 +155,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-2 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-11 - Legacy G03
+#### DF-11 - Legacy G03 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G03
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -185,7 +185,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-3 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-12 - Legacy G04
+#### DF-12 - Legacy G04 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G04
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -215,7 +215,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-4 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-13 - Legacy G05
+#### DF-13 - Legacy G05 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G05
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -245,7 +245,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-5 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-14 - Legacy G06
+#### DF-14 - Legacy G06 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G06
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -275,7 +275,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-6 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-15 - Legacy G17
+#### DF-15 - Legacy G17 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G17
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -305,7 +305,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-7 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-16 - Legacy G16
+#### DF-16 - Legacy G16 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G16
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -336,7 +336,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-8 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-17 - Legacy G08
+#### DF-17 - Legacy G08 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G08
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -366,7 +366,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-9 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-18 - Legacy G11
+#### DF-18 - Legacy G11 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G11
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -396,7 +396,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-10 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-19 - Legacy G12
+#### DF-19 - Legacy G12 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G12
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -427,7 +427,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-11 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-20 - Legacy G14
+#### DF-20 - Legacy G14 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G14
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -458,7 +458,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-12 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-21 - Legacy G18
+#### DF-21 - Legacy G18 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G18
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -488,7 +488,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-13 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-22 - Legacy G19
+#### DF-22 - Legacy G19 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G19
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -518,7 +518,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-14 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-23 - Legacy G20
+#### DF-23 - Legacy G20 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G20
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -548,7 +548,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-15 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-24 - Legacy G21
+#### DF-24 - Legacy G21 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G21
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -578,7 +578,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-16 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-25 - Legacy G22
+#### DF-25 - Legacy G22 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G22
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -613,7 +613,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-17 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-26 - Legacy G23
+#### DF-26 - Legacy G23 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G23
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -643,7 +643,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-18 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-27 - Legacy G15
+#### DF-27 - Legacy G15 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G15
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -673,7 +673,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-19 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-28 - Legacy G25
+#### DF-28 - Legacy G25 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G25
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -703,7 +703,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-20 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-29 - Legacy G26
+#### DF-29 - Legacy G26 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G26
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -733,7 +733,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-21 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-30 - Legacy G31
+#### DF-30 - Legacy G31 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G31
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -763,7 +763,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-22 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-31 - Legacy G33
+#### DF-31 - Legacy G33 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G33
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -793,7 +793,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-23 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-32 - Legacy G34
+#### DF-32 - Legacy G34 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G34
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -823,7 +823,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-24 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-33 - Legacy G35
+#### DF-33 - Legacy G35 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G35
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -853,7 +853,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-25 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-34 - Legacy G38
+#### DF-34 - Legacy G38 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G38
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -883,7 +883,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-26 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-35 - Legacy G41
+#### DF-35 - Legacy G41 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G41
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -914,7 +914,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-27 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-36 - Legacy G46
+#### DF-36 - Legacy G46 - MIGRATED to v0.11.0
 
 - **Legacy ID**: G46
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -944,7 +944,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-28 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-37 - Extra sign-in success depends on the Rewards balance
+#### DF-37 - Extra sign-in success depends on the Rewards balance - MIGRATED to v0.11.0
 
 - **Source phase**: v0.5.0 Phase 4 (T010)
 - **Plan reference**: docs/archives/v0/v0.5/development/history/2026-11-20-v0.5.0-phase-4-personal-business.md, Plan delta
@@ -968,7 +968,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-29 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-38 - Card-selector option ids are masked in captures
+#### DF-38 - Card-selector option ids are masked in captures - MIGRATED to v0.11.0
 
 - **Source phase**: v0.5.0 Phase 3 (T008)
 - **Plan reference**: docs/archives/v0/v0.5/development/planning/chase-capture-structure-20261120.json
@@ -993,7 +993,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-30 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-39 - Welcome offers are not classified from Chase text
+#### DF-39 - Welcome offers are not classified from Chase text - MIGRATED to v0.11.0
 
 - **Source phase**: v0.5.0 Phase 5 (T019 Goal-vs-codebase review)
 - **Plan reference**: docs/archives/v0/v0.5/plans/v0.5.0-chase-benefits.md, Goal ("welcome information") and T008
@@ -1017,7 +1017,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-31 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-40 - No way to link two cards the app keeps apart
+#### DF-40 - No way to link two cards the app keeps apart - MIGRATED to v0.11.0
 
 - **Source phase**: v0.5.0 Phase 5 (T019)
 - **Plan reference**: ADR-0009 identity rules; T004
@@ -1041,7 +1041,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-32 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-41 - Any phone or number field on the path ends the read as signed out
+#### DF-41 - Any phone or number field on the path ends the read as signed out - MIGRATED to v0.11.0
 
 - **Source phase**: v0.5.0 Phase 5 (T018 adversarial pass)
 - **Plan reference**: Phase 3 security review (identity-check stop)
@@ -1065,7 +1065,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-33 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-42 - Chase timing beyond the fixtures
+#### DF-42 - Chase timing beyond the fixtures - MIGRATED to v0.11.0
 
 - **Source phase**: v0.5.0 Phase 5 (T018)
 - **Plan reference**: Owner Generalization Requirement (21+ cards, lazy inventories)
@@ -1091,7 +1091,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-34 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-43 - Chase path restart not yet measured live
+#### DF-43 - Chase path restart not yet measured live - MIGRATED to v0.11.0
 
 - **Source phase**: v0.5.0 Phase 5 owner live acceptance (2026-11-20)
 - **Plan reference**: Definition of Done item 4 (three live reads within 120000 ms)
@@ -1122,7 +1122,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-35 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-44 - Chase home-page grouping seen in one capture
+#### DF-44 - Chase home-page grouping seen in one capture - MIGRATED to v0.11.0
 
 - **Source phase**: v0.5.0 Phase 5 owner live acceptance (2026-11-21)
 - **Plan reference**: ADR-0009 amendment 2026-11-21 (`homeGroup` selector)
@@ -1146,7 +1146,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-36 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-45 - Decide whether issuer card artwork may ship publicly
+#### DF-45 - Decide whether issuer card artwork may ship publicly - MIGRATED to v0.11.0
 
 - **Source phase**: v0.8.0 Phase 2 (T005), split from DF-36
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
@@ -1161,7 +1161,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-37 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### NI-1 - No explicit library binding for an unrecognized connected card
+#### NI-1 - No explicit library binding for an unrecognized connected card - MIGRATED to v0.11.0
 
 - **Source phase**: v0.8.0 Phase 6 (T017)
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 6.2
@@ -1176,7 +1176,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#NI-1 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### NI-2 - No editors for cap usage or per-card rate overrides
+#### NI-2 - No editors for cap usage or per-card rate overrides - MIGRATED to v0.11.0
 
 - **Source phase**: v0.8.0 Phase 7 Tier 3 deep pass (implementation-convergence review, 2026-12-12)
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-tasks 3.2 and 6.2
@@ -1191,7 +1191,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#NI-2 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-46 - Catalog fetch checks DNS separately from the connection
+#### DF-46 - Catalog fetch checks DNS separately from the connection - MIGRATED to v0.11.0
 
 - **Source phase**: v0.8.0 Phase 7 Tier 3 deep pass (adversarial review, 2026-12-12)
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
@@ -1206,7 +1206,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-38 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-47 - Search shows a generic note for a credit without amounts
+#### DF-47 - Search shows a generic note for a credit without amounts - MIGRATED to v0.11.0
 
 - **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (adversarial review, 2026-12-12)
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.7
@@ -1219,7 +1219,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-39 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-48 - A card whose activity page is cut on its first read stores no trackers
+#### DF-48 - A card whose activity page is cut on its first read stores no trackers - MIGRATED to v0.11.0
 
 - **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (fix cycle 1, 2026-12-12)
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.4
@@ -1232,7 +1232,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-41 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-49 - Some bot checks cannot be seen from the page
+#### DF-49 - Some bot checks cannot be seen from the page - MIGRATED to v0.11.0
 
 - **Source phase**: v0.9.0 Phase 1 (T003)
 - **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 1.2 CAPTCHA stop
@@ -1242,7 +1242,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-42 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-50 - Erasing a session profile that was never created can crash in WebView
+#### DF-50 - Erasing a session profile that was never created can crash in WebView - MIGRATED to v0.11.0
 
 - **Source phase**: v0.9.0 Phase 5 (T020, functional check of the debug end-session receiver)
 - **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 5.2 debug receiver
@@ -1252,7 +1252,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-43 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-51 - Emailed sign-in codes are not read
+#### DF-51 - Emailed sign-in codes are not read - MIGRATED to v0.11.0
 
 - **Source phase**: v0.9.0 Phase 6 (T023, decision 6.1)
 - **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 6.1 to 6.3
@@ -1262,7 +1262,7 @@ The open v0.9 items stay in `docs/releases/v0/v0.9/known-gaps.md` until v0.9.0 c
 - **Migrated from**: v0.9.0#DF-44 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
-#### DF-52 - A pause from before v0.9.0 reads as "Password refused"
+#### DF-52 - A pause from before v0.9.0 reads as "Password refused" - MIGRATED to v0.11.0
 
 - **Source phase**: v0.9.0 Phase 9, owner acceptance (interim report 2026-12-17)
 - **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 1.3 ("legacy blocks read as refused")
