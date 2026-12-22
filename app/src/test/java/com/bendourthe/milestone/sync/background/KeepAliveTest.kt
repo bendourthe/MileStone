@@ -114,12 +114,20 @@ class KeepAliveTest {
     }
 
     @Test
-    fun theRefreshingNotificationIsQuietAndShowsNoBalance() {
+    fun theBackgroundNoticeShowsItsIconSilentlyAndShowsNoBalance() {
+        // Owner rule 2026-12-22: every refresh is visible, background ones too, and the app never makes a sound.
         Notifications.createChannels(app)
 
-        val notification = Notifications.refreshing(app)
+        val keepAlive = Notifications.refreshing(app)
+        val scheduled = Notifications.refreshing(app, scheduled = true)
 
-        assertEquals(NotificationManager.IMPORTANCE_MIN, notifications.getNotificationChannel(notification.channelId).importance)
-        assertEquals("Keeping programs connected", notification.extras.getCharSequence("android.title").toString())
+        val channel = notifications.getNotificationChannel(keepAlive.channelId)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, channel.importance)
+        assertEquals(null, channel.sound)
+        assertEquals(false, channel.shouldVibrate())
+        assertEquals(null, notifications.getNotificationChannel("background_refresh"))
+        assertEquals(android.app.Notification.CATEGORY_PROGRESS, keepAlive.category)
+        assertEquals("MileStone is checking your programs' sign-ins", keepAlive.extras.getCharSequence("android.title").toString())
+        assertEquals("MileStone is refreshing programs", scheduled.extras.getCharSequence("android.title").toString())
     }
 }
