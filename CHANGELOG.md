@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-22
+
+### Fixed
+
+- The "MileStone requested this code" notice appears only while a MileStone refresh is signing in to that program. In 0.10.1 MileStone judged every code text and could label a code from your own sign-in elsewhere (for example on a computer) as its own; it now does nothing with texts outside its own sign-ins.
+- Every refresh shows the MileStone icon in the status bar, silently: Programs, Benefits and Offers refreshes are no longer filed by Android's notification organizer as silent suggestions, and the background scheduled refresh and keep-alive rounds now show the icon too ("MileStone is refreshing programs", "MileStone is checking your programs' sign-ins").
+
 ## [0.10.1] - 2026-12-21
 
 ### Added
