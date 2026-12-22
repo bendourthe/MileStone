@@ -2,8 +2,8 @@
 
 **Project**: MileStone
 **Status**: in-progress
-**Last updated**: 2026-12-15
-**Open items**: 44
+**Last updated**: 2026-12-22
+**Open items**: 0
 
 ## v0.9.0
 
@@ -11,8 +11,8 @@
 
 | Category | Open | Resolved |
 |---|---|---|
-| Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 44 | 1 |
+| Not implemented (NI) | 0 | 0 |
+| Deferred (DF) | 0 | 1 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 0 | 0 |
@@ -20,7 +20,7 @@
 
 ### Open Items
 
-#### DF-1 - Legacy G01
+#### DF-1 - Legacy G01 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G01
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -47,7 +47,7 @@
 - **Migrated from**: v0.8.1#DF-41 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-2 - Legacy G02
+#### DF-2 - Legacy G02 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G02
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -74,7 +74,7 @@
 - **Migrated from**: v0.8.1#DF-42 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-3 - Legacy G03
+#### DF-3 - Legacy G03 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G03
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -101,7 +101,7 @@
 - **Migrated from**: v0.8.1#DF-43 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-4 - Legacy G04
+#### DF-4 - Legacy G04 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G04
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -128,7 +128,7 @@
 - **Migrated from**: v0.8.1#DF-44 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-5 - Legacy G05
+#### DF-5 - Legacy G05 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G05
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -155,7 +155,7 @@
 - **Migrated from**: v0.8.1#DF-45 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-6 - Legacy G06
+#### DF-6 - Legacy G06 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G06
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -182,7 +182,7 @@
 - **Migrated from**: v0.8.1#DF-46 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-7 - Legacy G17
+#### DF-7 - Legacy G17 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G17
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -209,7 +209,7 @@
 - **Migrated from**: v0.8.1#DF-47 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-8 - Legacy G16
+#### DF-8 - Legacy G16 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G16
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -237,7 +237,7 @@
 - **Migrated from**: v0.8.1#DF-48 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-9 - Legacy G08
+#### DF-9 - Legacy G08 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G08
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -264,7 +264,7 @@
 - **Migrated from**: v0.8.1#DF-49 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-10 - Legacy G11
+#### DF-10 - Legacy G11 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G11
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -291,7 +291,7 @@
 - **Migrated from**: v0.8.1#DF-50 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-11 - Legacy G12
+#### DF-11 - Legacy G12 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G12
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -319,7 +319,7 @@
 - **Migrated from**: v0.8.1#DF-51 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-12 - Legacy G14
+#### DF-12 - Legacy G14 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G14
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -347,7 +347,7 @@
 - **Migrated from**: v0.8.1#DF-52 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-13 - Legacy G18
+#### DF-13 - Legacy G18 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G18
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -374,7 +374,7 @@
 - **Migrated from**: v0.8.1#DF-53 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-14 - Legacy G19
+#### DF-14 - Legacy G19 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G19
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -401,7 +401,7 @@
 - **Migrated from**: v0.8.1#DF-54 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-15 - Legacy G20
+#### DF-15 - Legacy G20 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G20
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -428,7 +428,7 @@
 - **Migrated from**: v0.8.1#DF-55 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-16 - Legacy G21
+#### DF-16 - Legacy G21 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G21
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -455,7 +455,7 @@
 - **Migrated from**: v0.8.1#DF-56 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-17 - Legacy G22
+#### DF-17 - Legacy G22 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G22
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -487,7 +487,7 @@
 - **Migrated from**: v0.8.1#DF-57 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-18 - Legacy G23
+#### DF-18 - Legacy G23 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G23
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -514,7 +514,7 @@
 - **Migrated from**: v0.8.1#DF-58 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-19 - Legacy G15
+#### DF-19 - Legacy G15 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G15
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -541,7 +541,7 @@
 - **Migrated from**: v0.8.1#DF-59 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-20 - Legacy G25
+#### DF-20 - Legacy G25 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G25
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -568,7 +568,7 @@
 - **Migrated from**: v0.8.1#DF-60 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-21 - Legacy G26
+#### DF-21 - Legacy G26 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G26
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -595,7 +595,7 @@
 - **Migrated from**: v0.8.1#DF-61 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-22 - Legacy G31
+#### DF-22 - Legacy G31 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G31
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -622,7 +622,7 @@
 - **Migrated from**: v0.8.1#DF-62 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-23 - Legacy G33
+#### DF-23 - Legacy G33 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G33
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -649,7 +649,7 @@
 - **Migrated from**: v0.8.1#DF-63 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-24 - Legacy G34
+#### DF-24 - Legacy G34 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G34
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -676,7 +676,7 @@
 - **Migrated from**: v0.8.1#DF-64 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-25 - Legacy G35
+#### DF-25 - Legacy G35 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G35
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -703,7 +703,7 @@
 - **Migrated from**: v0.8.1#DF-65 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-26 - Legacy G38
+#### DF-26 - Legacy G38 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G38
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -730,7 +730,7 @@
 - **Migrated from**: v0.8.1#DF-66 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-27 - Legacy G41
+#### DF-27 - Legacy G41 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G41
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -758,7 +758,7 @@
 - **Migrated from**: v0.8.1#DF-67 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-28 - Legacy G46
+#### DF-28 - Legacy G46 - MIGRATED to v0.10.0
 
 - **Legacy ID**: G46
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -785,7 +785,7 @@
 - **Migrated from**: v0.8.1#DF-68 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-29 - Extra sign-in success depends on the Rewards balance
+#### DF-29 - Extra sign-in success depends on the Rewards balance - MIGRATED to v0.10.0
 
 - **Source phase**: v0.5.0 Phase 4 (T010)
 - **Plan reference**: docs/archives/v0/v0.5/development/history/2026-11-20-v0.5.0-phase-4-personal-business.md, Plan delta
@@ -806,7 +806,7 @@
 - **Migrated from**: v0.8.1#DF-69 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-30 - Card-selector option ids are masked in captures
+#### DF-30 - Card-selector option ids are masked in captures - MIGRATED to v0.10.0
 
 - **Source phase**: v0.5.0 Phase 3 (T008)
 - **Plan reference**: docs/archives/v0/v0.5/development/planning/chase-capture-structure-20261120.json
@@ -828,7 +828,7 @@
 - **Migrated from**: v0.8.1#DF-70 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-31 - Welcome offers are not classified from Chase text
+#### DF-31 - Welcome offers are not classified from Chase text - MIGRATED to v0.10.0
 
 - **Source phase**: v0.5.0 Phase 5 (T019 Goal-vs-codebase review)
 - **Plan reference**: docs/archives/v0/v0.5/plans/v0.5.0-chase-benefits.md, Goal ("welcome information") and T008
@@ -849,7 +849,7 @@
 - **Migrated from**: v0.8.1#DF-71 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-32 - No way to link two cards the app keeps apart
+#### DF-32 - No way to link two cards the app keeps apart - MIGRATED to v0.10.0
 
 - **Source phase**: v0.5.0 Phase 5 (T019)
 - **Plan reference**: ADR-0009 identity rules; T004
@@ -870,7 +870,7 @@
 - **Migrated from**: v0.8.1#DF-72 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-33 - Any phone or number field on the path ends the read as signed out
+#### DF-33 - Any phone or number field on the path ends the read as signed out - MIGRATED to v0.10.0
 
 - **Source phase**: v0.5.0 Phase 5 (T018 adversarial pass)
 - **Plan reference**: Phase 3 security review (identity-check stop)
@@ -891,7 +891,7 @@
 - **Migrated from**: v0.8.1#DF-73 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-34 - Chase timing beyond the fixtures
+#### DF-34 - Chase timing beyond the fixtures - MIGRATED to v0.10.0
 
 - **Source phase**: v0.5.0 Phase 5 (T018)
 - **Plan reference**: Owner Generalization Requirement (21+ cards, lazy inventories)
@@ -914,7 +914,7 @@
 - **Migrated from**: v0.8.1#DF-74 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-35 - Chase path restart not yet measured live
+#### DF-35 - Chase path restart not yet measured live - MIGRATED to v0.10.0
 
 - **Source phase**: v0.5.0 Phase 5 owner live acceptance (2026-11-20)
 - **Plan reference**: Definition of Done item 4 (three live reads within 120000 ms)
@@ -942,7 +942,7 @@
 - **Migrated from**: v0.8.1#DF-75 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-36 - Chase home-page grouping seen in one capture
+#### DF-36 - Chase home-page grouping seen in one capture - MIGRATED to v0.10.0
 
 - **Source phase**: v0.5.0 Phase 5 owner live acceptance (2026-11-21)
 - **Plan reference**: ADR-0009 amendment 2026-11-21 (`homeGroup` selector)
@@ -963,7 +963,7 @@
 - **Migrated from**: v0.8.1#DF-76 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-37 - Decide whether issuer card artwork may ship publicly
+#### DF-37 - Decide whether issuer card artwork may ship publicly - MIGRATED to v0.10.0
 
 - **Source phase**: v0.8.0 Phase 2 (T005), split from DF-36
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
@@ -975,7 +975,7 @@
 - **Migrated from**: v0.8.1#DF-77 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### NI-1 - No explicit library binding for an unrecognized connected card
+#### NI-1 - No explicit library binding for an unrecognized connected card - MIGRATED to v0.10.0
 
 - **Source phase**: v0.8.0 Phase 6 (T017)
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 6.2
@@ -987,7 +987,7 @@
 - **Migrated from**: v0.8.1#NI-3 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### NI-2 - No editors for cap usage or per-card rate overrides
+#### NI-2 - No editors for cap usage or per-card rate overrides - MIGRATED to v0.10.0
 
 - **Source phase**: v0.8.0 Phase 7 Tier 3 deep pass (implementation-convergence review, 2026-12-12)
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-tasks 3.2 and 6.2
@@ -999,7 +999,7 @@
 - **Migrated from**: v0.8.1#NI-4 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-38 - Catalog fetch checks DNS separately from the connection
+#### DF-38 - Catalog fetch checks DNS separately from the connection - MIGRATED to v0.10.0
 
 - **Source phase**: v0.8.0 Phase 7 Tier 3 deep pass (adversarial review, 2026-12-12)
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
@@ -1011,7 +1011,7 @@
 - **Migrated from**: v0.8.1#DF-78 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-39 - Search shows a generic note for a credit without amounts
+#### DF-39 - Search shows a generic note for a credit without amounts - MIGRATED to v0.10.0
 
 - **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (adversarial review, 2026-12-12)
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.7
@@ -1021,7 +1021,7 @@
 - **Migrated from**: v0.8.1#DF-79 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-41 - A card whose activity page is cut on its first read stores no trackers
+#### DF-41 - A card whose activity page is cut on its first read stores no trackers - MIGRATED to v0.10.0
 
 - **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (fix cycle 1, 2026-12-12)
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.4
@@ -1031,28 +1031,28 @@
 - **Migrated from**: v0.8.1#DF-81 on 2026-12-15 (reason: user-deferred)
 - **Migration evidence**: left open by v0.8.1, the last plan of v0.8
 
-#### DF-42 - Some bot checks cannot be seen from the page
+#### DF-42 - Some bot checks cannot be seen from the page - MIGRATED to v0.10.0
 
 - **Source phase**: v0.9.0 Phase 1 (T003)
 - **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 1.2 CAPTCHA stop
 - **Reason**: The page script detects a robot check by visible frames, elements and text. Kasada challenges are invisible to the page (the site answers with HTTP 429 and no visible challenge), and a Cloudflare Turnstile widget's own checkbox sits inside a cross-origin frame, so an interactive Turnstile counts only when the page also says "verify you are human". Such a page ends as a timeout or an unfinished sign-in instead of a robot-check stop.
 - **Suggested next step**: When the owner's 72-hour diagnostics (Phase 9.9) show an unfinished stop with HTTP 429 or a Turnstile frame, add that structure as a fixture and treat it as a challenge.
 
-#### DF-43 - Erasing a session profile that was never created can crash in WebView
+#### DF-43 - Erasing a session profile that was never created can crash in WebView - MIGRATED to v0.10.0
 
 - **Source phase**: v0.9.0 Phase 5 (T020, functional check of the debug end-session receiver)
 - **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 5.2 debug receiver
 - **Reason**: On the API 36 test emulator, `ProfileStore.getProfile` for a program whose profile was never created threw a `NullPointerException` inside WebView (`ProfileImpl.<init>`) instead of returning null, and the process died. The debug receiver now checks `profileNames()` first. `SessionProfiles.signOut` calls the same `clearProfileData` without that check; whether a signed-out program can lack a profile, and whether the crash also happens once WebView is loaded in the process, was not established.
 - **Suggested next step**: Add an instrumented test that signs out a program whose profile was never created; if it crashes, check `profileNames()` in `WebViewProfileBackend.clearProfileData`.
 
-#### DF-44 - Emailed sign-in codes are not read
+#### DF-44 - Emailed sign-in codes are not read - MIGRATED to v0.10.0
 
 - **Source phase**: v0.9.0 Phase 6 (T023, decision 6.1)
 - **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 6.1 to 6.3
 - **Reason**: A notification listener could read an emailed code only from the mail app's notifications. The owner keeps email notifications off and will not turn them on, and none of the owner's programs sent an emailed code in December 2026, so the listener (6.2) was not built. Saved sign-ins never choose an emailed code, and the Automatic sign-in dialog states the limit.
 - **Suggested next step**: If a program starts sending only emailed codes, weigh reading the code from the issuer's verification page flow or from mail through a route that needs no notification, under a new decision record.
 
-#### DF-45 - A pause from before v0.9.0 reads as "Password refused"
+#### DF-45 - A pause from before v0.9.0 reads as "Password refused" - MIGRATED to v0.10.0
 
 - **Source phase**: v0.9.0 Phase 9, owner acceptance (interim report 2026-12-17)
 - **Plan reference**: docs/releases/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 1.3 ("legacy blocks read as refused")
