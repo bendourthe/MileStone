@@ -138,22 +138,22 @@ class AppContainer(context: Context) {
 
     val codeInbox = OneTimeCodeInbox()
 
-    /** When MileStone last signed in to each program (program ids and times only). */
-    val signInActivity: com.bendourthe.milestone.sync.mfa.SignInActivity by lazy {
-        com.bendourthe.milestone.sync.mfa.SignInActivity.prefs(appContext)
-    }
+    /** The programs a MileStone refresh is signing in to right now (in memory only). */
+    val signInActivity = com.bendourthe.milestone.sync.mfa.SignInActivity()
 
     /**
-     * Owner request 2026-12-21: tells the owner, for every code text from one of their programs, whether MileStone
-     * caused it. Runs for each received text, also with MileStone closed; the text is matched in memory and dropped.
+     * Owner rule 2026-12-21: a code text is announced as MileStone's only while a MileStone refresh is signing in to
+     * that program. Outside its own sign-ins MileStone does nothing with texts here; the text is matched in memory and
+     * dropped.
      */
     suspend fun reportCodeText(body: String) {
-        val programs = accounts.observeAccounts().first().mapNotNull { catalog.program(it.programId) }
-            .distinctBy { it.programId }.filter { it.textKeywords.isNotEmpty() }
+        val active = signInActivity.signingIn()
+        if (active.isEmpty()) return
+        val programs = active.mapNotNull { catalog.program(it) }.filter { it.textKeywords.isNotEmpty() }
             .map { com.bendourthe.milestone.sync.mfa.TextCodeProgram(it.programId, it.displayName, it.textKeywords) }
-        com.bendourthe.milestone.sync.mfa.textCodeOrigins(body, programs, signInActivity).forEach { origin ->
-            DiagnosticLog.i("MileStoneSignIn", "${origin.program.id} code text: by MileStone=${origin.byMileStone}")
-            com.bendourthe.milestone.sync.background.Notifications.textCodeOrigin(appContext, origin)
+        com.bendourthe.milestone.sync.mfa.mileStoneCodeText(body, programs).forEach { program ->
+            DiagnosticLog.i("MileStoneSignIn", "${program.id} code text during a MileStone sign-in; notice shown")
+            com.bendourthe.milestone.sync.background.Notifications.textCodeFromMileStone(appContext, program)
         }
     }
 

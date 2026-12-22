@@ -8,8 +8,8 @@ import com.bendourthe.milestone.MileStoneApplication
 import kotlinx.coroutines.launch
 
 /**
- * Passes incoming texts to the in-memory code inbox, and tells the owner whether a program's code text came from
- * MileStone; texts are never stored, logged, or sent anywhere.
+ * Passes incoming texts to the in-memory code inbox and, only while a MileStone refresh is signing in to a program,
+ * announces that program's code text as MileStone's; texts are never stored, logged, or sent anywhere.
  */
 class SmsCodeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
