@@ -35,4 +35,12 @@ Plan: `docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md`, Phase 4 (
 
 ## Cuts
 
-None.
+The plan's file trigger says that a sub-task needing a file its prompt does not name is cut. It was not checked at the start of this phase or before its commit; this was found in Phase 6. Three sub-tasks hit it and were implemented anyway:
+
+| Sub-task | Files its prompt does not name |
+|---|---|
+| 4.2 reminder opens the card | `CardLinks.kt`, `CardLinkViewModel.kt` (both new) |
+| 4.3 first-read trackers | `SyncManager.kt`, `BenefitsSource.kt`, `HeadlessWebViewBenefitsSource.kt` |
+| 4.4 terms panel count | `BridgeProtocol.kt` |
+
+The owner decided on 2026-12-22 to keep all of them, with the bugs found by the Phase 6 review fixed first.

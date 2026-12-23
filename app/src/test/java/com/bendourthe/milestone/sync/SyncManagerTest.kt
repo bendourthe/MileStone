@@ -981,8 +981,29 @@ class SyncManagerTest {
         assertEquals(1, accounts.syncWrites.size)
     }
 
-    @Test fun aRetryThatLandsSignedOutReportsItAndNeverSignsIn() = runTest {
+    @Test fun aRetryThatLandsSignedOutKeepsTheTimeoutWhenASavedSignInCanFixIt() = runTest {
         connected("p1"); autoSignIn += "p1"
+        reads(timeout, SyncResult.NeedsReconnect)
+        val manager = manager()
+        manager.refreshAll(RefreshReason.MANUAL).join()
+        assertEquals(FailureReason.Timeout, account("p1").lastError)
+        assertTrue("no password in the refresh that timed out", signIns.isEmpty())
+
+        // The next refresh signs in straight away: the session is known to have ended.
+        manager.refresh("p1", RefreshReason.MANUAL).join()
+        assertEquals(listOf("p1"), signIns)
+    }
+
+    @Test fun theUsersRetryThatTimesOutAndThenLandsSignedOutSaysSo() = runTest {
+        connected("p1"); autoSignIn += "p1"
+        reads(timeout, SyncResult.NeedsReconnect)
+        manager().readAgain("p1").join()
+        assertEquals(AccountStatus.NEEDS_RECONNECT, account("p1").status)
+        assertTrue(signIns.isEmpty())
+    }
+
+    @Test fun aRetryThatLandsSignedOutWithoutASavedSignInSaysSo() = runTest {
+        connected("p1")
         reads(timeout, SyncResult.NeedsReconnect)
         manager().refreshAll(RefreshReason.MANUAL).join()
         assertEquals(AccountStatus.NEEDS_RECONNECT, account("p1").status)

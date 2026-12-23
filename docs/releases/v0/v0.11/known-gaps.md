@@ -2,8 +2,8 @@
 
 **Project**: MileStone
 **Status**: in-progress
-**Last updated**: 2026-12-22
-**Open items**: 36
+**Last updated**: 2026-12-23
+**Open items**: 43
 
 ## v0.11.0
 
@@ -12,50 +12,21 @@
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 28 | 19 |
+| Deferred (DF) | 37 | 20 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 2 | 2 |
-| Quality-gate gaps (QG) | 4 | 0 |
+| Quality-gate gaps (QG) | 2 | 3 |
 
 ### Open Items
-
-#### QG-1 - Page refresh device check not run
-
-- **Source phase**: v0.10.0 Phase 2
-- **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 2 Verification Expectation
-- **Reason**: The emulator has no signed-in program, so Refresh is disabled there, and the owner's phone is running the 72-hour v0.9.0 test. Leaving the app during a refresh and the force-stop prompt were proven by unit tests only.
-- **Suggested next step**: In the last phase's human testing on the phone: refresh each page and watch the banner and log; start a Benefits refresh, switch apps, and return; force-stop mid-refresh (`adb shell am force-stop com.bendourthe.milestone`), reopen, and confirm the Continue / Start over / Not now prompt appears with no issuer contact before a choice.
-
-- **Migrated from**: v0.10.0#QG-1 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### QG-2 - Benefits banner device check not run
-
-- **Source phase**: v0.10.0 Phase 3
-- **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 3 Verification Expectation
-- **Reason**: The emulator has no signed-in program and the owner's phone is running the 72-hour v0.9.0 test, so a live Benefits refresh with Amex and Chase could not run. The two-row layout was checked by an on-device Compose test at 360 dp and the per-card count by unit tests.
-- **Suggested next step**: In the last phase's human testing on the phone: refresh Benefits with Amex and Chase signed in; confirm row 1 shows the program and stage, row 2 the card name and "(card X of Y)", and that the bar and "X of Y cards checked" move after each card of either program.
-
-- **Migrated from**: v0.10.0#QG-2 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### QG-3 - Details screens device check not run
-
-- **Source phase**: v0.10.0 Phase 4
-- **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 4 Verification Expectation
-- **Reason**: No signed-in program on the emulator and the owner's phone is in the 72-hour v0.9.0 test. The details screens were checked by instrumented navigation tests with stored data, not with live Amex and Chase reads, so the per-program "offers with terms" counts were not recorded.
-- **Suggested next step**: In the last phase's human testing on the phone: tap a credit on a card page and check title, card, progress, period end, reminder status, enrollment, description and the terms area; tap an Amex and a Chase offer on the Offers page and check their terms or "Terms not provided by <issuer>"; after an Offers refresh, record each program's `offers with terms: n of m` log lines.
-
-- **Migrated from**: v0.10.0#QG-3 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 #### QG-4 - Benefit terms device check not run
 
 - **Source phase**: v0.10.0 Phase 5
 - **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 5 Verification Expectation
 - **Reason**: The terms reader was built from the owner's 2026-12-17 captures and proven on synthetic fixtures; no live Benefits refresh ran, because the emulator has no signed-in program and the owner's phone is in the v0.9.0 test. The Amex terms page's load time and the share of benefits whose title matches a terms heading (82 of 100 headings in the captures) are not yet measured live.
-- **Suggested next step**: In the last phase's human testing on the phone: run a Benefits refresh with Amex and Chase; read the `benefits terms page: headings=N stored=M elapsed=` and `terms stored=` log lines; open several credits and check their terms and "Details read <date>"; on a card with no terms, tap "Load terms now" and check the terms arrive.
+- **Update 2026-12-23**: on the owner's phone a Benefits refresh read 4 Amex and 3 Chase cards, Amex credits showed their long terms, and Chase stored 38 terms with `termsPanels=1` on each card. The Amex terms page did not open, so its load time is still not measured; terms read less than 30 days ago are not read again. "Load terms now" was not used, because the Amex card opened already had terms. Chase terms are DF-54.
+- **Suggested next step**: What is left: the Amex terms page's log line and one "Load terms now". Original text: In the last phase's human testing on the phone: run a Benefits refresh with Amex and Chase; read the `benefits terms page: headings=N stored=M elapsed=` and `terms stored=` log lines; open several credits and check their terms and "Details read <date>"; on a card with no terms, tap "Load terms now" and check the terms arrive.
 
 - **Migrated from**: v0.10.0#QG-4 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
@@ -237,39 +208,6 @@
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
 - **Migrated from**: v0.10.0#DF-12 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### DF-7 - Legacy G05
-
-- **Legacy ID**: G05
-- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
-- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G05); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
-
-| G05 | Delta SkyMiles needed a sync approach other than manual entry, which was rejected as a decision. Its page went blank after sign-in. Root cause found for United (G06): MileStone's WebViews laid pages out with a zero viewport height, so every `vh` length was 0. Fixed in `WebViewConfig`. Signing in over Site check then showed that Delta asks for a personal or business account and afterward shows its home page with the miles in the header, and the catalog now reads them (`DELTA_XPATH`, synthetic fixture `delta.html`). The first Add program attempt timed out because the hidden browser stayed on the signed-out home page, which shows no form; a headless session with a saved sign-in now opens the program's sign-in page once when its balance page times out signed out. The hidden sign-in then reached the personal or business choice and stopped there (a page with 5 buttons and no fields); after Personal was chosen in the sign-in window, Delta read its miles on every refresh. The hidden sign-in now presses Personal when a page offers Personal and Business. A later remove and re-add of Delta still ended in the sign-in window after 2 to 3 minutes of hidden sign-in, and the stop reason was lost because the phone's log had rotated; since then MileStone keeps its own diagnostics file (hosts, page shapes, stop reasons only). Its first record: the hidden sign-in submitted, landed on a page with 5 buttons and no fields, and waited 2 minutes before stopping as unfinished; the in-run retry then read the miles in 3 s, so the sign-in had worked. Since then, a page after the password that asks for nothing opens the balance page once (unit test in `AutoSignInSessionTest`). Delta's session ends within about 30 minutes, so every keep-alive after that lands signed out; since the quiet keep-alive clarification of [ADR-0005](../../../decisions/0005-sign-in-only-on-open-with-stop-reasons.md), those misses leave the tile unchanged. A manual Refresh took about 98 s; a hidden sign-in now starts at Delta's sign-in page and skips the session read once a read has found the session ended (same ADR, faster sign-in clarification). | One Add program sign-in that finishes without anyone using the phone. | Feasibility record; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
-
-- **Migrated from**: v0.4.0#DF-5 on 2026-11-20 (reason: user-deferred)
-- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
-
-- **Migrated from**: v0.5.0#DF-5 on 2026-11-21 (reason: user-deferred)
-- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
-
-- **Migrated from**: v0.6.0#DF-5 on 2026-12-01 (reason: user-deferred)
-- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
-
-- **Migrated from**: v0.7.0#DF-5 on 2026-12-11 (reason: user-deferred)
-- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
-
-- **Carried from**: v0.8.0#DF-5 on 2026-12-12
-
-- **Migrated from**: v0.8.1#DF-45 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-5 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-13 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 #### DF-9 - Legacy G17: Capital One rejects the typed username
@@ -912,6 +850,83 @@
 - **Migrated from**: v0.10.0#DF-51 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
+#### DF-48 - A sign-in pause can be lost if MileStone stops at the wrong moment
+
+- **Source phase**: v0.11.0 Phase 6 (review of the Phase 3 changes, 2026-12-22)
+- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
+- **Reason**: After a site refuses a password, the pause is written to a marker file so MileStone does not type that password again. Three cases can lose it: the refresh is cancelled during the up to 3 seconds in which the page's diagnostics are collected, Android ends the process before the marker is written, or the marker cannot be written because storage is full. In the last case the pause holds until MileStone restarts. The next refresh could then type the refused password once more.
+- **Suggested next step**: Write the marker as soon as the bridge reports the stop, before the diagnostics wait.
+
+#### DF-49 - A password key that can never encrypt is not replaced on save
+
+- **Source phase**: v0.11.0 Phase 6 (review of the Phase 3 changes, 2026-12-22)
+- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
+- **Reason**: When the phone's key for saved sign-ins is damaged so that it can no longer encrypt, saving a sign-in says "Couldn't save the <program> sign-in on this phone. Try again later." every time. The key is never replaced, because replacing it would delete every other saved sign-in, and Android reports a passing failure with the same error type. On Android 13 and later, versions before v0.11.0 replaced the key when Android called the failure permanent; that also deleted saved sign-ins after failures that later passed. Until this is fixed, the only way out is to clear MileStone's data in Android settings, which also removes its balances and sign-ins.
+- **Suggested next step**: If this is ever seen, log the key store error code first, then offer to erase all saved sign-ins and create a new key.
+
+#### DF-50 - A pause from before v0.11 is not shown while the key store fails
+
+- **Source phase**: v0.11.0 Phase 6 (review of the Phase 3 changes, 2026-12-22)
+- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
+- **Reason**: Pauses set before v0.11.0 are stored only inside the encrypted sign-in file. While the phone's key store cannot open that file, the program does not show as paused. No password can be typed in that state, because the password is in the same file.
+- **Suggested next step**: None unless seen. Each old pause disappears the next time its program signs in or pauses again.
+
+#### DF-51 - The card catalog tool does not notice a system proxy
+
+- **Source phase**: v0.11.0 Phase 6 (review of the Phase 5 changes, 2026-12-22)
+- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 5.1
+- **Reason**: `scripts/card_catalog.py fetch` stops with a clear message when `HTTPS_PROXY` or `ALL_PROXY` is set. A proxy set only in Windows or macOS settings is ignored, so on a network that requires it every source is reported as "unreachable". The stop is not extended to those settings because many such networks also allow direct connections, where the fetch works.
+- **Suggested next step**: If a fetch reports every source as unreachable, check the system proxy settings first.
+
+#### DF-52 - CI test reports are kept for 7 days only
+
+- **Source phase**: v0.11.0 Phase 6 (CI/CD comparison, 2026-12-22)
+- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.5
+- **Reason**: `.github/workflows/ci.yml` deletes the `validation-reports` artifact after 7 days. The report of the #63 swipe test failure was gone before this plan could read it (MT-3).
+- **Suggested next step**: Raise `retention-days` to 30 in the next change that edits the workflow.
+
+#### DF-53 - Refresh progress looks different on each page
+
+- **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
+- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.8; the display itself comes from v0.10.0 Phase 3
+- **Reason**: Programs counts programs, Benefits counts cards and Offers shows a percentage. The owner found this inconsistent and chose to change it in the next version, not in v0.11.0.
+- **Suggested next step**: Use one layout on Programs, Benefits and Offers, as the owner described it. Row 1: the program on the left, the current task on the right. Row 2: the progress bar. Row 3: on the left "program X of Y" (Programs) or "card X of Y" (Benefits and Offers, where Y counts the cards of all programs together), on the right the percentage. The percentage covers the entire refresh, not only the program or card count. The owner's screenshots of 2026-12-23 also show an empty card name while the first Amex card is read ("card 1 of 4"), the text "Counting cards: 0 of 2 programs done", and a separate "0 of 4 (0%)" line while offers are added after the card question.
+
+#### DF-54 - Chase credits show no real description and often no terms
+
+- **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
+- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9; the reader comes from v0.10.0 Phase 5
+- **Reason**: The script reads only the title, tag and short value of each Chase benefit row, so the app has no description to show. Terms are stored under their own heading and linked to a benefit by title only. The phone stored 38 Chase terms on 2026-12-23, yet the credits the owner opened said that no terms were found. The owner chose the next version for this.
+- **Suggested next step**: Read each Chase benefit's own description and link its terms by the panel or control that opens them, as the Offers reader does for offers. Measure the share of benefits with terms on the live site. Related: DF-1 and DF-2.
+
+#### DF-55 - The Amex card question comes after the refresh
+
+- **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
+- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
+- **Reason**: Amex lets a member add an offer to one eligible card only, so MileStone asks when several cards qualify. It knows the open choices before it adds anything, but publishes them after the automatic work. The answer then starts a second pass with another progress display. The owner asked for the question earlier and chose the next version.
+- **Suggested next step**: Publish the choices as soon as every Amex card's offers are read, keep adding the other offers while the owner answers, and add the chosen offers in the same pass. Say in the dialog that Amex allows one card per offer. An unanswered question must not hold up the refresh.
+
+#### DF-56 - Benefit details say Terms, offer details say Terms and conditions
+
+- **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
+- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
+- **Reason**: The two details screens name the same section differently. The owner asked for one name and chose the next version.
+- **Suggested next step**: Use the heading `Terms and conditions` in `BenefitDetailsScreen.kt` and in its tests.
+
+#### DF-57 - The unfinished refresh window waits for its own page
+
+- **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
+- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9; ADR-0013, page scope (D2)
+- **Reason**: ADR-0013 says that the next open asks whether to continue or start over. `MileStoneApp.kt` shows the window only on the page that was refreshing. After a force stop during a Benefits refresh, MileStone opened on Programs without a question, and the owner saw the window only on Benefits. Continue then finished the refresh.
+- **Suggested next step**: Show the window on the first screen after the app opens, whatever the page, and test it with the app opening on Programs.
+
+#### QG-5 - Reminder tap not checked on the phone
+
+- **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
+- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
+- **Reason**: No benefit reminder was available to tap during the owner's checks. `ReminderOpensCardTest` covers the same path on the emulator: app running, app start, Recents and a foreign intent.
+- **Suggested next step**: Tap the next real reminder while MileStone is open and confirm that it opens the card. Close this entry then.
+
 ### Resolved Items
 
 #### DF-8 - Legacy G06
@@ -1205,7 +1220,7 @@
 - **Migrated from**: v0.10.0#MT-3 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 2). `ChaseOffersSourceTest` loads one blank page in a WebView before its first test. As the first class after a cold boot it passed 19 of 19 three times, and its first test had the card list 5.5, 6.7 and 8.4 s after starting (10.1 s without the warm-up).
+- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 2). `ChaseOffersSourceTest` loads one blank page in a WebView before its first test. As the first class after a cold boot it passed 19 of 19 three times, and its first test had the card list 5.5, 6.7 and 8.4 s after starting (10.1 s without the warm-up). Two other cold runs, one of them with the warm-up, ended with `Process crashed` while the emulator was still busy starting; the counted runs waited for its load to settle.
 
 #### MT-4 - Card library view-model tests fail rarely on a shared main dispatcher
 
@@ -1428,7 +1443,7 @@
 - **Migrated from**: v0.10.0#DF-48 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 4). A card with no stored trackers keeps the Rewards page's trackers when its activity page was cut, and its tracker sections stay marked unread; a later cut read changes nothing and a full read replaces them (`SyncManagerBenefitsTest`).
+- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 4). A card with no stored trackers keeps the Rewards page's trackers when its activity page was cut, and its tracker sections stay marked unread; a later cut read changes nothing and a full read replaces them (`SyncManagerBenefitsTest`). The Phase 6 review found that a first read covering no section at all still looked fully updated; its card now says "Spending and credit trackers were not updated." (`BenefitsAlertLifecycleTest`).
 
 #### DF-28 - Legacy G38
 
@@ -1484,3 +1499,74 @@
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 - **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 5). `scripts/card_catalog.py fetch` connects only to the addresses it checked and still verifies the certificate against the host name. It refuses to run when `HTTPS_PROXY` is set, because a proxy resolves names itself (`scripts/tests/test_card_catalog.py`).
+
+#### QG-1 - Page refresh device check not run
+
+- **Source phase**: v0.10.0 Phase 2
+- **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 2 Verification Expectation
+- **Reason**: The emulator has no signed-in program, so Refresh is disabled there, and the owner's phone is running the 72-hour v0.9.0 test. Leaving the app during a refresh and the force-stop prompt were proven by unit tests only.
+- **Suggested next step**: In the last phase's human testing on the phone: refresh each page and watch the banner and log; start a Benefits refresh, switch apps, and return; force-stop mid-refresh (`adb shell am force-stop com.bendourthe.milestone`), reopen, and confirm the Continue / Start over / Not now prompt appears with no issuer contact before a choice.
+
+- **Migrated from**: v0.10.0#QG-1 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-23 on the owner's phone with v0.11.0: all three page refreshes finished, the Benefits and Offers refreshes contacted only Amex and Chase, a Benefits refresh kept going while the owner used another app, and after a force stop MileStone offered to continue and finished the refresh. The window appeared on Benefits, not at the first screen: DF-57.
+
+#### QG-2 - Benefits banner device check not run
+
+- **Source phase**: v0.10.0 Phase 3
+- **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 3 Verification Expectation
+- **Reason**: The emulator has no signed-in program and the owner's phone is running the 72-hour v0.9.0 test, so a live Benefits refresh with Amex and Chase could not run. The two-row layout was checked by an on-device Compose test at 360 dp and the per-card count by unit tests.
+- **Suggested next step**: In the last phase's human testing on the phone: refresh Benefits with Amex and Chase signed in; confirm row 1 shows the program and stage, row 2 the card name and "(card X of Y)", and that the bar and "X of Y cards checked" move after each card of either program.
+
+- **Migrated from**: v0.10.0#QG-2 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-23 on the owner's phone: the banner showed program and stage, card name and position, and the bar and count moved for Amex and Chase cards (5 of 7 in a screenshot). The different progress displays are DF-53.
+
+#### QG-3 - Details screens device check not run
+
+- **Source phase**: v0.10.0 Phase 4
+- **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 4 Verification Expectation
+- **Reason**: No signed-in program on the emulator and the owner's phone is in the 72-hour v0.9.0 test. The details screens were checked by instrumented navigation tests with stored data, not with live Amex and Chase reads, so the per-program "offers with terms" counts were not recorded.
+- **Suggested next step**: In the last phase's human testing on the phone: tap a credit on a card page and check title, card, progress, period end, reminder status, enrollment, description and the terms area; tap an Amex and a Chase offer on the Offers page and check their terms or "Terms not provided by <issuer>"; after an Offers refresh, record each program's `offers with terms: n of m` log lines.
+
+- **Migrated from**: v0.10.0#QG-3 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-23 on the owner's phone: an Amex credit's details and an Amex and a Chase offer's terms were complete, and every `offers with terms` line counted all offers (Amex up to 314 of 314, Chase up to 170 of 170 on one card). Chase credit details are DF-54, the heading is DF-56.
+
+#### DF-7 - Legacy G05
+
+- **Legacy ID**: G05
+- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
+- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G05); inherited v0.4 legacy snapshot.
+- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
+- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+
+| G05 | Delta SkyMiles needed a sync approach other than manual entry, which was rejected as a decision. Its page went blank after sign-in. Root cause found for United (G06): MileStone's WebViews laid pages out with a zero viewport height, so every `vh` length was 0. Fixed in `WebViewConfig`. Signing in over Site check then showed that Delta asks for a personal or business account and afterward shows its home page with the miles in the header, and the catalog now reads them (`DELTA_XPATH`, synthetic fixture `delta.html`). The first Add program attempt timed out because the hidden browser stayed on the signed-out home page, which shows no form; a headless session with a saved sign-in now opens the program's sign-in page once when its balance page times out signed out. The hidden sign-in then reached the personal or business choice and stopped there (a page with 5 buttons and no fields); after Personal was chosen in the sign-in window, Delta read its miles on every refresh. The hidden sign-in now presses Personal when a page offers Personal and Business. A later remove and re-add of Delta still ended in the sign-in window after 2 to 3 minutes of hidden sign-in, and the stop reason was lost because the phone's log had rotated; since then MileStone keeps its own diagnostics file (hosts, page shapes, stop reasons only). Its first record: the hidden sign-in submitted, landed on a page with 5 buttons and no fields, and waited 2 minutes before stopping as unfinished; the in-run retry then read the miles in 3 s, so the sign-in had worked. Since then, a page after the password that asks for nothing opens the balance page once (unit test in `AutoSignInSessionTest`). Delta's session ends within about 30 minutes, so every keep-alive after that lands signed out; since the quiet keep-alive clarification of [ADR-0005](../../../decisions/0005-sign-in-only-on-open-with-stop-reasons.md), those misses leave the tile unchanged. A manual Refresh took about 98 s; a hidden sign-in now starts at Delta's sign-in page and skips the session read once a read has found the session ended (same ADR, faster sign-in clarification). | One Add program sign-in that finishes without anyone using the phone. | Feasibility record; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+
+- **Migrated from**: v0.4.0#DF-5 on 2026-11-20 (reason: user-deferred)
+- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
+
+- **Migrated from**: v0.5.0#DF-5 on 2026-11-21 (reason: user-deferred)
+- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
+
+- **Migrated from**: v0.6.0#DF-5 on 2026-12-01 (reason: user-deferred)
+- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
+
+- **Migrated from**: v0.7.0#DF-5 on 2026-12-11 (reason: user-deferred)
+- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
+
+- **Carried from**: v0.8.0#DF-5 on 2026-12-12
+
+- **Migrated from**: v0.8.1#DF-45 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-5 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-13 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-23 on the owner's phone, by the plan's check (one Delta sign-in from Programs): Delta signed in from Programs in 41 seconds, and again without anyone's help at 09:18, 09:38 and 09:52 (38 to 44 seconds). Removing and adding Delta again was not repeated.

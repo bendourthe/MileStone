@@ -9,6 +9,7 @@ import com.bendourthe.milestone.domain.FailureReason
 import com.bendourthe.milestone.domain.Program
 import com.bendourthe.milestone.domain.SyncResult
 import com.bendourthe.milestone.sync.extract.BridgeEvent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +39,8 @@ class SignInViewModel(
     private val updateTextReading: suspend (programId: String, enabled: Boolean) -> Boolean = { _, _ -> false },
     /** Records that an additional sign-in (ADR-0009) finished; its balance is never written. */
     private val connectionSignedIn: suspend (connectionId: String) -> Unit = {},
+    /** Saves a balance read while the window stays open (capture build). */
+    private val applyCaptured: suspend (programId: String, result: SyncResult) -> SyncResult = applyInteractive,
 ) : ViewModel() {
     private val _activeConnection = MutableStateFlow<String?>(null)
 
@@ -89,7 +92,14 @@ class SignInViewModel(
         if (password.isEmpty()) return
         _editingAutoSignIn.value = null
         viewModelScope.launch {
-            saveSignIn(program.programId, Credentials(username.trim(), password, lastName.trim()), readTexts)
+            try {
+                saveSignIn(program.programId, Credentials(username.trim(), password, lastName.trim()), readTexts)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                messageChannel.send(SignInMessage("Couldn't save the ${program.displayName} sign-in on this phone. Try again later.", false))
+                return@launch
+            }
             signInHidden(program)
         }
     }
@@ -204,12 +214,13 @@ class SignInViewModel(
 
     /**
      * Capture build only: saves a balance the open window read and leaves the window open, so more pages can be
-     * captured. An additional sign-in's balance is never the program's own, so it is not saved.
+     * captured. An additional sign-in's balance is never the program's own, so it is not saved. No benefits read
+     * starts, because it would open the same site beside the window.
      */
     fun saveWithoutClosing(program: Program, event: BridgeEvent.Extracted) {
         if (_active.value?.programId != program.programId || _activeConnection.value != null) return
         viewModelScope.launch {
-            if (applyInteractive(program.programId, SyncResult.Success(event.balance)) !is SyncResult.Success) {
+            if (applyCaptured(program.programId, SyncResult.Success(event.balance)) !is SyncResult.Success) {
                 messageChannel.send(SignInMessage("Couldn't save the ${program.displayName} balance", false))
             }
         }

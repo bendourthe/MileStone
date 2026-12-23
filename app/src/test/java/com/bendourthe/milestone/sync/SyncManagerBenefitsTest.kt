@@ -323,6 +323,7 @@ class SyncManagerBenefitsTest {
         manager().applyBenefits("amex", read(complete = true, "71008").copy(benefits = mapOf("71008" to emptyList()),
             sections = mapOf("71008" to emptySet()), partialTrackers = mapOf("71008" to listOf(credit("First")))))
         assertEquals(listOf("First"), titles(gold))
+        assertEquals("the read is recorded as covering no section", listOf(emptySet<BenefitSection>()), storedSections)
     }
 
     @Test

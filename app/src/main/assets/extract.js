@@ -1724,7 +1724,7 @@
       // How many panels hold those blocks, for the log only: above 1 could mean another card's terms are in the page.
       var termsPanels = [];
       if (s.terms) deepQuery(s.terms).slice(0, MAX_TERMS_HEADINGS).forEach(function (block) {
-        var panel = block.closest('[data-testid=slideIn]') || block.parentElement;
+        var panel = block.closest('[data-testid=slideIn]'); // null, counted once, for blocks outside any panel
         if (termsPanels.indexOf(panel) < 0) termsPanels.push(panel);
         var head = block.querySelector('h3');
         var rest = Array.prototype.filter.call(block.childNodes, function (node) {

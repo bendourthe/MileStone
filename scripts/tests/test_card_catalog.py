@@ -270,7 +270,7 @@ class PinnedConnectionTest(unittest.TestCase):
 
     def test_fetch_refuses_to_run_through_a_proxy(self):
         # Windows treats the two spellings as one variable, so each is set on its own.
-        for name in ("HTTPS_PROXY", "https_proxy"):
+        for name in ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"):
             with mock.patch.dict(os.environ, {name: "http://proxy.example.com:3128"}), \
                     contextlib.redirect_stderr(io.StringIO()) as err:
                 self.assertEqual(2, cc.main(["fetch", "sources.json", "--snapshot", "never-written.json"]))

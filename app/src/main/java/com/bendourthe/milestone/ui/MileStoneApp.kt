@@ -510,17 +510,30 @@ fun MileStoneApp(
     // the card waits until it closes.
     val requestedCard by pendingCard.collectAsStateWithLifecycle()
     val signInWindow = signIn?.active?.collectAsStateWithLifecycle()?.value
+    // A finished sign-in asks for the Programs page after its window closes, which must not close the card just opened.
+    var openedCard by remember { mutableStateOf(false) }
+    val onCardPage = destination?.hasRoute(CardBenefits::class) == true
+    LaunchedEffect(signInWindow != null, onCardPage) { if (signInWindow != null || !onCardPage) openedCard = false }
     LaunchedEffect(requestedCard, signInWindow == null, destination == null) {
         val card = requestedCard ?: return@LaunchedEffect
         if (signInWindow != null || destination == null) return@LaunchedEffect
-        navController.navigate(Benefits) { launchSingleTop = true }
+        // From the start page, as the Benefits tab does: the tab left behind must not keep this card, nor a second tap stack it.
+        navController.navigate(Benefits) {
+            popUpTo(navController.graph.findStartDestination().id)
+            launchSingleTop = true
+        }
         if (CardKey.isValidLastDigits(card.cardId)) navController.navigate(ProgramBenefits(card.programId))
         navController.navigate(CardBenefits(card.programId, card.cardId))
+        openedCard = true
         onCardOpened(card)
     }
 
     if (signIn != null && createBridge != null) {
-        SignInHost(signIn, createBridge, snackbarHostState, onReturnToDashboard = { navController.popBackStack(Dashboard, inclusive = false) })
+        SignInHost(signIn, createBridge, snackbarHostState, onReturnToDashboard = {
+            val keepCard = openedCard && navController.currentDestination?.hasRoute(CardBenefits::class) == true
+            openedCard = false
+            if (!keepCard) navController.popBackStack(Dashboard, inclusive = false)
+        })
     }
 }
 

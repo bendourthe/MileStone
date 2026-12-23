@@ -104,6 +104,14 @@ class ReminderOpensCardTest {
     }
 
     @Test
+    fun reopeningTheAppFromRecentsDoesNotOpenTheCardAgain() {
+        launch(CardLinks.intent(app, gold).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY))
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.waitForIdle()
+        assertEquals(false, cardPageShown())
+    }
+
+    @Test
     fun anIntentWithoutTheTokenOpensNothing() {
         launch()
         app.startActivity(CardLinks.intent(app, gold).apply { removeExtra(CardLinks.EXTRA_TOKEN) }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

@@ -1,6 +1,5 @@
 package com.bendourthe.milestone.data.credentials
 
-import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
@@ -114,12 +113,12 @@ internal enum class VaultFault {
             }
         }
 
-        private fun mayPass(error: Throwable): Boolean = when {
-            error is java.security.KeyStoreException || error is ProviderException || error is IOException -> true
-            Build.VERSION.SDK_INT >= 33 -> error is android.security.KeyStoreException && error.isTransientFailure
-            // Before Android 13 the cause does not say whether it passes, so the file is kept.
-            else -> error.javaClass.name == "android.security.KeyStoreException"
-        }
+        /**
+         * Compared by name, because Android's own type is public only from Android 13. Its isTransientFailure is not
+         * asked: it is false for a plain key store system error, which does pass, and a wrong "lost" deletes everything.
+         */
+        private fun mayPass(error: Throwable): Boolean = error is java.security.KeyStoreException || error is ProviderException ||
+            error is IOException || error.javaClass.name == "android.security.KeyStoreException"
     }
 }
 
@@ -202,7 +201,14 @@ class FileCredentialVault(private val directory: File, private val box: SecretBo
         val stored = (read(programId) as? Found.Record)?.signIn ?: return@withLock false
         if (stored.readTexts != enabled) {
             val changed = stored.copy(readTexts = enabled)
-            write(programId, changed)
+            try {
+                write(programId, changed)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DiagnosticLog.w(TAG, "Text choice for $programId not saved: ${e.javaClass.simpleName}")
+                return@withLock false
+            }
             _statuses.value += programId to changed.status(programId)
         }
         true
@@ -210,8 +216,24 @@ class FileCredentialVault(private val directory: File, private val box: SecretBo
 
     override suspend fun delete(programId: String) = mutex.withLock {
         withContext(Dispatchers.IO) {
-            file(programId).delete()
-            listOf(STOPPED, LOST, QUARANTINE).forEach { marker(programId, it).delete() }
+            val sealed = file(programId)
+            listOf(LOST, QUARANTINE).forEach { marker(programId, it).delete() }
+            if (sealed.delete() || !sealed.exists()) marker(programId, STOPPED).delete()
+            // A sign-in that could not be removed must not come back into use after a restart.
+            else {
+                DiagnosticLog.w(TAG, "Saved sign-in for $programId not deleted; it stays paused")
+                // Emptied where possible, so lifting the pause later cannot bring the password back.
+                try {
+                    sealed.writeBytes(ByteArray(0))
+                } catch (e: IOException) {
+                    DiagnosticLog.w(TAG, "Saved sign-in for $programId not emptied")
+                }
+                try {
+                    marker(programId, STOPPED).createNewFile()
+                } catch (e: IOException) {
+                    DiagnosticLog.w(TAG, "Pause for $programId not written")
+                }
+            }
         }
         paused -= programId
         _statuses.value -= programId

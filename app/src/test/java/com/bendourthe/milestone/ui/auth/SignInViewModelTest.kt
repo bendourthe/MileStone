@@ -49,11 +49,25 @@ class SignInViewModelTest {
         sharedSession = shared,
         locale = Locale.US,
         autoSignInStatuses = statuses,
-        saveSignIn = { id, _, _ -> saved += id },
+        saveSignIn = { id, _, _ -> saveFault?.let { throw it }; saved += id },
         allowAutoSignIn = { allowed += it },
         connectHidden = { connected += it; hiddenResult },
         updateTextReading = { id, enabled -> textUpdates += id to enabled; true },
     )
+
+    private var saveFault: Exception? = null
+
+    @Test
+    fun aSignInThatCannotBeSavedShowsAMessageAndDoesNotSignIn() = runTest {
+        saveFault = java.security.ProviderException("busy")
+        val vm = viewModel()
+        vm.messages.test {
+            vm.connect("hilton")
+            vm.saveAutoSignIn("owner", "secret", readTexts = false)
+            assertEquals("Couldn't save the Hilton Honors sign-in on this phone. Try again later.", awaitItem().text)
+        }
+        assertEquals(emptyList<String>(), connected)
+    }
 
     private val connected = mutableListOf<String>()
     private var hiddenResult: SyncResult = SyncResult.Success(1_234)

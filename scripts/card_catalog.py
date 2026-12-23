@@ -507,7 +507,7 @@ def _open(url: str, addresses: list[str]) -> http.client.HTTPResponse:
 
 def refuse_proxy() -> None:
     """A proxy resolves names itself, so the checked address could not be the one contacted."""
-    for name in ("HTTPS_PROXY", "https_proxy"):
+    for name in ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"):
         if os.environ.get(name):
             raise CatalogError(f"{name} is set: a proxy resolves host names itself, so checked addresses cannot be "
                                "enforced; unset it to fetch sources")

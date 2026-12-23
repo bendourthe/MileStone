@@ -38,6 +38,21 @@ java.lang.NullPointerException: Attempt to read from field 'java.lang.String WV.
 
 `getProfile` itself throws for a profile that was never created, so the existing null check never ran.
 
+## Review after the commit
+
+An independent review of commit `8315776` in Phase 6 returned 10 findings: 1 P1, 4 P2 and 5 P3. It confirmed that the retry never types a password. Fixed in Phase 6:
+
+- Every `KeyStoreException` now counts as a passing failure, so an unknown one can no longer delete the saved sign-ins. The reviewer confirmed from the Android 15 framework code that Android wraps passing failures this way.
+- Deleting a saved sign-in whose file cannot be deleted empties the file and leaves the program paused.
+- A cancelled refresh still records a sign-in stop it already received.
+- An unavailable key store does not use up a background sign-in attempt. The repeated attempt is marked as started, so one cut off after typing is not repeated again.
+- A held balance is cleared before the new balance is written.
+- A sign-in or text-code setting that cannot be saved says so.
+
+The rest are known gaps DF-48 to DF-50 and the clock note in ADR-0014.
+
+The owner also changed one result of the retry on 2026-12-22: when the second read finds the program signed out and a sign-in is saved, the tile keeps "Timed out" with Retry. The plan's text said signed out. The user's own Retry still says signed out, and an Offers refresh that ends this way types no password either.
+
 ## Not exercised
 
 - The passing key store errors come from a fake key store; a real outage cannot be produced on demand.

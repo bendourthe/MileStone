@@ -9,7 +9,7 @@ id = "generic-api-key"
 [[rules.allowlists]]
 description = "Exact CredentialVault source-file SHA-256 in generated handbook receipts"
 regexTarget = "match"
-regexes = ['''^CredentialVault\.kt": "fb07313bbc68e9d2d06ebafd715cfde03a503cd87c5290b4a9b9f0b2aac2869d"$''', '''^CredentialVault\.kt": "c6bdac90e6996ea1b36d6bcc6d3693760567a4147e890fc9c94c40c6046c034e"$''', '''^CredentialVault\.kt": "f934459173d58a970a7028d052dfd3b739597e85b39277d03bcb9ff4a8fa8bb0"$''']
+regexes = ['''^CredentialVault\.kt": "fb07313bbc68e9d2d06ebafd715cfde03a503cd87c5290b4a9b9f0b2aac2869d"$''', '''^CredentialVault\.kt": "c6bdac90e6996ea1b36d6bcc6d3693760567a4147e890fc9c94c40c6046c034e"$''', '''^CredentialVault\.kt": "f934459173d58a970a7028d052dfd3b739597e85b39277d03bcb9ff4a8fa8bb0"$''', '''^CredentialVault\.kt": "b5ce85aac987964faf33a4d2701ee421178053e41376c51a95d3839e87980861"$''', '''^CredentialVault\.kt": "acb3bc8daa8e52465d8a25c44bcdef15081b8404dabeb5bc448c38fd8b19427f"$''']
 
 [[rules.allowlists]]
 description = "Exact AuthWebViewModal public source SHA-256 in qualification receipts"

@@ -28,4 +28,4 @@ The capture build was compiled, but its sign-in window was not run against a liv
 
 ## Cuts
 
-None.
+The plan's file trigger says that a sub-task needing a file its prompt does not name is cut. It was not checked at the start of this phase or before its commit; this was found in Phase 6. Sub-task 5.3 hit it: passing the save-only entry to the sign-in window needed `SignInUi.kt`. It was implemented anyway. The owner decided on 2026-12-22 to keep it.

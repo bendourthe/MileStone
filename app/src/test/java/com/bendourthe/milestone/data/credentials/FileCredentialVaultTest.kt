@@ -27,6 +27,7 @@ class FileCredentialVaultTest {
     /** Stands in for the Keystore: reversible, and refuses data sealed for a different program. */
     private class FakeBox(var fault: Exception? = null) : SecretBox {
         var keyDeletions = 0
+        var sealFault: Exception? = null
 
         override fun deleteKey() {
             keyDeletions++
@@ -34,7 +35,7 @@ class FileCredentialVaultTest {
         }
 
         override fun seal(plaintext: ByteArray, associatedData: ByteArray, mayCreateKey: Boolean) =
-            fault?.let { throw it } ?: associatedData.size.toByte().let { byteArrayOf(it) } + associatedData + plaintext.map { (it.toInt() xor 0x5A).toByte() }
+            (sealFault ?: fault)?.let { throw it } ?: associatedData.size.toByte().let { byteArrayOf(it) } + associatedData + plaintext.map { (it.toInt() xor 0x5A).toByte() }
 
         override fun open(ciphertext: ByteArray, associatedData: ByteArray): ByteArray {
             fault?.let { throw it }
@@ -162,6 +163,32 @@ class FileCredentialVaultTest {
         assertEquals("Credentials(username=<redacted>, password=<redacted>)", Credentials("owner", "pw").toString())
     }
 
+    private fun androidKeyStoreError(code: Int) = Class.forName("android.security.KeyStoreException")
+        .getDeclaredConstructor(Int::class.javaPrimitiveType, String::class.java).apply { isAccessible = true }
+        .newInstance(code, "System error") as Exception
+
+    @Test
+    fun aSignInThatCannotBeRemovedStaysPausedAfterARestart() = runTest {
+        // A folder with a file in it cannot be deleted by File.delete().
+        file("chase.sealed").mkdirs()
+        file("chase.sealed").resolve("kept").writeText("x")
+        val vault = vault()
+        vault.delete("chase")
+        assertNull(vault.statuses.value["chase"])
+        assertTrue(file("chase.stopped").exists())
+        assertEquals(VaultRead.None, vault().usable("chase"))
+    }
+
+    @Test
+    fun aTextChoiceThatCannotBeSavedIsReportedInsteadOfThrown() = runTest {
+        val box = FakeBox()
+        val vault = vault(box)
+        vault.save("chase", Credentials("owner", "pw"), readTexts = false)
+        box.sealFault = ProviderException("busy")
+        assertFalse(vault.setReadTexts("chase", true))
+        assertFalse(vault.statuses.value.getValue("chase").readTexts)
+    }
+
     private val transient = listOf(
         KeyStoreException("busy"),
         ProviderException("busy"),
@@ -171,6 +198,8 @@ class FileCredentialVaultTest {
         IllegalStateException("not known"),
         // How Android reports a key store that did not answer.
         UnrecoverableKeyException("Failed to obtain information about key").apply { initCause(KeyStoreException("busy")) },
+        // The real cause is Android's own type of the same name; a system error (code 4) is not marked transient there.
+        UnrecoverableKeyException("Failed to obtain information about key").apply { initCause(androidKeyStoreError(4)) },
     )
     private val keyLost = listOf(UnrecoverableKeyException("gone"), KeyMissingException(), KeyPermanentlyInvalidatedException())
     private val corrupt = listOf(AEADBadTagException("damaged"), CorruptSealException("Empty"))

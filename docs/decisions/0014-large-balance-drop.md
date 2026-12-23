@@ -59,6 +59,7 @@ The held value, its time and a random run id are stored in the app's private sto
 
 - The tile shows the old balance, with "Balance looked wrong", for at least an hour after a real large spend.
 - A page that misreads the same non-zero value in two runs an hour apart is believed.
+- The wait uses the phone's clock. Moving the clock forward by an hour between two runs satisfies it.
 
 ## Related
 

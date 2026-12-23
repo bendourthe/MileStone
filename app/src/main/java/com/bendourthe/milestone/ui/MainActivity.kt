@@ -115,7 +115,8 @@ class MainActivity : ComponentActivity() {
             initializer {
                 SignInViewModel(
                     container.catalog,
-                    applyInteractive = container.syncManager::applyInteractive,
+                    applyInteractive = { id, result -> container.syncManager.applyInteractive(id, result) },
+                    applyCaptured = { id, result -> container.syncManager.applyInteractive(id, result, readBenefits = false) },
                     signOutProgram = { container.signOut(it) },
                     sharedSession = !container.profiles.supportsProfiles,
                     autoSignInStatuses = container.vault.statuses,
@@ -201,6 +202,8 @@ class MainActivity : ComponentActivity() {
     /** A benefit reminder opens its card's page, when that card is still stored (see [CardLinks]). */
     private fun openRequestedCard(intent: Intent?) {
         val container = (application as MileStoneApplication).container
+        // Reopened from Recents, Android sends the last intent again; that reminder was already answered.
+        if (intent != null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val card = CardLinks.cardOf(this, intent) { container.catalog.program(it) != null } ?: return
         lifecycleScope.launch {
             if (container.cards.observeCards(card.programId).first().any { it.key == card }) cardLinks.open(card)
