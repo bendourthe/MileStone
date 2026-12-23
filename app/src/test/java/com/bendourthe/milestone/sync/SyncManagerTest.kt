@@ -15,6 +15,7 @@ import com.bendourthe.milestone.ui.FakeAccounts
 import com.bendourthe.milestone.ui.FakeSessions
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -55,7 +56,8 @@ class SyncManagerTest {
     private val autoSignIn = mutableSetOf<String>()
     private val results = mutableListOf<Triple<String, SyncResult, RefreshReason?>>()
 
-    private fun TestScope.manager(scheduledBefore: suspend (Long) -> Long = { it }, runLog: SyncRunLog = SyncRunLog.UNLIMITED) = SyncManager(
+    private fun TestScope.manager(scheduledBefore: suspend (Long) -> Long = { it }, runLog: SyncRunLog = SyncRunLog.UNLIMITED,
+        held: HeldBalances = HeldBalances.NONE) = SyncManager(
         accounts = accounts,
         sessions = sessions,
         catalog = catalog,
@@ -78,6 +80,7 @@ class SyncManagerTest {
         scheduledBefore = scheduledBefore,
         onResult = { id, result, reason -> results += Triple(id, result, reason) },
         runLog = runLog,
+        heldBalances = held,
     )
 
     @Test
@@ -98,7 +101,8 @@ class SyncManagerTest {
         readBehavior = { delay(180_000); SyncResult.NeedsReconnect }
         behavior = { delay(180_000); SyncResult.Success(5_000) }
         manager().refreshAll(RefreshReason.SCHEDULED).join()
-        assertEquals(SyncManager.FETCH_TIMEOUT_MS * (ids.size / SyncManager.MAX_CONCURRENT_FETCHES), testScheduler.currentTime)
+        // Each timed-out read is read once more, with its own budget (v0.11.0, D6).
+        assertEquals(2 * SyncManager.FETCH_TIMEOUT_MS * (ids.size / SyncManager.MAX_CONCURRENT_FETCHES), testScheduler.currentTime)
         assertEquals(0, running)
         assertEquals(ids.size, accounts.syncWrites.size)
         assertTrue(accounts.syncWrites.all { it.second == SyncResult.Failure(FailureReason.Timeout) })
@@ -290,7 +294,8 @@ class SyncManagerTest {
         behavior = { delay(120_000); SyncResult.Success(1) }
         manager().refreshAll(RefreshReason.SCHEDULED).join()
         assertEquals(listOf(FailureReason.Timeout, FailureReason.Timeout, FailureReason.Timeout), listOf("p1", "p2", "p3").map { account(it).lastError })
-        assertEquals(listOf(base + 30_000, base + 30_000, base + 60_000), listOf("p1", "p2", "p3").map { account(it).lastAttemptEpochMs })
+        // Two run at a time and each is read twice; a second read queues behind p3's first one.
+        assertEquals(listOf(base + 60_000, base + 90_000, base + 90_000), listOf("p1", "p2", "p3").map { account(it).lastAttemptEpochMs })
     }
 
     @Test
@@ -404,7 +409,8 @@ class SyncManagerTest {
         }
         manager().refreshAll(RefreshReason.MANUAL).join()
         // p2 first observes the code challenge without credentials, then uses authorized support once.
-        assertEquals(listOf("p1", "p2", "p2", "p3"), fetches.sorted())
+        // p3 timed out, so it is read once more, still without a sign-in.
+        assertEquals(listOf("p1", "p2", "p2", "p3", "p3"), fetches.sorted())
         assertEquals(listOf("p2"), signIns)
     }
 
@@ -481,7 +487,7 @@ class SyncManagerTest {
         autoSignIn += listOf("p1", "p3")
         behavior = { delay(SyncManager.FETCH_TIMEOUT_MS + 1_000); SyncResult.Success(5_000) }
         manager().refreshAll(RefreshReason.KEEP_ALIVE).join()
-        assertEquals(listOf("p3"), fetches)
+        assertEquals("one read and its one retry", listOf("p3", "p3"), fetches)
         assertTrue(signIns.isEmpty())
     }
 
@@ -766,7 +772,7 @@ class SyncManagerTest {
         readBehavior = { SyncResult.Failure(FailureReason.Timeout) }
         manager().refreshAll(RefreshReason.MANUAL).join()
         assertTrue(signIns.isEmpty())
-        assertEquals(listOf("p1"), fetches)
+        assertEquals(listOf("p1", "p1"), fetches)
         assertEquals(FailureReason.Timeout, account("p1").lastError)
     }
 
@@ -786,7 +792,7 @@ class SyncManagerTest {
         autoSignIn += "delta"
         readBehavior = { SyncResult.Failure(FailureReason.Timeout) }
         manager().refreshAll(RefreshReason.SCHEDULED).join()
-        assertEquals(listOf("delta"), fetches)
+        assertEquals(listOf("delta", "delta"), fetches)
         assertTrue(signIns.isEmpty())
         assertEquals(FailureReason.Timeout, account("delta").lastError)
     }
@@ -958,4 +964,136 @@ class SyncManagerTest {
         assertFalse(manager.scheduledRunDue())
     }
 
+    /** Answers the n-th session read of p1 with the n-th result; the last one repeats. */
+    private fun reads(vararg results: SyncResult) {
+        var next = 0
+        readBehavior = { results[minOf(next++, results.lastIndex)] }
+    }
+
+    private val timeout = SyncResult.Failure(FailureReason.Timeout)
+
+    @Test fun aReadThatTimesOutIsReadOnceMoreInTheSameRun() = runTest {
+        connected("p1"); autoSignIn += "p1"
+        reads(timeout, SyncResult.Success(5_000))
+        manager().refreshAll(RefreshReason.SCHEDULED).join()
+        assertEquals(listOf("p1", "p1"), fetches)
+        assertEquals(5_000L, account("p1").balance)
+        assertEquals(1, accounts.syncWrites.size)
+    }
+
+    @Test fun aRetryThatLandsSignedOutKeepsTheTimeoutWhenASavedSignInCanFixIt() = runTest {
+        connected("p1"); autoSignIn += "p1"
+        reads(timeout, SyncResult.NeedsReconnect)
+        val manager = manager()
+        manager.refreshAll(RefreshReason.MANUAL).join()
+        assertEquals(FailureReason.Timeout, account("p1").lastError)
+        assertTrue("no password in the refresh that timed out", signIns.isEmpty())
+
+        // The next refresh signs in straight away: the session is known to have ended.
+        manager.refresh("p1", RefreshReason.MANUAL).join()
+        assertEquals(listOf("p1"), signIns)
+    }
+
+    @Test fun theUsersRetryThatTimesOutAndThenLandsSignedOutSaysSo() = runTest {
+        connected("p1"); autoSignIn += "p1"
+        reads(timeout, SyncResult.NeedsReconnect)
+        manager().readAgain("p1").join()
+        assertEquals(AccountStatus.NEEDS_RECONNECT, account("p1").status)
+        assertTrue(signIns.isEmpty())
+    }
+
+    @Test fun aRetryThatLandsSignedOutWithoutASavedSignInSaysSo() = runTest {
+        connected("p1")
+        reads(timeout, SyncResult.NeedsReconnect)
+        manager().refreshAll(RefreshReason.MANUAL).join()
+        assertEquals(AccountStatus.NEEDS_RECONNECT, account("p1").status)
+        assertTrue(signIns.isEmpty())
+    }
+
+    @Test fun aTimeoutDuringASignInIsNotRetried() = runTest {
+        connected("p1", status = AccountStatus.NEEDS_RECONNECT); autoSignIn += "p1"
+        reads(SyncResult.NeedsReconnect)
+        // The sign-in never answers: its own deadline ends it, whether it was typing or waiting for a code.
+        behavior = { delay(SyncManager.AUTO_SIGN_IN_TIMEOUT_MS * 2); SyncResult.Success(5_000) }
+        manager().refreshAll(RefreshReason.MANUAL).join()
+        assertEquals(listOf("p1", "p1"), fetches)
+        assertEquals(listOf("p1"), signIns)
+        assertEquals(FailureReason.Timeout, account("p1").lastError)
+    }
+
+    @Test fun aCancelDuringTheRetryWins() = runTest {
+        connected("p1")
+        var read = 0
+        readBehavior = { if (read++ == 0) timeout else { delay(10_000); SyncResult.Success(5_000) } }
+        val manager = manager()
+        val refresh = manager.refreshAll(RefreshReason.MANUAL)
+        advanceTimeBy(1_000)
+        assertEquals(2, fetches.size)
+        manager.cancel("p1")
+        refresh.join()
+        assertTrue(accounts.syncWrites.isEmpty())
+        assertEquals(0, running)
+    }
+
+    @Test fun onlyProgramsWhoseRefreshFinishedAreReportedAsFinished() = runTest {
+        connected("p1"); connected("p2")
+        behavior = { id -> if (id == "p2") delay(20_000); SyncResult.Success(5_000) }
+        var started = emptyList<String>()
+        var finished = emptyList<String>()
+        val manager = manager()
+        val refresh = manager.refreshAll(RefreshReason.SCHEDULED, finished = { finished = it }) { started = it }
+        advanceTimeBy(1_000)
+        manager.cancel("p2")
+        refresh.join()
+        assertEquals(listOf("p1", "p2"), started)
+        assertEquals(listOf("p1"), finished)
+    }
+
+    private fun TestScope.heldStore() = DataStoreHeldBalances(
+        androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            java.io.File.createTempFile("held", ".preferences_pb").also { it.delete(); it.deleteOnExit() }
+        })
+
+    @Test fun aLargeDropIsAppliedByALaterRunEvenAfterTheAppRestarted() = runTest {
+        connected("p1", balance = 100_000)
+        behavior = { SyncResult.Success(120) }
+        val held = heldStore()
+        manager(held = held).refreshAll(RefreshReason.KEEP_ALIVE).join()
+        assertEquals("a quiet keep-alive read is held too", 100_000L, account("p1").balance)
+        advanceTimeBy(HeldBalance.MIN_CONFIRM_MS / 2)
+        manager(held = held).refreshAll(RefreshReason.MANUAL).join()
+        assertEquals(FailureReason.Implausible, account("p1").lastError)
+        advanceTimeBy(HeldBalance.MIN_CONFIRM_MS / 2)
+        // A new manager stands for a restarted app: the held read is on the phone.
+        manager(held = held).refreshAll(RefreshReason.SCHEDULED).join()
+        assertEquals(120L, account("p1").balance)
+        assertEquals(AccountStatus.CONNECTED, account("p1").status)
+        assertEquals(setOf("p1"), held.appliedAt.first().keys)
+    }
+
+    @Test fun aPlausibleReadOrAnAttendedSignInEndsTheHold() = runTest {
+        for (end in listOf<suspend (SyncManager) -> Unit>(
+            { behavior = { SyncResult.Success(99_000) }; it.refreshAll(RefreshReason.MANUAL).join() },
+            { it.applyInteractive("p1", SyncResult.Success(99_000)) },
+        )) {
+            accounts.accounts.value = emptyList()
+            connected("p1", balance = 100_000)
+            val manager = manager(held = heldStore())
+            behavior = { SyncResult.Success(120) }
+            manager.refreshAll(RefreshReason.MANUAL).join()
+            advanceTimeBy(HeldBalance.MIN_CONFIRM_MS)
+            end(manager)
+            advanceTimeBy(HeldBalance.MIN_CONFIRM_MS)
+            behavior = { SyncResult.Success(120) }
+            manager.refreshAll(RefreshReason.MANUAL).join()
+            assertEquals(99_000L, account("p1").balance)
+        }
+    }
+
+    @Test fun aSavedSignInThePhoneCannotOpenShowsOnTheTileAndIsTriedAgainAfterItsWait() {
+        val unavailable = SyncResult.Failure(FailureReason.VaultUnavailable)
+        assertFalse(SyncManager.isQuietMiss(RefreshReason.KEEP_ALIVE, unavailable))
+        assertFalse(FailureReason.VaultUnavailable.isSignInStop)
+        assertEquals(FailureReason.VaultUnavailable, FailureReason.fromCode(FailureReason.VaultUnavailable.code))
+    }
 }

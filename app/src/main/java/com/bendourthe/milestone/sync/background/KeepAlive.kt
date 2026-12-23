@@ -174,7 +174,7 @@ class KeepAliveService : Service() {
                         // A scheduled run (alarm or app-open catch-up) returns only after every program's Benefits
                         // and Offers work, so the WebView host below is released last (ADR-0013).
                         container.syncManager.refreshAll(if (scheduled) RefreshReason.SCHEDULED else RefreshReason.KEEP_ALIVE,
-                            serviceHost = container.backgroundHost) { refreshed = it }.join()
+                            serviceHost = container.backgroundHost, finished = { refreshed = it }).join()
                     } finally {
                         container.scheduledRun = false
                     }

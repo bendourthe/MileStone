@@ -10,6 +10,7 @@ import com.bendourthe.milestone.domain.SettingsRepository
 import com.bendourthe.milestone.domain.SortMode
 import com.bendourthe.milestone.domain.usecase.DashboardEntry
 import com.bendourthe.milestone.domain.usecase.ObserveDashboard
+import com.bendourthe.milestone.sync.DataStoreHeldBalances
 import com.bendourthe.milestone.sync.ProgramSyncState
 import com.bendourthe.milestone.sync.RefreshPage
 import com.bendourthe.milestone.sync.RefreshTarget
@@ -53,6 +54,12 @@ data class TileUiState(
     val awaitingApproval: Boolean = false,
     /** The program texts codes and reading them is off; Retry's dialog suggests turning it on (D7). */
     val suggestTextReading: Boolean = false,
+    /** False when a paused sign-in was stored without its reason; the label then names none. */
+    val pauseReasonRecorded: Boolean = true,
+    /** The phone lost the key to the saved sign-in, so the user has to save it again. */
+    val saveSignInAgain: Boolean = false,
+    /** Says that a large drop was confirmed by a second read and applied (ADR-0014). */
+    val balanceNotice: String? = null,
 ) {
     val isSyncing: Boolean get() = syncStatus != null
 
@@ -97,6 +104,10 @@ class DashboardViewModel(
     savedSignIns: Flow<Set<String>> = flowOf(emptySet()),
     /** Programs whose saved sign-in reads texted codes; Retry suggests turning it on for the others (D7). */
     textReadingOn: Flow<Set<String>> = flowOf(emptySet()),
+    /** Programs whose saved sign-in this phone can no longer open. */
+    lostSignIns: Flow<Set<String>> = flowOf(emptySet()),
+    /** When each program's last confirmed large drop was applied (ADR-0014). */
+    appliedDrops: Flow<Map<String, Long>> = flowOf(emptyMap()),
     /** Reads a program again without signing in: Retry's Continue after a timeout (D7). */
     private val requestReadAgain: (programId: String) -> Unit = {},
     /** Records the user's tap for a program, so the sign-in it starts may choose app approval (ADR-0012, D5). */
@@ -128,9 +139,19 @@ class DashboardViewModel(
     private val messageChannel = Channel<String>(Channel.BUFFERED)
     val messages: Flow<String> = messageChannel.receiveAsFlow()
 
+    private class SignInFacts(val saved: Set<String>, val readsTexts: Set<String>, val lost: Set<String>)
+
+    private val signInFacts = combine(savedSignIns, textReadingOn, lostSignIns, ::SignInFacts)
+
     private val live: Flow<DashboardUiState> = settings.sortMode.flatMapLatest { mode ->
-        combine(observeDashboard(mode), syncState, savedSignIns, textReadingOn) { entries, sync, saved, texts ->
-            DashboardUiState(isLoading = false, sortMode = mode, tiles = entries.map { it.toTile(sync[it.program.programId], it.program.programId in saved, it.program.programId in texts) })
+        combine(observeDashboard(mode), syncState, signInFacts, appliedDrops) { entries, sync, facts, drops ->
+            DashboardUiState(isLoading = false, sortMode = mode, tiles = entries.map { entry ->
+                val id = entry.program.programId
+                entry.toTile(sync[id], id in facts.saved, id in facts.readsTexts).copy(
+                    saveSignInAgain = id in facts.lost && (sync[id] == null || sync[id] == ProgramSyncState.Idle),
+                    balanceNotice = DROP_APPLIED.takeIf { drops[id]?.let { clock() - it in 0 until DataStoreHeldBalances.NOTICE_MS } == true },
+                )
+            })
         }
     }
 
@@ -202,6 +223,7 @@ class DashboardViewModel(
         needsReconnect = account.status == AccountStatus.NEEDS_RECONNECT && !hasSavedSignIn && (sync == null || sync == ProgramSyncState.Idle),
         hasSavedSignIn = hasSavedSignIn,
         errorReason = account.lastError.takeIf { account.status == AccountStatus.ERROR && (sync == null || sync == ProgramSyncState.Idle) },
+        pauseReasonRecorded = account.pauseReasonRecorded,
         canSync = program.canSync,
         isConnected = account.status == AccountStatus.CONNECTED,
         typeLabel = program.balanceUnit.typeLabel,
@@ -209,11 +231,13 @@ class DashboardViewModel(
     )
 
     companion object {
+        const val DROP_APPLIED = "Balance re-checked and updated"
+
         /** After the refresh on opening MileStone: which of the [refreshed] programs are still not connected, and why. */
         fun openSummary(tiles: List<TileUiState>, refreshed: Set<String>): String? = tiles
             .filter { it.programId in refreshed && it.canSync && (it.needsReconnect || it.errorReason != null) }
             .takeIf { it.isNotEmpty() }
-            ?.joinToString(prefix = "Couldn't reconnect: ") { "${it.displayName} (${it.errorReason?.shortLabel() ?: "Sign in needed"})" }
+            ?.joinToString(prefix = "Couldn't reconnect: ") { "${it.displayName} (${it.errorReason?.note(it.pauseReasonRecorded)?.label ?: "Sign in needed"})" }
 
         fun lastUpdatedLabel(epochMs: Long?, nowEpochMs: Long): String =
             age(epochMs, nowEpochMs)?.let { "Last updated: $it" } ?: "Never"

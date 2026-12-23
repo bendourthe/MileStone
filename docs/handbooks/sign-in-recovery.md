@@ -22,7 +22,7 @@ A recognized username-first page can report that sign-in is required without typ
 
 ## Limits and Diagnostics
 
-Only active source work consumes its existing source deadline; queue waiting does not become a false issuer timeout. Each loaded or navigated page receives the actual remaining source budget, with the existing native-event delivery margin. Loading does not restart a full page window. A failed read or network request does not by itself prove that credentials are needed. Manual, scheduled and startup refreshes do not silently restart the whole authentication attempt. A program's existing data stays when the read does not finish. Password refusals stop saved-password attempts immediately, and repeated unfinished attempts stop automatic attempts until the owner requests another try. These limits do not establish issuer coverage. Logs record only program/host names, fixed step names and structural counts, never field values, codes, cookies or account balances. Debug diagnostics distinguish fixed prepared field roles from an acknowledged submission and report only whether the saved username, password and surname are present. Prepared roles do not establish that a password was submitted.
+Only active source work consumes its existing source deadline; queue waiting does not become a false issuer timeout. Each loaded or navigated page receives the actual remaining source budget, with the existing native-event delivery margin. Loading does not restart a full page window. A failed read or network request does not by itself prove that credentials are needed. Manual, scheduled and startup refreshes do not silently restart the whole authentication attempt. A session read that times out is read once more in the same run, with its own 30-second budget. That second read cannot sign in, and there is none when the run already started a sign-in or read the saved password; when it lands signed out, a program with a saved sign-in keeps the timeout and its Retry, no password is typed in that refresh (the Offers page included), and the next refresh signs in. The tile says signed out when no sign-in is saved, or when the user's own Retry ends this way. A program's existing data stays when the read does not finish. Password refusals stop saved-password attempts immediately, and repeated unfinished attempts stop automatic attempts until the owner requests another try. These limits do not establish issuer coverage. Logs record only program/host names, fixed step names and structural counts, never field values, codes, cookies or account balances. Debug diagnostics distinguish fixed prepared field roles from an acknowledged submission and report only whether the saved username, password and surname are present. Prepared roles do not establish that a password was submitted.
 
 A future issuer layout change must be tied to an observed step and a boundary regression before it is called repaired. Synthetic WebView tests establish the behavior of the covered structures, not live issuer acceptance. Capture already saved evidence first; request a new manual capture only when the required structure is absent and explain exactly what it adds.
 
@@ -75,9 +75,28 @@ The page script lists every method a verification page offers, after the page se
 
 ## Refusals and Robot Checks
 
-A refused password, a rejected code or a robot check pauses automatic sign-in for the program; an unfinished sign-in pauses on its third stop in a row. A refusal counts when an accessible error marker, or a short plain text saying the sign-in details were wrong, appeared or changed after the password was typed; standing text never counts. A stopped sign-in is delivered within 3 s even when the page stops answering, so a refusal never becomes a retryable timeout. A robot check is never solved; Kasada and a silent Turnstile cannot be seen by the page (known gap DF-42).
+A refused password, a rejected code or a robot check pauses automatic sign-in for the program; an unfinished sign-in pauses on its third stop in a row. A refusal counts when an accessible error marker, or a short plain text saying the sign-in details were wrong, appeared or changed after the password was typed; standing text never counts. A stopped sign-in is delivered within 3 s even when the page stops answering, so a refusal never becomes a retryable timeout. A robot check is never solved; Kasada and a silent Turnstile cannot be seen by the page (a known gap).
 
 A pause is lifted only by the user: Refresh on the Programs page or on the program's tile lifts every pause. A Benefits or Offers refresh lifts other pauses but skips a program paused after a refused password and shows "Sign-in paused: password refused. Refresh from Programs or update the password." ([ADR-0013](../decisions/0013-refresh-on-schedule-or-request.md)).
+
+A pause recorded before v0.9.0 has no stored reason. It keeps the protection of a refused password, but the tile and the notice say only "Sign-in paused", because the reason is not known.
+
+## Saved Sign-In Storage Failures
+
+Each saved sign-in is one sealed file, opened with a key in the Android Keystore. A failure to open it never stops MileStone from starting, and what happens to the file depends on the failure:
+
+| Failure | File | What the user sees |
+| --- | --- | --- |
+| Damaged file | Deleted, for that program only | "Sign-in needed" once the session ends |
+| The key store does not answer, or an unknown error | Kept and tried again later | "Saved sign-in unavailable" when a refresh needed it |
+| The key is gone for good | Every sealed file and the key are deleted | "Save sign-in again" on each affected tile |
+| The file opens but its content is not understood | Set aside, never deleted by the app until sign-out, removal or a new save | "Save sign-in again" |
+
+"Saved sign-in unavailable" is not a sign-in stop: nothing was typed, and the usual waiting time between attempts applies. A pause is also written as a plain `<program>.stopped` file next to the sealed one, which needs no key, so a refused password stays paused even when the key store fails at that moment. A new key is never created while sealed files exist, except when the user saves a sign-in after the old key was lost.
+
+## Large Balance Drops
+
+A read of 0, or one more than 90 percent below the saved balance, is held instead of shown. A later refresh run that reads the same value, at least 1 hour and at most 7 days after the first, applies it, and the tile says "Balance re-checked and updated" for 24 hours. A read of 0 is never applied by itself; a sign-in the user starts applies any value. Rules and limits: [ADR-0014](../decisions/0014-large-balance-drop.md).
 
 ## App Approval and Presence
 

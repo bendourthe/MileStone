@@ -19,7 +19,6 @@ import com.bendourthe.milestone.domain.CardRepository
 import com.bendourthe.milestone.domain.PeriodLength
 import com.bendourthe.milestone.domain.ReminderRecord
 import com.bendourthe.milestone.domain.ReminderSettings
-import com.bendourthe.milestone.ui.MainActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -136,11 +135,7 @@ class AndroidReminderNotifier(private val context: Context, private val locale: 
         val left = NumberFormat.getCurrencyInstance(Locale.US).format((benefit.remainingCents ?: 0) / 100.0)
         val open = PendingIntent.getActivity(
             context, benefit.stableKey.hashCode(),
-            Intent(context, MainActivity::class.java)
-                .setAction(ACTION_OPEN_CARD)
-                .putExtra(EXTRA_PROGRAM_ID, card.programId)
-                .putExtra(EXTRA_LAST_DIGITS, card.cardId)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+            CardLinks.intent(context, card.key),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val publicVersion = Notification.Builder(context, CHANNEL)
@@ -164,9 +159,6 @@ class AndroidReminderNotifier(private val context: Context, private val locale: 
         const val CHANNEL = "benefit_reminders_silent"
         private const val RETIRED_CHANNEL = "benefit_reminders"
         const val PUBLIC_TEXT = "A card benefit expires soon"
-        const val ACTION_OPEN_CARD = "com.bendourthe.milestone.action.OPEN_CARD"
-        const val EXTRA_PROGRAM_ID = "programId"
-        const val EXTRA_LAST_DIGITS = "lastDigits"
 
         /** Android 13+ needs the runtime permission; every version honors the app's notification switch. */
         fun notificationsAllowed(context: Context): Boolean {

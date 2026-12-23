@@ -40,6 +40,7 @@ class SyncManagerOffersTest {
     private var failOffers = false
     private var sessionDelayMs = 0L
     private var sessionRead: SyncResult = SyncResult.Success(10)
+    private val firstReads = ArrayDeque<SyncResult>()
     private var signInResult: SyncResult = SyncResult.Success(10)
     private val fetchSteps = mutableListOf<Boolean>()
     private var appliedResults = 0
@@ -48,7 +49,7 @@ class SyncManagerOffersTest {
         override suspend fun <T> withAttachedWebView(block: suspend (WebView) -> T): T = error("Source stub owns no browser")
     }
     private fun TestScope.manager(automation: OffersAutomation? = null, benefitsEnabled: Boolean = true, cardRepository: CardRepository = cards, automaticSignIn: Boolean = false) = SyncManager(accounts, sessions, FakeCatalog(listOf(program)),
-        source = { _, _, _, signIn -> fetchSteps += signIn; if (sessionDelayMs > 0) delay(sessionDelayMs); if (signIn) signInResult else sessionRead },
+        source = { _, _, _, signIn -> fetchSteps += signIn; if (sessionDelayMs > 0) delay(sessionDelayMs); if (signIn) signInResult else firstReads.removeFirstOrNull() ?: sessionRead },
         canSignInAutomatically = { automaticSignIn }, scope = backgroundScope, host = { Host },
         onResult = { _, _, _ -> appliedResults++ },
         clock = { 1000 + testScheduler.currentTime }, elapsed = { testScheduler.currentTime },
@@ -240,6 +241,17 @@ class SyncManagerOffersTest {
         advanceTimeBy(1_000); runCurrent(); normal.join(); offers.join()
         assertEquals(listOf(false), fetchSteps)
         assertEquals(listOf("offers"), events)
+    }
+
+    @Test fun anOffersRefreshThatTimesOutAndThenFindsTheSessionEndedSignsInOnlyNextTime() = runTest {
+        connected()
+        firstReads += listOf(SyncResult.Failure(FailureReason.Timeout), SyncResult.NeedsReconnect)
+        val manager = manager(benefitsEnabled = false, automaticSignIn = true)
+        manager.refreshOffers("chase").join()
+        assertEquals("read twice, no password", listOf(false, false), fetchSteps)
+
+        manager.refreshOffers("chase").join()
+        assertEquals("the next refresh signs in", listOf(false, false, true), fetchSteps)
     }
 
     @Test fun noOffersAdapterStartsNoSessionWork() = runTest {

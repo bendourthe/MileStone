@@ -40,6 +40,8 @@ data class BenefitsRead(
     val terms: Map<String, Map<String, String>> = emptyMap(),
     /** Connection-based programs: benefit terms per binding hash. */
     val bindingTerms: Map<String, Map<String, String>> = emptyMap(),
+    /** Trackers from a page that did not show them all, per card: kept only for a card with none stored (DF-42). */
+    val partialTrackers: Map<String, List<BenefitDraft>> = emptyMap(),
 ) {
     fun sectionsOf(lastDigits: String): Set<BenefitSection> = sections[lastDigits] ?: ALL_SECTIONS
 

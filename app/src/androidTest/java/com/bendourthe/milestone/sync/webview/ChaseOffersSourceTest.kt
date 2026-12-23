@@ -3,6 +3,7 @@ package com.bendourthe.milestone.sync.webview
 import android.content.Context
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -29,6 +30,8 @@ import org.junit.runner.RunWith
 import java.io.ByteArrayInputStream
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class ChaseOffersSourceTest {
@@ -416,5 +419,30 @@ class ChaseOffersSourceTest {
             assertEquals(2, store.observeOffers(cards[0]).first().additionHistory.size)
             assertEquals(2, store.observeOffers(cards[1]).first().additionHistory.size)
         } finally { db.close() }
+    }
+
+    companion object {
+        /**
+         * Starts WebView once before the first test. After a cold boot its start-up took longer than the 15 s the reader
+         * waits for the account list, so whichever test ran first failed (MT-2). `about:blank` needs no network, and the
+         * latch is awaited on the instrumentation thread, so the main thread stays free to finish the load.
+         */
+        @BeforeClass @JvmStatic fun warmUpWebView() {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val loaded = CountDownLatch(1)
+            lateinit var view: WebView
+            instrumentation.runOnMainSync {
+                view = WebView(instrumentation.targetContext)
+                view.webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(webView: WebView, url: String) { loaded.countDown() }
+                }
+                view.loadUrl("about:blank")
+            }
+            try {
+                assertTrue("WebView warm-up page did not load in 30 s", loaded.await(30, TimeUnit.SECONDS))
+            } finally {
+                instrumentation.runOnMainSync { view.destroy() }
+            }
+        }
     }
 }

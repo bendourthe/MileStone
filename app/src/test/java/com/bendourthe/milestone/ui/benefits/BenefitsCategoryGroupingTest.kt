@@ -2,13 +2,13 @@ package com.bendourthe.milestone.ui.benefits
 
 import com.bendourthe.milestone.data.catalog.StaticCatalogRepository
 import com.bendourthe.milestone.domain.*
+import com.bendourthe.milestone.testing.MainDispatcherRule
 import com.bendourthe.milestone.ui.FakeAccounts
 import com.bendourthe.milestone.ui.FakeCards
 import com.bendourthe.milestone.ui.offers.OffersBrowsing
 import com.bendourthe.milestone.ui.search.SearchUiState
 import com.bendourthe.milestone.ui.search.SearchViewModel
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,11 +19,8 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.test.resetMain
-import org.junit.After
 import org.junit.Assert.*
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 import java.time.LocalDate
@@ -40,8 +37,7 @@ class BenefitsCategoryGroupingTest {
     private val catalog = StaticCatalogRepository()
     private val mainDispatcher = UnconfinedTestDispatcher()
 
-    @Before fun setUp() { Dispatchers.setMain(mainDispatcher) }
-    @After fun tearDown() { Dispatchers.resetMain() }
+    @get:Rule val main = MainDispatcherRule(mainDispatcher)
 
     private fun amexProgram() = catalog.program("amex")!!
     private fun chaseProgram() = catalog.program("chase")!!

@@ -122,6 +122,9 @@ class ChaseBenefitsFixtureTest {
         return if (inventoryOnly) source(connections).readInventory(program, host, 120_000) else source(connections).read(program, host, 120_000)
     }
 
+    private fun termsPanelCounts(log: File): List<String> =
+        Regex("termsPanels=(\\d+)").findAll(if (log.exists()) log.readText() else "").map { it.groupValues[1] }.toList()
+
     private val personal = Connection("chase", "chase", CardSegment.PERSONAL, 0, 1)
     private val business = Connection("chase_2", "chase", CardSegment.BUSINESS, 1, 2)
 
@@ -184,10 +187,19 @@ class ChaseBenefitsFixtureTest {
     @Test
     fun followsTheOwnerPathListsCardsAndReadsEachCard() = runBlocking {
         variants += "two"
+        val log = File(app.cacheDir, "chase-fixture.log").apply { delete() }
+        com.bendourthe.milestone.DiagnosticLog.init(log)
 
-        val read = read(listOf(personal))
+        val read = try {
+            read(listOf(personal))
+        } finally {
+            com.bendourthe.milestone.DiagnosticLog.init(File(app.noBackupFilesDir, "diagnostics.log"))
+        }
 
         assertNull(read.stop)
+        // The page keeps one terms panel, for the selected card (DF-1 waits for a logged count above 1).
+        kotlinx.coroutines.withTimeout(5_000) { while (termsPanelCounts(log).size < 2) kotlinx.coroutines.delay(50) }
+        assertEquals(listOf("1", "1"), termsPanelCounts(log))
         val inventory = read.inventories.single()
         assertTrue(inventory.complete)
         assertEquals(listOf("Synthetic Reserve", "Synthetic Freedom"), inventory.cards.map { it.name })

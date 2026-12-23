@@ -50,6 +50,8 @@ data class SearchEntry(
     val progress: Float? = null,
     val amounts: String? = null,
     val inlineProgressAmounts: Boolean = false,
+    /** Why a credit shows no amounts, as on its card page. */
+    val missingAmountsReason: String? = null,
 ) {
     val kind: SearchKind get() = when (target) {
         is SearchTarget.ProgramTarget -> SearchKind.PROGRAM

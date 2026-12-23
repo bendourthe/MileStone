@@ -42,6 +42,9 @@ import com.bendourthe.milestone.ui.components.ProgramBadge
 private const val SIGN_IN_NEEDED = "Sign-in needed"
 private const val SIGN_IN_NEEDED_DETAILS =
     "MileStone has no saved sign-in it can use for this program. Tap to sign in once; after that it signs in by itself."
+private const val SAVE_AGAIN = "Save sign-in again"
+private const val SAVE_AGAIN_DETAILS =
+    "This phone can no longer open the sign-in you saved for this program. Tap to save it again; until then MileStone cannot sign in by itself."
 
 /** Pulses while a sync runs, so the tile says what is happening without a spinner of its own. */
 @Composable
@@ -95,8 +98,11 @@ fun ProgramTile(
                     // Same style as Approve sign-in; the outlined style's label measured 3.0:1 on the tile.
                     tile.errorReason?.retryAction() != null ->
                         androidx.compose.material3.FilledTonalButton(onClick = { retrying = true }) { Text("Retry") }
-                    tile.errorReason != null -> SyncErrorChip(tile.errorReason, tile.displayName, onErrorClick)
+                    tile.errorReason != null -> tile.errorReason.note(tile.pauseReasonRecorded).let { SyncErrorChip(it.label, it.details, tile.displayName, onErrorClick) }
+                    tile.saveSignInAgain -> SyncErrorChip(SAVE_AGAIN, SAVE_AGAIN_DETAILS, tile.displayName, onErrorClick)
                     tile.needsReconnect && tile.canSync -> SyncErrorChip(SIGN_IN_NEEDED, SIGN_IN_NEEDED_DETAILS, tile.displayName, onErrorClick)
+                    tile.balanceNotice != null ->
+                        Text(tile.balanceNotice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Text(

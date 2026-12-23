@@ -214,6 +214,9 @@ class ChaseBenefitsReaderTest {
         val withFacts = BridgeProtocol.parse(benefits.replace("\"reason\":\"stable\"",
             "\"reason\":\"stable\",\"skipTag\":4,\"noAmount\":2,\"noPage\":0,\"noGauge\":1,\"unsteady\":\"Lyft\""), "n", pageUrl = page, benefits = spec) as BridgeMessage.ChaseBenefits
         assertEquals("skipTag=4 noAmount=2 noPage=0 noGauge=1 unsteady=0", withFacts.visitFacts)
+        fun panels(value: String) = (BridgeProtocol.parse(benefits.replace("\"reason\":\"stable\"",
+            "\"reason\":\"stable\",\"termsPanels\":$value"), "n", pageUrl = page, benefits = spec) as BridgeMessage.ChaseBenefits).termsPanels
+        assertEquals(listOf(2, 0, 0), listOf(panels("2"), panels("201"), panels("\"Lyft\"")))
         val overExpanded = BridgeProtocol.parse(benefits.replace("\"reason\":\"stable\"",
             "\"reason\":\"stable\",\"expanded\":13"), "n", pageUrl = page, benefits = spec) as BridgeMessage.ChaseBenefits
         assertEquals(0, overExpanded.expanded)

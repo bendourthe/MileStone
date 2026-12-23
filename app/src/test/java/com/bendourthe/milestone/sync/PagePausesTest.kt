@@ -39,4 +39,11 @@ class PagePausesTest {
     @Test fun programsOutsideThePageAreLeftAlone() {
         assertEquals(PagePauses(emptySet(), emptySet()), PagePauses.of(RefreshPage.BENEFITS, listOf("marriott"), blocked, accounts))
     }
+
+    @Test fun theNoticeNamesARefusedPasswordOnlyWhenThatReasonWasRecorded() {
+        val legacy = account("delta", null, FailureReason.PasswordRefused)
+        assertEquals(PagePauses.REFUSED_NOTICE, PagePauses.notice(setOf("chase"), accounts))
+        assertEquals(PagePauses.PAUSED_NOTICE, PagePauses.notice(setOf("delta"), listOf(legacy)))
+        assertEquals(PagePauses.PAUSED_NOTICE, PagePauses.notice(setOf("chase", "delta"), accounts + legacy))
+    }
 }

@@ -3,9 +3,9 @@ package com.bendourthe.milestone.ui.benefits
 import androidx.lifecycle.ViewModelStore
 import com.bendourthe.milestone.data.catalog.StaticCatalogRepository
 import com.bendourthe.milestone.domain.*
+import com.bendourthe.milestone.testing.MainDispatcherRule
 import com.bendourthe.milestone.ui.FakeAccounts
 import com.bendourthe.milestone.ui.FakeCards
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.*
 import org.junit.After
 import org.junit.Assert.*
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -24,8 +24,8 @@ import org.robolectric.RobolectricTestRunner
 class BenefitsRefreshCountTest {
     private val main = StandardTestDispatcher()
     private val models = ViewModelStore()
-    @Before fun prepare() { Dispatchers.setMain(main) }
-    @After fun close() { models.clear(); Dispatchers.resetMain() }
+    @get:Rule val mainRule = MainDispatcherRule(main)
+    @After fun close() { models.clear() }
 
     @Test fun refreshCountsFollowCardMetadataWithoutReadingBenefitRows() = runTest {
         val accounts = FakeAccounts()

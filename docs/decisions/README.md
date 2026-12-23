@@ -17,3 +17,4 @@ Architecture decision records for MileStone are stored in this folder. Each reco
 | [ADR-0011](0011-card-library-and-purchase-recommendations.md) | Card Library and Purchase Recommendations | Accepted |
 | [ADR-0012](0012-background-sign-in-and-method-fallback.md) | Background Sign-In and Verification Method Fallback | Accepted |
 | [ADR-0013](0013-refresh-on-schedule-or-request.md) | Refresh on Schedule or Request | Accepted |
+| [ADR-0014](0014-large-balance-drop.md) | Large Balance Drop | Accepted |

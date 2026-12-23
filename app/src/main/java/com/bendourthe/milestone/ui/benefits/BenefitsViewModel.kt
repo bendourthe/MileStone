@@ -547,7 +547,7 @@ class BenefitsViewModel(
                 found != null -> copy(terms = found.terms, termsReadLabel = "Details read " +
                     Instant.ofEpochMilli(found.readEpochMs).atZone(zone).toLocalDate().format(DateTimeFormatter.ofPattern("MMM d, yyyy", locale)))
                 terms.isEmpty() -> copy(canLoadTerms = true)
-                else -> copy(termsNote = "${issuer.ifBlank { "The issuer" }} does not publish terms for this benefit")
+                else -> copy(termsNote = "No terms found for this benefit on ${issuer.ifBlank { "the issuer" }}'s terms page")
             }
         }
 

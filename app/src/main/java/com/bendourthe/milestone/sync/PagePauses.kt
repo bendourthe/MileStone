@@ -11,6 +11,11 @@ import com.bendourthe.milestone.domain.SignInStopReason
 data class PagePauses(val lift: Set<String>, val skip: Set<String>) {
     companion object {
         const val REFUSED_NOTICE = "Sign-in paused: password refused. Refresh from Programs or update the password."
+        const val PAUSED_NOTICE = "Sign-in paused. Refresh from Programs or update the saved sign-in."
+
+        /** The notice for the [skipped] programs: it names a refused password only when each one's reason was recorded. */
+        fun notice(skipped: Set<String>, accounts: List<LoyaltyAccount>): String =
+            if (skipped.all { id -> accounts.any { it.programId == id && it.pauseReasonRecorded } }) REFUSED_NOTICE else PAUSED_NOTICE
 
         /**
          * The Programs page, like a tile's Refresh, is the user asking to try again and lifts every pause. The Benefits

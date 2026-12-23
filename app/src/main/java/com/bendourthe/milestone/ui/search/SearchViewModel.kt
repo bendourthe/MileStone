@@ -74,7 +74,8 @@ internal class SearchSnapshotFactory(private val clock: () -> Long, private val 
                         aliases[item.key].orEmpty().flatMap { it.sourceTitles }.distinct(),
                         freshness,
                         item.completed, item.period, displayOrder++, item.enrollment, cardDigits = card.lastDigits,
-                        progress = item.progress, amounts = item.amounts, inlineProgressAmounts = item.inlineProgressAmounts))
+                        progress = item.progress, amounts = item.amounts, inlineProgressAmounts = item.inlineProgressAmounts,
+                        missingAmountsReason = item.missingAmountsReason))
                 } }
                 input.offers[card.key]?.let { sourceOffers ->
                     val note = when (sourceOffers.status) {

@@ -9,10 +9,12 @@ import com.bendourthe.milestone.sync.BalanceSource
 import com.bendourthe.milestone.sync.SignInContext
 import com.bendourthe.milestone.sync.WebViewHost
 import com.bendourthe.milestone.sync.mfa.VerificationMethod
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import com.bendourthe.milestone.sync.extract.BridgeEvent
 import com.bendourthe.milestone.sync.extract.SignInStop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 /**
  * Refreshes a connected program in a hidden WebView that reuses the program's session profile. With a saved
@@ -54,12 +56,15 @@ class HeadlessWebViewBalanceSource(
             )
             try {
                 bridge.start()
-                bridge.events.first().also { succeeded = bridge.succeededMethod }
+                bridge.events.first().also {
+                    succeeded = bridge.succeededMethod
+                    // Recorded even when the refresh is cancelled now, or the refused password would be typed again.
+                    if (it is BridgeEvent.AutoSignInStopped) withContext(NonCancellable) { onAutoSignInStopped(program.programId, it.why) }
+                }
             } finally {
                 bridge.destroy(destroyWebView = false)
             }
         }
-        if (event is BridgeEvent.AutoSignInStopped) onAutoSignInStopped(program.programId, event.why)
         if (event is BridgeEvent.Extracted) succeeded?.let { onMethodSucceeded(program.programId, it) }
         return toSyncResult(event)
     }
