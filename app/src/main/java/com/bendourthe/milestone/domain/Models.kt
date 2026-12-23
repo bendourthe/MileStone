@@ -235,6 +235,9 @@ sealed class FailureReason(val code: String) {
      */
     data object Interrupted : FailureReason("interrupted")
 
+    /** The phone could not open the saved sign-in, so nothing was typed. Not a sign-in stop: it is tried again later. */
+    data object VaultUnavailable : FailureReason("vault_unavailable")
+
     /** A stopped automatic sign-in, as opposed to a failure reading the balance. */
     val isSignInStop: Boolean get() = this == PasswordRefused || this == CodeMissing || this == VerificationRequired ||
         this == SignInUnfinished || this == ChallengeShown || this == UnknownStep || this == CodeRejected || this == ApprovalNeeded
@@ -260,6 +263,7 @@ sealed class FailureReason(val code: String) {
             CodeRejected.code -> CodeRejected
             Interrupted.code -> Interrupted
             ApprovalNeeded.code -> ApprovalNeeded
+            VaultUnavailable.code -> VaultUnavailable
             else -> Unexpected
         }
     }
@@ -305,6 +309,9 @@ data class LoyaltyAccount(
             FailureReason.ChallengeShown -> SignInStopReason.CHALLENGE
             else -> SignInStopReason.REFUSED
         }
+
+    /** False when [pauseReason] is only the safe reading of a pause stored without a reason, so no label states it as fact. */
+    val pauseReasonRecorded: Boolean get() = signInStopReason != null
 }
 
 /** Why an automatic sign-in stopped, as the account record keeps it (ADR-0012). */

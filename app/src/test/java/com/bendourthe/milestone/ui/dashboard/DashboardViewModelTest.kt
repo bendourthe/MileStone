@@ -3,9 +3,11 @@ package com.bendourthe.milestone.ui.dashboard
 import app.cash.turbine.test
 import com.bendourthe.milestone.domain.AccountStatus
 import com.bendourthe.milestone.domain.FailureReason
+import com.bendourthe.milestone.domain.SignInStopReason
 import com.bendourthe.milestone.domain.SortMode
 import com.bendourthe.milestone.domain.SyncResult
 import com.bendourthe.milestone.domain.usecase.ObserveDashboard
+import com.bendourthe.milestone.sync.DataStoreHeldBalances
 import com.bendourthe.milestone.sync.ProgramSyncState
 import com.bendourthe.milestone.testing.MainDispatcherRule
 import com.bendourthe.milestone.ui.FakeAccounts
@@ -14,6 +16,7 @@ import com.bendourthe.milestone.ui.awaitUntil
 import com.bendourthe.milestone.ui.testCatalog
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -206,5 +209,40 @@ class DashboardViewModelTest {
         assertEquals("Last updated: 3 h ago", DashboardViewModel.lastUpdatedLabel(now - 3 * 3_600_000, now))
         assertEquals("Last updated: 2 d ago", DashboardViewModel.lastUpdatedLabel(now - 2 * 86_400_000, now))
         assertEquals("Never", DashboardViewModel.lastUpdatedLabel(null, now))
+    }
+
+    @Test
+    fun aPauseStoredWithoutAReasonIsNotLabeledAsARefusedPassword() {
+        assertEquals("Sign-in paused", FailureReason.PasswordRefused.note(pauseReasonRecorded = false).label)
+        assertEquals("Password refused", FailureReason.PasswordRefused.note(pauseReasonRecorded = true).label)
+        assertEquals("Timed out", FailureReason.Timeout.note(pauseReasonRecorded = false).label)
+    }
+
+    @Test
+    fun theTileCarriesWhetherThePauseReasonWasRecorded() = runTest(dispatcher) {
+        accounts.addAccount("hilton", AccountStatus.CONNECTED, now)
+        accounts.addAccount("amex", AccountStatus.CONNECTED, now)
+        accounts.accounts.value = accounts.accounts.value.map {
+            it.copy(status = AccountStatus.ERROR, lastError = FailureReason.PasswordRefused,
+                signInStopReason = SignInStopReason.REFUSED.takeIf { _ -> it.programId == "hilton" })
+        }
+        viewModel().uiState.test {
+            val recorded = awaitUntil { it.tiles.size == 2 }.tiles.associate { it.programId to it.pauseReasonRecorded }
+            assertEquals(mapOf("hilton" to true, "amex" to false), recorded)
+        }
+    }
+
+    @Test
+    fun anAppliedDropAndALostSignInShowOnTheirTiles() = runTest(dispatcher) {
+        listOf("hilton", "amex", "delta").forEach { accounts.addAccount(it, AccountStatus.CONNECTED, now) }
+        val model = DashboardViewModel(testCatalog, ObserveDashboard(accounts, testCatalog), settings, accounts, sync, { now }, Locale.US,
+            lostSignIns = flowOf(setOf("amex")),
+            appliedDrops = flowOf(mapOf("hilton" to now - 60_000, "delta" to now - DataStoreHeldBalances.NOTICE_MS)))
+        model.uiState.test {
+            val tiles = awaitUntil { it.tiles.size == 3 }.tiles.associateBy { it.programId }
+            assertEquals("Balance re-checked and updated", tiles.getValue("hilton").balanceNotice)
+            assertNull("a day later the note is gone", tiles.getValue("delta").balanceNotice)
+            assertEquals(listOf("amex"), tiles.values.filter { it.saveSignInAgain }.map { it.programId })
+        }
     }
 }

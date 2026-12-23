@@ -187,7 +187,7 @@ class ChaseBenefitsTilesTest {
 
     private object NoVault : com.bendourthe.milestone.data.credentials.CredentialVault {
         override val statuses = kotlinx.coroutines.flow.MutableStateFlow(emptyMap<String, com.bendourthe.milestone.data.credentials.AutoSignInStatus>())
-        override suspend fun usable(programId: String) = null
+        override suspend fun usable(programId: String) = com.bendourthe.milestone.data.credentials.VaultRead.None
         override suspend fun save(programId: String, credentials: com.bendourthe.milestone.data.credentials.Credentials, readTexts: Boolean) = Unit
         override suspend fun delete(programId: String) = Unit
         override suspend fun block(programId: String) = Unit

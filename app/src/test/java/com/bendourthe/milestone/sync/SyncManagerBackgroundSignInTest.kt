@@ -319,4 +319,25 @@ class SyncManagerBackgroundSignInTest {
         assertTrue(signIns.isEmpty())
         assertEquals(BackgroundSignInPolicy.OUTCOME_LATE, sessions.records["p1"]?.reSignInOutcome)
     }
+
+    @Test
+    fun aKeepAliveReadThatTimesOutIsReadOnceMoreAndNeverSignsIn() = runTest {
+        connected()
+        var reads = 0
+        read = { if (reads++ == 0) SyncResult.Failure(FailureReason.Timeout) else SyncResult.NeedsReconnect }
+        build().refreshAll(RefreshReason.KEEP_ALIVE).join()
+        assertEquals(2, reads)
+        assertTrue(signIns.isEmpty())
+        // The session end was not claimed, so the next round may still sign in once.
+        assertEquals(false, sessions.records["p1"]?.reSignInTried)
+    }
+
+    @Test
+    fun aBackgroundSignInThatTimesOutAsksForThePasswordOnlyOnce() = runTest {
+        connected()
+        signIn = { delay(SyncManager.AUTO_SIGN_IN_TIMEOUT_MS * 2); SyncResult.Success(5_000) }
+        build().refreshAll(RefreshReason.KEEP_ALIVE).join()
+        assertEquals(1, signIns.size)
+        assertEquals("timeout", sessions.records["p1"]?.reSignInOutcome)
+    }
 }

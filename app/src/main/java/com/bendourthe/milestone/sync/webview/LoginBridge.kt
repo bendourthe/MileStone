@@ -270,7 +270,12 @@ class LoginBridge(
             BridgeAction.NavigateToDashboard -> webView.loadUrl(program.dashboardUrl)
             BridgeAction.NavigateToLogin -> webView.loadUrl(program.loginUrl)
             BridgeAction.FillCredentials -> scope.launch {
-                val saved = autoSignIn.credentials()
+                val saved = try {
+                    autoSignIn.credentials()
+                } catch (_: VaultUnavailableException) {
+                    handle(session.vaultUnavailable(), reply)
+                    return@launch
+                }
                 if (saved == null) {
                     handle(session.credentialsUnavailable(), reply)
                 } else {

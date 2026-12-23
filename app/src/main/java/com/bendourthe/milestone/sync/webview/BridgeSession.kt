@@ -282,6 +282,10 @@ class BridgeSession(
     /** The saved sign-in vanished between the decision and the lookup. */
     fun credentialsUnavailable(): BridgeAction? = if (headless) finish(BridgeEvent.LoginRequired) else null
 
+    /** A sign-in is saved but the phone could not open it, which says nothing about the program's session. */
+    fun vaultUnavailable(): BridgeAction? =
+        if (headless) finish(BridgeEvent.Failed(com.bendourthe.milestone.domain.FailureReason.VaultUnavailable)) else null
+
     fun codeCommand(code: String): String? {
         awaitingCode = false
         return nonce?.takeIf { !finished }?.let { BridgeProtocol.codeCommand(it, code) }

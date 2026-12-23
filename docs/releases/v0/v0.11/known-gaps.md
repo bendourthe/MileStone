@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-22
-**Open items**: 46
+**Open items**: 41
 
 ## v0.11.0
 
@@ -12,7 +12,7 @@
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 38 | 9 |
+| Deferred (DF) | 33 | 14 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 2 | 2 |
@@ -471,77 +471,6 @@
 - **Migrated from**: v0.10.0#DF-23 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-18 - Legacy G21
-
-- **Legacy ID**: G21
-- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
-- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G21); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
-
-| G21 | A real balance drop of more than 90% (spending nearly all points) is never accepted by a background or manual refresh: `checkPlausible` keeps the old balance as `Implausible`, and only an attended sign-in applies it. | Accept a repeated identical low read, or show the new value with a confirm action. | Tier 3 review; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
-
-- **Migrated from**: v0.4.0#DF-16 on 2026-11-20 (reason: user-deferred)
-- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
-
-- **Migrated from**: v0.5.0#DF-16 on 2026-11-21 (reason: user-deferred)
-- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
-
-- **Migrated from**: v0.6.0#DF-16 on 2026-12-01 (reason: user-deferred)
-- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
-
-- **Migrated from**: v0.7.0#DF-16 on 2026-12-11 (reason: user-deferred)
-- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
-
-- **Carried from**: v0.8.0#DF-16 on 2026-12-12
-
-- **Migrated from**: v0.8.1#DF-56 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-16 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-24 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### DF-19 - Legacy G22
-
-- **Legacy ID**: G22
-- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
-- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G22); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
-
-| G22 | Sign-in edge cases from the Tier 3 hostile review, not reproduced: a refusal the site shows only in a plain element or on the username box is not recognized, so the password may be pressed again and stops as unfinished (blocked on the third); a refusal whose diagnostics callback never returns can end as a retryable timeout without blocking; a standing alert on the page after a sign-in can count as refused; a transient Keystore error deletes the saved sign-in; the opening summary can list a program whose refresh was cancelled. | Watch the diagnostics file for these shapes; fix each with a fixture when one appears on a live site. | Tier 3 review; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
-
-- **v0.9.0 Phase 8 (2026-12-16)**: three of the five cases are fixed with fixtures.
-  - A refusal shown only as plain text or under the username box now counts as refused when it appeared after the sign-in was typed: `refused-plain-text.html` and `refused-username-box.html`, with `standing-help-text-signin.html` proving that standing text never counts.
-  - A refusal whose diagnostics callback never returns is now delivered after 3 s: `refused-diagnostics-hang.html`.
-  - A standing alert judged refused was already covered by `standing-notice-signin.html` and `refused-in-standing-notice.html`.
-  - Still open and out of the plan's scope: a transient Keystore error deletes the saved sign-in (a vault change), and the opening summary can list a cancelled refresh (a dashboard change).
-- **Migrated from**: v0.4.0#DF-17 on 2026-11-20 (reason: user-deferred)
-- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
-
-- **Migrated from**: v0.5.0#DF-17 on 2026-11-21 (reason: user-deferred)
-- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
-
-- **Migrated from**: v0.6.0#DF-17 on 2026-12-01 (reason: user-deferred)
-- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
-
-- **Migrated from**: v0.7.0#DF-17 on 2026-12-11 (reason: user-deferred)
-- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
-
-- **Carried from**: v0.8.0#DF-17 on 2026-12-12
-
-- **Migrated from**: v0.8.1#DF-57 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-17 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-25 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
 #### DF-20 - Legacy G23
 
 - **Legacy ID**: G23
@@ -672,39 +601,6 @@
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
 - **Migrated from**: v0.10.0#DF-31 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### DF-26 - Legacy G34
-
-- **Legacy ID**: G34
-- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
-- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G34); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
-
-| G34 | During an all-programs refresh on 2026-11-12, Marriott Bonvoy and Hilton Honors stopped as `Timed out`; one or two manual refreshes then read them. A timed-out read is not retried by itself, and the owner expects it to be. | Read the diagnostics lines of the next such stop, then retry a timed-out read once within the same refresh if the cause is transient. | v0.3.0 Phase 1 owner session (BG); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
-
-- **Migrated from**: v0.4.0#DF-24 on 2026-11-20 (reason: user-deferred)
-- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
-
-- **Migrated from**: v0.5.0#DF-24 on 2026-11-21 (reason: user-deferred)
-- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
-
-- **Migrated from**: v0.6.0#DF-24 on 2026-12-01 (reason: user-deferred)
-- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
-
-- **Migrated from**: v0.7.0#DF-24 on 2026-12-11 (reason: user-deferred)
-- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
-
-- **Carried from**: v0.8.0#DF-24 on 2026-12-12
-
-- **Migrated from**: v0.8.1#DF-64 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-24 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-32 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 #### DF-27 - Legacy G35
@@ -1116,19 +1012,6 @@
 - **Migrated from**: v0.10.0#DF-49 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-44 - Erasing a session profile that was never created can crash in WebView
-
-- **Source phase**: v0.9.0 Phase 5 (T020, functional check of the debug end-session receiver)
-- **Plan reference**: docs/archives/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 5.2 debug receiver
-- **Reason**: On the API 36 test emulator, `ProfileStore.getProfile` for a program whose profile was never created threw a `NullPointerException` inside WebView (`ProfileImpl.<init>`) instead of returning null, and the process died. The debug receiver now checks `profileNames()` first. `SessionProfiles.signOut` calls the same `clearProfileData` without that check; whether a signed-out program can lack a profile, and whether the crash also happens once WebView is loaded in the process, was not established.
-- **Suggested next step**: Add an instrumented test that signs out a program whose profile was never created; if it crashes, check `profileNames()` in `WebViewProfileBackend.clearProfileData`.
-
-- **Migrated from**: v0.9.0#DF-43 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-50 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
 #### DF-45 - Emailed sign-in codes are not read
 
 - **Source phase**: v0.9.0 Phase 6 (T023, decision 6.1)
@@ -1140,19 +1023,6 @@
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
 - **Migrated from**: v0.10.0#DF-51 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### DF-46 - A pause from before v0.9.0 reads as "Password refused"
-
-- **Source phase**: v0.9.0 Phase 9, owner acceptance (interim report 2026-12-17)
-- **Plan reference**: docs/archives/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 1.3 ("legacy blocks read as refused")
-- **Reason**: A sign-in paused before v0.9.0 has no recorded reason, and `LoyaltyAccount.pauseReason` reads it as REFUSED, so Hilton's tile showed "Password refused" although no refusal was observed; one tap signed it in. Keeping the pause (no automatic retype) is right; only the label is wrong. It can happen once per program after the upgrade, and the owner's only case (Hilton) is cleared.
-- **Suggested next step**: Label a reason-less legacy pause "Sign-in paused" instead of "Password refused", with a unit test on `pauseReason`.
-
-- **Migrated from**: v0.9.0#DF-45 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-52 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 ### Resolved Items
@@ -1461,3 +1331,143 @@
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 - **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 2). One shared `MainDispatcherRule` sets and resets the test main dispatcher in the 11 classes that change it. `CardLibraryViewModelTest` passed 20 of 20 and the full unit suite 3 of 3, with no concurrent-dispatcher failure.
+
+#### DF-18 - Legacy G21
+
+- **Legacy ID**: G21
+- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
+- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G21); inherited v0.4 legacy snapshot.
+- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
+- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+
+| G21 | A real balance drop of more than 90% (spending nearly all points) is never accepted by a background or manual refresh: `checkPlausible` keeps the old balance as `Implausible`, and only an attended sign-in applies it. | Accept a repeated identical low read, or show the new value with a confirm action. | Tier 3 review; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+
+- **Migrated from**: v0.4.0#DF-16 on 2026-11-20 (reason: user-deferred)
+- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
+
+- **Migrated from**: v0.5.0#DF-16 on 2026-11-21 (reason: user-deferred)
+- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
+
+- **Migrated from**: v0.6.0#DF-16 on 2026-12-01 (reason: user-deferred)
+- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
+
+- **Migrated from**: v0.7.0#DF-16 on 2026-12-11 (reason: user-deferred)
+- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
+
+- **Carried from**: v0.8.0#DF-16 on 2026-12-12
+
+- **Migrated from**: v0.8.1#DF-56 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-16 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-24 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 3). A low read is held and applied when another refresh run reads the same value 1 hour to 7 days later; a read of 0 still needs a sign-in by the user ([ADR-0014](../../../decisions/0014-large-balance-drop.md)). `HeldBalancesTest` and `SyncManagerTest` cover each limit, including a new `SyncManager` instance.
+
+#### DF-19 - Legacy G22
+
+- **Legacy ID**: G22
+- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
+- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G22); inherited v0.4 legacy snapshot.
+- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
+- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+
+| G22 | Sign-in edge cases from the Tier 3 hostile review, not reproduced: a refusal the site shows only in a plain element or on the username box is not recognized, so the password may be pressed again and stops as unfinished (blocked on the third); a refusal whose diagnostics callback never returns can end as a retryable timeout without blocking; a standing alert on the page after a sign-in can count as refused; a transient Keystore error deletes the saved sign-in; the opening summary can list a program whose refresh was cancelled. | Watch the diagnostics file for these shapes; fix each with a fixture when one appears on a live site. | Tier 3 review; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+
+- **v0.9.0 Phase 8 (2026-12-16)**: three of the five cases are fixed with fixtures.
+  - A refusal shown only as plain text or under the username box now counts as refused when it appeared after the sign-in was typed: `refused-plain-text.html` and `refused-username-box.html`, with `standing-help-text-signin.html` proving that standing text never counts.
+  - A refusal whose diagnostics callback never returns is now delivered after 3 s: `refused-diagnostics-hang.html`.
+  - A standing alert judged refused was already covered by `standing-notice-signin.html` and `refused-in-standing-notice.html`.
+  - Still open and out of the plan's scope: a transient Keystore error deletes the saved sign-in (a vault change), and the opening summary can list a cancelled refresh (a dashboard change).
+- **Migrated from**: v0.4.0#DF-17 on 2026-11-20 (reason: user-deferred)
+- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
+
+- **Migrated from**: v0.5.0#DF-17 on 2026-11-21 (reason: user-deferred)
+- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
+
+- **Migrated from**: v0.6.0#DF-17 on 2026-12-01 (reason: user-deferred)
+- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
+
+- **Migrated from**: v0.7.0#DF-17 on 2026-12-11 (reason: user-deferred)
+- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
+
+- **Carried from**: v0.8.0#DF-17 on 2026-12-12
+
+- **Migrated from**: v0.8.1#DF-57 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-17 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-25 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 3). The two remaining cases are fixed. A key store error that may pass keeps the saved sign-in and its pause (`FileCredentialVaultTest`, and `KeystoreVaultTest` on a real Android Keystore), and the opening summary lists only programs whose refresh finished (`SyncManagerTest`).
+
+#### DF-26 - Legacy G34
+
+- **Legacy ID**: G34
+- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
+- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G34); inherited v0.4 legacy snapshot.
+- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
+- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+
+| G34 | During an all-programs refresh on 2026-11-12, Marriott Bonvoy and Hilton Honors stopped as `Timed out`; one or two manual refreshes then read them. A timed-out read is not retried by itself, and the owner expects it to be. | Read the diagnostics lines of the next such stop, then retry a timed-out read once within the same refresh if the cause is transient. | v0.3.0 Phase 1 owner session (BG); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+
+- **Migrated from**: v0.4.0#DF-24 on 2026-11-20 (reason: user-deferred)
+- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
+
+- **Migrated from**: v0.5.0#DF-24 on 2026-11-21 (reason: user-deferred)
+- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
+
+- **Migrated from**: v0.6.0#DF-24 on 2026-12-01 (reason: user-deferred)
+- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
+
+- **Migrated from**: v0.7.0#DF-24 on 2026-12-11 (reason: user-deferred)
+- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
+
+- **Carried from**: v0.8.0#DF-24 on 2026-12-12
+
+- **Migrated from**: v0.8.1#DF-64 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-24 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-32 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 3). A timed-out read is retried once in the same refresh with a read that cannot type a password, and not at all once a password was typed (`SyncManagerTest`). The cause of the 2026-11-12 timeouts was not established.
+
+#### DF-44 - Erasing a session profile that was never created can crash in WebView
+
+- **Source phase**: v0.9.0 Phase 5 (T020, functional check of the debug end-session receiver)
+- **Plan reference**: docs/archives/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 5.2 debug receiver
+- **Reason**: On the API 36 test emulator, `ProfileStore.getProfile` for a program whose profile was never created threw a `NullPointerException` inside WebView (`ProfileImpl.<init>`) instead of returning null, and the process died. The debug receiver now checks `profileNames()` first. `SessionProfiles.signOut` calls the same `clearProfileData` without that check; whether a signed-out program can lack a profile, and whether the crash also happens once WebView is loaded in the process, was not established.
+- **Suggested next step**: Add an instrumented test that signs out a program whose profile was never created; if it crashes, check `profileNames()` in `WebViewProfileBackend.clearProfileData`.
+
+- **Migrated from**: v0.9.0#DF-43 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-50 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 3). The crash was real: `SessionProfiles.signOut` threw a `NullPointerException` inside `ProfileStore.getProfile` for a profile that was never created. `clearProfileData` now returns early when the name is not in `profileNames()`; `SessionProfilesSignOutTest` failed before the change and passes after it.
+
+#### DF-46 - A pause from before v0.9.0 reads as "Password refused"
+
+- **Source phase**: v0.9.0 Phase 9, owner acceptance (interim report 2026-12-17)
+- **Plan reference**: docs/archives/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 1.3 ("legacy blocks read as refused")
+- **Reason**: A sign-in paused before v0.9.0 has no recorded reason, and `LoyaltyAccount.pauseReason` reads it as REFUSED, so Hilton's tile showed "Password refused" although no refusal was observed; one tap signed it in. Keeping the pause (no automatic retype) is right; only the label is wrong. It can happen once per program after the upgrade, and the owner's only case (Hilton) is cleared.
+- **Suggested next step**: Label a reason-less legacy pause "Sign-in paused" instead of "Password refused", with a unit test on `pauseReason`.
+
+- **Migrated from**: v0.9.0#DF-45 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-52 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 3). A pause with no recorded reason reads "Sign-in paused" on the tile and in the notice, and keeps the protection of a refused password (`PagePausesTest`).

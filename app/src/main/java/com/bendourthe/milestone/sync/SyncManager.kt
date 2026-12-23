@@ -87,6 +87,8 @@ class SyncManager(
     private val onUserJoinedSignIn: (programId: String) -> Unit = {},
     /** True while a saved sign-in is paused until the user acts (refused password, robot check, repeated stops). */
     private val signInPaused: (programId: String) -> Boolean = { false },
+    /** Holds a large drop back until a later run confirms it (ADR-0014). */
+    private val heldBalances: HeldBalances = HeldBalances.NONE,
 ) {
     /** Programs whose running sign-in has read the saved password; a user run then joins it instead of replacing it. */
     private val passwordSent: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
@@ -165,6 +167,8 @@ class SyncManager(
                 val now = clock()
                 accounts.applySyncResult(programId, result, now, createIfMissing = true)
                 if (result is SyncResult.Success) {
+                    // The user watched this read, so it replaces any held one.
+                    heldBalances.clear(programId)
                     sessions.markConnected(programId, now)
                     sessionEnded -= programId
                     // Adding a program reads balance and benefits; offers wait for the Offers page or the scheduled
@@ -220,6 +224,7 @@ class SyncManager(
                 val now = clock()
                 accounts.applySyncResult(programId, result, now, createIfMissing = result != SyncResult.Unsupported)
                 if (result is SyncResult.Success) {
+                    heldBalances.clear(programId)
                     sessions.markConnected(programId, now)
                     sessionEnded -= programId
                     startBenefits(program, null, includeOffers = false)
@@ -244,9 +249,10 @@ class SyncManager(
     /**
      * Starts every eligible headless refresh once. Freshness and backoff select automatic work; an issuer timeout
      * does not restart the whole sign-in. The returned job completes when those attempts have. [started] receives
-     * the programs this run refreshes.
+     * the programs this run refreshes; [finished] those whose balance refresh ended without being cancelled.
      */
     fun refreshAll(reason: RefreshReason, includeOffers: Boolean = true, serviceHost: WebViewHost? = null,
+        finished: (List<String>) -> Unit = {},
         started: (List<String>) -> Unit = {}): Job = scope.launch {
       // A run a service owns (keep-alive, alarm, app-open catch-up) keeps going when MileStone leaves the screen.
       if (serviceHost != null) currentCoroutineContext()[Job]?.let { retainDuringActivityStop(it, serviceHost) }
@@ -260,13 +266,16 @@ class SyncManager(
         try {
             val eligible = accountsNow.filter { isEligible(it, reason, now) }.map { it.programId }
             DiagnosticLog.i(TAG, "Refresh ${reason.name}: ${eligible.ifEmpty { listOf("none") }.joinToString()}")
-            val jobs = eligible.mapNotNull { start(it, reason, includeOffers = includeOffers, serviceHost = serviceHost) }
+            val jobs = eligible.mapNotNull { id ->
+                start(id, reason, includeOffers = includeOffers, serviceHost = serviceHost)?.let { id to it }
+            }
             started(eligible)
             resumeBenefits(reason, except = eligible, includeOffers = includeOffers, serviceHost = serviceHost)
             if (includeOffers && reason != RefreshReason.KEEP_ALIVE) {
                 for (id in offersInterrupted.toList()) refreshOffers(id, false, reason, serviceHost, page = false)
             }
-            jobs.joinAll()
+            jobs.map { it.second }.joinAll()
+            finished(jobs.filterNot { it.second.isCancelled }.map { it.first })
             // The scheduled run keeps its WebView until every program's Benefits and Offers work has finished; each
             // read is bounded by its own budget (ADR-0013).
             if (reason == RefreshReason.SCHEDULED) for (id in eligible) awaitProgramWork(id, includeRequests = false)
@@ -1235,6 +1244,7 @@ class SyncManager(
         val knownSignInRequired = previous?.status == AccountStatus.ERROR && previous.lastError == FailureReason.SignInUnfinished
         // Programs that can finish without a tap go first; one that last needed app approval waits its turn.
         val priority = if (previous?.preferredMethod == com.bendourthe.milestone.sync.mfa.VerificationMethod.APP_APPROVAL.name) 1 else 0
+        val runId = java.util.UUID.randomUUID().toString()
         var signedIn = false
         // [admit] is checked once the lane is free; refused, the run keeps [fallback] and never types the password.
         suspend fun signInNow(fallback: SyncResult? = null, admit: (suspend () -> Boolean)? = null): SyncResult =
@@ -1281,12 +1291,28 @@ class SyncManager(
         }
         }
         // Admission waits are not issuer work. Each fetch is bounded only after acquiring its permit.
-        val result = readAndSignIn()
+        val first = readAndSignIn()
+        // A slow page gets one more read in the same run. Never after a sign-in step or a typed password, and the second
+        // read cannot sign in, so one run still submits the password at most once (ADR-0012).
+        val result = if (first == SyncResult.Failure(FailureReason.Timeout) && !signedIn && programId !in passwordSent &&
+            sessions.get(programId) != null) {
+            DiagnosticLog.i(TAG, "$programId read timed out; reading once more without signing in")
+            lanes.run(programId, SyncLanes.Kind.SESSION_READ) {
+                fetch(program, serviceHost ?: host() ?: throw CancellationException("No WebView host"), FETCH_TIMEOUT_MS, signIn = false, reason = reason)
+            }.also { if (endsSession(it)) sessionEnded += programId }
+        } else {
+            first
+        }
         if (result is SyncResult.Success) { sessionEnded -= programId }
         lock(programId).withLock {
             try {
                 val account = accounts.observeAccounts().first().firstOrNull { it.programId == programId }
-                val checked = checkPlausible(result, account?.balance, interactive = false)
+                val now = clock()
+                val plausible = checkPlausible(result, account?.balance, interactive = false)
+                // Counted here, before a quiet miss returns, so a keep-alive read can hold or confirm a drop too.
+                val dropConfirmed = result is SyncResult.Success && plausible != result &&
+                    heldBalances.check(programId, HeldBalance(result.balance, now, runId)) == HeldBalance.Decision.APPLIED
+                val checked = if (dropConfirmed) result else plausible
                 if (reason in BACKGROUND_REASONS) backgroundResults[programId] = checked
                 // A miss stays quiet only while nobody joined: a user waiting on this run sees its outcome.
                 if (account != null && isQuietMiss(reason, checked, signInPaused(programId)) && programId !in joinedVisibly) {
@@ -1296,8 +1322,9 @@ class SyncManager(
                 if (checked == SyncResult.Failure(FailureReason.Implausible)) {
                     DiagnosticLog.i(TAG, "Implausible read for $programId kept the saved balance")
                 }
-                accounts.applySyncResult(programId, checked, clock())
+                accounts.applySyncResult(programId, checked, now)
                 if (checked is SyncResult.Success) {
+                    if (dropConfirmed) heldBalances.applied(programId, now) else heldBalances.clear(programId)
                     // A sign-in starts a new session, which also ends the background sign-in generation of the old one.
                     if (signedIn || sessions.get(programId) == null) sessions.markConnected(programId, clock()) else sessions.markVerified(programId, clock())
                     if (includeBenefits) startBenefits(program, reason, includeOffers = includeOffers, serviceHost = serviceHost)
@@ -1401,7 +1428,8 @@ class SyncManager(
         fun isQuietMiss(reason: RefreshReason, result: SyncResult, paused: Boolean = false): Boolean =
             reason == RefreshReason.KEEP_ALIVE && when (result) {
                 SyncResult.NeedsReconnect -> true
-                is SyncResult.Failure -> !(paused && result.reason.isSignInStop)
+                // A sign-in the phone could not open is shown: it may need the user, and nothing else would say so.
+                is SyncResult.Failure -> result.reason != FailureReason.VaultUnavailable && !(paused && result.reason.isSignInStop)
                 else -> false
             }
 

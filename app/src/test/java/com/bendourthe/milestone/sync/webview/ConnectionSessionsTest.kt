@@ -7,6 +7,7 @@ import com.bendourthe.milestone.data.RoomAccountRepository
 import com.bendourthe.milestone.data.credentials.AutoSignInStatus
 import com.bendourthe.milestone.data.credentials.CredentialVault
 import com.bendourthe.milestone.data.credentials.Credentials
+import com.bendourthe.milestone.data.credentials.VaultRead
 import com.bendourthe.milestone.data.db.MileStoneDatabase
 import com.bendourthe.milestone.data.db.RoomCardRepository
 import com.bendourthe.milestone.domain.AccountStatus
@@ -174,7 +175,7 @@ class ConnectionSessionsTest {
     private class RecordingVault : CredentialVault {
         val saved = mutableSetOf<String>()
         override val statuses: StateFlow<Map<String, AutoSignInStatus>> = MutableStateFlow(emptyMap())
-        override suspend fun usable(programId: String): Credentials? = null
+        override suspend fun usable(programId: String): VaultRead = VaultRead.None
         override suspend fun save(programId: String, credentials: Credentials, readTexts: Boolean) { saved += programId }
         override suspend fun delete(programId: String) { saved -= programId }
         override suspend fun block(programId: String) = Unit

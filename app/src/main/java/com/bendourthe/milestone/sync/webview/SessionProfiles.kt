@@ -97,6 +97,8 @@ class WebViewProfileBackend : ProfileBackend {
     }
 
     override suspend fun clearProfileData(profileName: String) {
+        // Asking WebView for a profile that was never created crashes inside its library instead of returning null.
+        if (profileName !in profileNames()) return
         val profile = ProfileStore.getInstance().getProfile(profileName) ?: return
         profile.webStorage.deleteAllData()
         suspendCancellableCoroutine { cont -> profile.cookieManager.removeAllCookies { cont.resume(Unit) } }
