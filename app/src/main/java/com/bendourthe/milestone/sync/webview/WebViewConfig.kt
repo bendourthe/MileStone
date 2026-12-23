@@ -47,6 +47,8 @@ object WebViewConfig {
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = false
             setGeolocationEnabled(false)
+            // The WebView may also name the app in an `X-Requested-With` header. AndroidX keeps the switch for it
+            // (REQUESTED_WITH_HEADER_ALLOW_LIST) restricted to its own libraries, so it cannot be turned off here (DF-16).
             userAgentString = stripWebViewToken(WebSettings.getDefaultUserAgent(webView.context))
         }
         // Sites recognize a saved device through cookies set by their anti-fraud services on other domains; with

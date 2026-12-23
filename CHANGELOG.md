@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-23
+
+### Added
+
+- A program read that times out is tried once more, without signing in again. If your saved sign-in could still repair it, the tile shows "Timed out" with Retry instead of signed out.
+
+### Changed
+
+- A large drop in a balance is held until a second read confirms it, so one bad page cannot replace a correct balance.
+- Search says why a card's amounts are missing, and a benefit without terms says only what MileStone knows.
+
+### Fixed
+
+- Tapping a benefit reminder opens its card when MileStone is already running, and a reminder is answered only once.
+- Saved sign-ins and sign-in pauses stay correct when Android's key store or a file save fails.
+- A paused sign-in whose reason was not recorded shows "Sign-in paused".
+- The first benefits read of a card that is cut short keeps the trackers it found, and one that covered no section is shown as incomplete.
+- After an unfinished refresh, the opening summary lists only the programs that finished.
+
 ## [0.10.2] - 2026-12-22
 
 ### Fixed

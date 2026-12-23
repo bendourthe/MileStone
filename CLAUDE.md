@@ -16,7 +16,7 @@ Logs name programs and hosts only. Real captured pages go only in the gitignored
 
 ## Version
 
-v0.10.2, recorded as the `0.10.2` heading in `CHANGELOG.md`.
+v0.11.0, recorded as the `0.11.0` heading in `CHANGELOG.md`.
 
 ## Branch model
 

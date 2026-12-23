@@ -12,10 +12,10 @@
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 37 | 20 |
+| Deferred (DF) | 38 | 20 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
-| Missing tests / coverage gaps (MT) | 2 | 2 |
+| Missing tests / coverage gaps (MT) | 1 | 3 |
 | Quality-gate gaps (QG) | 2 | 3 |
 
 ### Open Items
@@ -64,19 +64,6 @@
 - **Suggested next step**: Run device tests through that helper. When one fails with this error, read its saved stack; if it shows the test's own database change, move that change onto `composeRule.runOnIdle`. The app collects the details state on the main thread, and a search found no documented Compose test pattern for this error, so a test change without the stack would be a guess.
 
 - **Migrated from**: v0.10.0#MT-2 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### MT-3 - Device tests that time out only late in a long CI run
-
-- **Source phase**: v0.10.0 and v0.10.1 publication (2026-12-21)
-- **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, 6.10
-- **Reason**: Two release pull requests into `main` failed one device test each on the CI emulator, near the end of a run of about an hour, with code that had passed the same test an hour earlier on `develop`: #61 `PurchaseBenchmarkTest.purchaseResultDrawsWithinTwoHundredMillisecondsAtP95` ("Scenario completion: IllegalStateException", a 10 s or 60 s wait in `PurchaseLatencyScenario`), and #63 `SwipeNavigationTest.aRightSwipeMovesBackAndALeftSwipeMovesForwardOnlyAfterBack` ("Timed out waiting for 15000 ms"). Neither reproduced locally (purchase benchmark passed in 11.9 s; the swipe class passed 3 of 3), and each passed on one rerun of the failed jobs.
-- **Update 2026-12-22**: the purchase benchmark failed the same way on #65. Cause found: `PurchaseLatencyScenario.sample()` read the result revision to wait for after the edit, and the worker can publish the edit's result first on a busy emulator, so the test waited for a revision that never came ("result frame not drawn"). The target is now taken before the edit; both benchmarks passed 3 of 3 on the emulator. `SwipeNavigationTest` (#63) stays open under this item.
-- **Update 2026-12-22 (v0.11.0 Phase 2)**: in 8 saved CI runs the slowest passing `SwipeNavigationTest` case took 6.662 s (`docs/releases/v0/v0.11/development/planning/ci-test-durations-20261222.csv`; the failing #63 run was not saved). Its limit is now 20 s, three times that, and the test logs the time of each step.
-- **Update 2026-12-23**: `SwipeNavigationTest` failed again in the first CI run of #69 (51403001467) and then on the local emulator. Cause found: the test read `webView.url`, which already names the requested page while the blank first document still reports itself as loaded. The test then asked for page 2 too early, page 2 replaced page 1 in the history, and the swipe back had nowhere to go. The time limit was not the cause, and the app is not affected. The test now reads the address from the document itself and checks that page 1 is in the history. The back-and-forward case passed 14 of 14 on the emulator.
-- **Suggested next step**: Close this when a full CI run passes with the corrected wait.
-
-- **Migrated from**: v0.10.0#MT-5 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 #### DF-3 - Legacy G01
@@ -921,6 +908,13 @@
 - **Reason**: ADR-0013 says that the next open asks whether to continue or start over. `MileStoneApp.kt` shows the window only on the page that was refreshing. After a force stop during a Benefits refresh, MileStone opened on Programs without a question, and the owner saw the window only on Benefits. Continue then finished the refresh.
 - **Suggested next step**: Show the window on the first screen after the app opens, whatever the page, and test it with the app opening on Programs.
 
+#### DF-58 - The sign-in check shows a notice every 15 minutes
+
+- **Source phase**: v0.11.0 release (owner's question, 2026-12-23)
+- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step; the notice comes from v0.10.2
+- **Reason**: The keep-alive opens each program every 15 minutes so the sites do not end the sessions (ADR-0004). Since v0.10.2 its notice, "MileStone is checking your programs' sign-ins", appears at once. The owner sees it several times a day and took it for the weekly auto-refresh. The owner chose to hide short checks in the next version.
+- **Suggested next step**: Keep the 15-minute check, but let Android delay its notice (about 10 seconds), so only a longer check shows one. The scheduled refresh and the page refreshes keep their notice at once. This replaces the part of the owner's rule of 2026-12-22 that covers the keep-alive.
+
 #### QG-5 - Reminder tap not checked on the phone
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
@@ -1571,3 +1565,18 @@
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 - **Resolution**: Closed 2026-12-23 on the owner's phone, by the plan's check (one Delta sign-in from Programs): Delta signed in from Programs in 41 seconds, and again without anyone's help at 09:18, 09:38 and 09:52 (38 to 44 seconds). Removing and adding Delta again was not repeated.
+
+#### MT-3 - Device tests that time out only late in a long CI run
+
+- **Source phase**: v0.10.0 and v0.10.1 publication (2026-12-21)
+- **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, 6.10
+- **Reason**: Two release pull requests into `main` failed one device test each on the CI emulator, near the end of a run of about an hour, with code that had passed the same test an hour earlier on `develop`: #61 `PurchaseBenchmarkTest.purchaseResultDrawsWithinTwoHundredMillisecondsAtP95` ("Scenario completion: IllegalStateException", a 10 s or 60 s wait in `PurchaseLatencyScenario`), and #63 `SwipeNavigationTest.aRightSwipeMovesBackAndALeftSwipeMovesForwardOnlyAfterBack` ("Timed out waiting for 15000 ms"). Neither reproduced locally (purchase benchmark passed in 11.9 s; the swipe class passed 3 of 3), and each passed on one rerun of the failed jobs.
+- **Update 2026-12-22**: the purchase benchmark failed the same way on #65. Cause found: `PurchaseLatencyScenario.sample()` read the result revision to wait for after the edit, and the worker can publish the edit's result first on a busy emulator, so the test waited for a revision that never came ("result frame not drawn"). The target is now taken before the edit; both benchmarks passed 3 of 3 on the emulator. `SwipeNavigationTest` (#63) stays open under this item.
+- **Update 2026-12-22 (v0.11.0 Phase 2)**: in 8 saved CI runs the slowest passing `SwipeNavigationTest` case took 6.662 s (`docs/releases/v0/v0.11/development/planning/ci-test-durations-20261222.csv`; the failing #63 run was not saved). Its limit is now 20 s, three times that, and the test logs the time of each step.
+- **Update 2026-12-23**: `SwipeNavigationTest` failed again in the first CI run of #69 (51403001467) and then on the local emulator. Cause found: the test read `webView.url`, which already names the requested page while the blank first document still reports itself as loaded. The test then asked for page 2 too early, page 2 replaced page 1 in the history, and the swipe back had nowhere to go. The time limit was not the cause, and the app is not affected. The test now reads the address from the document itself and checks that page 1 is in the history. The back-and-forward case passed 14 of 14 on the emulator.
+- **Suggested next step**: Close this when a full CI run passes with the corrected wait.
+
+- **Migrated from**: v0.10.0#MT-5 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-23 (v0.11.0 release). The full CI run 51420417726 of #69 passed with the corrected wait.
