@@ -29,6 +29,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,6 +68,7 @@ class SwipeNavigationTest {
         }
         load("swipe-1.html")
         load("swipe-2.html")
+        rule.runOnIdle { assertTrue("The first page is in the history", canBack) }
     }
 
     private fun load(page: String) {
@@ -92,13 +94,14 @@ class SwipeNavigationTest {
     /**
      * Three times the slowest passing run: 6.662 s for the whole back-and-forward test in 8 saved CI runs of #61, #63 and
      * #65 (workflow runs 50755896594, 50927638065, 50983277555, 50996813772 and 51007456971).
+     *
+     * The address comes from the document itself: `webView.url` already names the requested page while the blank first
+     * document still answers "complete", and a page requested before the first one loads replaces it in the history.
      */
     private suspend fun awaitLoaded(page: String) {
         withTimeout(20_000) {
             while (true) {
-                var url: String? = null
-                rule.runOnUiThread { url = webView.url }
-                if (url?.endsWith(page) == true && js("document.readyState") == "\"complete\"") break
+                if (js("document.readyState + ' ' + location.pathname") == "\"complete /assets/fixtures/$page\"") break
                 delay(100)
             }
         }
