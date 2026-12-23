@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-22
-**Open items**: 48
+**Open items**: 46
 
 ## v0.11.0
 
@@ -15,7 +15,7 @@
 | Deferred (DF) | 38 | 9 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
-| Missing tests / coverage gaps (MT) | 4 | 0 |
+| Missing tests / coverage gaps (MT) | 2 | 2 |
 | Quality-gate gaps (QG) | 4 | 0 |
 
 ### Open Items
@@ -87,19 +87,10 @@
 - **Reason**: `BenefitsCategoryNavigationTest.aChangedPeriodStillOpensAndARemovedBenefitSaysSo` failed once in a 377-test run with `Detected multithreaded access to SnapshotStateObserver`, then passed in 3 class runs (27 of 27) and in every earlier run. The test changes the database from the test thread while `waitUntil` reads semantics from the test thread and the screen recomposes; the app code drives every UI change on the main thread.
 - **Seen again 2026-12-18**: a run of `BenefitsCategoryNavigationTest` and `AmexOffersPageReaderTest` on `emulator-5554` failed 2 of 11 with the same `Detected multithreaded access to SnapshotStateObserver` error (main thread against thread 55); the rerun passed 11 of 11. The run printed no test names, so the next attempt should run with `-r` and keep the names.
 - **Seen again 2026-12-19**: `AmexOffersPageReaderTest.readsOnlyTheSelectedCardsConfirmedMerchantRows` failed once in a 52-test run with `ChaseOfferActionPortTest` and `ChaseOffersSourceTest` (51 of 52 passed), then passed in 3 class runs (2 of 2 each). The page script it tests was not changed in that commit.
-- **Suggested next step**: Keep the report folder of the next device run that fails this test (later runs overwrote run 2's report, so its stack trace is lost), then fix the cause the stack shows. The app collects the details state on the main thread, and a search found no documented Compose test pattern for this error, so a test change without the stack would be a guess.
+- **Update 2026-12-22 (v0.11.0 Phase 2)**: no saved failure holds the `SnapshotStateObserver` stack, so no test was changed. `docs/releases/v0/v0.11/development/gap-cleanup-and-fixes/run-instrumented.ps1` now runs instrumented classes on `emulator-5554` with `-r` and keeps the raw output, log and device report of every run in a new dated folder.
+- **Suggested next step**: Run device tests through that helper. When one fails with this error, read its saved stack; if it shows the test's own database change, move that change onto `composeRule.runOnIdle`. The app collects the details state on the main thread, and a search found no documented Compose test pattern for this error, so a test change without the stack would be a guess.
 
 - **Migrated from**: v0.10.0#MT-2 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### MT-2 - A Chase reader test fails when it is the first test of a long emulator run
-
-- **Source phase**: v0.10.0 owner phone test fixes (2026-12-18)
-- **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5
-- **Reason**: `ChaseOffersSourceTest.issuerRewardAndMarketingDescriptionsAreRetainedWithoutOpeningAnOffer` failed in two full class runs (`expected:<2> but was:<0>`, log `chase discovery: account-list-unavailable`). In the second run it was the first test: 23 seconds passed before discovery started, then the fixture account list did not appear within its 15-second window. It passed 5 of 5 when run alone. The failing step comes before the freshness code changed that day.
-- **Suggested next step**: Warm the WebView before the first Chase source test (one throwaway page load in a class setup), then run the class twice in full.
-
-- **Migrated from**: v0.10.0#MT-3 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 #### MT-3 - Device tests that time out only late in a long CI run
@@ -107,20 +98,11 @@
 - **Source phase**: v0.10.0 and v0.10.1 publication (2026-12-21)
 - **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, 6.10
 - **Reason**: Two release pull requests into `main` failed one device test each on the CI emulator, near the end of a run of about an hour, with code that had passed the same test an hour earlier on `develop`: #61 `PurchaseBenchmarkTest.purchaseResultDrawsWithinTwoHundredMillisecondsAtP95` ("Scenario completion: IllegalStateException", a 10 s or 60 s wait in `PurchaseLatencyScenario`), and #63 `SwipeNavigationTest.aRightSwipeMovesBackAndALeftSwipeMovesForwardOnlyAfterBack` ("Timed out waiting for 15000 ms"). Neither reproduced locally (purchase benchmark passed in 11.9 s; the swipe class passed 3 of 3), and each passed on one rerun of the failed jobs.
-- **Suggested next step**: Record per-test durations from the CI platform report to see whether the emulator slows late in the run; then either give these waits a CI margin or run the benchmark profile on a fresh emulator before the long suite.
 - **Update 2026-12-22**: the purchase benchmark failed the same way on #65. Cause found: `PurchaseLatencyScenario.sample()` read the result revision to wait for after the edit, and the worker can publish the edit's result first on a busy emulator, so the test waited for a revision that never came ("result frame not drawn"). The target is now taken before the edit; both benchmarks passed 3 of 3 on the emulator. `SwipeNavigationTest` (#63) stays open under this item.
+- **Update 2026-12-22 (v0.11.0 Phase 2)**: in 8 saved CI runs the slowest passing `SwipeNavigationTest` case took 6.662 s (`docs/releases/v0/v0.11/development/planning/ci-test-durations-20261222.csv`; the failing #63 run was not saved). Its limit is now 20 s, three times that, and the test logs the time of each step.
+- **Suggested next step**: Close this when a full CI run passes with the new limit. If the class fails again, read its step times in the saved log to see which step was slow.
 
 - **Migrated from**: v0.10.0#MT-5 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### MT-4 - Card library view-model tests fail rarely on a shared main dispatcher
-
-- **Source phase**: v0.10.2 local gate (2026-12-22)
-- **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, 6.10
-- **Reason**: In one full unit run, `CardLibraryViewModelTest.aCustomCardFromAnUnlistedProviderUsesItsOwnCurrencyAndCashPercent` and `twoCardsOfOneProductCanBeAddedRenamedAndOneRemoved` failed with `Dispatchers.Main is used concurrently with setting it` (and a teardown `lateinit property db has not been initialized`). The class passed alone and in the next full run; v0.10.2 does not touch the card library.
-- **Suggested next step**: Set and reset the test main dispatcher in one rule shared by the class, so another test's dispatcher cannot overlap its setup.
-
-- **Migrated from**: v0.10.0#MT-6 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 #### DF-3 - Legacy G01
@@ -1455,3 +1437,27 @@
 - **Reason**: Amex stopped as `Password refused` although the saved sign-in worked from the tile menu. The full history stays in the legacy row under DF-9.
 - **Suggested next step**: None.
 - **Resolution**: Closed 2026-12-22. On the owner's phone Amex signed in by itself on 2026-12-17, with no program showing "Password refused", and its automatic sign-ins finished with `outcome=success` on 2026-12-19 and 2026-12-20 (`docs/archives/v0/v0.9/development/sign-in-robustness/last-phase-evidence.md`, owner acceptance).
+
+#### MT-2 - A Chase reader test fails when it is the first test of a long emulator run
+
+- **Source phase**: v0.10.0 owner phone test fixes (2026-12-18)
+- **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5
+- **Reason**: `ChaseOffersSourceTest.issuerRewardAndMarketingDescriptionsAreRetainedWithoutOpeningAnOffer` failed in two full class runs (`expected:<2> but was:<0>`, log `chase discovery: account-list-unavailable`). In the second run it was the first test: 23 seconds passed before discovery started, then the fixture account list did not appear within its 15-second window. It passed 5 of 5 when run alone. The failing step comes before the freshness code changed that day.
+- **Suggested next step**: Warm the WebView before the first Chase source test (one throwaway page load in a class setup), then run the class twice in full.
+
+- **Migrated from**: v0.10.0#MT-3 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 2). `ChaseOffersSourceTest` loads one blank page in a WebView before its first test. As the first class after a cold boot it passed 19 of 19 three times, and its first test had the card list 5.5, 6.7 and 8.4 s after starting (10.1 s without the warm-up).
+
+#### MT-4 - Card library view-model tests fail rarely on a shared main dispatcher
+
+- **Source phase**: v0.10.2 local gate (2026-12-22)
+- **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, 6.10
+- **Reason**: In one full unit run, `CardLibraryViewModelTest.aCustomCardFromAnUnlistedProviderUsesItsOwnCurrencyAndCashPercent` and `twoCardsOfOneProductCanBeAddedRenamedAndOneRemoved` failed with `Dispatchers.Main is used concurrently with setting it` (and a teardown `lateinit property db has not been initialized`). The class passed alone and in the next full run; v0.10.2 does not touch the card library.
+- **Suggested next step**: Set and reset the test main dispatcher in one rule shared by the class, so another test's dispatcher cannot overlap its setup.
+
+- **Migrated from**: v0.10.0#MT-6 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 2). One shared `MainDispatcherRule` sets and resets the test main dispatcher in the 11 classes that change it. `CardLibraryViewModelTest` passed 20 of 20 and the full unit suite 3 of 3, with no concurrent-dispatcher failure.

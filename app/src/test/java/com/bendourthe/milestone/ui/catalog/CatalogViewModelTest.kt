@@ -5,20 +5,17 @@ import com.bendourthe.milestone.domain.AccountStatus
 import com.bendourthe.milestone.domain.ProgramCategory
 import com.bendourthe.milestone.domain.FakeCatalog
 import com.bendourthe.milestone.domain.testProgram
+import com.bendourthe.milestone.testing.MainDispatcherRule
 import com.bendourthe.milestone.ui.FakeAccounts
 import com.bendourthe.milestone.ui.testCatalog
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -26,11 +23,8 @@ class CatalogViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val accounts = FakeAccounts()
 
-    @Before
-    fun setUp() = Dispatchers.setMain(dispatcher)
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
+    @get:Rule
+    val main = MainDispatcherRule(dispatcher)
 
     private fun ids(state: CatalogUiState) = state.groups.values.flatten().map { it.program.programId }
 

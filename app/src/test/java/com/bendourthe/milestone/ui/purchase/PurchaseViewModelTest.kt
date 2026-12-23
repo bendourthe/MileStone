@@ -18,6 +18,8 @@ import com.bendourthe.milestone.domain.MissingInput
 import com.bendourthe.milestone.domain.NotCheckedOffersRepository
 import com.bendourthe.milestone.domain.OwnedCardRef
 import com.bendourthe.milestone.domain.PurchaseChannel
+import com.bendourthe.milestone.testing.MainDispatcherRule
+import com.bendourthe.milestone.testing.closeAndJoin
 import java.io.File
 import java.math.BigDecimal
 import java.time.ZoneOffset
@@ -25,16 +27,14 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -42,6 +42,8 @@ import org.junit.runner.RunWith
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class PurchaseViewModelTest {
+    @get:Rule
+    val main = MainDispatcherRule()
     private lateinit var db: MileStoneDatabase
     private lateinit var model: PurchaseViewModel
     private lateinit var wallet: RoomManualWalletRepository
@@ -50,7 +52,6 @@ class PurchaseViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), MileStoneDatabase::class.java)
             .allowMainThreadQueries().build()
         wallet = RoomManualWalletRepository(db)
@@ -60,8 +61,8 @@ class PurchaseViewModelTest {
 
     @After
     fun tearDown() {
-        db.close()
-        Dispatchers.resetMain()
+        if (::model.isInitialized) model.closeAndJoin()
+        if (::db.isInitialized) db.close()
     }
 
     private suspend fun awaitState(predicate: (PurchaseUiState) -> Boolean): PurchaseUiState =

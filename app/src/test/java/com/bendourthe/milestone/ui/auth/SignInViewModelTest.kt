@@ -10,17 +10,13 @@ import com.bendourthe.milestone.domain.SyncCapability
 import com.bendourthe.milestone.domain.SyncResult
 import com.bendourthe.milestone.domain.testProgram
 import com.bendourthe.milestone.sync.extract.BridgeEvent
-import kotlinx.coroutines.Dispatchers
+import com.bendourthe.milestone.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 
@@ -36,11 +32,8 @@ class SignInViewModelTest {
     private val signedOut = mutableListOf<String>()
     private var applyResult: (SyncResult) -> SyncResult = { it }
 
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
+    @get:Rule
+    val main = MainDispatcherRule()
 
     private val statuses = MutableStateFlow<Map<String, AutoSignInStatus>>(emptyMap())
     private val saved = mutableListOf<String>()

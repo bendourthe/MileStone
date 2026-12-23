@@ -1,6 +1,8 @@
 package com.bendourthe.milestone.ui.auth
 
 import android.annotation.SuppressLint
+import android.os.SystemClock
+import android.util.Log
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -79,7 +81,20 @@ class SwipeNavigationTest {
     }
 
     private fun awaitPage(page: String) = runBlocking {
-        withTimeout(15_000) {
+        val started = SystemClock.elapsedRealtime()
+        try { awaitLoaded(page) } finally { step("page $page", started) }
+        rule.waitForIdle()
+    }
+
+    /** One line per step, so a CI failure shows which step was slow (MT-3). */
+    private fun step(name: String, startedMs: Long) = Log.i(TAG, "$name took ${SystemClock.elapsedRealtime() - startedMs} ms")
+
+    /**
+     * Three times the slowest passing run: 6.662 s for the whole back-and-forward test in 8 saved CI runs of #61, #63 and
+     * #65 (workflow runs 50755896594, 50927638065, 50983277555, 50996813772 and 51007456971).
+     */
+    private suspend fun awaitLoaded(page: String) {
+        withTimeout(20_000) {
             while (true) {
                 var url: String? = null
                 rule.runOnUiThread { url = webView.url }
@@ -87,18 +102,19 @@ class SwipeNavigationTest {
                 delay(100)
             }
         }
-        rule.waitForIdle()
     }
 
     private fun currentPage(): String { var url: String? = null; rule.runOnUiThread { url = webView.url }; return url.orEmpty().substringAfterLast('/') }
 
     /** A horizontal swipe across the middle of the page, away from the system gesture zones and the slider. */
     private fun swipe(right: Boolean, y: Float = 0.1f) {
+        val started = SystemClock.elapsedRealtime()
         rule.onNodeWithTag("page").performTouchInput {
             val from = Offset(width * (if (right) 0.25f else 0.75f), height * y)
             swipe(from, Offset(from.x + (if (right) 1 else -1) * width * 0.5f, from.y), durationMillis = 400)
         }
         rule.waitForIdle()
+        step(if (right) "swipe right" else "swipe left", started)
         Thread.sleep(1_000)
     }
 
@@ -134,5 +150,6 @@ class SwipeNavigationTest {
 
     private companion object {
         const val HOST = "appassets.androidplatform.net"
+        const val TAG = "SwipeNavigationTest"
     }
 }

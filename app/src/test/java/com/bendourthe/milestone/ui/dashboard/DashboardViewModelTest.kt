@@ -7,23 +7,20 @@ import com.bendourthe.milestone.domain.SortMode
 import com.bendourthe.milestone.domain.SyncResult
 import com.bendourthe.milestone.domain.usecase.ObserveDashboard
 import com.bendourthe.milestone.sync.ProgramSyncState
+import com.bendourthe.milestone.testing.MainDispatcherRule
 import com.bendourthe.milestone.ui.FakeAccounts
 import com.bendourthe.milestone.ui.FakeSettings
 import com.bendourthe.milestone.ui.awaitUntil
 import com.bendourthe.milestone.ui.testCatalog
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 
@@ -35,11 +32,8 @@ class DashboardViewModelTest {
     private val sync = MutableStateFlow<Map<String, ProgramSyncState>>(emptyMap())
     private val now = 1_000_000_000L
 
-    @Before
-    fun setUp() = Dispatchers.setMain(dispatcher)
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
+    @get:Rule
+    val main = MainDispatcherRule(dispatcher)
 
     private fun viewModel() = DashboardViewModel(testCatalog, ObserveDashboard(accounts, testCatalog), settings, accounts, sync, { now }, Locale.US)
 

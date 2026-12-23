@@ -1,0 +1,4 @@
+# Raw runs stay on the developer machine: device-report.tar holds screenshots, and most runs pass.
+# A failing run worth keeping is added by hand: git add -f <run>/instrument.txt
+*
+!.gitignore

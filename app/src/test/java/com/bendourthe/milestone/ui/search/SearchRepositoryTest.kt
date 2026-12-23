@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.bendourthe.milestone.data.settings.DataStoreBenefitsDisplaySettings
+import com.bendourthe.milestone.testing.MainDispatcherRule
 import java.io.IOException
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
@@ -20,8 +21,6 @@ import com.bendourthe.milestone.data.db.RoomCardRepository
 import com.bendourthe.milestone.domain.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -38,6 +37,7 @@ class SearchRepositoryTest {
     private lateinit var db: MileStoneDatabase
     private lateinit var accounts: RoomAccountRepository
     private lateinit var cards: RoomCardRepository
+    @get:Rule val main = MainDispatcherRule(Dispatchers.Unconfined)
     @get:Rule val tmp = TemporaryFolder()
     private val preferenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val store = ViewModelStore()
@@ -46,7 +46,6 @@ class SearchRepositoryTest {
     private val key = CardKey("amex", "1008")
 
     @Before fun setup() = runBlocking {
-        Dispatchers.setMain(Dispatchers.Unconfined)
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), MileStoneDatabase::class.java)
             .allowMainThreadQueries().build()
         accounts = RoomAccountRepository(db); cards = RoomCardRepository(db)
@@ -60,7 +59,6 @@ class SearchRepositoryTest {
         modelJobs.joinAll()
         preferenceScope.coroutineContext[Job]!!.cancelAndJoin()
         if (::db.isInitialized) db.close()
-        Dispatchers.resetMain()
     }
     private suspend fun replace(description: String) = cards.applyCardBenefits(key,
         assignBenefitKeys(key, listOf(BenefitDraft(BenefitSection.CREDIT_EARNED, "Lounge Credit", 0, 5000, 5000,
