@@ -84,7 +84,10 @@ class SyncManagerBenefitsTest {
             }
         },
         cards = cards,
+        onCardBenefitsStored = { _, _, _, sections -> storedSections += sections },
     )
+
+    private val storedSections = mutableListOf<Set<BenefitSection>>()
 
     private fun read(complete: Boolean, vararg digits: String, failed: Set<String> = emptySet(), stop: BenefitsStop? = null) = BenefitsRead(
         cards = CardList.from(digits.map { CardDraft("Card $it", it) }, complete),
@@ -293,6 +296,33 @@ class SyncManagerBenefitsTest {
         assertEquals(listOf("71008"), cards.observeCards("amex").first().map { it.lastDigits })
         assertTrue(titles(hotel).isEmpty())
         assertFalse(cards.reminderSent("k", LocalDate.of(2026, 12, 31)))
+    }
+
+    @Test
+    fun aFirstReadKeepsACutPagesTrackersUntilAFullReadReplacesThem() = runTest {
+        connected("amex")
+        val manager = manager()
+        val list = BenefitDraft(BenefitSection.LISTED, "Lounge", null, null, null, null, completed = false, issuerKey = "lounge")
+        fun cut(title: String) = read(complete = true, "71008").copy(benefits = mapOf("71008" to listOf(list)),
+            sections = mapOf("71008" to BenefitsRead.LIST_SECTIONS), partialTrackers = mapOf("71008" to listOf(credit(title))))
+
+        manager.applyBenefits("amex", cut("First"))
+        assertEquals(setOf("First", "Lounge"), titles(gold).toSet())
+        assertEquals("the tracker sections stay marked unread", listOf(BenefitsRead.LIST_SECTIONS), storedSections)
+
+        manager.applyBenefits("amex", cut("Second"))
+        assertEquals("stored trackers are never replaced by a cut page", setOf("First", "Lounge"), titles(gold).toSet())
+
+        manager.applyBenefits("amex", read(complete = true, "71008"))
+        assertEquals(listOf("Credit 71008"), titles(gold))
+    }
+
+    @Test
+    fun aFirstReadThatCoveredNothingStillKeepsItsTrackers() = runTest {
+        connected("amex")
+        manager().applyBenefits("amex", read(complete = true, "71008").copy(benefits = mapOf("71008" to emptyList()),
+            sections = mapOf("71008" to emptySet()), partialTrackers = mapOf("71008" to listOf(credit("First")))))
+        assertEquals(listOf("First"), titles(gold))
     }
 
     @Test

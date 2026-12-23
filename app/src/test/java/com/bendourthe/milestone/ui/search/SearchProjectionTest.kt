@@ -28,6 +28,18 @@ class SearchProjectionTest {
         assertEquals(0, GlobalSearch.match("150", listOf(entry)).count)
     }
 
+    @Test fun aCreditWithoutAmountsGivesTheSameReasonAsItsCardPage() {
+        val stored = rows(BenefitDraft(BenefitSection.CREDIT_EARNED, "Lounge Credit", null, null, null, null, false))
+        fun reason(prefs: BenefitsDisplayPreferences) =
+            factory.build(input(stored, prefs)).entries.single { it.kind == SearchKind.BENEFIT }.missingAmountsReason
+        // The last read stored the list only, so its trackers are known to be missed.
+        val skipped = BenefitsDisplayPreferences(readState = BenefitsReadState(2, card.benefitsReadEpochMs, mapOf(BenefitSection.LISTED to 2L)))
+        assertEquals("Not read in the last refresh (Jan 1)", reason(skipped))
+        assertEquals(BenefitsViewModel.AMOUNTS_NOT_READ, reason(BenefitsDisplayPreferences()))
+        val entry = factory.build(input(stored, skipped)).entries.single { it.kind == SearchKind.BENEFIT }
+        assertEquals("display only, never searched", 0, GlobalSearch.match("refresh", listOf(entry)).count)
+    }
+
     @Test fun programArtworkAndStoredBalanceAreDisplayOnlyAndObserveSourceRevisions() {
         val source = input(emptyList()).copy(programs = listOf(SearchProgramSource(program, null, AccountStatus.CONNECTED, 123456)))
         val first = factory.build(source)

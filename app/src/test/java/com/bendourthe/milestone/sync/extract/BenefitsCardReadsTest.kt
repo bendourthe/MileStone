@@ -176,6 +176,10 @@ class BenefitsCardReadsTest {
         assertEquals(Step.Done("71008", "read"), reads.onBenefits(cut, selectedCard = "71008"))
         assertEquals(emptySet<BenefitSection>(), reads.sectionsRead["71008"])
         assertTrue("no partial tracker replaces the stored ones", reads.benefits.getValue("71008").isEmpty())
+        assertEquals("kept apart for a card with none stored", listOf("Partial Credit"), reads.partialTrackers.getValue("71008").map { it.title })
+        // Its activity page read later in the same run is the full set.
+        reads.onBenefits(BridgeMessage.Benefits("71008", "activity", listOf(tracker("A")), ready("activity")))
+        assertTrue(reads.partialTrackers.isEmpty())
     }
 
     @Test
@@ -191,6 +195,7 @@ class BenefitsCardReadsTest {
         val capped = BridgeMessage.Benefits("42005", "rewards", emptyList(), ready("rewards", reason = "cap"))
         assertEquals(Step.Done("42005", "read"), reads.onBenefits(capped, selectedCard = "42005"))
         assertEquals("no tracker coverage from an unsettled empty page", emptySet<BenefitSection>(), reads.sectionsRead["42005"])
+        assertTrue(reads.partialTrackers.isEmpty())
     }
 
     @Test

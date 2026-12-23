@@ -1721,7 +1721,11 @@
       // More than the caps allow would be a silent partial list: report it so the card keeps its stored benefits.
       if (deepQuery(s.group).length > CHASE_MAX_GROUPS || deepQuery(s.row).length > CHASE_MAX_ROWS ||
           deepQuery(s.tracker).length > CHASE_MAX_TRACKERS) return unreadable('overflow', 'page');
+      // How many panels hold those blocks, for the log only: above 1 could mean another card's terms are in the page.
+      var termsPanels = [];
       if (s.terms) deepQuery(s.terms).slice(0, MAX_TERMS_HEADINGS).forEach(function (block) {
+        var panel = block.closest('[data-testid=slideIn]') || block.parentElement;
+        if (termsPanels.indexOf(panel) < 0) termsPanels.push(panel);
         var head = block.querySelector('h3');
         var rest = Array.prototype.filter.call(block.childNodes, function (node) {
           return node !== head && !(head && node.nodeType === 1 && node.contains(head));
@@ -1738,7 +1742,8 @@
                  credits: chaseCreditsPlanned, used: chaseNote && chaseNote.usage ? Object.keys(chaseNote.usage).length : 0,
                  opened: chaseVisitsOpened, missed: chaseVisitsMissed, expanded: chaseExpanded.length,
                  skipTag: chaseVisitFacts.skipTag, noAmount: chaseVisitFacts.noAmount, noPage: chaseVisitFacts.noPage,
-                 noGauge: chaseVisitFacts.noGauge, unsteady: chaseVisitFacts.unsteady },
+                 noGauge: chaseVisitFacts.noGauge, unsteady: chaseVisitFacts.unsteady,
+                 termsPanels: termsPanels.length },
         nonce: config.nonce,
       });
       chaseCreditsPlanned = 0;

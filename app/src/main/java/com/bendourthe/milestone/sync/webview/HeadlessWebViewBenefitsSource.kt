@@ -444,7 +444,8 @@ class HeadlessWebViewBenefitsSource(
             }
             return BenefitsRead(selectedList, reads.benefits.filterKeys { onlyDigits == null || it == onlyDigits },
                 (failed + unread).filterTo(mutableSetOf()) { onlyDigits == null || it == onlyDigits }, stop, reads.sectionsRead,
-                terms = termsByCard.filterKeys { onlyDigits == null || it == onlyDigits })
+                terms = termsByCard.filterKeys { onlyDigits == null || it == onlyDigits },
+                partialTrackers = reads.partialTrackers.filterKeys { onlyDigits == null || it == onlyDigits })
         }
 
         fun summary(): String =

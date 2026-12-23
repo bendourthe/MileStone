@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-22
-**Open items**: 41
+**Open items**: 38
 
 ## v0.11.0
 
@@ -12,7 +12,7 @@
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 33 | 14 |
+| Deferred (DF) | 30 | 17 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 2 | 2 |
@@ -65,17 +65,19 @@
 - **Source phase**: v0.10.0 Phase 6 (Tier 3 hostile review)
 - **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 5
 - **Reason**: The Chase script reads every `div.termsAndConditions` block in the document. In the owner's captures all blocks sit in one panel for the selected card, but if Chase kept an earlier card's panel in the page after a card switch, that card's terms could be stored under the next card. Separately, a card whose product changed with the same last digits keeps the old product's terms until its next terms read (at most 30 days, or at once with "Load terms now"); a terms read now replaces the card's whole set (fixed in Phase 6).
-- **Suggested next step**: In the owner's live Benefits refresh (QG-4), compare each Chase card's `terms stored=` count with its benefit count; if counts look shared between cards, limit the query to the selected card's panel.
+- **Update 2026-12-22 (v0.11.0 Phase 4)**: the Chase benefits log line now reports `termsPanels=<n>`, the number of page panels that held terms blocks. The query itself is unchanged.
+- **Suggested next step**: Limit the query to the selected card's panel only after a live log shows `termsPanels` above 1. The old product's terms stay until the next terms read, as described above.
 
 - **Migrated from**: v0.10.0#DF-5 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-2 - Terms freshness is per card, and "does not publish terms" is inferred from a title match
+#### DF-2 - Terms freshness is per card, and missing terms are inferred from a title match
 
 - **Source phase**: v0.10.0 Phase 6 (Goal review)
 - **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5
-- **Reason**: D5 says terms are read for benefits with none stored. The Amex terms page holds a whole product's terms, so the tier asks per card: a card with any terms younger than 30 days is not asked again, and a benefit whose title matches no heading (18 of 100 in the captures) shows "<Issuer> does not publish terms for this benefit" although the issuer may publish them under another heading. "Load terms now" appears only on a card with no terms at all.
-- **Suggested next step**: After QG-4 measures the live match share, either widen the title match (for example on the benefit's description words) or change the wording to "No terms found for this benefit on <Issuer>'s terms page" and offer "Load terms now" on that benefit too.
+- **Reason**: D5 says terms are read for benefits with none stored. The Amex terms page holds a whole product's terms, so the tier asks per card: a card with any terms younger than 30 days is not asked again, and a benefit whose title matches no heading (18 of 100 in the captures) has no terms in the app although the issuer may publish them under another heading. "Load terms now" appears only on a card with no terms at all.
+- **Update 2026-12-22 (v0.11.0 Phase 4)**: such a benefit now says "No terms found for this benefit on <Issuer>'s terms page", which states only what is known.
+- **Suggested next step**: After QG-4 measures the live match share, choose between loading terms per benefit and a wider title match (for example on the benefit's description words).
 
 - **Migrated from**: v0.10.0#DF-6 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
@@ -537,39 +539,6 @@
 - **Migrated from**: v0.10.0#DF-27 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-24 - Legacy G31
-
-- **Legacy ID**: G31
-- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
-- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G31); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
-
-| G31 | A benefit reminder opens its card page by starting the app fresh (the intent clears the task), because `MainActivity` does not pass new intents on and was outside v0.2.0's write paths. | Handle `onNewIntent` in `MainActivity` and route to the card page without a restart. | v0.2.0 Phase 5 (NI); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
-
-- **Migrated from**: v0.4.0#DF-22 on 2026-11-20 (reason: user-deferred)
-- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
-
-- **Migrated from**: v0.5.0#DF-22 on 2026-11-21 (reason: user-deferred)
-- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
-
-- **Migrated from**: v0.6.0#DF-22 on 2026-12-01 (reason: user-deferred)
-- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
-
-- **Migrated from**: v0.7.0#DF-22 on 2026-12-11 (reason: user-deferred)
-- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
-
-- **Carried from**: v0.8.0#DF-22 on 2026-12-12
-
-- **Migrated from**: v0.8.1#DF-62 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-22 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-30 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
 #### DF-25 - Legacy G33
 
 - **Legacy ID**: G33
@@ -965,38 +934,6 @@
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
 - **Migrated from**: v0.10.0#DF-46 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### DF-41 - Search shows a generic note for a credit without amounts
-
-- **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (adversarial review, 2026-12-12)
-- **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.7
-- **Reason**: Search builds its rows without the card's read state, so a credit without amounts shows "Amounts not read yet" there, while the card page can show "Not read in the last refresh (date)" when the last read skipped its trackers.
-- **Suggested next step**: Pass the card's `MissingAmountsContext` into the Search row builder in `SearchViewModel` and show `missingAmountsReason`.
-
-- **Migrated from**: v0.8.1#DF-79 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-39 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-47 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### DF-42 - A card whose activity page is cut on its first read stores no trackers
-
-- **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (fix cycle 1, 2026-12-12)
-- **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.4
-- **Reason**: A Rewards page that still shows its activity link now supplies no tracker coverage, so a cut never replaces stored activity trackers with the Rewards page's partial set. A card with no stored trackers yet (its first read) therefore gets none until a read reaches its activity page. With the sized budget a cut needs very slow pages.
-- **Suggested next step**: When a card has no stored trackers, store the Rewards trackers without marking the tracker sections as read, or retry its activity page once at the end of the read.
-
-- **Migrated from**: v0.8.1#DF-81 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-41 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-48 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 #### DF-43 - Some bot checks cannot be seen from the page
@@ -1471,3 +1408,74 @@
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 - **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 3). A pause with no recorded reason reads "Sign-in paused" on the tile and in the notice, and keeps the protection of a refused password (`PagePausesTest`).
+
+#### DF-24 - Legacy G31
+
+- **Legacy ID**: G31
+- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
+- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G31); inherited v0.4 legacy snapshot.
+- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
+- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+
+| G31 | A benefit reminder opens its card page by starting the app fresh (the intent clears the task), because `MainActivity` does not pass new intents on and was outside v0.2.0's write paths. | Handle `onNewIntent` in `MainActivity` and route to the card page without a restart. | v0.2.0 Phase 5 (NI); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+
+- **Migrated from**: v0.4.0#DF-22 on 2026-11-20 (reason: user-deferred)
+- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
+
+- **Migrated from**: v0.5.0#DF-22 on 2026-11-21 (reason: user-deferred)
+- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
+
+- **Migrated from**: v0.6.0#DF-22 on 2026-12-01 (reason: user-deferred)
+- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
+
+- **Migrated from**: v0.7.0#DF-22 on 2026-12-11 (reason: user-deferred)
+- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
+
+- **Carried from**: v0.8.0#DF-22 on 2026-12-12
+
+- **Migrated from**: v0.8.1#DF-62 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-22 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-30 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 4). A tapped reminder opens its card in the running app, in the same activity, and a tap that starts the app opens it too (`ReminderOpensCardTest` on the emulator). The intent carries a random token of this installation, and an intent without it is ignored (`CardLinksTest`).
+
+#### DF-41 - Search shows a generic note for a credit without amounts
+
+- **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (adversarial review, 2026-12-12)
+- **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.7
+- **Reason**: Search builds its rows without the card's read state, so a credit without amounts shows "Amounts not read yet" there, while the card page can show "Not read in the last refresh (date)" when the last read skipped its trackers.
+- **Suggested next step**: Pass the card's `MissingAmountsContext` into the Search row builder in `SearchViewModel` and show `missingAmountsReason`.
+
+- **Migrated from**: v0.8.1#DF-79 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-39 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-47 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 4). A Search row carries the card page's reason for missing amounts, so both say "Not read in the last refresh (date)" (`SearchProjectionTest`).
+
+#### DF-42 - A card whose activity page is cut on its first read stores no trackers
+
+- **Source phase**: v0.8.1 Phase 2 Tier 3 deep pass (fix cycle 1, 2026-12-12)
+- **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.1-benefit-progress-hotfix.md, sub-task 1.4
+- **Reason**: A Rewards page that still shows its activity link now supplies no tracker coverage, so a cut never replaces stored activity trackers with the Rewards page's partial set. A card with no stored trackers yet (its first read) therefore gets none until a read reaches its activity page. With the sized budget a cut needs very slow pages.
+- **Suggested next step**: When a card has no stored trackers, store the Rewards trackers without marking the tracker sections as read, or retry its activity page once at the end of the read.
+
+- **Migrated from**: v0.8.1#DF-81 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-41 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-48 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 4). A card with no stored trackers keeps the Rewards page's trackers when its activity page was cut, and its tracker sections stay marked unread; a later cut read changes nothing and a full read replaces them (`SyncManagerBenefitsTest`).

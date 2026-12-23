@@ -33,7 +33,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.toRoute
 import com.bendourthe.milestone.MileStoneApplication
 import com.bendourthe.milestone.domain.CardKey
-import com.bendourthe.milestone.sync.background.AndroidReminderNotifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bendourthe.milestone.ui.benefits.BenefitsScreen
 import com.bendourthe.milestone.ui.benefits.BenefitsViewModel
@@ -170,6 +169,9 @@ fun MileStoneApp(
     unfinishedRefreshes: kotlinx.coroutines.flow.StateFlow<Map<RefreshPage, com.bendourthe.milestone.sync.PendingPageRefresh>> =
         kotlinx.coroutines.flow.MutableStateFlow(emptyMap()),
     onUnfinishedRefresh: (com.bendourthe.milestone.sync.PendingPageRefresh, com.bendourthe.milestone.ui.components.UnfinishedRefreshChoice) -> Unit = { _, _ -> },
+    /** The card a tapped benefit reminder asked for; opened once, after any sign-in window closes. */
+    pendingCard: kotlinx.coroutines.flow.StateFlow<CardKey?> = kotlinx.coroutines.flow.MutableStateFlow(null),
+    onCardOpened: (CardKey) -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(pageNotices) {
@@ -195,7 +197,6 @@ fun MileStoneApp(
     val openSearch: () -> Unit = { openSearchFor(null) }
     val openBenefitsSearch: () -> Unit = { openSearchFor(com.bendourthe.milestone.domain.SearchTab.BENEFITS) }
     val openOffersSearch: () -> Unit = { openSearchFor(com.bendourthe.milestone.domain.SearchTab.OFFERS) }
-    val activity = LocalActivity.current
     val unfinished by unfinishedRefreshes.collectAsStateWithLifecycle()
     val currentPage = when (topLevels.firstOrNull { top ->
         destination?.hierarchy?.any { d -> (listOf(top.routeClass) + top.children).any { d.hasRoute(it) } } == true }?.route) {
@@ -252,21 +253,6 @@ fun MileStoneApp(
                     val resultSearch = resultSearchViewModel(navController, entry, createSearchViewModel)
                     val request = resultSearch?.reveal?.takeIf { it.target is SearchTarget.ProgramTarget }
 
-                    // A benefit reminder opens its card page once, from the start destination so the graph is set;
-                    // clearing the action keeps a rotation or a return to Programs from opening it again.
-                    LaunchedEffect(Unit) {
-                        val intent = activity?.intent ?: return@LaunchedEffect
-                        if (intent.action != AndroidReminderNotifier.ACTION_OPEN_CARD) return@LaunchedEffect
-                        val programId = intent.getStringExtra(AndroidReminderNotifier.EXTRA_PROGRAM_ID)
-                        val digits = intent.getStringExtra(AndroidReminderNotifier.EXTRA_LAST_DIGITS)
-                        intent.action = null
-                        // The extra carries the card's id: its last digits for Amex, a local card id for Chase (ADR-0009).
-                        if (programId != null && digits != null && CardKey.isValidCardId(digits)) {
-                            navController.navigate(Benefits) { launchSingleTop = true }
-                            if (CardKey.isValidLastDigits(digits)) navController.navigate(ProgramBenefits(programId))
-                            navController.navigate(CardBenefits(programId, digits))
-                        }
-                    }
                     DashboardScreen(
                         dashboardViewModel,
                         onAddProgram = { navController.navigate(Catalog) { launchSingleTop = true } },
@@ -518,6 +504,19 @@ fun MileStoneApp(
                 }
             }
         }
+    }
+
+    // The first destination shows once the pages exist; navigating earlier crashes. A sign-in window covers the pages:
+    // the card waits until it closes.
+    val requestedCard by pendingCard.collectAsStateWithLifecycle()
+    val signInWindow = signIn?.active?.collectAsStateWithLifecycle()?.value
+    LaunchedEffect(requestedCard, signInWindow == null, destination == null) {
+        val card = requestedCard ?: return@LaunchedEffect
+        if (signInWindow != null || destination == null) return@LaunchedEffect
+        navController.navigate(Benefits) { launchSingleTop = true }
+        if (CardKey.isValidLastDigits(card.cardId)) navController.navigate(ProgramBenefits(card.programId))
+        navController.navigate(CardBenefits(card.programId, card.cardId))
+        onCardOpened(card)
     }
 
     if (signIn != null && createBridge != null) {

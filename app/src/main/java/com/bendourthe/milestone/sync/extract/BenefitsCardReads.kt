@@ -24,6 +24,7 @@ class BenefitsCardReads {
 
     private val drafts = linkedMapOf<String, List<BenefitDraft>>()
     private val sections = linkedMapOf<String, Set<BenefitSection>>()
+    private val partial = linkedMapOf<String, List<BenefitDraft>>()
     private var droppedCount = 0
 
     /** The card whose view-all page is awaited, or null. */
@@ -33,6 +34,9 @@ class BenefitsCardReads {
     /** Each card's drafts, with finished "Congratulations" trackers named from that card's list when it was read. */
     val benefits: Map<String, List<BenefitDraft>> get() = drafts.mapValues { (_, list) -> BenefitsReader.nameFinished(list) }
     val sectionsRead: Map<String, Set<BenefitSection>> get() = sections.toMap()
+
+    /** Trackers of a Rewards page that gave no tracker coverage: better than none on a card's first read (DF-42). */
+    val partialTrackers: Map<String, List<BenefitDraft>> get() = partial.toMap()
     val dropped: Int get() = droppedCount
 
     fun contains(lastDigits: String): Boolean = lastDigits in drafts
@@ -83,7 +87,9 @@ class BenefitsCardReads {
                 (noTrackers && message.ready?.reason == "cap")
             val priorList = drafts[digits].orEmpty().filter { it.section == BenefitSection.LISTED }
             val priorCoverage = sections[digits].orEmpty().intersect(setOf(BenefitSection.LISTED))
-            drafts[digits] = priorList + if (unreadTrackers) emptyList() else message.drafts.filter { it.section != BenefitSection.LISTED }
+            val trackers = message.drafts.filter { it.section != BenefitSection.LISTED }
+            if (unreadTrackers && trackers.isNotEmpty()) partial[digits] = trackers else partial.remove(digits)
+            drafts[digits] = priorList + if (unreadTrackers) emptyList() else trackers
             sections[digits] = priorCoverage + if (unreadTrackers) emptySet() else BenefitsRead.TRACKER_SECTIONS
             if (message.next == "viewAll") {
                 awaitingViewAll = digits
@@ -91,6 +97,7 @@ class BenefitsCardReads {
             }
             return Step.Done(digits, "read")
         }
+        partial.remove(digits)
         drafts[digits] = message.drafts
         sections[digits] = BenefitsRead.ALL_SECTIONS
         return Step.Done(digits, "read", listCapped = message.drafts.count { it.section == BenefitSection.LISTED } >= BenefitsReader.MAX_LISTED)

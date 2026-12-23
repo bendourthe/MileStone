@@ -333,7 +333,9 @@ class MileStoneAppTest {
         rule.onNodeWithTag("benefitsInstitutions").assertIsDisplayed()
     }
 
-    private fun launchBenefitsFixture(): FakeCards {
+    private val pendingCard = MutableStateFlow<com.bendourthe.milestone.domain.CardKey?>(null)
+
+    private fun launchBenefitsFixture(signIn: com.bendourthe.milestone.ui.auth.SignInViewModel? = null): FakeCards {
         val realCatalog = com.bendourthe.milestone.data.catalog.StaticCatalogRepository()
         val cards = FakeCards()
         runBlocking {
@@ -349,32 +351,41 @@ class MileStoneAppTest {
         rule.setContent {
             nav = rememberNavController()
             MileStoneTheme { MileStoneApp(dashboard, catalogModel,
-                settingsModel, realCatalog, "0.3.1", nav, benefitsViewModel = benefits) }
+                settingsModel, realCatalog, "0.3.1", nav, signIn = signIn, benefitsViewModel = benefits,
+                pendingCard = pendingCard, onCardOpened = { pendingCard.compareAndSet(it, null) }) }
         }
         return cards
     }
 
     @Test
     fun reminderEntryKeepsInstitutionAndCardBackHierarchy() {
-        val originalIntent = android.content.Intent(rule.activity.intent)
-        try {
-            rule.activityRule.scenario.onActivity { activity ->
-                activity.intent = android.content.Intent(com.bendourthe.milestone.sync.background.AndroidReminderNotifier.ACTION_OPEN_CARD)
-                    .putExtra(com.bendourthe.milestone.sync.background.AndroidReminderNotifier.EXTRA_PROGRAM_ID, "amex")
-                    .putExtra(com.bendourthe.milestone.sync.background.AndroidReminderNotifier.EXTRA_LAST_DIGITS, "1234")
-            }
-            launchBenefitsFixture()
-            rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("cardBenefitsList")).fetchSemanticsNodes().isNotEmpty() }
-            rule.onNodeWithTag("cardBenefitsList").assertIsDisplayed()
-            pressBack()
-            rule.onNodeWithTag("benefitsList").assertIsDisplayed()
-            pressBack()
-            rule.onNodeWithTag("benefitsProgram_amex").assertIsDisplayed()
-            assertEquals("Benefits", stack().last())
-        } finally {
-            // Keep the original launch intent for ActivityScenario teardown.
-            rule.activityRule.scenario.onActivity { it.intent = originalIntent }
-        }
+        pendingCard.value = com.bendourthe.milestone.domain.CardKey("amex", "1234")
+        launchBenefitsFixture()
+        rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("cardBenefitsList")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("cardBenefitsList").assertIsDisplayed()
+        assertEquals("a shown card is cleared", null, pendingCard.value)
+        pressBack()
+        rule.onNodeWithTag("benefitsList").assertIsDisplayed()
+        pressBack()
+        rule.onNodeWithTag("benefitsProgram_amex").assertIsDisplayed()
+        assertEquals("Benefits", stack().last())
+    }
+
+    @Test
+    fun aReminderTappedOnAnotherPageOpensAndOneDuringASignInWaits() {
+        val signIn = com.bendourthe.milestone.ui.auth.SignInViewModel(com.bendourthe.milestone.data.catalog.StaticCatalogRepository(),
+            applyInteractive = { _, result -> result }, signOutProgram = {}, sharedSession = false)
+        val card = com.bendourthe.milestone.domain.CardKey("amex", "1234")
+        launchBenefitsFixture(signIn)
+        barItem("Settings").performClick()
+        rule.runOnIdle { signIn.open("amex"); pendingCard.value = card }
+        rule.waitForIdle()
+        assertEquals("Settings", stack().last())
+        assertEquals("kept while the sign-in window is open", card, pendingCard.value)
+
+        rule.runOnIdle { signIn.close() }
+        rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("cardBenefitsList")).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(null, pendingCard.value)
     }
 
     @Test

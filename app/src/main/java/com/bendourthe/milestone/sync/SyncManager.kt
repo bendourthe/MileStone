@@ -1065,8 +1065,15 @@ class SyncManager(
                 val outcomes = inventories.map { repository.applyConnectionInventory(it, now) }
                 val knownCards = repository.observeCards(programId).first().associateBy { it.key }
                 var applied = 0
-                suspend fun store(key: CardKey, drafts: List<BenefitDraft>, sections: Set<BenefitSection>, sourceName: String?) {
-                    if (sections.isEmpty() || key !in knownCards || targetCard != null && key != targetCard) return
+                suspend fun store(key: CardKey, covered: List<BenefitDraft>, sections: Set<BenefitSection>, sourceName: String?,
+                                  partial: List<BenefitDraft> = emptyList()) {
+                    if (key !in knownCards || targetCard != null && key != targetCard) return
+                    // A card's first read keeps the trackers of a cut page; its tracker sections still count as unread.
+                    val first = partial.takeIf { it.isNotEmpty() &&
+                        repository.observeBenefits(key).first().none { stored -> stored.section != BenefitSection.LISTED } }.orEmpty()
+                    val drafts = covered + first
+                    val stores = if (first.isEmpty()) sections else sections + BenefitsRead.TRACKER_SECTIONS
+                    if (stores.isEmpty()) return
                     val suppliedProduct = sourceName?.let { CardProducts.match(programId, it) }
                     val savedProduct = CardProducts.match(programId, knownCards.getValue(key).name)
                     // A partial selector cannot replace old-product data while its new name is deferred.
@@ -1081,7 +1088,7 @@ class SyncManager(
                     val dated = named.map { draft ->
                         BenefitPeriods.parse(draft.periodLabel, readDate)?.let { draft.copy(periodEnd = it.end, periodLength = it.length) } ?: draft
                     }
-                    repository.applyCardBenefits(key, assignBenefitKeys(key, dated), now, sections)
+                    repository.applyCardBenefits(key, assignBenefitKeys(key, dated), now, stores)
                     applied++
                     try {
                         onCardBenefitsStored?.let { observer ->
@@ -1096,7 +1103,7 @@ class SyncManager(
                 }
                 read.benefits.forEach { (digits, drafts) ->
                     if (CardKey.isValidLastDigits(digits)) store(CardKey(programId, digits), drafts, read.sectionsOf(digits),
-                        read.cards?.cards?.singleOrNull { it.lastDigits == digits }?.name)
+                        read.cards?.cards?.singleOrNull { it.lastDigits == digits }?.name, read.partialTrackers[digits].orEmpty())
                 }
                 read.bindingBenefits.forEach { (binding, drafts) ->
                     repository.cardKeyForBinding(programId, binding)?.let { key ->

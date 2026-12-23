@@ -309,7 +309,7 @@ private fun CompactBenefitResult(hit: SearchHit, enabled: Boolean, onClick: () -
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                 textDecoration = if (entry.completed) TextDecoration.LineThrough else null)
             BenefitProgress(entry.progress, entry.amounts, entry.inlineProgressAmounts,
-                (entry.target as SearchTarget.BenefitTarget).benefitKey)
+                (entry.target as SearchTarget.BenefitTarget).benefitKey, entry.missingAmountsReason)
             entry.period?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
     }
