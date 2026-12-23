@@ -202,6 +202,19 @@ class SignInViewModel(
         }
     }
 
+    /**
+     * Capture build only: saves a balance the open window read and leaves the window open, so more pages can be
+     * captured. An additional sign-in's balance is never the program's own, so it is not saved.
+     */
+    fun saveWithoutClosing(program: Program, event: BridgeEvent.Extracted) {
+        if (_active.value?.programId != program.programId || _activeConnection.value != null) return
+        viewModelScope.launch {
+            if (applyInteractive(program.programId, SyncResult.Success(event.balance)) !is SyncResult.Success) {
+                messageChannel.send(SignInMessage("Couldn't save the ${program.displayName} balance", false))
+            }
+        }
+    }
+
     fun requestSignOut(programId: String) {
         _pendingSignOut.value = catalog.program(programId)
     }

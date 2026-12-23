@@ -17,14 +17,15 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import hashlib
+import http.client
 import ipaddress
 import json
+import os
 import re
 import socket
+import ssl
 import sys
-import urllib.error
 import urllib.parse
-import urllib.request
 from decimal import Decimal
 from pathlib import Path
 from typing import Callable
@@ -417,66 +418,99 @@ USER_AGENT = "MileStoneCatalogAuthoring/1"
 INJECTION_MARKERS = ("ignore previous instructions", "ignore all previous", "system prompt", "you are an ai", "assistant:")
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):  # noqa: ANN002, ANN003 - urllib signature
-        return None
-
-
 NAT64 = ipaddress.ip_network("64:ff9b::/96")
 
 
-def public_address(host: str, resolve: Callable[[str], list[str]]) -> bool:
-    """True when every address the host resolves to is a public unicast address."""
+def public_addresses(host: str, resolve: Callable[[str], list[str]]) -> list[str]:
+    """The addresses the host resolves to when every one is a public unicast address, otherwise an empty list."""
     try:
         addresses = resolve(host)
     except OSError:
-        return False
-    if not addresses:
-        return False
+        return []
     for text in addresses:
         address = ipaddress.ip_address(text.split("%", 1)[0])
         if not address.is_global or address.is_multicast:
-            return False
+            return []
         # An IPv6 address that carries an IPv4 one (mapped, or NAT64 64:ff9b::/96) is judged by the IPv4 inside.
         if isinstance(address, ipaddress.IPv6Address):
             inner = address.ipv4_mapped or (ipaddress.IPv4Address(int(address) & 0xFFFFFFFF) if address in NAT64 else None)
             if inner is not None and (not inner.is_global or inner.is_multicast):
-                return False
-    return True
+                return []
+    return addresses
 
 
 def _resolve(host: str) -> list[str]:
     return sorted({info[4][0] for info in socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)})
 
 
-def _allowed(url: str, hosts: set[str], resolve: Callable[[str], list[str]]) -> str | None:
-    """None when the URL may be fetched, otherwise the reason it may not."""
+def _allowed(url: str, hosts: set[str], resolve: Callable[[str], list[str]]) -> tuple[str | None, list[str]]:
+    """(None, checked addresses) when the URL may be fetched, otherwise (the reason it may not, [])."""
     if not _https(url):
-        return "not an https URL without credentials"
+        return "not an https URL without credentials", []
     parts = urllib.parse.urlsplit(url)
     host = (parts.hostname or "").lower()
     try:
         port = parts.port
     except ValueError:
-        return "invalid port"
+        return "invalid port", []
     if port not in (None, 443):
-        return "non-default port"
+        return "non-default port", []
     if host not in hosts:
-        return f"host {host} is not a reviewed source host"
+        return f"host {host} is not a reviewed source host", []
     try:
         ipaddress.ip_address(host)
-        return "literal IP address"
+        return "literal IP address", []
     except ValueError:
         pass
-    if not public_address(host, resolve):
-        return f"host {host} does not resolve to public addresses only"
-    return None
+    addresses = public_addresses(host, resolve)
+    if not addresses:
+        return f"host {host} does not resolve to public addresses only", []
+    return None, addresses
 
 
-def _open(url: str):
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html"})
-    opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler())
-    return opener.open(request, timeout=TIMEOUT_SECONDS)
+class PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPS to one of the addresses already checked for the host, so a second DNS answer is never used.
+
+    The certificate is still checked against the hostname, never against the address.
+    """
+
+    def __init__(self, host: str, addresses: list[str], timeout: float) -> None:
+        self._tls = ssl.create_default_context()
+        super().__init__(host, 443, timeout=timeout, context=self._tls)
+        self._addresses = addresses
+
+    def connect(self) -> None:
+        failure: OSError = OSError("no checked address")
+        for address in self._addresses:
+            try:
+                sock = socket.create_connection((address.split("%", 1)[0], 443), self.timeout)
+            except OSError as exc:
+                failure = exc
+                continue
+            try:
+                self.sock = self._tls.wrap_socket(sock, server_hostname=self.host)
+                return
+            except OSError as exc:
+                sock.close()
+                failure = exc
+        raise failure
+
+
+def _open(url: str, addresses: list[str]) -> http.client.HTTPResponse:
+    """The response as sent: http.client never follows a redirect, forwards a cookie or uses a proxy."""
+    parts = urllib.parse.urlsplit(url)
+    target = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+    connection = PinnedHTTPSConnection(parts.hostname or "", addresses, TIMEOUT_SECONDS)
+    connection.request("GET", target, headers={"User-Agent": USER_AGENT, "Accept": "text/html", "Connection": "close"})
+    return connection.getresponse()
+
+
+def refuse_proxy() -> None:
+    """A proxy resolves names itself, so the checked address could not be the one contacted."""
+    for name in ("HTTPS_PROXY", "https_proxy"):
+        if os.environ.get(name):
+            raise CatalogError(f"{name} is set: a proxy resolves host names itself, so checked addresses cannot be "
+                               "enforced; unset it to fetch sources")
 
 
 def fetch_source(url: str, hosts: set[str], *, opener: Callable = _open, resolve: Callable = _resolve) -> dict:
@@ -484,32 +518,29 @@ def fetch_source(url: str, hosts: set[str], *, opener: Callable = _open, resolve
     seen: list[str] = []
     current = url
     for _ in range(MAX_REDIRECTS + 1):
-        reason = _allowed(current, hosts, resolve)
+        reason, addresses = _allowed(current, hosts, resolve)
         if reason:
             return {"url": url, "status": "rejected", "reason": reason, "chain": seen + [current]}
         if current in seen:
             return {"url": url, "status": "rejected", "reason": "redirect loop", "chain": seen + [current]}
         seen.append(current)
         try:
-            response = opener(current)
-        except urllib.error.HTTPError as exc:
-            response = exc
-        except (urllib.error.URLError, OSError, TimeoutError) as exc:
-            return {"url": url, "status": "unreachable", "reason": type(exc).__name__, "chain": seen}
-        except ValueError as exc:
+            response = opener(current, addresses)
+            code = response.status
+            body = response.read(MAX_BYTES + 1) if code == 200 else b""
+        except (OSError, ValueError, http.client.HTTPException) as exc:
             # The HTTP library refuses some URLs (control characters, bad ports) after our checks; one source never
-            # stops the whole snapshot.
-            return {"url": url, "status": "rejected", "reason": type(exc).__name__, "chain": seen}
-        code = response.getcode() if hasattr(response, "getcode") else getattr(response, "code", 0)
+            # stops the whole snapshot. A certificate error is both an OSError and a ValueError, and counts as the first.
+            refused = isinstance(exc, (ValueError, http.client.InvalidURL)) and not isinstance(exc, OSError)
+            return {"url": url, "status": "rejected" if refused else "unreachable", "reason": type(exc).__name__, "chain": seen}
         if code in (301, 302, 303, 307, 308):
-            location = response.headers.get("Location") if response.headers else None
+            location = response.headers.get("Location")
             if not location:
                 return {"url": url, "status": "rejected", "reason": "redirect without location", "chain": seen}
             current = urllib.parse.urljoin(current, location)
             continue
         if code != 200:
             return {"url": url, "status": "unreachable", "reason": f"HTTP {code}", "chain": seen}
-        body = response.read(MAX_BYTES + 1)
         if len(body) > MAX_BYTES:
             return {"url": url, "status": "rejected", "reason": "response larger than limit", "chain": seen}
         text = body.decode("utf-8", errors="replace").lower()
@@ -829,6 +860,7 @@ def _run(args: argparse.Namespace) -> int:
         print(f"revision {result['revision']} written to {args.out}")
         return 0
     if args.command == "fetch":
+        refuse_proxy()
         previous = read_json(args.previous) if args.previous and args.previous.is_file() else None
         result = snapshot(read_json(args.sources), previous, dt.date.today().isoformat())
         write_json(args.snapshot, result)

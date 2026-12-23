@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-22
-**Open items**: 38
+**Open items**: 36
 
 ## v0.11.0
 
@@ -12,7 +12,7 @@
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 30 | 17 |
+| Deferred (DF) | 28 | 19 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 2 | 2 |
@@ -413,7 +413,8 @@
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
 - **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G19); inherited v0.4 legacy snapshot.
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+- **Update 2026-12-22 (v0.11.0 Phase 5)**: tried again with `androidx.webkit` 1.18.0. An empty allow list in `WebViewConfig.configure()` compiles, but `lintDebug` fails: `Error: WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST can only be accessed from within the same library group (referenced groupId=androidx.webkit from groupId=MileStone) [RestrictedApi]`. The setter is also marked `@Deprecated(forRemoval = true)`. The call was removed and the lint rule was not silenced.
+- **Suggested next step**: Try again when a stable `androidx.webkit` release makes this feature public. Until then, one program's request headers on a device would show whether the header is sent at all.
 
 | G19 | The WebViews may still send an `X-Requested-With` header naming the app: `WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST` is a restricted API in the current `androidx.webkit` and fails lint `RestrictedApi`, so it is not cleared. Whether the header is absent on a device was never confirmed. | Check one program's request headers on a device, or clear the header once the API is public. | Phase 2; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
@@ -603,39 +604,6 @@
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
 - **Migrated from**: v0.10.0#DF-33 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### DF-28 - Legacy G38
-
-- **Legacy ID**: G38
-- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
-- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G38); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
-
-| G38 | The capture build no longer saves a balance after a read: to keep the window open it holds back the read events, because `SignInViewModel` saves and closes in one step and is outside v0.3.0's write paths. The capture build is uninstalled after each session, so no stored data depends on it. | Split the save from the close in `SignInViewModel` in a plan that owns `ui/auth/`. | v0.3.0 Phase 1 T001 (NI); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
-
-- **Migrated from**: v0.4.0#DF-26 on 2026-11-20 (reason: user-deferred)
-- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
-
-- **Migrated from**: v0.5.0#DF-26 on 2026-11-21 (reason: user-deferred)
-- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
-
-- **Migrated from**: v0.6.0#DF-26 on 2026-12-01 (reason: user-deferred)
-- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
-
-- **Migrated from**: v0.7.0#DF-26 on 2026-12-11 (reason: user-deferred)
-- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
-
-- **Carried from**: v0.8.0#DF-26 on 2026-12-12
-
-- **Migrated from**: v0.8.1#DF-66 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-26 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-34 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 #### DF-31 - Extra sign-in success depends on the Rewards balance
@@ -916,24 +884,6 @@
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
 - **Migrated from**: v0.10.0#NI-2 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### DF-40 - Catalog fetch checks DNS separately from the connection
-
-- **Source phase**: v0.8.0 Phase 7 Tier 3 deep pass (adversarial review, 2026-12-12)
-- **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
-- **Reason**: `scripts/card_catalog.py fetch` checks that a reviewed host resolves only to public addresses, then lets urllib resolve it again for the connection. A hostile DNS answer between the two could reach a private address. The tool runs only on an author's machine, against issuer hosts from the reviewed list, and never in the app.
-- **Suggested next step**: Connect to the checked address directly (pin the resolved IP with SNI set to the host), or run the fetch only behind an egress-restricted proxy.
-
-- **Carried from**: v0.8.0#DF-40 on 2026-12-12
-
-- **Migrated from**: v0.8.1#DF-78 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-38 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-46 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 #### DF-43 - Some bot checks cannot be seen from the page
@@ -1479,3 +1429,58 @@
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 - **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 4). A card with no stored trackers keeps the Rewards page's trackers when its activity page was cut, and its tracker sections stay marked unread; a later cut read changes nothing and a full read replaces them (`SyncManagerBenefitsTest`).
+
+#### DF-28 - Legacy G38
+
+- **Legacy ID**: G38
+- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
+- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G38); inherited v0.4 legacy snapshot.
+- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
+- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+
+| G38 | The capture build no longer saves a balance after a read: to keep the window open it holds back the read events, because `SignInViewModel` saves and closes in one step and is outside v0.3.0's write paths. The capture build is uninstalled after each session, so no stored data depends on it. | Split the save from the close in `SignInViewModel` in a plan that owns `ui/auth/`. | v0.3.0 Phase 1 T001 (NI); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+
+- **Migrated from**: v0.4.0#DF-26 on 2026-11-20 (reason: user-deferred)
+- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
+
+- **Migrated from**: v0.5.0#DF-26 on 2026-11-21 (reason: user-deferred)
+- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
+
+- **Migrated from**: v0.6.0#DF-26 on 2026-12-01 (reason: user-deferred)
+- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
+
+- **Migrated from**: v0.7.0#DF-26 on 2026-12-11 (reason: user-deferred)
+- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
+
+- **Carried from**: v0.8.0#DF-26 on 2026-12-12
+
+- **Migrated from**: v0.8.1#DF-66 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-26 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-34 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 5). `SignInViewModel.saveWithoutClosing` saves the balance the capture build reads and leaves its window open; debug and release builds keep saving and closing in one step (`SignInViewModelTest`).
+
+#### DF-40 - Catalog fetch checks DNS separately from the connection
+
+- **Source phase**: v0.8.0 Phase 7 Tier 3 deep pass (adversarial review, 2026-12-12)
+- **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
+- **Reason**: `scripts/card_catalog.py fetch` checks that a reviewed host resolves only to public addresses, then lets urllib resolve it again for the connection. A hostile DNS answer between the two could reach a private address. The tool runs only on an author's machine, against issuer hosts from the reviewed list, and never in the app.
+- **Suggested next step**: Connect to the checked address directly (pin the resolved IP with SNI set to the host), or run the fetch only behind an egress-restricted proxy.
+
+- **Carried from**: v0.8.0#DF-40 on 2026-12-12
+
+- **Migrated from**: v0.8.1#DF-78 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-38 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-46 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+
+- **Resolution**: Closed 2026-12-22 (v0.11.0 Phase 5). `scripts/card_catalog.py fetch` connects only to the addresses it checked and still verifies the certificate against the host name. It refuses to run when `HTTPS_PROXY` is set, because a proxy resolves names itself (`scripts/tests/test_card_catalog.py`).

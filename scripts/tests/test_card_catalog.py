@@ -1,10 +1,15 @@
+import contextlib
 import copy
+import http.client
 import io
 import json
+import os
 from pathlib import Path
+import ssl
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import card_catalog as cc
@@ -22,10 +27,7 @@ def public(host):
 
 class Response:
     def __init__(self, code=200, body=b"<html>ok</html>", location=None):
-        self.code, self.body, self.headers = code, body, {"Location": location} if location else {}
-
-    def getcode(self):
-        return self.code
+        self.status, self.body, self.headers = code, body, {"Location": location} if location else {}
 
     def read(self, limit):
         return self.body[:limit]
@@ -34,7 +36,7 @@ class Response:
 def opener_for(pages):
     calls = []
 
-    def opener(url):
+    def opener(url, addresses):
         calls.append(url)
         return pages[url]
     opener.calls = calls
@@ -185,14 +187,23 @@ class FetchTest(unittest.TestCase):
             opener = opener_for({"https://cards.example.com/a": Response(302, location=location)})
             self.assertEqual("rejected", cc.fetch_source("https://cards.example.com/a", HOSTS, opener=opener, resolve=public)["status"])
         for addresses in (["64:ff9b::7f00:1"], ["::ffff:10.0.0.5"], ["64:ff9b::a9fe:a9fe"]):
-            self.assertFalse(cc.public_address("x", lambda host: addresses), addresses)
-        self.assertTrue(cc.public_address("x", lambda host: ["64:ff9b::5db8:d822"]))
+            self.assertEqual([], cc.public_addresses("x", lambda host: addresses), addresses)
+        self.assertEqual(["64:ff9b::5db8:d822"], cc.public_addresses("x", lambda host: ["64:ff9b::5db8:d822"]))
+        self.assertEqual([], cc.public_addresses("x", lambda host: ["93.184.216.34", "10.0.0.5"]))
 
     def test_a_library_error_on_one_source_does_not_stop_the_snapshot(self):
-        def opener(url):
-            raise ValueError("refused by http.client")
-        entry = cc.fetch_source("https://cards.example.com/a", HOSTS, opener=opener, resolve=public)
-        self.assertEqual(("rejected", "ValueError"), (entry["status"], entry["reason"]))
+        for error, status in ((ValueError("refused by http.client"), "rejected"),
+                              (http.client.InvalidURL("control characters"), "rejected"),
+                              (http.client.BadStatusLine("x"), "unreachable"),
+                              (TimeoutError(), "unreachable")):
+            entry = cc.fetch_source("https://cards.example.com/a", HOSTS, opener=mock.Mock(side_effect=error), resolve=public)
+            self.assertEqual((status, type(error).__name__), (entry["status"], entry["reason"]))
+
+    def test_a_connection_lost_while_reading_is_unreachable(self):
+        response = Response()
+        response.read = mock.Mock(side_effect=http.client.IncompleteRead(b""))
+        entry = cc.fetch_source("https://cards.example.com/a", HOSTS, opener=lambda url, addresses: response, resolve=public)
+        self.assertEqual(("unreachable", "IncompleteRead"), (entry["status"], entry["reason"]))
 
     def test_a_changed_or_failed_source_needs_review(self):
         pages = {"https://cards.example.com/a": Response(body=b"new"), "https://cards.example.com/b": Response(404)}
@@ -202,6 +213,69 @@ class FetchTest(unittest.TestCase):
         previous = {"entries": [{"url": "https://cards.example.com/a", "status": "ok", "sha256": "0" * 64}]}
         result = cc.snapshot(sources, previous, "2026-12-12", opener=opener_for(pages), resolve=public)
         self.assertEqual(["https://cards.example.com/a", "https://cards.example.com/b"], result["reviewNeeded"])
+
+
+class PinnedConnectionTest(unittest.TestCase):
+    def setUp(self):
+        self.context = ssl.create_default_context()
+        self.context.wrap_socket = mock.Mock(side_effect=self.handshake)
+        self.enterContext(mock.patch.object(cc.ssl, "create_default_context", return_value=self.context))
+        self.connect = self.enterContext(mock.patch.object(cc.socket, "create_connection"))
+
+    def handshake(self, sock, server_hostname):
+        """Stands in for the TLS handshake with a server whose certificate names cards.example.com."""
+        if server_hostname != "cards.example.com":
+            raise ssl.SSLCertVerificationError("Hostname mismatch")
+        wrapped = mock.Mock()
+        wrapped.makefile.return_value = io.BytesIO(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+        return wrapped
+
+    def test_a_resolver_that_changes_its_answer_cannot_move_the_connection(self):
+        answers = iter([["93.184.216.34"], ["127.0.0.1"]])
+        entry = cc.fetch_source("https://cards.example.com/a", HOSTS, resolve=lambda host: next(answers))
+        self.assertEqual("ok", entry["status"])
+        self.assertEqual([("93.184.216.34", 443)], [call.args[0] for call in self.connect.call_args_list])
+        self.assertEqual(["127.0.0.1"], next(answers), "the host was resolved once")
+
+    def test_every_redirect_is_connected_to_its_own_checked_address(self):
+        seen = []
+
+        def opener(url, addresses):
+            seen.append((url, addresses))
+            return Response(302, location="https://other.example.com/b") if url.endswith("/a") else Response()
+        cc.fetch_source("https://cards.example.com/a", HOSTS | {"other.example.com"}, opener=opener, resolve=public)
+        self.assertEqual([("https://cards.example.com/a", ["93.184.216.34"]),
+                          ("https://other.example.com/b", ["93.184.216.35"])], seen)
+
+    def test_the_certificate_is_checked_against_the_hostname(self):
+        cc._open("https://cards.example.com/a?b=c#d", ["2606:2800:220:1::1%eth0"])
+        self.assertEqual(ssl.CERT_REQUIRED, self.context.verify_mode)
+        self.assertTrue(self.context.check_hostname)
+        self.assertEqual("cards.example.com", self.context.wrap_socket.call_args.kwargs["server_hostname"])
+        self.assertEqual(("2606:2800:220:1::1", 443), self.connect.call_args.args[0])
+
+    def test_a_certificate_for_another_name_is_unreachable(self):
+        entry = cc.fetch_source("https://other.example.com/a", {"other.example.com"}, resolve=public)
+        self.assertEqual(("unreachable", "SSLCertVerificationError"), (entry["status"], entry["reason"]))
+        self.connect.return_value.close.assert_called_once()
+
+    def test_the_next_checked_address_is_tried_and_the_last_failure_reported(self):
+        good = mock.Mock()
+        self.connect.side_effect = [ConnectionRefusedError(), good]
+        two = ["93.184.216.34", "93.184.216.35"]
+        self.assertEqual("ok", cc.fetch_source("https://cards.example.com/a", HOSTS, resolve=lambda host: two)["status"])
+        self.connect.side_effect = [ConnectionRefusedError(), TimeoutError()]
+        entry = cc.fetch_source("https://cards.example.com/a", HOSTS, resolve=lambda host: two)
+        self.assertEqual(("unreachable", "TimeoutError"), (entry["status"], entry["reason"]))
+
+    def test_fetch_refuses_to_run_through_a_proxy(self):
+        # Windows treats the two spellings as one variable, so each is set on its own.
+        for name in ("HTTPS_PROXY", "https_proxy"):
+            with mock.patch.dict(os.environ, {name: "http://proxy.example.com:3128"}), \
+                    contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(2, cc.main(["fetch", "sources.json", "--snapshot", "never-written.json"]))
+            self.assertIn("a proxy resolves host names itself", err.getvalue())
+        self.connect.assert_not_called()
 
 
 class ResearchTest(unittest.TestCase):

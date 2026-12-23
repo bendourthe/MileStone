@@ -65,7 +65,8 @@ fun SignInHost(
     }
 
     active?.let { program ->
-        AuthWebViewModal(program, createBridge, onEvent = { signIn.onBridgeEvent(program, it) }, onClose = signIn::close)
+        AuthWebViewModal(program, createBridge, onEvent = { signIn.onBridgeEvent(program, it) },
+            onSaveOnly = { signIn.saveWithoutClosing(program, it) }, onClose = signIn::close)
     }
 
     pendingSignOut?.let { program ->

@@ -15,7 +15,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
@@ -82,6 +84,34 @@ class SignInViewModelTest {
         assertEquals(listOf("hilton"), connected)
         assertEquals(emptyList<String>(), saved)
         assertEquals(emptyList<String>(), allowed)
+    }
+
+    @Test
+    fun theCaptureBuildSavesABalanceAndKeepsTheWindowOpen() = runTest {
+        val vm = viewModel()
+        val read = BridgeEvent.Extracted(82_410)
+        assertFalse(forwardsInBuild("capture", read))
+        vm.saveWithoutClosing(hilton, read)
+        assertTrue("nothing is open yet", applied.isEmpty())
+        vm.open("hilton")
+        vm.messages.test {
+            vm.saveWithoutClosing(hilton, read)
+            assertEquals(listOf<Pair<String, SyncResult>>("hilton" to SyncResult.Success(82_410)), applied)
+            assertEquals(hilton, vm.active.value)
+            expectNoEvents()
+            applyResult = { SyncResult.NeedsReconnect }
+            vm.saveWithoutClosing(hilton, read)
+            assertFalse(awaitItem().returnToDashboard)
+            assertEquals(hilton, vm.active.value)
+        }
+    }
+
+    @Test
+    fun anAdditionalSignInsBalanceIsNeverSavedAsTheProgramsOwn() = runTest {
+        val vm = viewModel()
+        vm.openConnection("hilton", "hilton_2")
+        vm.saveWithoutClosing(hilton, BridgeEvent.Extracted(5))
+        assertTrue(applied.isEmpty())
     }
 
     @Test
