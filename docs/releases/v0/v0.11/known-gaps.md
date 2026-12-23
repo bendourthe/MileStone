@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-22
-**Open items**: 56
+**Open items**: 48
 
 ## v0.11.0
 
@@ -12,7 +12,7 @@
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 46 | 0 |
+| Deferred (DF) | 38 | 9 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 4 | 0 |
@@ -288,46 +288,13 @@
 - **Migrated from**: v0.10.0#DF-13 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-8 - Legacy G06
-
-- **Legacy ID**: G06
-- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
-- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G06); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
-
-| G06 | United MileagePlus does not sync yet. The empty sign-in had one cause: `100vh` measured 0 px in MileStone's WebViews (emulator), collapsing United's sign-in panel. Fixed; the panel now renders, and the catalog opens `/en/us/myunited`, which shows sign-in by itself (the old address was a 404 page). Signing in over Site check (MileagePlus number, password, texted code) showed the number under the MILES heading, and the catalog now reads it (`UNITED_CSS`, synthetic fixture `united.html`). A later remove and re-add still opened the sign-in window. A texted-code box named only by its label (no code-like name or autocomplete) was not recognized; the page script now reads field labels (instrumented fixture `code-by-label.html`), unconfirmed on the live site. The diagnostics file shows the hidden sign-in filling the username, then the password, then stopping on a page with 6 text boxes, no box marked as a code, a "remember this device" checkbox, and text-message wording; United most likely splits the code into one box per digit. The page script now types a code into 4 to 8 single-character boxes (instrumented fixture `code-by-digits.html`), and a stop logs each text box's type, autocomplete token, length limit, and input mode. | One Add program sign-in and one balance read on a device, or the diagnostics file of the next attempt. | Feasibility record; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
-
-- **Migrated from**: v0.4.0#DF-6 on 2026-11-20 (reason: user-deferred)
-- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
-
-- **Migrated from**: v0.5.0#DF-6 on 2026-11-21 (reason: user-deferred)
-- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
-
-- **Migrated from**: v0.6.0#DF-6 on 2026-12-01 (reason: user-deferred)
-- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
-
-- **Migrated from**: v0.7.0#DF-6 on 2026-12-11 (reason: user-deferred)
-- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
-
-- **Carried from**: v0.8.0#DF-6 on 2026-12-12
-
-- **Migrated from**: v0.8.1#DF-46 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-6 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-14 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### DF-9 - Legacy G17
+#### DF-9 - Legacy G17: Capital One rejects the typed username
 
 - **Legacy ID**: G17
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
 - **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G17); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+- **Reason**: Capital One's automatic sign-in stopped as refused with one username box marked invalid. MileStone no longer counts that as a refusal, but why Capital One rejects the typed username is unknown. The Amex half of G17 is resolved as DF-47.
+- **Suggested next step**: Read the sign-in log lines of the next Capital One refresh that has to sign in, and close this entry when it succeeds.
 
 | G17 | Amex and Capital One stopped as `Password refused` although the saved sign-in worked from the tile menu, and their menus offered no Refresh. Any password form seen after submit counted as refused. Now only a visible site error counts; a form back with no error is unfinished and may be retried, Refresh shows on every syncing tile, and Refresh clears a paused sign-in ([ADR-0005](../../../decisions/0005-sign-in-only-on-open-with-stop-reasons.md), clarification). Why their hidden sign-in leaves the form on screen is not yet known. Capital One stopped as refused again with the same shape (username and password typed, form up about 16 s later, one checkbox, six buttons, no code box, no HTTP error after submit). Since then only an on-screen marker that appeared or changed after typing counts as a refusal, and each stop logs error-marker counts ([ADR-0005](../../../decisions/0005-sign-in-only-on-open-with-stop-reasons.md), error-marker clarification; fixtures `standing-notice-signin.html` and `refused-in-standing-notice.html`). Refresh on the Capital One tile was confirmed on a device to reconnect it with that build. A later global refresh stopped Capital One as refused again, with no message and one non-password box marked invalid; such a box no longer counts as a refusal (ADR-0005, Capital One username clarification), but why Capital One rejects the typed username is unknown. | One Amex stop or success with this build; one Capital One global refresh with the build that ignores a username marked invalid. | ADR-0005; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
@@ -386,72 +353,6 @@
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
 - **Migrated from**: v0.10.0#DF-16 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### DF-11 - Legacy G08
-
-- **Legacy ID**: G08
-- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
-- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G08); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
-
-| G08 | The portrait lock does not apply on unfolded foldable screens: Android 16 ignores orientation locks on screens 600 dp wide or more. | None; platform behavior. | Phase 4; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
-
-- **Migrated from**: v0.4.0#DF-9 on 2026-11-20 (reason: user-deferred)
-- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
-
-- **Migrated from**: v0.5.0#DF-9 on 2026-11-21 (reason: user-deferred)
-- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
-
-- **Migrated from**: v0.6.0#DF-9 on 2026-12-01 (reason: user-deferred)
-- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
-
-- **Migrated from**: v0.7.0#DF-9 on 2026-12-11 (reason: user-deferred)
-- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
-
-- **Carried from**: v0.8.0#DF-9 on 2026-12-12
-
-- **Migrated from**: v0.8.1#DF-49 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-9 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-17 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### DF-12 - Legacy G11
-
-- **Legacy ID**: G11
-- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
-- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G11); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
-
-| G11 | Texted-code entry and the "text me" choice have unit coverage but have not run on a live page: no bank asked for a code during the automatic sign-ins tried so far. | A bank that sends a verification text during an automatic sign-in. | ADR-0004; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
-
-- **Migrated from**: v0.4.0#DF-10 on 2026-11-20 (reason: user-deferred)
-- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
-
-- **Migrated from**: v0.5.0#DF-10 on 2026-11-21 (reason: user-deferred)
-- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
-
-- **Migrated from**: v0.6.0#DF-10 on 2026-12-01 (reason: user-deferred)
-- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
-
-- **Migrated from**: v0.7.0#DF-10 on 2026-12-11 (reason: user-deferred)
-- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
-
-- **Carried from**: v0.8.0#DF-10 on 2026-12-12
-
-- **Migrated from**: v0.8.1#DF-50 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-10 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-18 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 #### DF-13 - Legacy G12
@@ -522,39 +423,6 @@
 - **Migrated from**: v0.10.0#DF-20 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-15 - Legacy G18
-
-- **Legacy ID**: G18
-- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
-- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G18); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
-
-| G18 | Delta SkyMiles, Marriott Bonvoy, and United MileagePlus have no private capture, so `ExtractorFixtureTest` skips them by name (3 skips). Their selectors are checked by the synthetic fixtures `delta.html`, `marriott.html`, and `united.html`, and by live reads on a device. Live reads were chosen as the evidence over another capture session. | A capture of each balance page from the capture build, if a selector ever needs rework. | Decision; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
-
-- **Migrated from**: v0.4.0#DF-13 on 2026-11-20 (reason: user-deferred)
-- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
-
-- **Migrated from**: v0.5.0#DF-13 on 2026-11-21 (reason: user-deferred)
-- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
-
-- **Migrated from**: v0.6.0#DF-13 on 2026-12-01 (reason: user-deferred)
-- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
-
-- **Migrated from**: v0.7.0#DF-13 on 2026-12-11 (reason: user-deferred)
-- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
-
-- **Carried from**: v0.8.0#DF-13 on 2026-12-12
-
-- **Migrated from**: v0.8.1#DF-53 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-13 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-21 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
 #### DF-16 - Legacy G19
 
 - **Legacy ID**: G19
@@ -593,8 +461,8 @@
 - **Legacy ID**: G20
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
 - **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G20); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+- **Reason**: The debug-only Site check tool is kept because the live-site evidence for Delta (G05), Air Canada (G14) and Hyatt (G16) is still open.
+- **Suggested next step**: Remove the tool when those three gaps close.
 
 | G20 | The Phase 2 Site check tool (`SiteCheckActivity`, debug source set only, absent from release and capture builds) is kept, although plan 10.1 expected it gone: it is the tool for the open site evidence of G05, G06, G14, and G16. | Remove it when those gaps close. | Phase 10; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
@@ -725,13 +593,13 @@
 - **Migrated from**: v0.10.0#DF-26 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-21 - Legacy G15
+#### DF-21 - Legacy G15: private fixture tests run only on a developer machine
 
 - **Legacy ID**: G15
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
 - **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G15); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+- **Reason**: CI has run the instrumented suite on an emulator since `3221e79` (2026-11-15), so only the private fixture tests are still local-only, because their inputs are real page captures that are never committed.
+- **Suggested next step**: Run the private fixture tests on the developer machine before each release and quote the result in the last-phase evidence.
 
 | G15 | CI cannot run the instrumented suite (`connectedDebugAndroidTest` needs a device) or the private fixture tests (their inputs are gitignored), so both run only on a developer machine. | Run both locally before each release and quote them in the last-phase evidence. | Phase 10; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
@@ -756,72 +624,6 @@
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
 - **Migrated from**: v0.10.0#DF-27 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### DF-22 - Legacy G25
-
-- **Legacy ID**: G25
-- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
-- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G25); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
-
-| G25 | Task T005 (the capture session) is done, but the completion checker can never mark it met: its plan line ends in `(gitignored)`, which the checker reads as the task's file path. Kept by the owner's decision (2026-11-12) rather than editing the frozen plan. | Future plans name a tracked file as the path of an owner step. | v0.2.0 Phase 2 (QG); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
-
-- **Migrated from**: v0.4.0#DF-20 on 2026-11-20 (reason: user-deferred)
-- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
-
-- **Migrated from**: v0.5.0#DF-20 on 2026-11-21 (reason: user-deferred)
-- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
-
-- **Migrated from**: v0.6.0#DF-20 on 2026-12-01 (reason: user-deferred)
-- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
-
-- **Migrated from**: v0.7.0#DF-20 on 2026-12-11 (reason: user-deferred)
-- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
-
-- **Carried from**: v0.8.0#DF-20 on 2026-12-12
-
-- **Migrated from**: v0.8.1#DF-60 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-20 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-28 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### DF-23 - Legacy G26
-
-- **Legacy ID**: G26
-- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
-- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G26); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
-
-| G26 | Task T025 (CI/CD reconciliation) names `.github/workflows/ci.yml` as its path; the comparison found no change needed, so no commit touches that file and the checker cannot mark T025 met. | Future plans name the evidence file as the path of a comparison that may change nothing. | v0.2.0 Phase 6 (QG); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
-
-- **Migrated from**: v0.4.0#DF-21 on 2026-11-20 (reason: user-deferred)
-- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
-
-- **Migrated from**: v0.5.0#DF-21 on 2026-11-21 (reason: user-deferred)
-- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
-
-- **Migrated from**: v0.6.0#DF-21 on 2026-12-01 (reason: user-deferred)
-- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
-
-- **Migrated from**: v0.7.0#DF-21 on 2026-12-11 (reason: user-deferred)
-- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
-
-- **Carried from**: v0.8.0#DF-21 on 2026-12-12
-
-- **Migrated from**: v0.8.1#DF-61 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-21 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-29 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 #### DF-24 - Legacy G31
@@ -928,8 +730,8 @@
 - **Legacy ID**: G35
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
 - **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G35); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+- **Reason**: Android lets only the default SMS app delete texts, so a code MileStone reads stays in the phone's Messages.
+- **Suggested next step**: Leave the texts in place unless the owner decides MileStone should offer a shortcut to Messages.
 
 | G35 | A texted code that MileStone reads (Air Canada, 2026-11-12) stays in the phone's Messages. Android lets only the default SMS app delete texts, and MileStone reads them through the incoming-text broadcast, so it cannot delete them. | Decide between leaving the texts, offering a notification that opens Messages, or another code source; deletion itself needs MileStone to be the default SMS app. | v0.3.0 Phase 1 owner session (NI); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
@@ -987,73 +789,6 @@
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
 
 - **Migrated from**: v0.10.0#DF-34 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### DF-29 - Legacy G41
-
-- **Legacy ID**: G41
-- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
-- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G41); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
-
-| G41 | Leaving MileStone during a refresh stops it: on 2026-11-12 a refresh whose balance was already read lost its benefits read after 16.8 s (`read=0 ... stop=budget`), and another stopped right after the automatic sign-in; the tile then showed the old update time with no message. | Keep a started refresh running when the app goes to the background (a foreground service or WorkManager work that owns the hidden WebView), or show that it stopped and offer to resume. | v0.3.0 Phase 4 owner check (BG); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
-
-- **Migrated from**: v0.4.0#DF-27 on 2026-11-20 (reason: user-deferred)
-- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
-- **Mitigation in v0.5.0**: a benefits read cancelled because MileStone left the screen now starts again the next time MileStone returns, even when no balance is due (`SyncManager.resumeBenefits`; `SyncManagerBenefitsTest.aBenefitsReadCancelledByLeavingTheScreenStartsAgainOnReturn`, which fails without the fix). Observed on the phone on 2026-11-20: "Benefits read for amex started again after MileStone returned to the screen". The balance refresh itself still stops when MileStone leaves the screen, so this item stays open.
-
-- **Migrated from**: v0.5.0#DF-27 on 2026-11-21 (reason: user-deferred)
-- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
-
-- **Migrated from**: v0.6.0#DF-27 on 2026-12-01 (reason: user-deferred)
-- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
-
-- **Migrated from**: v0.7.0#DF-27 on 2026-12-11 (reason: user-deferred)
-- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
-
-- **Carried from**: v0.8.0#DF-27 on 2026-12-12
-
-- **Migrated from**: v0.8.1#DF-67 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-27 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-35 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
-
-#### DF-30 - Legacy G46
-
-- **Legacy ID**: G46
-- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
-- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G46); inherited v0.4 legacy snapshot.
-- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
-- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
-
-| G46 | An earlier full emulator run failed in BridgeFixtureTest teardown: ActivityScenario.close could not reach DESTROYED and last saw PAUSED. The exact case passed alone; no root cause is confirmed. After cold-booting only the unresponsive assigned emulator, the current full suite passes 35/35 without skips or suppression. | Owner: Android test infrastructure maintainer. Retain this historical stability warning; if it recurs, capture lifecycle callbacks and UI-thread state in the full-order run before changing timeouts or suppressing errors. The current local gate is green, but recovery alone does not prove a root-cause fix. | v0.3.0 Phase 4 T025, final-validation.json (WN); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
-
-- **Migrated from**: v0.4.0#DF-28 on 2026-11-20 (reason: user-deferred)
-- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
-
-- **Migrated from**: v0.5.0#DF-28 on 2026-11-21 (reason: user-deferred)
-- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
-
-- **Migrated from**: v0.6.0#DF-28 on 2026-12-01 (reason: user-deferred)
-- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
-
-- **Migrated from**: v0.7.0#DF-28 on 2026-12-11 (reason: user-deferred)
-- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
-
-- **Carried from**: v0.8.0#DF-28 on 2026-12-12
-
-- **Migrated from**: v0.8.1#DF-68 on 2026-12-15 (reason: user-deferred)
-- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
-
-- **Migrated from**: v0.9.0#DF-28 on 2026-12-22 (reason: user-deferred)
-- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
-
-- **Migrated from**: v0.10.0#DF-36 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
 #### DF-31 - Extra sign-in success depends on the Rewards balance
@@ -1286,8 +1021,8 @@
 
 - **Source phase**: v0.8.0 Phase 2 (T005), split from DF-36
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
-- **Reason**: The bundled JPEG artwork is the issuers' trademarked card art, kept for this personal app. The v0.8 catalog workflow keeps the product list current but cannot settle whether that artwork may ship in a public build. New library products have no artwork and show the drawn card face.
-- **Suggested next step**: Owner decision before any public distribution: keep the artwork private-build only, replace it with drawn faces, or obtain permission.
+- **Reason**: The bundled card pictures are the issuers' trademarked artwork, which is acceptable in this personal app but not cleared for a public build.
+- **Suggested next step**: Before any public release, the owner decides whether to replace the pictures with drawn cards or ask the issuers for permission.
 
 - **Carried from**: v0.8.0#DF-39 on 2026-12-12
 
@@ -1416,8 +1151,8 @@
 
 - **Source phase**: v0.9.0 Phase 6 (T023, decision 6.1)
 - **Plan reference**: docs/archives/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 6.1 to 6.3
-- **Reason**: A notification listener could read an emailed code only from the mail app's notifications. The owner keeps email notifications off and will not turn them on, and none of the owner's programs sent an emailed code in December 2026, so the listener (6.2) was not built. Saved sign-ins never choose an emailed code, and the Automatic sign-in dialog states the limit.
-- **Suggested next step**: If a program starts sending only emailed codes, weigh reading the code from the issuer's verification page flow or from mail through a route that needs no notification, under a new decision record.
+- **Reason**: MileStone cannot read emailed codes, because that needs the mail app's notifications and the owner keeps those off.
+- **Suggested next step**: Look at this again only if one of the owner's programs starts sending codes by email only.
 
 - **Migrated from**: v0.9.0#DF-44 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.9.0, the last plan of v0.9
@@ -1438,7 +1173,285 @@
 - **Migrated from**: v0.10.0#DF-52 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-### Resolved
+### Resolved Items
 
-| ID | Title | Resolved in | Notes |
-|---|---|---|---|
+#### DF-8 - Legacy G06
+
+- **Legacy ID**: G06
+- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
+- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G06); inherited v0.4 legacy snapshot.
+- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
+- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+
+| G06 | United MileagePlus does not sync yet. The empty sign-in had one cause: `100vh` measured 0 px in MileStone's WebViews (emulator), collapsing United's sign-in panel. Fixed; the panel now renders, and the catalog opens `/en/us/myunited`, which shows sign-in by itself (the old address was a 404 page). Signing in over Site check (MileagePlus number, password, texted code) showed the number under the MILES heading, and the catalog now reads it (`UNITED_CSS`, synthetic fixture `united.html`). A later remove and re-add still opened the sign-in window. A texted-code box named only by its label (no code-like name or autocomplete) was not recognized; the page script now reads field labels (instrumented fixture `code-by-label.html`), unconfirmed on the live site. The diagnostics file shows the hidden sign-in filling the username, then the password, then stopping on a page with 6 text boxes, no box marked as a code, a "remember this device" checkbox, and text-message wording; United most likely splits the code into one box per digit. The page script now types a code into 4 to 8 single-character boxes (instrumented fixture `code-by-digits.html`), and a stop logs each text box's type, autocomplete token, length limit, and input mode. | One Add program sign-in and one balance read on a device, or the diagnostics file of the next attempt. | Feasibility record; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+
+- **Migrated from**: v0.4.0#DF-6 on 2026-11-20 (reason: user-deferred)
+- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
+
+- **Migrated from**: v0.5.0#DF-6 on 2026-11-21 (reason: user-deferred)
+- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
+
+- **Migrated from**: v0.6.0#DF-6 on 2026-12-01 (reason: user-deferred)
+- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
+
+- **Migrated from**: v0.7.0#DF-6 on 2026-12-11 (reason: user-deferred)
+- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
+
+- **Carried from**: v0.8.0#DF-6 on 2026-12-12
+
+- **Migrated from**: v0.8.1#DF-46 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-6 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-14 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+- **Resolution**: Closed 2026-12-22. United signs in by itself since v0.10.1 (`dc22b8a`, CHANGELOG 0.10.1). The owner verified on the phone that every program refreshed without Retry and that the United text came with its notice (v0.10.1 line in `docs/archives/v0/v0.10/development/refresh-and-benefits-fixes/last-phase-evidence.md`).
+
+#### DF-12 - Legacy G11
+
+- **Legacy ID**: G11
+- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
+- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G11); inherited v0.4 legacy snapshot.
+- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
+- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+
+| G11 | Texted-code entry and the "text me" choice have unit coverage but have not run on a live page: no bank asked for a code during the automatic sign-ins tried so far. | A bank that sends a verification text during an automatic sign-in. | ADR-0004; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+
+- **Migrated from**: v0.4.0#DF-10 on 2026-11-20 (reason: user-deferred)
+- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
+
+- **Migrated from**: v0.5.0#DF-10 on 2026-11-21 (reason: user-deferred)
+- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
+
+- **Migrated from**: v0.6.0#DF-10 on 2026-12-01 (reason: user-deferred)
+- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
+
+- **Migrated from**: v0.7.0#DF-10 on 2026-12-11 (reason: user-deferred)
+- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
+
+- **Carried from**: v0.8.0#DF-10 on 2026-12-12
+
+- **Migrated from**: v0.8.1#DF-50 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-10 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-18 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+- **Resolution**: Closed 2026-12-22. Texted codes were read on live pages: Air Canada on 2026-11-12 (recorded in the G35 entry, DF-27), then Amex and United in the owner's v0.10.1 phone check (v0.10.1 line in `docs/archives/v0/v0.10/development/refresh-and-benefits-fixes/last-phase-evidence.md`).
+
+#### DF-30 - Legacy G46
+
+- **Legacy ID**: G46
+- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
+- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G46); inherited v0.4 legacy snapshot.
+- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
+- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+
+| G46 | An earlier full emulator run failed in BridgeFixtureTest teardown: ActivityScenario.close could not reach DESTROYED and last saw PAUSED. The exact case passed alone; no root cause is confirmed. After cold-booting only the unresponsive assigned emulator, the current full suite passes 35/35 without skips or suppression. | Owner: Android test infrastructure maintainer. Retain this historical stability warning; if it recurs, capture lifecycle callbacks and UI-thread state in the full-order run before changing timeouts or suppressing errors. The current local gate is green, but recovery alone does not prove a root-cause fix. | v0.3.0 Phase 4 T025, final-validation.json (WN); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+
+- **Migrated from**: v0.4.0#DF-28 on 2026-11-20 (reason: user-deferred)
+- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
+
+- **Migrated from**: v0.5.0#DF-28 on 2026-11-21 (reason: user-deferred)
+- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
+
+- **Migrated from**: v0.6.0#DF-28 on 2026-12-01 (reason: user-deferred)
+- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
+
+- **Migrated from**: v0.7.0#DF-28 on 2026-12-11 (reason: user-deferred)
+- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
+
+- **Carried from**: v0.8.0#DF-28 on 2026-12-12
+
+- **Migrated from**: v0.8.1#DF-68 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-28 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-36 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+- **Resolution**: Closed 2026-12-22. The teardown failure did not come back: `BridgeFixtureTest` passed 75 of 75 on the emulator at `dc22b8a`, and CI has run the instrumented suite on every pull request since `3221e79`.
+
+#### DF-29 - Legacy G41
+
+- **Legacy ID**: G41
+- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
+- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G41); inherited v0.4 legacy snapshot.
+- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
+- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+
+| G41 | Leaving MileStone during a refresh stops it: on 2026-11-12 a refresh whose balance was already read lost its benefits read after 16.8 s (`read=0 ... stop=budget`), and another stopped right after the automatic sign-in; the tile then showed the old update time with no message. | Keep a started refresh running when the app goes to the background (a foreground service or WorkManager work that owns the hidden WebView), or show that it stopped and offer to resume. | v0.3.0 Phase 4 owner check (BG); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+
+- **Migrated from**: v0.4.0#DF-27 on 2026-11-20 (reason: user-deferred)
+- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
+- **Mitigation in v0.5.0**: a benefits read cancelled because MileStone left the screen now starts again the next time MileStone returns, even when no balance is due (`SyncManager.resumeBenefits`; `SyncManagerBenefitsTest.aBenefitsReadCancelledByLeavingTheScreenStartsAgainOnReturn`, which fails without the fix). Observed on the phone on 2026-11-20: "Benefits read for amex started again after MileStone returned to the screen". The balance refresh itself still stops when MileStone leaves the screen, so this item stays open.
+
+- **Migrated from**: v0.5.0#DF-27 on 2026-11-21 (reason: user-deferred)
+- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
+
+- **Migrated from**: v0.6.0#DF-27 on 2026-12-01 (reason: user-deferred)
+- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
+
+- **Migrated from**: v0.7.0#DF-27 on 2026-12-11 (reason: user-deferred)
+- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
+
+- **Carried from**: v0.8.0#DF-27 on 2026-12-12
+
+- **Migrated from**: v0.8.1#DF-67 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-27 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-35 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+- **Resolution**: Closed 2026-12-22 by v0.10.0 ([ADR-0013](../../../decisions/0013-refresh-on-schedule-or-request.md), CHANGELOG 0.10.0): a page refresh runs in a foreground service and survives leaving the app. Its check on the phone stays open under QG-1.
+
+#### DF-11 - Legacy G08
+
+- **Legacy ID**: G08
+- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
+- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G08); inherited v0.4 legacy snapshot.
+- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
+- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+
+| G08 | The portrait lock does not apply on unfolded foldable screens: Android 16 ignores orientation locks on screens 600 dp wide or more. | None; platform behavior. | Phase 4; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+
+- **Migrated from**: v0.4.0#DF-9 on 2026-11-20 (reason: user-deferred)
+- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
+
+- **Migrated from**: v0.5.0#DF-9 on 2026-11-21 (reason: user-deferred)
+- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
+
+- **Migrated from**: v0.6.0#DF-9 on 2026-12-01 (reason: user-deferred)
+- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
+
+- **Migrated from**: v0.7.0#DF-9 on 2026-12-11 (reason: user-deferred)
+- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
+
+- **Carried from**: v0.8.0#DF-9 on 2026-12-12
+
+- **Migrated from**: v0.8.1#DF-49 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-9 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-17 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+- **Resolution**: Won't fix (owner decision 2026-12-22, D8). Android 16 ignores orientation locks on screens 600 dp wide or more, so no app code can restore the lock there.
+
+#### DF-15 - Legacy G18
+
+- **Legacy ID**: G18
+- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
+- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G18); inherited v0.4 legacy snapshot.
+- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
+- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+
+| G18 | Delta SkyMiles, Marriott Bonvoy, and United MileagePlus have no private capture, so `ExtractorFixtureTest` skips them by name (3 skips). Their selectors are checked by the synthetic fixtures `delta.html`, `marriott.html`, and `united.html`, and by live reads on a device. Live reads were chosen as the evidence over another capture session. | A capture of each balance page from the capture build, if a selector ever needs rework. | Decision; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+
+- **Migrated from**: v0.4.0#DF-13 on 2026-11-20 (reason: user-deferred)
+- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
+
+- **Migrated from**: v0.5.0#DF-13 on 2026-11-21 (reason: user-deferred)
+- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
+
+- **Migrated from**: v0.6.0#DF-13 on 2026-12-01 (reason: user-deferred)
+- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
+
+- **Migrated from**: v0.7.0#DF-13 on 2026-12-11 (reason: user-deferred)
+- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
+
+- **Carried from**: v0.8.0#DF-13 on 2026-12-12
+
+- **Migrated from**: v0.8.1#DF-53 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-13 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-21 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+- **Resolution**: Won't fix (owner decision 2026-12-22, D8). These programs have no private capture by design; the synthetic fixtures `delta.html`, `marriott.html` and `united.html` cover their selectors.
+
+#### DF-22 - Legacy G25
+
+- **Legacy ID**: G25
+- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
+- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G25); inherited v0.4 legacy snapshot.
+- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
+- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+
+| G25 | Task T005 (the capture session) is done, but the completion checker can never mark it met: its plan line ends in `(gitignored)`, which the checker reads as the task's file path. Kept by the owner's decision (2026-11-12) rather than editing the frozen plan. | Future plans name a tracked file as the path of an owner step. | v0.2.0 Phase 2 (QG); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+
+- **Migrated from**: v0.4.0#DF-20 on 2026-11-20 (reason: user-deferred)
+- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
+
+- **Migrated from**: v0.5.0#DF-20 on 2026-11-21 (reason: user-deferred)
+- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
+
+- **Migrated from**: v0.6.0#DF-20 on 2026-12-01 (reason: user-deferred)
+- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
+
+- **Migrated from**: v0.7.0#DF-20 on 2026-12-11 (reason: user-deferred)
+- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
+
+- **Carried from**: v0.8.0#DF-20 on 2026-12-12
+
+- **Migrated from**: v0.8.1#DF-60 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-20 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-28 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+- **Resolution**: Won't fix (owner decision 2026-12-22, D8). The task path belongs to the frozen v0.2.0 plan, which is not edited after its release.
+
+#### DF-23 - Legacy G26
+
+- **Legacy ID**: G26
+- **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
+- **Plan reference**: docs/archives/v0/v0.3/known-gaps.md (G26); inherited v0.4 legacy snapshot.
+- **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
+- **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
+
+| G26 | Task T025 (CI/CD reconciliation) names `.github/workflows/ci.yml` as its path; the comparison found no change needed, so no commit touches that file and the checker cannot mark T025 met. | Future plans name the evidence file as the path of a comparison that may change nothing. | v0.2.0 Phase 6 (QG); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+
+- **Migrated from**: v0.4.0#DF-21 on 2026-11-20 (reason: user-deferred)
+- **Migration evidence**: left open by v0.4.0, the last plan of v0.4
+
+- **Migrated from**: v0.5.0#DF-21 on 2026-11-21 (reason: user-deferred)
+- **Migration evidence**: left open by v0.5.0, the last plan of v0.5
+
+- **Migrated from**: v0.6.0#DF-21 on 2026-12-01 (reason: user-deferred)
+- **Migration evidence**: left open by v0.6.0, the last plan of v0.6
+
+- **Migrated from**: v0.7.0#DF-21 on 2026-12-11 (reason: user-deferred)
+- **Migration evidence**: left open by v0.7.0, the last plan of v0.7
+
+- **Carried from**: v0.8.0#DF-21 on 2026-12-12
+
+- **Migrated from**: v0.8.1#DF-61 on 2026-12-15 (reason: user-deferred)
+- **Migration evidence**: left open by v0.8.1, the last plan of v0.8
+
+- **Migrated from**: v0.9.0#DF-21 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.9.0, the last plan of v0.9
+
+- **Migrated from**: v0.10.0#DF-29 on 2026-12-22 (reason: user-deferred)
+- **Migration evidence**: left open by v0.10.0, the last plan of v0.10
+- **Resolution**: Won't fix (owner decision 2026-12-22, D8). The task path belongs to the frozen v0.2.0 plan, which is not edited after its release.
+
+#### DF-47 - Legacy G17: Amex stopped as "Password refused"
+
+- **Source phase**: Split from DF-9 (Legacy G17) in v0.11.0 Phase 1
+- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, 1.1
+- **Reason**: Amex stopped as `Password refused` although the saved sign-in worked from the tile menu. The full history stays in the legacy row under DF-9.
+- **Suggested next step**: None.
+- **Resolution**: Closed 2026-12-22. On the owner's phone Amex signed in by itself on 2026-12-17, with no program showing "Password refused", and its automatic sign-ins finished with `outcome=success` on 2026-12-19 and 2026-12-20 (`docs/archives/v0/v0.9/development/sign-in-robustness/last-phase-evidence.md`, owner acceptance).
