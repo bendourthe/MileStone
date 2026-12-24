@@ -934,7 +934,7 @@
 #### DF-28 - A sign-in pause can be lost if MileStone stops at the wrong moment
 
 - **Source phase**: v0.11.0 Phase 6 (review of the Phase 3 changes, 2026-12-22)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
 - **Reason**: After a site refuses a password, the pause is written to a marker file so MileStone does not type that password again. Three cases can lose it: the refresh is cancelled during the up to 3 seconds in which the page's diagnostics are collected, Android ends the process before the marker is written, or the marker cannot be written because storage is full. In the last case the pause holds until MileStone restarts. The next refresh could then type the refused password once more.
 - **Suggested next step**: Write the marker as soon as the bridge reports the stop, before the diagnostics wait.
 
@@ -944,7 +944,7 @@
 #### DF-29 - A password key that can never encrypt is not replaced on save
 
 - **Source phase**: v0.11.0 Phase 6 (review of the Phase 3 changes, 2026-12-22)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
 - **Reason**: When the phone's key for saved sign-ins is damaged so that it can no longer encrypt, saving a sign-in says "Couldn't save the <program> sign-in on this phone. Try again later." every time. The key is never replaced, because replacing it would delete every other saved sign-in, and Android reports a passing failure with the same error type. On Android 13 and later, versions before v0.11.0 replaced the key when Android called the failure permanent; that also deleted saved sign-ins after failures that later passed. Until this is fixed, the only way out is to clear MileStone's data in Android settings, which also removes its balances and sign-ins.
 - **Suggested next step**: If this is ever seen, log the key store error code first, then offer to erase all saved sign-ins and create a new key.
 
@@ -954,7 +954,7 @@
 #### DF-30 - A pause from before v0.11 is not shown while the key store fails
 
 - **Source phase**: v0.11.0 Phase 6 (review of the Phase 3 changes, 2026-12-22)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
 - **Reason**: Pauses set before v0.11.0 are stored only inside the encrypted sign-in file. While the phone's key store cannot open that file, the program does not show as paused. No password can be typed in that state, because the password is in the same file.
 - **Suggested next step**: None unless seen. Each old pause disappears the next time its program signs in or pauses again.
 
@@ -964,7 +964,7 @@
 #### DF-31 - The card catalog tool does not notice a system proxy
 
 - **Source phase**: v0.11.0 Phase 6 (review of the Phase 5 changes, 2026-12-22)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 5.1
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 5.1
 - **Reason**: `scripts/card_catalog.py fetch` stops with a clear message when `HTTPS_PROXY` or `ALL_PROXY` is set. A proxy set only in Windows or macOS settings is ignored, so on a network that requires it every source is reported as "unreachable". The stop is not extended to those settings because many such networks also allow direct connections, where the fetch works.
 - **Suggested next step**: If a fetch reports every source as unreachable, check the system proxy settings first.
 
@@ -974,7 +974,7 @@
 #### DF-32 - CI test reports are kept for 7 days only
 
 - **Source phase**: v0.11.0 Phase 6 (CI/CD comparison, 2026-12-22)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.5
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.5
 - **Reason**: `.github/workflows/ci.yml` deletes the `validation-reports` artifact after 7 days. The report of the #63 swipe test failure was gone before this plan could read it (MT-3).
 - **Suggested next step**: Raise `retention-days` to 30 in the next change that edits the workflow.
 
@@ -984,7 +984,7 @@
 #### DF-33 - Refresh progress looks different on each page
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.8; the display itself comes from v0.10.0 Phase 3
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.8; the display itself comes from v0.10.0 Phase 3
 - **Reason**: Programs counts programs, Benefits counts cards and Offers shows a percentage. The owner found this inconsistent and chose to change it in the next version, not in v0.11.0.
 - **Suggested next step**: Use one layout on Programs, Benefits and Offers, as the owner described it. Row 1: the program on the left, the current task on the right. Row 2: the progress bar. Row 3: on the left "program X of Y" (Programs) or "card X of Y" (Benefits and Offers, where Y counts the cards of all programs together), on the right the percentage. The percentage covers the entire refresh, not only the program or card count. The owner's screenshots of 2026-12-23 also show an empty card name while the first Amex card is read ("card 1 of 4"), the text "Counting cards: 0 of 2 programs done", and a separate "0 of 4 (0%)" line while offers are added after the card question.
 
@@ -994,7 +994,7 @@
 #### DF-34 - Chase credits show no real description and often no terms
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9; the reader comes from v0.10.0 Phase 5
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9; the reader comes from v0.10.0 Phase 5
 - **Reason**: The script reads only the title, tag and short value of each Chase benefit row, so the app has no description to show. Terms are stored under their own heading and linked to a benefit by title only. The phone stored 38 Chase terms on 2026-12-23, yet the credits the owner opened said that no terms were found. The owner chose the next version for this.
 - **Suggested next step**: Read each Chase benefit's own description and link its terms by the panel or control that opens them, as the Offers reader does for offers. Measure the share of benefits with terms on the live site. Related: DF-1 and DF-2.
 
@@ -1004,7 +1004,7 @@
 #### DF-35 - The Amex card question comes after the refresh
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
 - **Reason**: Amex lets a member add an offer to one eligible card only, so MileStone asks when several cards qualify. It knows the open choices before it adds anything, but publishes them after the automatic work. The answer then starts a second pass with another progress display. The owner asked for the question earlier and chose the next version.
 - **Suggested next step**: Publish the choices as soon as every Amex card's offers are read, keep adding the other offers while the owner answers, and add the chosen offers in the same pass. Say in the dialog that Amex allows one card per offer. An unanswered question must not hold up the refresh.
 
@@ -1014,7 +1014,7 @@
 #### DF-36 - Benefit details say Terms, offer details say Terms and conditions
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
 - **Reason**: The two details screens name the same section differently. The owner asked for one name and chose the next version.
 - **Suggested next step**: Use the heading `Terms and conditions` in `BenefitDetailsScreen.kt` and in its tests.
 
@@ -1024,7 +1024,7 @@
 #### DF-37 - The unfinished refresh window waits for its own page
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9; ADR-0013, page scope (D2)
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9; ADR-0013, page scope (D2)
 - **Reason**: ADR-0013 says that the next open asks whether to continue or start over. `MileStoneApp.kt` shows the window only on the page that was refreshing. After a force stop during a Benefits refresh, MileStone opened on Programs without a question, and the owner saw the window only on Benefits. Continue then finished the refresh.
 - **Suggested next step**: Show the window on the first screen after the app opens, whatever the page, and test it with the app opening on Programs.
 
@@ -1034,7 +1034,7 @@
 #### DF-38 - The sign-in check shows a notice every 15 minutes
 
 - **Source phase**: v0.11.0 release (owner's question, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step; the notice comes from v0.10.2
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step; the notice comes from v0.10.2
 - **Reason**: The keep-alive opens each program every 15 minutes so the sites do not end the sessions (ADR-0004). Since v0.10.2 its notice, "MileStone is checking your programs' sign-ins", appears at once. The owner sees it several times a day and took it for the weekly auto-refresh. The owner chose to hide short checks in the next version.
 - **Suggested next step**: Keep the 15-minute check, but let Android delay its notice (about 10 seconds), so only a longer check shows one. The scheduled refresh and the page refreshes keep their notice at once. This replaces the part of the owner's rule of 2026-12-22 that covers the keep-alive.
 
@@ -1044,7 +1044,7 @@
 #### DF-39 - CI starts the device tests before its emulator has settled
 
 - **Source phase**: v0.11.0 release (CI run 51510362900, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step
 - **Reason**: The app process died in the 19th of 378 device tests, `BenefitTermsFixtureTest`, the first one that opens a web page. The workflow starts the tests as soon as Android reports that it has booted. On the local emulator the same test crashed right after a boot, because Android closed the app for not responding ("bg anr") under high load, and it passed 3 of 3 once the emulator had settled. CI keeps no device log, so the cause there is likely, not proven. The restarted run passed.
 - **Suggested next step**: Before the device tests, wait until the emulator's load average falls below a set value, with a time limit, and keep the device log when a run fails. This changes the CI setup, so it needs the owner's approval.
 
@@ -1054,7 +1054,7 @@
 #### DF-40 - Release preparation does not check the script checksums
 
 - **Source phase**: v0.11.0 release (pre-tag check, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step
 - **Reason**: v0.11.0 changed `scripts/card_catalog.py` and its test, but `MANIFEST.sha256` still held their old checksums. No local or CI check compares them, so the pre-tag check found it only after the release was merged into `main`. The correction needed two more pull requests (#72 and #73).
 - **Suggested next step**: Compare `MANIFEST.sha256` with the committed scripts in the fast validation profile, so a stale checksum fails before a pull request is opened.
 
@@ -1064,7 +1064,7 @@
 #### QG-2 - Reminder tap not checked on the phone
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
 - **Reason**: No benefit reminder was available to tap during the owner's checks. `ReminderOpensCardTest` covers the same path on the emulator: app running, app start, Recents and a foreign intent.
 - **Suggested next step**: Tap the next real reminder while MileStone is open and confirm that it opens the card. Close this entry then.
 
