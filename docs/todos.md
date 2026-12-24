@@ -6,6 +6,7 @@ Owner order: v0.9.0 sign-in robustness, then v0.10.0 refresh and benefits fixes.
 
 - [x] v0.9.0 Sign-In Robustness (released 2026-12-21, PR #58): [plan](archives/v0/v0.9/plans/v0.9.0-sign-in-robustness.md), 9 phases, 42 tasks. Multi-method sign-in with fallback, background re-sign-in (3 per program per day, none 22:00 to 07:00), one-tap app approval, CAPTCHA stop, sign-in lanes, emailed codes or the stated limit, Retry dialog, browser swipes, gaps G11, G12, G14, G16, G22. ADR-0012, Room 10 to 11.
 - [x] v0.11.0 Gap Cleanup and Fixes (planned 2026-12-22, released 2026-12-23): [plan](archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md). Register triage, test reliability, sign-in and refresh fixes (ADR-0014), benefits and reminder fixes, tooling fixes; owner decisions D1 to D8.
+- [x] Closed minor v0.11 (2026-12-23): 45 open gaps carried to [v0.12](releases/v0/v0.12/known-gaps.md); records in the [v0.11](archives/v0/v0.11/) archive.
 - [x] v0.10.1 (2026-12-21, PR #62) and v0.10.2 (2026-12-22, PR #65): code-text notice only during MileStone's own sign-in, every refresh visible, United digit-box codes.
 - [x] Closed minors v0.9 and v0.10 (2026-12-22): 56 open gaps carried to [v0.11](archives/v0/v0.11/known-gaps.md); records in the [v0.9](archives/v0/v0.9/) and [v0.10](archives/v0/v0.10/) archives.
 - [x] v0.10.0 Refresh and Benefits Fixes (released 2026-12-21, PR #59): [plan](archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md), renamed from v0.9.0 on 2026-12-15. Runs after v0.9.0; ADR-0013, Room 11 to 12.
