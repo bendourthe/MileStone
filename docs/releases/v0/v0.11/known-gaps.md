@@ -1,7 +1,7 @@
 # Known Gaps - v0.11
 
 **Project**: MileStone
-**Status**: in-progress
+**Status**: finalized
 **Last updated**: 2026-12-24
 **Open items**: 0
 
