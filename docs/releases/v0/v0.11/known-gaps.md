@@ -3,7 +3,7 @@
 **Project**: MileStone
 **Status**: in-progress
 **Last updated**: 2026-12-23
-**Open items**: 43
+**Open items**: 45
 
 ## v0.11.0
 
@@ -12,7 +12,7 @@
 | Category | Open | Resolved |
 |---|---|---|
 | Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 38 | 20 |
+| Deferred (DF) | 40 | 20 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
 | Missing tests / coverage gaps (MT) | 1 | 3 |
@@ -914,6 +914,20 @@
 - **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step; the notice comes from v0.10.2
 - **Reason**: The keep-alive opens each program every 15 minutes so the sites do not end the sessions (ADR-0004). Since v0.10.2 its notice, "MileStone is checking your programs' sign-ins", appears at once. The owner sees it several times a day and took it for the weekly auto-refresh. The owner chose to hide short checks in the next version.
 - **Suggested next step**: Keep the 15-minute check, but let Android delay its notice (about 10 seconds), so only a longer check shows one. The scheduled refresh and the page refreshes keep their notice at once. This replaces the part of the owner's rule of 2026-12-22 that covers the keep-alive.
+
+#### DF-59 - CI starts the device tests before its emulator has settled
+
+- **Source phase**: v0.11.0 release (CI run 51510362900, 2026-12-23)
+- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step
+- **Reason**: The app process died in the 19th of 378 device tests, `BenefitTermsFixtureTest`, the first one that opens a web page. The workflow starts the tests as soon as Android reports that it has booted. On the local emulator the same test crashed right after a boot, because Android closed the app for not responding ("bg anr") under high load, and it passed 3 of 3 once the emulator had settled. CI keeps no device log, so the cause there is likely, not proven. The restarted run passed.
+- **Suggested next step**: Before the device tests, wait until the emulator's load average falls below a set value, with a time limit, and keep the device log when a run fails. This changes the CI setup, so it needs the owner's approval.
+
+#### DF-60 - Release preparation does not check the script checksums
+
+- **Source phase**: v0.11.0 release (pre-tag check, 2026-12-23)
+- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step
+- **Reason**: v0.11.0 changed `scripts/card_catalog.py` and its test, but `MANIFEST.sha256` still held their old checksums. No local or CI check compares them, so the pre-tag check found it only after the release was merged into `main`. The correction needed two more pull requests (#72 and #73).
+- **Suggested next step**: Compare `MANIFEST.sha256` with the committed scripts in the fast validation profile, so a stale checksum fails before a pull request is opened.
 
 #### QG-5 - Reminder tap not checked on the phone
 
