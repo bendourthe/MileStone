@@ -2,8 +2,8 @@
 
 **Project**: MileStone
 **Status**: in-progress
-**Last updated**: 2026-12-23
-**Open items**: 45
+**Last updated**: 2026-12-24
+**Open items**: 0
 
 ## v0.11.0
 
@@ -11,16 +11,16 @@
 
 | Category | Open | Resolved |
 |---|---|---|
-| Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 40 | 20 |
+| Not implemented (NI) | 0 | 0 |
+| Deferred (DF) | 0 | 20 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
-| Missing tests / coverage gaps (MT) | 1 | 3 |
-| Quality-gate gaps (QG) | 2 | 3 |
+| Missing tests / coverage gaps (MT) | 0 | 3 |
+| Quality-gate gaps (QG) | 0 | 3 |
 
 ### Open Items
 
-#### QG-4 - Benefit terms device check not run
+#### QG-4 - Benefit terms device check not run - MIGRATED to v0.12.0
 
 - **Source phase**: v0.10.0 Phase 5
 - **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 5 Verification Expectation
@@ -31,7 +31,7 @@
 - **Migrated from**: v0.10.0#QG-4 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-1 - Chase terms are taken from the whole page, and an old product's terms stay until the next terms read
+#### DF-1 - Chase terms are taken from the whole page, and an old product's terms stay until the next terms read - MIGRATED to v0.12.0
 
 - **Source phase**: v0.10.0 Phase 6 (Tier 3 hostile review)
 - **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 5
@@ -42,7 +42,7 @@
 - **Migrated from**: v0.10.0#DF-5 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-2 - Terms freshness is per card, and missing terms are inferred from a title match
+#### DF-2 - Terms freshness is per card, and missing terms are inferred from a title match - MIGRATED to v0.12.0
 
 - **Source phase**: v0.10.0 Phase 6 (Goal review)
 - **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5
@@ -53,7 +53,7 @@
 - **Migrated from**: v0.10.0#DF-6 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### MT-1 - A details navigation test fails rarely with a Compose threading check
+#### MT-1 - A details navigation test fails rarely with a Compose threading check - MIGRATED to v0.12.0
 
 - **Source phase**: v0.10.0 Phase 6 (device profile run 2)
 - **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 4 Stability Gate
@@ -66,7 +66,7 @@
 - **Migrated from**: v0.10.0#MT-2 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-3 - Legacy G01
+#### DF-3 - Legacy G01 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G01
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -99,7 +99,7 @@
 - **Migrated from**: v0.10.0#DF-9 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-4 - Legacy G02
+#### DF-4 - Legacy G02 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G02
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -132,7 +132,7 @@
 - **Migrated from**: v0.10.0#DF-10 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-5 - Legacy G03
+#### DF-5 - Legacy G03 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G03
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -165,7 +165,7 @@
 - **Migrated from**: v0.10.0#DF-11 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-6 - Legacy G04
+#### DF-6 - Legacy G04 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G04
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -198,7 +198,7 @@
 - **Migrated from**: v0.10.0#DF-12 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-9 - Legacy G17: Capital One rejects the typed username
+#### DF-9 - Legacy G17: Capital One rejects the typed username - MIGRATED to v0.12.0
 
 - **Legacy ID**: G17
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -231,7 +231,7 @@
 - **Migrated from**: v0.10.0#DF-15 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-10 - Legacy G16
+#### DF-10 - Legacy G16 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G16
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -265,7 +265,7 @@
 - **Migrated from**: v0.10.0#DF-16 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-13 - Legacy G12
+#### DF-13 - Legacy G12 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G12
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -299,7 +299,7 @@
 - **Migrated from**: v0.10.0#DF-19 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-14 - Legacy G14
+#### DF-14 - Legacy G14 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G14
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -333,7 +333,7 @@
 - **Migrated from**: v0.10.0#DF-20 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-16 - Legacy G19
+#### DF-16 - Legacy G19 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G19
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -367,7 +367,7 @@
 - **Migrated from**: v0.10.0#DF-22 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-17 - Legacy G20
+#### DF-17 - Legacy G20 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G20
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -400,7 +400,7 @@
 - **Migrated from**: v0.10.0#DF-23 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-20 - Legacy G23
+#### DF-20 - Legacy G23 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G23
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -433,7 +433,7 @@
 - **Migrated from**: v0.10.0#DF-26 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-21 - Legacy G15: private fixture tests run only on a developer machine
+#### DF-21 - Legacy G15: private fixture tests run only on a developer machine - MIGRATED to v0.12.0
 
 - **Legacy ID**: G15
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -466,7 +466,7 @@
 - **Migrated from**: v0.10.0#DF-27 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-25 - Legacy G33
+#### DF-25 - Legacy G33 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G33
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -499,7 +499,7 @@
 - **Migrated from**: v0.10.0#DF-31 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-27 - Legacy G35
+#### DF-27 - Legacy G35 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G35
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -532,7 +532,7 @@
 - **Migrated from**: v0.10.0#DF-33 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-31 - Extra sign-in success depends on the Rewards balance
+#### DF-31 - Extra sign-in success depends on the Rewards balance - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 4 (T010)
 - **Plan reference**: docs/archives/v0/v0.5/development/history/2026-11-20-v0.5.0-phase-4-personal-business.md, Plan delta
@@ -559,7 +559,7 @@
 - **Migrated from**: v0.10.0#DF-37 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-32 - Card-selector option ids are masked in captures
+#### DF-32 - Card-selector option ids are masked in captures - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 3 (T008)
 - **Plan reference**: docs/archives/v0/v0.5/development/planning/chase-capture-structure-20261120.json
@@ -587,7 +587,7 @@
 - **Migrated from**: v0.10.0#DF-38 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-33 - Welcome offers are not classified from Chase text
+#### DF-33 - Welcome offers are not classified from Chase text - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 5 (T019 Goal-vs-codebase review)
 - **Plan reference**: docs/archives/v0/v0.5/plans/v0.5.0-chase-benefits.md, Goal ("welcome information") and T008
@@ -614,7 +614,7 @@
 - **Migrated from**: v0.10.0#DF-39 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-34 - No way to link two cards the app keeps apart
+#### DF-34 - No way to link two cards the app keeps apart - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 5 (T019)
 - **Plan reference**: ADR-0009 identity rules; T004
@@ -641,7 +641,7 @@
 - **Migrated from**: v0.10.0#DF-40 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-35 - Any phone or number field on the path ends the read as signed out
+#### DF-35 - Any phone or number field on the path ends the read as signed out - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 5 (T018 adversarial pass)
 - **Plan reference**: Phase 3 security review (identity-check stop)
@@ -668,7 +668,7 @@
 - **Migrated from**: v0.10.0#DF-41 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-36 - Chase timing beyond the fixtures
+#### DF-36 - Chase timing beyond the fixtures - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 5 (T018)
 - **Plan reference**: Owner Generalization Requirement (21+ cards, lazy inventories)
@@ -697,7 +697,7 @@
 - **Migrated from**: v0.10.0#DF-42 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-37 - Chase path restart not yet measured live
+#### DF-37 - Chase path restart not yet measured live - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 5 owner live acceptance (2026-11-20)
 - **Plan reference**: Definition of Done item 4 (three live reads within 120000 ms)
@@ -731,7 +731,7 @@
 - **Migrated from**: v0.10.0#DF-43 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-38 - Chase home-page grouping seen in one capture
+#### DF-38 - Chase home-page grouping seen in one capture - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 5 owner live acceptance (2026-11-21)
 - **Plan reference**: ADR-0009 amendment 2026-11-21 (`homeGroup` selector)
@@ -758,7 +758,7 @@
 - **Migrated from**: v0.10.0#DF-44 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-39 - Decide whether issuer card artwork may ship publicly
+#### DF-39 - Decide whether issuer card artwork may ship publicly - MIGRATED to v0.12.0
 
 - **Source phase**: v0.8.0 Phase 2 (T005), split from DF-36
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
@@ -776,7 +776,7 @@
 - **Migrated from**: v0.10.0#DF-45 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### NI-1 - No explicit library binding for an unrecognized connected card
+#### NI-1 - No explicit library binding for an unrecognized connected card - MIGRATED to v0.12.0
 
 - **Source phase**: v0.8.0 Phase 6 (T017)
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 6.2
@@ -794,7 +794,7 @@
 - **Migrated from**: v0.10.0#NI-1 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### NI-2 - No editors for cap usage or per-card rate overrides
+#### NI-2 - No editors for cap usage or per-card rate overrides - MIGRATED to v0.12.0
 
 - **Source phase**: v0.8.0 Phase 7 Tier 3 deep pass (implementation-convergence review, 2026-12-12)
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-tasks 3.2 and 6.2
@@ -812,7 +812,7 @@
 - **Migrated from**: v0.10.0#NI-2 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-43 - Some bot checks cannot be seen from the page
+#### DF-43 - Some bot checks cannot be seen from the page - MIGRATED to v0.12.0
 
 - **Source phase**: v0.9.0 Phase 1 (T003)
 - **Plan reference**: docs/archives/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 1.2 CAPTCHA stop
@@ -825,7 +825,7 @@
 - **Migrated from**: v0.10.0#DF-49 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-45 - Emailed sign-in codes are not read
+#### DF-45 - Emailed sign-in codes are not read - MIGRATED to v0.12.0
 
 - **Source phase**: v0.9.0 Phase 6 (T023, decision 6.1)
 - **Plan reference**: docs/archives/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 6.1 to 6.3
@@ -838,98 +838,98 @@
 - **Migrated from**: v0.10.0#DF-51 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-48 - A sign-in pause can be lost if MileStone stops at the wrong moment
+#### DF-48 - A sign-in pause can be lost if MileStone stops at the wrong moment - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (review of the Phase 3 changes, 2026-12-22)
 - **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
 - **Reason**: After a site refuses a password, the pause is written to a marker file so MileStone does not type that password again. Three cases can lose it: the refresh is cancelled during the up to 3 seconds in which the page's diagnostics are collected, Android ends the process before the marker is written, or the marker cannot be written because storage is full. In the last case the pause holds until MileStone restarts. The next refresh could then type the refused password once more.
 - **Suggested next step**: Write the marker as soon as the bridge reports the stop, before the diagnostics wait.
 
-#### DF-49 - A password key that can never encrypt is not replaced on save
+#### DF-49 - A password key that can never encrypt is not replaced on save - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (review of the Phase 3 changes, 2026-12-22)
 - **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
 - **Reason**: When the phone's key for saved sign-ins is damaged so that it can no longer encrypt, saving a sign-in says "Couldn't save the <program> sign-in on this phone. Try again later." every time. The key is never replaced, because replacing it would delete every other saved sign-in, and Android reports a passing failure with the same error type. On Android 13 and later, versions before v0.11.0 replaced the key when Android called the failure permanent; that also deleted saved sign-ins after failures that later passed. Until this is fixed, the only way out is to clear MileStone's data in Android settings, which also removes its balances and sign-ins.
 - **Suggested next step**: If this is ever seen, log the key store error code first, then offer to erase all saved sign-ins and create a new key.
 
-#### DF-50 - A pause from before v0.11 is not shown while the key store fails
+#### DF-50 - A pause from before v0.11 is not shown while the key store fails - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (review of the Phase 3 changes, 2026-12-22)
 - **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
 - **Reason**: Pauses set before v0.11.0 are stored only inside the encrypted sign-in file. While the phone's key store cannot open that file, the program does not show as paused. No password can be typed in that state, because the password is in the same file.
 - **Suggested next step**: None unless seen. Each old pause disappears the next time its program signs in or pauses again.
 
-#### DF-51 - The card catalog tool does not notice a system proxy
+#### DF-51 - The card catalog tool does not notice a system proxy - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (review of the Phase 5 changes, 2026-12-22)
 - **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 5.1
 - **Reason**: `scripts/card_catalog.py fetch` stops with a clear message when `HTTPS_PROXY` or `ALL_PROXY` is set. A proxy set only in Windows or macOS settings is ignored, so on a network that requires it every source is reported as "unreachable". The stop is not extended to those settings because many such networks also allow direct connections, where the fetch works.
 - **Suggested next step**: If a fetch reports every source as unreachable, check the system proxy settings first.
 
-#### DF-52 - CI test reports are kept for 7 days only
+#### DF-52 - CI test reports are kept for 7 days only - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (CI/CD comparison, 2026-12-22)
 - **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.5
 - **Reason**: `.github/workflows/ci.yml` deletes the `validation-reports` artifact after 7 days. The report of the #63 swipe test failure was gone before this plan could read it (MT-3).
 - **Suggested next step**: Raise `retention-days` to 30 in the next change that edits the workflow.
 
-#### DF-53 - Refresh progress looks different on each page
+#### DF-53 - Refresh progress looks different on each page - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
 - **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.8; the display itself comes from v0.10.0 Phase 3
 - **Reason**: Programs counts programs, Benefits counts cards and Offers shows a percentage. The owner found this inconsistent and chose to change it in the next version, not in v0.11.0.
 - **Suggested next step**: Use one layout on Programs, Benefits and Offers, as the owner described it. Row 1: the program on the left, the current task on the right. Row 2: the progress bar. Row 3: on the left "program X of Y" (Programs) or "card X of Y" (Benefits and Offers, where Y counts the cards of all programs together), on the right the percentage. The percentage covers the entire refresh, not only the program or card count. The owner's screenshots of 2026-12-23 also show an empty card name while the first Amex card is read ("card 1 of 4"), the text "Counting cards: 0 of 2 programs done", and a separate "0 of 4 (0%)" line while offers are added after the card question.
 
-#### DF-54 - Chase credits show no real description and often no terms
+#### DF-54 - Chase credits show no real description and often no terms - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
 - **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9; the reader comes from v0.10.0 Phase 5
 - **Reason**: The script reads only the title, tag and short value of each Chase benefit row, so the app has no description to show. Terms are stored under their own heading and linked to a benefit by title only. The phone stored 38 Chase terms on 2026-12-23, yet the credits the owner opened said that no terms were found. The owner chose the next version for this.
 - **Suggested next step**: Read each Chase benefit's own description and link its terms by the panel or control that opens them, as the Offers reader does for offers. Measure the share of benefits with terms on the live site. Related: DF-1 and DF-2.
 
-#### DF-55 - The Amex card question comes after the refresh
+#### DF-55 - The Amex card question comes after the refresh - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
 - **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
 - **Reason**: Amex lets a member add an offer to one eligible card only, so MileStone asks when several cards qualify. It knows the open choices before it adds anything, but publishes them after the automatic work. The answer then starts a second pass with another progress display. The owner asked for the question earlier and chose the next version.
 - **Suggested next step**: Publish the choices as soon as every Amex card's offers are read, keep adding the other offers while the owner answers, and add the chosen offers in the same pass. Say in the dialog that Amex allows one card per offer. An unanswered question must not hold up the refresh.
 
-#### DF-56 - Benefit details say Terms, offer details say Terms and conditions
+#### DF-56 - Benefit details say Terms, offer details say Terms and conditions - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
 - **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
 - **Reason**: The two details screens name the same section differently. The owner asked for one name and chose the next version.
 - **Suggested next step**: Use the heading `Terms and conditions` in `BenefitDetailsScreen.kt` and in its tests.
 
-#### DF-57 - The unfinished refresh window waits for its own page
+#### DF-57 - The unfinished refresh window waits for its own page - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
 - **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9; ADR-0013, page scope (D2)
 - **Reason**: ADR-0013 says that the next open asks whether to continue or start over. `MileStoneApp.kt` shows the window only on the page that was refreshing. After a force stop during a Benefits refresh, MileStone opened on Programs without a question, and the owner saw the window only on Benefits. Continue then finished the refresh.
 - **Suggested next step**: Show the window on the first screen after the app opens, whatever the page, and test it with the app opening on Programs.
 
-#### DF-58 - The sign-in check shows a notice every 15 minutes
+#### DF-58 - The sign-in check shows a notice every 15 minutes - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 release (owner's question, 2026-12-23)
 - **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step; the notice comes from v0.10.2
 - **Reason**: The keep-alive opens each program every 15 minutes so the sites do not end the sessions (ADR-0004). Since v0.10.2 its notice, "MileStone is checking your programs' sign-ins", appears at once. The owner sees it several times a day and took it for the weekly auto-refresh. The owner chose to hide short checks in the next version.
 - **Suggested next step**: Keep the 15-minute check, but let Android delay its notice (about 10 seconds), so only a longer check shows one. The scheduled refresh and the page refreshes keep their notice at once. This replaces the part of the owner's rule of 2026-12-22 that covers the keep-alive.
 
-#### DF-59 - CI starts the device tests before its emulator has settled
+#### DF-59 - CI starts the device tests before its emulator has settled - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 release (CI run 51510362900, 2026-12-23)
 - **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step
 - **Reason**: The app process died in the 19th of 378 device tests, `BenefitTermsFixtureTest`, the first one that opens a web page. The workflow starts the tests as soon as Android reports that it has booted. On the local emulator the same test crashed right after a boot, because Android closed the app for not responding ("bg anr") under high load, and it passed 3 of 3 once the emulator had settled. CI keeps no device log, so the cause there is likely, not proven. The restarted run passed.
 - **Suggested next step**: Before the device tests, wait until the emulator's load average falls below a set value, with a time limit, and keep the device log when a run fails. This changes the CI setup, so it needs the owner's approval.
 
-#### DF-60 - Release preparation does not check the script checksums
+#### DF-60 - Release preparation does not check the script checksums - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 release (pre-tag check, 2026-12-23)
 - **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step
 - **Reason**: v0.11.0 changed `scripts/card_catalog.py` and its test, but `MANIFEST.sha256` still held their old checksums. No local or CI check compares them, so the pre-tag check found it only after the release was merged into `main`. The correction needed two more pull requests (#72 and #73).
 - **Suggested next step**: Compare `MANIFEST.sha256` with the committed scripts in the fast validation profile, so a stale checksum fails before a pull request is opened.
 
-#### QG-5 - Reminder tap not checked on the phone
+#### QG-5 - Reminder tap not checked on the phone - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
 - **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
