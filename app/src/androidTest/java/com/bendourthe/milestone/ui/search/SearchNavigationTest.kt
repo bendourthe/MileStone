@@ -29,6 +29,7 @@ import com.bendourthe.milestone.domain.*
 import com.bendourthe.milestone.domain.usecase.ObserveDashboard
 import com.bendourthe.milestone.sync.ProgramSyncState
 import com.bendourthe.milestone.ui.*
+import com.bendourthe.milestone.ui.assertShown
 import com.bendourthe.milestone.ui.benefits.BenefitsViewModel
 import com.bendourthe.milestone.ui.catalog.CatalogViewModel
 import com.bendourthe.milestone.ui.dashboard.DashboardViewModel
@@ -247,7 +248,7 @@ class SearchNavigationTest {
         rule.onNodeWithContentDescription("Clear search").performClick()
         rule.onNodeWithTag("globalSearchQuery").performTextInput("Dining")
         waitText("1 result"); select("Benefit", "Dining Credit")
-        waitText("Search result"); highlighted("Dining Credit").assertIsDisplayed()
+        waitText("Search result"); highlighted("Dining Credit").assertShown()
         returnToSearch("Dining")
         rule.onNodeWithContentDescription("Clear search").performClick()
         rule.onNodeWithTag("globalSearchQuery").performTextInput("points")
@@ -260,7 +261,7 @@ class SearchNavigationTest {
         waitText("1 result")
         select("Benefit", "Welcome bonus")
         waitText("Search result")
-        highlighted("Welcome bonus").assertIsDisplayed()
+        highlighted("Welcome bonus").assertShown()
         assertEquals(before, runBlocking { prefs.observe(key).first() })
     }
 
@@ -329,7 +330,7 @@ class SearchNavigationTest {
         hook { beforeRead = null; throw java.io.IOException("synthetic selection read failure") }
         select("Benefit", "Dining Credit")
         waitText("Stored items could not be read. Please retry")
-        rule.onNodeWithTag("globalSearchQuery").assertIsDisplayed()
+        rule.onNodeWithTag("globalSearchQuery").assertShown()
         rule.onNodeWithText("Retry").performClick()
         waitText("1 result")
         select("Benefit", "Dining Credit")
@@ -347,38 +348,38 @@ class SearchNavigationTest {
         rule.onNodeWithTag("searchResults").performScrollToNode(hasText("Benefit 30"))
         rule.onNodeWithText("Benefit 30").performTouchInput { click(); click() }
         waitText("Search result")
-        highlighted("Benefit 30").assertIsDisplayed()
+        highlighted("Benefit 30").assertShown()
         rule.runOnIdle { assertEquals(1, nav.currentBackStack.value.count { it.destination.hasRoute(CardBenefits::class) }) }
         returnToSearch("Benefit")
-        rule.onNodeWithText("Benefit 30").assertIsDisplayed()
+        rule.onNodeWithText("Benefit 30").assertShown()
         assertTrue(lastSearch.position(SearchTab.BENEFITS).first > 0)
         rule.onNodeWithTag("searchTabBENEFITS").assertIsSelected()
         rule.onNodeWithTag("searchTabREWARDS").performClick()
-        rule.onNodeWithText("No matching rewards items").assertIsDisplayed()
+        rule.onNodeWithText("No matching rewards items").assertShown()
         rule.onNodeWithTag("searchTabBENEFITS").performClick()
-        rule.onNodeWithText("Benefit 30").assertIsDisplayed()
+        rule.onNodeWithText("Benefit 30").assertShown()
         rule.onNodeWithTag("globalSearchQuery").performTextClearance()
         rule.onNodeWithTag("globalSearchQuery").performTextInput("Benefit 00")
         waitText("1 result")
-        rule.onNode(hasText("Benefit 00") and hasAnyAncestor(hasTestTag("searchResults"))).assertIsDisplayed()
+        rule.onNode(hasText("Benefit 00") and hasAnyAncestor(hasTestTag("searchResults"))).assertShown()
         rule.onNodeWithText("Benefit 30").assertDoesNotExist()
         rule.onNodeWithTag("globalSearchQuery").performTextClearance()
         rule.onNodeWithTag("globalSearchQuery").performTextInput("Benefit 30")
         waitText("1 result")
-        rule.onNode(hasText("Benefit 30") and hasAnyAncestor(hasTestTag("searchResults"))).assertIsDisplayed()
+        rule.onNode(hasText("Benefit 30") and hasAnyAncestor(hasTestTag("searchResults"))).assertShown()
         searchWorker.hold()
         try {
             rule.onNodeWithTag("globalSearchQuery").performTextClearance()
             rule.onNodeWithTag("globalSearchQuery").performTextInput("Benefit")
             rule.onNodeWithTag("globalSearchQuery").performImeAction()
             rule.waitForIdle()
-            rule.onNode(hasText("Benefit 30") and hasAnyAncestor(hasTestTag("searchResults"))).assertIsDisplayed()
+            rule.onNode(hasText("Benefit 30") and hasAnyAncestor(hasTestTag("searchResults"))).assertShown()
             snapshot("pending-query-position")
         } finally {
             searchWorker.release()
         }
         waitText("45 results")
-        rule.onNodeWithText("Benefit 00").assertIsDisplayed()
+        rule.onNodeWithText("Benefit 00").assertShown()
         rule.onNodeWithText("Benefit 30").assertIsNotDisplayed()
     }
 
@@ -399,14 +400,14 @@ class SearchNavigationTest {
             waitText("45 results")
             rule.onNodeWithTag("globalSearchQuery").performImeAction()
             rule.onNodeWithTag("searchResults").performScrollToNode(hasText("Benefit 30"))
-            rule.onNodeWithText("Benefit 30").assertIsDisplayed()
+            rule.onNodeWithText("Benefit 30").assertShown()
             assertTrue(rule.onNodeWithTag("searchResults").fetchSemanticsNode().config[
                 androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange].value() > 0)
             searchWorker.hold()
             try {
                 rule.onNodeWithTag("globalSearchQuery").performTextClearance()
                 rule.onNodeWithTag("globalSearchQuery").performTextInput("benefit")
-                rule.onNodeWithText("Benefit 30").assertIsDisplayed()
+                rule.onNodeWithText("Benefit 30").assertShown()
                 snapshot("pending-before-disposal")
                 rule.runOnIdle { attached.value = false }
                 rule.waitForIdle()
@@ -418,7 +419,7 @@ class SearchNavigationTest {
             } finally { searchWorker.release() }
             waitText("45 results")
             rule.onNodeWithTag("globalSearchQuery").assertTextContains("benefit")
-            rule.onNodeWithText("Benefit 00").assertIsDisplayed()
+            rule.onNodeWithText("Benefit 00").assertShown()
             rule.onNodeWithText("Benefit 30").assertIsNotDisplayed()
             snapshot("pending-after-remount")
         } finally { rule.runOnIdle { store.clear() } }
@@ -511,9 +512,9 @@ class SearchNavigationTest {
         waitText("2 results")
         rule.onNodeWithTag("globalSearchQuery").performImeAction()
         rule.onNodeWithTag("searchResults").performScrollToNode(hasText("Card ending 1008"))
-        rule.onNodeWithText("Card ending 1008").assertIsDisplayed()
+        rule.onNodeWithText("Card ending 1008").assertShown()
         rule.onNodeWithTag("searchResults").performScrollToNode(hasText("Card ending 2009"))
-        rule.onNodeWithText("Card ending 2009").assertIsDisplayed()
+        rule.onNodeWithText("Card ending 2009").assertShown()
         snapshot("same-name-context")
         val exact = hasTestTag("searchCompactBenefit") and hasContentDescription("Card ending 2009", substring = true)
         rule.onNodeWithTag("searchResults").performScrollToNode(exact)

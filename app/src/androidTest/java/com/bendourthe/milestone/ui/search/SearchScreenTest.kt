@@ -29,6 +29,7 @@ import com.bendourthe.milestone.domain.*
 import com.bendourthe.milestone.domain.usecase.ObserveDashboard
 import com.bendourthe.milestone.sync.ProgramSyncState
 import com.bendourthe.milestone.ui.*
+import com.bendourthe.milestone.ui.assertShown
 import com.bendourthe.milestone.ui.benefits.BenefitsViewModel
 import com.bendourthe.milestone.ui.catalog.CatalogViewModel
 import com.bendourthe.milestone.ui.dashboard.DashboardViewModel
@@ -122,9 +123,9 @@ class SearchScreenTest {
         rule.onNodeWithTag("globalSearchQuery").performTextInput("Delta lounge")
         waitText("1 result")
         rule.onNodeWithTag("searchResults").performScrollToNode(hasText("Lounge Credit"))
-        rule.onNodeWithText("Lounge Credit").assertIsDisplayed()
+        rule.onNodeWithText("Lounge Credit").assertShown()
         rule.onNodeWithTag("searchResults").performScrollToNode(hasText("Delta SkyMiles Gold"))
-        rule.onNodeWithText("Delta SkyMiles Gold").assertIsDisplayed()
+        rule.onNodeWithText("Delta SkyMiles Gold").assertShown()
         snapshot("context")
         rule.onNodeWithContentDescription("Clear search").performClick()
         waitText("Search programs, cards, benefits, and offers")
@@ -180,14 +181,14 @@ class SearchScreenTest {
         rule.onNodeWithTag("globalSearchQuery").performImeAction()
         rule.onNodeWithTag("searchResults").performScrollToNode(hasText("Airline fee credit"))
         if (hasProgress) {
-            rule.onNodeWithTag("benefitProgress:${benefit.stableKey}", useUnmergedTree = true).assertIsDisplayed()
+            rule.onNodeWithTag("benefitProgress:${benefit.stableKey}", useUnmergedTree = true).assertShown()
                 .assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo,
                     androidx.compose.ui.semantics.ProgressBarRangeInfo(0.25f, 0f..1f)))
             rule.onNodeWithTag("benefitAmounts:${benefit.stableKey}", useUnmergedTree = true).assertTextEquals("$50/$200")
         } else {
             rule.onNodeWithTag("benefitProgress:${benefit.stableKey}", useUnmergedTree = true).assertDoesNotExist()
             rule.onNodeWithTag("benefitProgressUnknown:${benefit.stableKey}", useUnmergedTree = true)
-                .assertIsDisplayed().assertTextEquals("Amounts not read yet")
+                .assertShown().assertTextEquals("Amounts not read yet")
         }
         snapshot("benefit-progress-$capture")
     }
@@ -198,17 +199,17 @@ class SearchScreenTest {
         rule.onNodeWithTag("globalSearchQuery").performTextInput("terminal")
         waitText("1 result")
         rule.onNodeWithTag("globalSearchQuery").performImeAction()
-        rule.onNodeWithTag("searchBenefitsProgramImage", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithTag("searchBenefitsProgramImage", useUnmergedTree = true).assertShown()
         rule.onNodeWithTag("searchResults").performScrollToNode(hasTestTag("searchCardHeader"))
-        rule.onNodeWithTag("searchCardThumbnail:amex:1008", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithTag("searchCardThumbnail:amex:1008", useUnmergedTree = true).assertShown()
         rule.onNodeWithTag("searchResults").performScrollToNode(hasText("Lounge Credit"))
-        rule.onNode(hasTestTag("searchCompactBenefit") and hasText("Lounge Credit")).assertIsDisplayed()
+        rule.onNode(hasTestTag("searchCompactBenefit") and hasText("Lounge Credit")).assertShown()
         rule.onNodeWithText("Airport terminal access").assertDoesNotExist()
-        rule.onNodeWithText("January").assertIsDisplayed()
+        rule.onNodeWithText("January").assertShown()
         rule.onNodeWithTag("globalSearchQuery").performTextClearance()
         rule.onNodeWithTag("globalSearchQuery").performTextInput("Dining")
         waitText("Dining Credit")
-        rule.onNodeWithText("February").assertIsDisplayed()
+        rule.onNodeWithText("February").assertShown()
         rule.onNode(hasTestTag("searchCompactBenefit") and hasText("Dining Credit"))
             .assert(hasStateDescription("February, Completed"))
     }
@@ -221,7 +222,7 @@ class SearchScreenTest {
         waitText("2 results")
         rule.onNodeWithTag("globalSearchQuery").performImeAction()
         rule.onNodeWithTag("searchResults").performScrollToNode(hasTestTag("searchCardHeader"))
-        rule.onNodeWithTag("searchCardHeader").assertIsDisplayed()
+        rule.onNodeWithTag("searchCardHeader").assertShown()
         val section = hasTestTag("searchSectionGroup") and hasText("Credits", substring = true)
         rule.onNodeWithTag("searchResults").performScrollToNode(section)
         rule.onNode(section).performClick()
@@ -241,7 +242,7 @@ class SearchScreenTest {
         rule.onNodeWithTag("searchCardHeader").assertDoesNotExist()
         rule.onNodeWithTag("searchProgramGroup").performClick()
         rule.onNodeWithTag("searchResults").performScrollToNode(hasTestTag("searchCardHeader"))
-        rule.onNodeWithTag("searchCardHeader").assertIsDisplayed()
+        rule.onNodeWithTag("searchCardHeader").assertShown()
         snapshot("collapsible-card-sections")
     }
 
@@ -253,7 +254,7 @@ class SearchScreenTest {
         rule.onNodeWithTag("globalSearchQuery").performTextInput("amex")
         waitText("1 result")
         rule.onNodeWithTag("globalSearchQuery").performImeAction()
-        rule.onNodeWithTag("searchProgramTile").assertIsDisplayed()
+        rule.onNodeWithTag("searchProgramTile").assertShown()
         rule.onNodeWithTag("searchProgramImage", useUnmergedTree = true).assertExists()
         rule.onNodeWithTag("searchProgramBalance", useUnmergedTree = true)
             .assertTextEquals(catalog.program("amex")!!.formatBalance(123456, java.util.Locale.getDefault()))
@@ -287,9 +288,9 @@ class SearchScreenTest {
         names.forEachIndexed { index, name ->
             val header = hasTestTag("searchCardHeader") and hasText(name)
             rule.onNodeWithTag("searchResults").performScrollToNode(header)
-            rule.onNode(header).assertIsDisplayed().assertHasClickAction()
-            rule.onNodeWithTag("searchCardThumbnail:amex:${keys[index].cardId}", useUnmergedTree = true).assertIsDisplayed()
-            rule.onNodeWithContentDescription("Collapse matches for $name", substring = true).assertIsDisplayed()
+            rule.onNode(header).assertShown().assertHasClickAction()
+            rule.onNodeWithTag("searchCardThumbnail:amex:${keys[index].cardId}", useUnmergedTree = true).assertShown()
+            rule.onNodeWithContentDescription("Collapse matches for $name", substring = true).assertShown()
         }
         val header = hasTestTag("searchCardHeader") and hasText("Delta SkyMiles Gold")
         rule.onNodeWithTag("searchResults").performScrollToNode(header)
@@ -315,8 +316,8 @@ class SearchScreenTest {
         rule.onNodeWithTag("searchResults").performScrollToNode(header)
         rule.onNode(header).performClick()
         waitText("Card benefits")
-        rule.onNodeWithTag("benefitsSort").assertIsDisplayed()
-        rule.onNodeWithTag("benefitsFilters").assertIsDisplayed()
+        rule.onNodeWithTag("benefitsSort").assertShown()
+        rule.onNodeWithTag("benefitsFilters").assertShown()
     }
 
     @Test fun delayedReadAndReadErrorAreDistinctAndRetryReadsOnlyLocalData() {
@@ -376,11 +377,11 @@ class SearchScreenTest {
         }
         rule.onNodeWithTag("globalSearchQuery").performTextInput("lounge")
         waitText("1 result")
-        rule.onNodeWithContentDescription("Back", useUnmergedTree = true).assertIsDisplayed()
-        rule.onNodeWithContentDescription("Clear search").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Back", useUnmergedTree = true).assertShown()
+        rule.onNodeWithContentDescription("Clear search").assertShown()
         rule.onNodeWithTag("globalSearchQuery").performImeAction()
         rule.onNodeWithTag("searchResults").performScrollToNode(hasText("Lounge Credit"))
-        rule.onNodeWithText("Lounge Credit").assertIsDisplayed()
+        rule.onNodeWithText("Lounge Credit").assertShown()
         snapshot("font200")
         rule.onNodeWithContentDescription("Clear search").performClick()
         waitText("Search programs, cards, benefits, and offers")
@@ -393,10 +394,10 @@ class SearchScreenTest {
         waitText("1 result")
         rule.waitUntil(5_000) { rule.activity.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true }
         androidx.test.espresso.Espresso.pressBack()
-        rule.onNodeWithTag("globalSearchQuery").assertIsDisplayed()
+        rule.onNodeWithTag("globalSearchQuery").assertShown()
         rule.waitUntil(5_000) { rule.activity.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == false }
         androidx.test.espresso.Espresso.pressBack()
-        rule.onNodeWithContentDescription("Add program").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Add program").assertShown()
     }
 
     @Test fun rewardsHeaderAtDoubledFontRetainsAllActions() {
@@ -445,12 +446,12 @@ class SearchScreenTest {
         rule.onNodeWithTag("searchTotalCount").assertTextEquals("2 total")
         rule.onNodeWithTag("globalSearchQuery").performImeAction()
         rule.onNodeWithTag("searchResults").performScrollToNode(hasText("Delta SkyMiles") and hasClickAction())
-        rule.onNode(hasText("Delta SkyMiles") and hasClickAction()).assertIsDisplayed()
+        rule.onNode(hasText("Delta SkyMiles") and hasClickAction()).assertShown()
         rule.onNodeWithTag("searchTabBENEFITS").performClick()
-        rule.onNode(hasTestTag("searchProgramGroup") and hasText("American Express", substring = true)).assertIsDisplayed()
-        rule.onNodeWithText("Delta SkyMiles Gold").assertIsDisplayed()
+        rule.onNode(hasTestTag("searchProgramGroup") and hasText("American Express", substring = true)).assertShown()
+        rule.onNodeWithText("Delta SkyMiles Gold").assertShown()
         rule.onNode(hasText("Delta SkyMiles Gold") and hasClickAction()).assertExists()
-        rule.onNodeWithText("Card ending 1008").assertIsDisplayed()
+        rule.onNodeWithText("Card ending 1008").assertShown()
         rule.onNodeWithTag("globalSearchQuery").performTextClearance()
         rule.onNodeWithTag("globalSearchQuery").performTextInput("Credit")
         rule.onNodeWithTag("searchTabBENEFITS").performClick()

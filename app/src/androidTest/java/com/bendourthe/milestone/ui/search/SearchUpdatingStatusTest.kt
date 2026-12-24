@@ -23,6 +23,7 @@ import com.bendourthe.milestone.data.catalog.StaticCatalogRepository
 import com.bendourthe.milestone.data.db.MileStoneDatabase
 import com.bendourthe.milestone.data.db.RoomCardRepository
 import com.bendourthe.milestone.domain.AccountStatus
+import com.bendourthe.milestone.ui.assertShown
 import com.bendourthe.milestone.ui.theme.AuroraBackground
 import com.bendourthe.milestone.ui.theme.MileStoneTheme
 import kotlinx.coroutines.Job
@@ -79,15 +80,15 @@ class SearchUpdatingStatusTest {
             val first = holdMatching()
             query.performTextClearance()
             query.performTextInput("Amex unavailablefixturetoken")
-            rule.onNodeWithText("Updating results").assertIsDisplayed()
-            rule.onNodeWithText("American Express").assertIsDisplayed()
+            rule.onNodeWithText("Updating results").assertShown()
+            rule.onNodeWithText("American Express").assertShown()
             first.countDown()
             waitText("No matches in your stored items")
             rule.onNodeWithText("Updating results").assertDoesNotExist()
             val second = holdMatching()
             query.performTextClearance()
             query.performTextInput("Amex")
-            rule.onNodeWithText("Updating results").assertIsDisplayed()
+            rule.onNodeWithText("Updating results").assertShown()
             rule.onNodeWithText("No matches in your stored items").assertDoesNotExist()
             second.countDown()
             waitText("American Express")
