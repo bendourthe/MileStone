@@ -1,9 +1,9 @@
 # Known Gaps - v0.11
 
 **Project**: MileStone
-**Status**: in-progress
-**Last updated**: 2026-12-23
-**Open items**: 43
+**Status**: finalized
+**Last updated**: 2026-12-24
+**Open items**: 0
 
 ## v0.11.0
 
@@ -11,16 +11,16 @@
 
 | Category | Open | Resolved |
 |---|---|---|
-| Not implemented (NI) | 2 | 0 |
-| Deferred (DF) | 38 | 20 |
+| Not implemented (NI) | 0 | 0 |
+| Deferred (DF) | 0 | 20 |
 | Bugs / regressions (BG) | 0 | 0 |
 | Warnings (WN) | 0 | 0 |
-| Missing tests / coverage gaps (MT) | 1 | 3 |
-| Quality-gate gaps (QG) | 2 | 3 |
+| Missing tests / coverage gaps (MT) | 0 | 3 |
+| Quality-gate gaps (QG) | 0 | 3 |
 
 ### Open Items
 
-#### QG-4 - Benefit terms device check not run
+#### QG-4 - Benefit terms device check not run - MIGRATED to v0.12.0
 
 - **Source phase**: v0.10.0 Phase 5
 - **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 5 Verification Expectation
@@ -31,7 +31,7 @@
 - **Migrated from**: v0.10.0#QG-4 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-1 - Chase terms are taken from the whole page, and an old product's terms stay until the next terms read
+#### DF-1 - Chase terms are taken from the whole page, and an old product's terms stay until the next terms read - MIGRATED to v0.12.0
 
 - **Source phase**: v0.10.0 Phase 6 (Tier 3 hostile review)
 - **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 5
@@ -42,7 +42,7 @@
 - **Migrated from**: v0.10.0#DF-5 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-2 - Terms freshness is per card, and missing terms are inferred from a title match
+#### DF-2 - Terms freshness is per card, and missing terms are inferred from a title match - MIGRATED to v0.12.0
 
 - **Source phase**: v0.10.0 Phase 6 (Goal review)
 - **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, owner decision D5
@@ -53,7 +53,7 @@
 - **Migrated from**: v0.10.0#DF-6 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### MT-1 - A details navigation test fails rarely with a Compose threading check
+#### MT-1 - A details navigation test fails rarely with a Compose threading check - MIGRATED to v0.12.0
 
 - **Source phase**: v0.10.0 Phase 6 (device profile run 2)
 - **Plan reference**: docs/archives/v0/v0.10/plans/v0.10.0-refresh-and-benefits-fixes.md, Phase 4 Stability Gate
@@ -66,7 +66,7 @@
 - **Migrated from**: v0.10.0#MT-2 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-3 - Legacy G01
+#### DF-3 - Legacy G01 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G01
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -74,7 +74,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G01 | Citi ThankYou Points shows Unsupported: sign-in has not been tested yet. | An account to run a feasibility session against. | Feasibility record; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G01 | Citi ThankYou Points shows Unsupported: sign-in has not been tested yet. | An account to run a feasibility session against. | Feasibility record; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-1 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -99,7 +99,7 @@
 - **Migrated from**: v0.10.0#DF-9 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-4 - Legacy G02
+#### DF-4 - Legacy G02 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G02
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -107,7 +107,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G02 | Bilt Rewards shows Unsupported: sign-in has not been tested yet. | An account to run a feasibility session against. | Feasibility record; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G02 | Bilt Rewards shows Unsupported: sign-in has not been tested yet. | An account to run a feasibility session against. | Feasibility record; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-2 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -132,7 +132,7 @@
 - **Migrated from**: v0.10.0#DF-10 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-5 - Legacy G03
+#### DF-5 - Legacy G03 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G03
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -140,7 +140,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G03 | American Airlines AAdvantage shows Unsupported: sign-in has not been tested yet. | An account to run a feasibility session against. | Feasibility record; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G03 | American Airlines AAdvantage shows Unsupported: sign-in has not been tested yet. | An account to run a feasibility session against. | Feasibility record; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-3 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -165,7 +165,7 @@
 - **Migrated from**: v0.10.0#DF-11 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-6 - Legacy G04
+#### DF-6 - Legacy G04 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G04
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -173,7 +173,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G04 | British Airways Club shows Unsupported: sign-in has not been tested yet. | An account to run a feasibility session against. | Feasibility record; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G04 | British Airways Club shows Unsupported: sign-in has not been tested yet. | An account to run a feasibility session against. | Feasibility record; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-4 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -198,7 +198,7 @@
 - **Migrated from**: v0.10.0#DF-12 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-9 - Legacy G17: Capital One rejects the typed username
+#### DF-9 - Legacy G17: Capital One rejects the typed username - MIGRATED to v0.12.0
 
 - **Legacy ID**: G17
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -206,7 +206,7 @@
 - **Reason**: Capital One's automatic sign-in stopped as refused with one username box marked invalid. MileStone no longer counts that as a refusal, but why Capital One rejects the typed username is unknown. The Amex half of G17 is resolved as DF-47.
 - **Suggested next step**: Read the sign-in log lines of the next Capital One refresh that has to sign in, and close this entry when it succeeds.
 
-| G17 | Amex and Capital One stopped as `Password refused` although the saved sign-in worked from the tile menu, and their menus offered no Refresh. Any password form seen after submit counted as refused. Now only a visible site error counts; a form back with no error is unfinished and may be retried, Refresh shows on every syncing tile, and Refresh clears a paused sign-in ([ADR-0005](../../../decisions/0005-sign-in-only-on-open-with-stop-reasons.md), clarification). Why their hidden sign-in leaves the form on screen is not yet known. Capital One stopped as refused again with the same shape (username and password typed, form up about 16 s later, one checkbox, six buttons, no code box, no HTTP error after submit). Since then only an on-screen marker that appeared or changed after typing counts as a refusal, and each stop logs error-marker counts ([ADR-0005](../../../decisions/0005-sign-in-only-on-open-with-stop-reasons.md), error-marker clarification; fixtures `standing-notice-signin.html` and `refused-in-standing-notice.html`). Refresh on the Capital One tile was confirmed on a device to reconnect it with that build. A later global refresh stopped Capital One as refused again, with no message and one non-password box marked invalid; such a box no longer counts as a refusal (ADR-0005, Capital One username clarification), but why Capital One rejects the typed username is unknown. | One Amex stop or success with this build; one Capital One global refresh with the build that ignores a username marked invalid. | ADR-0005; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G17 | Amex and Capital One stopped as `Password refused` although the saved sign-in worked from the tile menu, and their menus offered no Refresh. Any password form seen after submit counted as refused. Now only a visible site error counts; a form back with no error is unfinished and may be retried, Refresh shows on every syncing tile, and Refresh clears a paused sign-in ([ADR-0005](../../../decisions/0005-sign-in-only-on-open-with-stop-reasons.md), clarification). Why their hidden sign-in leaves the form on screen is not yet known. Capital One stopped as refused again with the same shape (username and password typed, form up about 16 s later, one checkbox, six buttons, no code box, no HTTP error after submit). Since then only an on-screen marker that appeared or changed after typing counts as a refusal, and each stop logs error-marker counts ([ADR-0005](../../../decisions/0005-sign-in-only-on-open-with-stop-reasons.md), error-marker clarification; fixtures `standing-notice-signin.html` and `refused-in-standing-notice.html`). Refresh on the Capital One tile was confirmed on a device to reconnect it with that build. A later global refresh stopped Capital One as refused again, with no message and one non-password box marked invalid; such a box no longer counts as a refusal (ADR-0005, Capital One username clarification), but why Capital One rejects the typed username is unknown. | One Amex stop or success with this build; one Capital One global refresh with the build that ignores a username marked invalid. | ADR-0005; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-7 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -231,7 +231,7 @@
 - **Migrated from**: v0.10.0#DF-15 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-10 - Legacy G16
+#### DF-10 - Legacy G16 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G16
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -239,7 +239,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G16 | World of Hyatt's automatic sign-in is judged refused after filling only the password. One attempt logged no HTTP error after submit, so Hyatt rejected nothing: the page found no username box, and a password box was still showing afterward. On the emulator Hyatt serves a bot-protection challenge page (two scripts and an iframe, matching Kasada), so its form can be inspected only on a physical device. Since then, a stop like this opens the site instead of asking for the password again. Later attempts met a page with one password box and two buttons; the fill pressed the form's first button, which can be a typeless show-password toggle, so the submit now prefers a Sign in style label and skips reveal toggles (fixture `identity-first.html` proves it). The real flow was then found: Hyatt's email step emails a sign-in link that cannot open in MileStone, and its "Sign in with password" choice, which is not a button or a link with an address, leads to email, password, and last name; signing in by hand that way succeeded. The route search now covers any visible element labeled exactly as the route (fixture `password-route.html` proves it). After a manual sign-in, a refresh on opening reads the balance, but every background keep-alive refresh is sent to `world.hyatt.com`, which is outside Hyatt's allowed hosts, then times out on a near-empty `www.hyatt.com` page. | Confirm the next automatic Hyatt sign-in on a device; find why only the background refresh is sent to `world.hyatt.com` before deciding whether that host belongs in the feasibility record. | Phase 9; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G16 | World of Hyatt's automatic sign-in is judged refused after filling only the password. One attempt logged no HTTP error after submit, so Hyatt rejected nothing: the page found no username box, and a password box was still showing afterward. On the emulator Hyatt serves a bot-protection challenge page (two scripts and an iframe, matching Kasada), so its form can be inspected only on a physical device. Since then, a stop like this opens the site instead of asking for the password again. Later attempts met a page with one password box and two buttons; the fill pressed the form's first button, which can be a typeless show-password toggle, so the submit now prefers a Sign in style label and skips reveal toggles (fixture `identity-first.html` proves it). The real flow was then found: Hyatt's email step emails a sign-in link that cannot open in MileStone, and its "Sign in with password" choice, which is not a button or a link with an address, leads to email, password, and last name; signing in by hand that way succeeded. The route search now covers any visible element labeled exactly as the route (fixture `password-route.html` proves it). After a manual sign-in, a refresh on opening reads the balance, but every background keep-alive refresh is sent to `world.hyatt.com`, which is outside Hyatt's allowed hosts, then times out on a near-empty `www.hyatt.com` page. | Confirm the next automatic Hyatt sign-in on a device; find why only the background refresh is sent to `world.hyatt.com` before deciding whether that host belongs in the feasibility record. | Phase 9; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **v0.9.0 Phase 8 (2026-12-16)**: still open; it closes only on a physical-device result, because the emulator gets Hyatt's Kasada challenge. The row's host question is outdated: `world.hyatt.com` has been in Hyatt's allowed hosts since v0.1.0 (commit `a3de3e4`). What remains is why a background read stops on a near-empty `www.hyatt.com` page. Since Phase 5, a keep-alive read that lands on Hyatt's sign-in page signs in once by itself. Needed: on the owner's phone, the Phase 1 diagnostics lines (`page shape`, `methods=`, `sign-in stopped`) from one Hyatt keep-alive after its session ends.
 - **Migrated from**: v0.4.0#DF-8 on 2026-11-20 (reason: user-deferred)
@@ -265,7 +265,7 @@
 - **Migrated from**: v0.10.0#DF-16 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-13 - Legacy G12
+#### DF-13 - Legacy G12 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G12
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -273,7 +273,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G12 | Capital One's first automatic sign-in after a save stopped twice on its verification site and then worked; the controls left on the page were not captured because the phone's log buffer rotated. | The sign-in shape log on the next stop. | ADR-0004; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G12 | Capital One's first automatic sign-in after a save stopped twice on its verification site and then worked; the controls left on the page were not captured because the phone's log buffer rotated. | The sign-in shape log on the next stop. | ADR-0004; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **v0.9.0 Phase 8 (2026-12-16)**: still open; no capture of Capital One's verification page exists, so no `capitalone-verification.html` fixture could be built. Needed: from the owner's phone, the Phase 1 `methods=` line and the `sign-in stopped` shape and error-marker lines of one Capital One sign-in that reaches its verification site, or a capture-build capture of that page (structure only, kept in `fixtures-private`). With those, the method router either handles the page or the page becomes a fixture.
 - **Migrated from**: v0.4.0#DF-11 on 2026-11-20 (reason: user-deferred)
@@ -299,7 +299,7 @@
 - **Migrated from**: v0.10.0#DF-19 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-14 - Legacy G14
+#### DF-14 - Legacy G14 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G14
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -307,7 +307,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G14 | Air Canada Aeroplan cannot sign in by itself: its sign-in form opens only from a button on the Air Canada page, so the hidden sign-in lands on a page it does not recognize. The user signs in once on the site, and again whenever the session ends (it lasted under 26 hours in one test). The hidden sign-in now presses a visible "Sign in" control once on a page with no form; Aeroplan then reaches a third page with only 7 elements and no form, likely an interstitial. A later attempt submitted, went through 11 pages, and stopped on an Air Canada page that is not the account page: no password box, no choice buttons, no send-code button, three text boxes, one checkbox, and 21 buttons. The shape alone cannot tell a verification step from a signed-out page with a booking form. One hidden sign-in submitted on `www.aircanada.com` and read the balance 25 s later without help, the first automatic Aeroplan sign-in on record. | A capture of the signed-out Air Canada page and of the page after "Sign in", to see what the near-empty page waits for. | Phase 8; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G14 | Air Canada Aeroplan cannot sign in by itself: its sign-in form opens only from a button on the Air Canada page, so the hidden sign-in lands on a page it does not recognize. The user signs in once on the site, and again whenever the session ends (it lasted under 26 hours in one test). The hidden sign-in now presses a visible "Sign in" control once on a page with no form; Aeroplan then reaches a third page with only 7 elements and no form, likely an interstitial. A later attempt submitted, went through 11 pages, and stopped on an Air Canada page that is not the account page: no password box, no choice buttons, no send-code button, three text boxes, one checkbox, and 21 buttons. The shape alone cannot tell a verification step from a signed-out page with a booking form. One hidden sign-in submitted on `www.aircanada.com` and read the balance 25 s later without help, the first automatic Aeroplan sign-in on record. | A capture of the signed-out Air Canada page and of the page after "Sign in", to see what the near-empty page waits for. | Phase 8; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **v0.9.0 Phase 8 (2026-12-16)**: still open; no capture of the signed-out Air Canada page or of the page after "Sign in" exists in saved evidence (`fixtures-private` holds only Amex pages), so no `aeroplan-open-form-button.html` fixture was built and `extract.js` was not changed. Needed: capture-build captures of the signed-out `www.aircanada.com` page and of the near-empty page after the "Sign in" press, structure only.
 - **Migrated from**: v0.4.0#DF-12 on 2026-11-20 (reason: user-deferred)
@@ -333,7 +333,7 @@
 - **Migrated from**: v0.10.0#DF-20 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-16 - Legacy G19
+#### DF-16 - Legacy G19 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G19
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -342,7 +342,7 @@
 - **Update 2026-12-22 (v0.11.0 Phase 5)**: tried again with `androidx.webkit` 1.18.0. An empty allow list in `WebViewConfig.configure()` compiles, but `lintDebug` fails: `Error: WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST can only be accessed from within the same library group (referenced groupId=androidx.webkit from groupId=MileStone) [RestrictedApi]`. The setter is also marked `@Deprecated(forRemoval = true)`. The call was removed and the lint rule was not silenced.
 - **Suggested next step**: Try again when a stable `androidx.webkit` release makes this feature public. Until then, one program's request headers on a device would show whether the header is sent at all.
 
-| G19 | The WebViews may still send an `X-Requested-With` header naming the app: `WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST` is a restricted API in the current `androidx.webkit` and fails lint `RestrictedApi`, so it is not cleared. Whether the header is absent on a device was never confirmed. | Check one program's request headers on a device, or clear the header once the API is public. | Phase 2; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G19 | The WebViews may still send an `X-Requested-With` header naming the app: `WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST` is a restricted API in the current `androidx.webkit` and fails lint `RestrictedApi`, so it is not cleared. Whether the header is absent on a device was never confirmed. | Check one program's request headers on a device, or clear the header once the API is public. | Phase 2; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-14 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -367,7 +367,7 @@
 - **Migrated from**: v0.10.0#DF-22 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-17 - Legacy G20
+#### DF-17 - Legacy G20 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G20
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -375,7 +375,7 @@
 - **Reason**: The debug-only Site check tool is kept because the live-site evidence for Delta (G05), Air Canada (G14) and Hyatt (G16) is still open.
 - **Suggested next step**: Remove the tool when those three gaps close.
 
-| G20 | The Phase 2 Site check tool (`SiteCheckActivity`, debug source set only, absent from release and capture builds) is kept, although plan 10.1 expected it gone: it is the tool for the open site evidence of G05, G06, G14, and G16. | Remove it when those gaps close. | Phase 10; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G20 | The Phase 2 Site check tool (`SiteCheckActivity`, debug source set only, absent from release and capture builds) is kept, although plan 10.1 expected it gone: it is the tool for the open site evidence of G05, G06, G14, and G16. | Remove it when those gaps close. | Phase 10; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-15 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -400,7 +400,7 @@
 - **Migrated from**: v0.10.0#DF-23 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-20 - Legacy G23
+#### DF-20 - Legacy G23 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G23
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -408,7 +408,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G23 | Accessibility items needing a device: at 200% font the tile name may shrink to one or two letters and the header title may overlap the centered mark; the monogram text scales with font size inside a fixed badge; turning animations off mid-session is only picked up on the next start; sign-in messages raised outside the dashboard show only on return to it. | Check on a device at the largest font size and fix what shows. | Tier 3 review; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G23 | Accessibility items needing a device: at 200% font the tile name may shrink to one or two letters and the header title may overlap the centered mark; the monogram text scales with font size inside a fixed badge; turning animations off mid-session is only picked up on the next start; sign-in messages raised outside the dashboard show only on return to it. | Check on a device at the largest font size and fix what shows. | Tier 3 review; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-18 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -433,7 +433,7 @@
 - **Migrated from**: v0.10.0#DF-26 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-21 - Legacy G15: private fixture tests run only on a developer machine
+#### DF-21 - Legacy G15: private fixture tests run only on a developer machine - MIGRATED to v0.12.0
 
 - **Legacy ID**: G15
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -441,7 +441,7 @@
 - **Reason**: CI has run the instrumented suite on an emulator since `3221e79` (2026-11-15), so only the private fixture tests are still local-only, because their inputs are real page captures that are never committed.
 - **Suggested next step**: Run the private fixture tests on the developer machine before each release and quote the result in the last-phase evidence.
 
-| G15 | CI cannot run the instrumented suite (`connectedDebugAndroidTest` needs a device) or the private fixture tests (their inputs are gitignored), so both run only on a developer machine. | Run both locally before each release and quote them in the last-phase evidence. | Phase 10; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G15 | CI cannot run the instrumented suite (`connectedDebugAndroidTest` needs a device) or the private fixture tests (their inputs are gitignored), so both run only on a developer machine. | Run both locally before each release and quote them in the last-phase evidence. | Phase 10; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-19 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -466,7 +466,7 @@
 - **Migrated from**: v0.10.0#DF-27 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-25 - Legacy G33
+#### DF-25 - Legacy G33 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G33
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -474,7 +474,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G33 | Period labels near their edges: a single-month label read in the next month (for example "Dec" read on Jan 2) resolves to the next December, and yearly labels ("Annual") are understood but the page script reports only month labels. Tiles skip ended periods and reminders need a period end within the lead time, so no wrong reminder results. | Adjust once a live capture shows such a label. | v0.2.0 Phase 6 deep pass (WN); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G33 | Period labels near their edges: a single-month label read in the next month (for example "Dec" read on Jan 2) resolves to the next December, and yearly labels ("Annual") are understood but the page script reports only month labels. Tiles skip ended periods and reminders need a period end within the lead time, so no wrong reminder results. | Adjust once a live capture shows such a label. | v0.2.0 Phase 6 deep pass (WN); carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-23 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -499,7 +499,7 @@
 - **Migrated from**: v0.10.0#DF-31 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-27 - Legacy G35
+#### DF-27 - Legacy G35 - MIGRATED to v0.12.0
 
 - **Legacy ID**: G35
 - **Source phase**: Inherited v0.3 ledger condition; original source is preserved in the exact legacy row below.
@@ -507,7 +507,7 @@
 - **Reason**: Android lets only the default SMS app delete texts, so a code MileStone reads stays in the phone's Messages.
 - **Suggested next step**: Leave the texts in place unless the owner decides MileStone should offer a shortcut to Messages.
 
-| G35 | A texted code that MileStone reads (Air Canada, 2026-11-12) stays in the phone's Messages. Android lets only the default SMS app delete texts, and MileStone reads them through the incoming-text broadcast, so it cannot delete them. | Decide between leaving the texts, offering a notification that opens Messages, or another code source; deletion itself needs MileStone to be the default SMS app. | v0.3.0 Phase 1 owner session (NI); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G35 | A texted code that MileStone reads (Air Canada, 2026-11-12) stays in the phone's Messages. Android lets only the default SMS app delete texts, and MileStone reads them through the incoming-text broadcast, so it cannot delete them. | Decide between leaving the texts, offering a notification that opens Messages, or another code source; deletion itself needs MileStone to be the default SMS app. | v0.3.0 Phase 1 owner session (NI); carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-25 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -532,7 +532,7 @@
 - **Migrated from**: v0.10.0#DF-33 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-31 - Extra sign-in success depends on the Rewards balance
+#### DF-31 - Extra sign-in success depends on the Rewards balance - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 4 (T010)
 - **Plan reference**: docs/archives/v0/v0.5/development/history/2026-11-20-v0.5.0-phase-4-personal-business.md, Plan delta
@@ -559,7 +559,7 @@
 - **Migrated from**: v0.10.0#DF-37 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-32 - Card-selector option ids are masked in captures
+#### DF-32 - Card-selector option ids are masked in captures - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 3 (T008)
 - **Plan reference**: docs/archives/v0/v0.5/development/planning/chase-capture-structure-20261120.json
@@ -587,7 +587,7 @@
 - **Migrated from**: v0.10.0#DF-38 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-33 - Welcome offers are not classified from Chase text
+#### DF-33 - Welcome offers are not classified from Chase text - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 5 (T019 Goal-vs-codebase review)
 - **Plan reference**: docs/archives/v0/v0.5/plans/v0.5.0-chase-benefits.md, Goal ("welcome information") and T008
@@ -614,7 +614,7 @@
 - **Migrated from**: v0.10.0#DF-39 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-34 - No way to link two cards the app keeps apart
+#### DF-34 - No way to link two cards the app keeps apart - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 5 (T019)
 - **Plan reference**: ADR-0009 identity rules; T004
@@ -641,7 +641,7 @@
 - **Migrated from**: v0.10.0#DF-40 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-35 - Any phone or number field on the path ends the read as signed out
+#### DF-35 - Any phone or number field on the path ends the read as signed out - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 5 (T018 adversarial pass)
 - **Plan reference**: Phase 3 security review (identity-check stop)
@@ -668,7 +668,7 @@
 - **Migrated from**: v0.10.0#DF-41 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-36 - Chase timing beyond the fixtures
+#### DF-36 - Chase timing beyond the fixtures - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 5 (T018)
 - **Plan reference**: Owner Generalization Requirement (21+ cards, lazy inventories)
@@ -697,7 +697,7 @@
 - **Migrated from**: v0.10.0#DF-42 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-37 - Chase path restart not yet measured live
+#### DF-37 - Chase path restart not yet measured live - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 5 owner live acceptance (2026-11-20)
 - **Plan reference**: Definition of Done item 4 (three live reads within 120000 ms)
@@ -731,7 +731,7 @@
 - **Migrated from**: v0.10.0#DF-43 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-38 - Chase home-page grouping seen in one capture
+#### DF-38 - Chase home-page grouping seen in one capture - MIGRATED to v0.12.0
 
 - **Source phase**: v0.5.0 Phase 5 owner live acceptance (2026-11-21)
 - **Plan reference**: ADR-0009 amendment 2026-11-21 (`homeGroup` selector)
@@ -758,7 +758,7 @@
 - **Migrated from**: v0.10.0#DF-44 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-39 - Decide whether issuer card artwork may ship publicly
+#### DF-39 - Decide whether issuer card artwork may ship publicly - MIGRATED to v0.12.0
 
 - **Source phase**: v0.8.0 Phase 2 (T005), split from DF-36
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 2.2
@@ -776,7 +776,7 @@
 - **Migrated from**: v0.10.0#DF-45 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### NI-1 - No explicit library binding for an unrecognized connected card
+#### NI-1 - No explicit library binding for an unrecognized connected card - MIGRATED to v0.12.0
 
 - **Source phase**: v0.8.0 Phase 6 (T017)
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-task 6.2
@@ -794,7 +794,7 @@
 - **Migrated from**: v0.10.0#NI-1 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### NI-2 - No editors for cap usage or per-card rate overrides
+#### NI-2 - No editors for cap usage or per-card rate overrides - MIGRATED to v0.12.0
 
 - **Source phase**: v0.8.0 Phase 7 Tier 3 deep pass (implementation-convergence review, 2026-12-12)
 - **Plan reference**: docs/archives/v0/v0.8/plans/v0.8.0-adoption-cardpointers.md, sub-tasks 3.2 and 6.2
@@ -812,7 +812,7 @@
 - **Migrated from**: v0.10.0#NI-2 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-43 - Some bot checks cannot be seen from the page
+#### DF-43 - Some bot checks cannot be seen from the page - MIGRATED to v0.12.0
 
 - **Source phase**: v0.9.0 Phase 1 (T003)
 - **Plan reference**: docs/archives/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 1.2 CAPTCHA stop
@@ -825,7 +825,7 @@
 - **Migrated from**: v0.10.0#DF-49 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-45 - Emailed sign-in codes are not read
+#### DF-45 - Emailed sign-in codes are not read - MIGRATED to v0.12.0
 
 - **Source phase**: v0.9.0 Phase 6 (T023, decision 6.1)
 - **Plan reference**: docs/archives/v0/v0.9/plans/v0.9.0-sign-in-robustness.md, 6.1 to 6.3
@@ -838,87 +838,101 @@
 - **Migrated from**: v0.10.0#DF-51 on 2026-12-22 (reason: user-deferred)
 - **Migration evidence**: left open by v0.10.0, the last plan of v0.10
 
-#### DF-48 - A sign-in pause can be lost if MileStone stops at the wrong moment
+#### DF-48 - A sign-in pause can be lost if MileStone stops at the wrong moment - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (review of the Phase 3 changes, 2026-12-22)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
 - **Reason**: After a site refuses a password, the pause is written to a marker file so MileStone does not type that password again. Three cases can lose it: the refresh is cancelled during the up to 3 seconds in which the page's diagnostics are collected, Android ends the process before the marker is written, or the marker cannot be written because storage is full. In the last case the pause holds until MileStone restarts. The next refresh could then type the refused password once more.
 - **Suggested next step**: Write the marker as soon as the bridge reports the stop, before the diagnostics wait.
 
-#### DF-49 - A password key that can never encrypt is not replaced on save
+#### DF-49 - A password key that can never encrypt is not replaced on save - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (review of the Phase 3 changes, 2026-12-22)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
 - **Reason**: When the phone's key for saved sign-ins is damaged so that it can no longer encrypt, saving a sign-in says "Couldn't save the <program> sign-in on this phone. Try again later." every time. The key is never replaced, because replacing it would delete every other saved sign-in, and Android reports a passing failure with the same error type. On Android 13 and later, versions before v0.11.0 replaced the key when Android called the failure permanent; that also deleted saved sign-ins after failures that later passed. Until this is fixed, the only way out is to clear MileStone's data in Android settings, which also removes its balances and sign-ins.
 - **Suggested next step**: If this is ever seen, log the key store error code first, then offer to erase all saved sign-ins and create a new key.
 
-#### DF-50 - A pause from before v0.11 is not shown while the key store fails
+#### DF-50 - A pause from before v0.11 is not shown while the key store fails - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (review of the Phase 3 changes, 2026-12-22)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 3.4
 - **Reason**: Pauses set before v0.11.0 are stored only inside the encrypted sign-in file. While the phone's key store cannot open that file, the program does not show as paused. No password can be typed in that state, because the password is in the same file.
 - **Suggested next step**: None unless seen. Each old pause disappears the next time its program signs in or pauses again.
 
-#### DF-51 - The card catalog tool does not notice a system proxy
+#### DF-51 - The card catalog tool does not notice a system proxy - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (review of the Phase 5 changes, 2026-12-22)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 5.1
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 5.1
 - **Reason**: `scripts/card_catalog.py fetch` stops with a clear message when `HTTPS_PROXY` or `ALL_PROXY` is set. A proxy set only in Windows or macOS settings is ignored, so on a network that requires it every source is reported as "unreachable". The stop is not extended to those settings because many such networks also allow direct connections, where the fetch works.
 - **Suggested next step**: If a fetch reports every source as unreachable, check the system proxy settings first.
 
-#### DF-52 - CI test reports are kept for 7 days only
+#### DF-52 - CI test reports are kept for 7 days only - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (CI/CD comparison, 2026-12-22)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.5
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.5
 - **Reason**: `.github/workflows/ci.yml` deletes the `validation-reports` artifact after 7 days. The report of the #63 swipe test failure was gone before this plan could read it (MT-3).
 - **Suggested next step**: Raise `retention-days` to 30 in the next change that edits the workflow.
 
-#### DF-53 - Refresh progress looks different on each page
+#### DF-53 - Refresh progress looks different on each page - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.8; the display itself comes from v0.10.0 Phase 3
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.8; the display itself comes from v0.10.0 Phase 3
 - **Reason**: Programs counts programs, Benefits counts cards and Offers shows a percentage. The owner found this inconsistent and chose to change it in the next version, not in v0.11.0.
 - **Suggested next step**: Use one layout on Programs, Benefits and Offers, as the owner described it. Row 1: the program on the left, the current task on the right. Row 2: the progress bar. Row 3: on the left "program X of Y" (Programs) or "card X of Y" (Benefits and Offers, where Y counts the cards of all programs together), on the right the percentage. The percentage covers the entire refresh, not only the program or card count. The owner's screenshots of 2026-12-23 also show an empty card name while the first Amex card is read ("card 1 of 4"), the text "Counting cards: 0 of 2 programs done", and a separate "0 of 4 (0%)" line while offers are added after the card question.
 
-#### DF-54 - Chase credits show no real description and often no terms
+#### DF-54 - Chase credits show no real description and often no terms - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9; the reader comes from v0.10.0 Phase 5
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9; the reader comes from v0.10.0 Phase 5
 - **Reason**: The script reads only the title, tag and short value of each Chase benefit row, so the app has no description to show. Terms are stored under their own heading and linked to a benefit by title only. The phone stored 38 Chase terms on 2026-12-23, yet the credits the owner opened said that no terms were found. The owner chose the next version for this.
 - **Suggested next step**: Read each Chase benefit's own description and link its terms by the panel or control that opens them, as the Offers reader does for offers. Measure the share of benefits with terms on the live site. Related: DF-1 and DF-2.
 
-#### DF-55 - The Amex card question comes after the refresh
+#### DF-55 - The Amex card question comes after the refresh - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
 - **Reason**: Amex lets a member add an offer to one eligible card only, so MileStone asks when several cards qualify. It knows the open choices before it adds anything, but publishes them after the automatic work. The answer then starts a second pass with another progress display. The owner asked for the question earlier and chose the next version.
 - **Suggested next step**: Publish the choices as soon as every Amex card's offers are read, keep adding the other offers while the owner answers, and add the chosen offers in the same pass. Say in the dialog that Amex allows one card per offer. An unanswered question must not hold up the refresh.
 
-#### DF-56 - Benefit details say Terms, offer details say Terms and conditions
+#### DF-56 - Benefit details say Terms, offer details say Terms and conditions - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
 - **Reason**: The two details screens name the same section differently. The owner asked for one name and chose the next version.
 - **Suggested next step**: Use the heading `Terms and conditions` in `BenefitDetailsScreen.kt` and in its tests.
 
-#### DF-57 - The unfinished refresh window waits for its own page
+#### DF-57 - The unfinished refresh window waits for its own page - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9; ADR-0013, page scope (D2)
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9; ADR-0013, page scope (D2)
 - **Reason**: ADR-0013 says that the next open asks whether to continue or start over. `MileStoneApp.kt` shows the window only on the page that was refreshing. After a force stop during a Benefits refresh, MileStone opened on Programs without a question, and the owner saw the window only on Benefits. Continue then finished the refresh.
 - **Suggested next step**: Show the window on the first screen after the app opens, whatever the page, and test it with the app opening on Programs.
 
-#### DF-58 - The sign-in check shows a notice every 15 minutes
+#### DF-58 - The sign-in check shows a notice every 15 minutes - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 release (owner's question, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step; the notice comes from v0.10.2
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step; the notice comes from v0.10.2
 - **Reason**: The keep-alive opens each program every 15 minutes so the sites do not end the sessions (ADR-0004). Since v0.10.2 its notice, "MileStone is checking your programs' sign-ins", appears at once. The owner sees it several times a day and took it for the weekly auto-refresh. The owner chose to hide short checks in the next version.
 - **Suggested next step**: Keep the 15-minute check, but let Android delay its notice (about 10 seconds), so only a longer check shows one. The scheduled refresh and the page refreshes keep their notice at once. This replaces the part of the owner's rule of 2026-12-22 that covers the keep-alive.
 
-#### QG-5 - Reminder tap not checked on the phone
+#### DF-59 - CI starts the device tests before its emulator has settled - MIGRATED to v0.12.0
+
+- **Source phase**: v0.11.0 release (CI run 51510362900, 2026-12-23)
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step
+- **Reason**: The app process died in the 19th of 378 device tests, `BenefitTermsFixtureTest`, the first one that opens a web page. The workflow starts the tests as soon as Android reports that it has booted. On the local emulator the same test crashed right after a boot, because Android closed the app for not responding ("bg anr") under high load, and it passed 3 of 3 once the emulator had settled. CI keeps no device log, so the cause there is likely, not proven. The restarted run passed.
+- **Suggested next step**: Before the device tests, wait until the emulator's load average falls below a set value, with a time limit, and keep the device log when a run fails. This changes the CI setup, so it needs the owner's approval.
+
+#### DF-60 - Release preparation does not check the script checksums - MIGRATED to v0.12.0
+
+- **Source phase**: v0.11.0 release (pre-tag check, 2026-12-23)
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, release step
+- **Reason**: v0.11.0 changed `scripts/card_catalog.py` and its test, but `MANIFEST.sha256` still held their old checksums. No local or CI check compares them, so the pre-tag check found it only after the release was merged into `main`. The correction needed two more pull requests (#72 and #73).
+- **Suggested next step**: Compare `MANIFEST.sha256` with the committed scripts in the fast validation profile, so a stale checksum fails before a pull request is opened.
+
+#### QG-5 - Reminder tap not checked on the phone - MIGRATED to v0.12.0
 
 - **Source phase**: v0.11.0 Phase 6 (owner's phone check, 2026-12-23)
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, sub-task 6.9
 - **Reason**: No benefit reminder was available to tap during the owner's checks. `ReminderOpensCardTest` covers the same path on the emulator: app running, app start, Recents and a foreign intent.
 - **Suggested next step**: Tap the next real reminder while MileStone is open and confirm that it opens the card. Close this entry then.
 
@@ -932,7 +946,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G06 | United MileagePlus does not sync yet. The empty sign-in had one cause: `100vh` measured 0 px in MileStone's WebViews (emulator), collapsing United's sign-in panel. Fixed; the panel now renders, and the catalog opens `/en/us/myunited`, which shows sign-in by itself (the old address was a 404 page). Signing in over Site check (MileagePlus number, password, texted code) showed the number under the MILES heading, and the catalog now reads it (`UNITED_CSS`, synthetic fixture `united.html`). A later remove and re-add still opened the sign-in window. A texted-code box named only by its label (no code-like name or autocomplete) was not recognized; the page script now reads field labels (instrumented fixture `code-by-label.html`), unconfirmed on the live site. The diagnostics file shows the hidden sign-in filling the username, then the password, then stopping on a page with 6 text boxes, no box marked as a code, a "remember this device" checkbox, and text-message wording; United most likely splits the code into one box per digit. The page script now types a code into 4 to 8 single-character boxes (instrumented fixture `code-by-digits.html`), and a stop logs each text box's type, autocomplete token, length limit, and input mode. | One Add program sign-in and one balance read on a device, or the diagnostics file of the next attempt. | Feasibility record; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G06 | United MileagePlus does not sync yet. The empty sign-in had one cause: `100vh` measured 0 px in MileStone's WebViews (emulator), collapsing United's sign-in panel. Fixed; the panel now renders, and the catalog opens `/en/us/myunited`, which shows sign-in by itself (the old address was a 404 page). Signing in over Site check (MileagePlus number, password, texted code) showed the number under the MILES heading, and the catalog now reads it (`UNITED_CSS`, synthetic fixture `united.html`). A later remove and re-add still opened the sign-in window. A texted-code box named only by its label (no code-like name or autocomplete) was not recognized; the page script now reads field labels (instrumented fixture `code-by-label.html`), unconfirmed on the live site. The diagnostics file shows the hidden sign-in filling the username, then the password, then stopping on a page with 6 text boxes, no box marked as a code, a "remember this device" checkbox, and text-message wording; United most likely splits the code into one box per digit. The page script now types a code into 4 to 8 single-character boxes (instrumented fixture `code-by-digits.html`), and a stop logs each text box's type, autocomplete token, length limit, and input mode. | One Add program sign-in and one balance read on a device, or the diagnostics file of the next attempt. | Feasibility record; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-6 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -966,7 +980,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G11 | Texted-code entry and the "text me" choice have unit coverage but have not run on a live page: no bank asked for a code during the automatic sign-ins tried so far. | A bank that sends a verification text during an automatic sign-in. | ADR-0004; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G11 | Texted-code entry and the "text me" choice have unit coverage but have not run on a live page: no bank asked for a code during the automatic sign-ins tried so far. | A bank that sends a verification text during an automatic sign-in. | ADR-0004; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-10 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -1000,7 +1014,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G46 | An earlier full emulator run failed in BridgeFixtureTest teardown: ActivityScenario.close could not reach DESTROYED and last saw PAUSED. The exact case passed alone; no root cause is confirmed. After cold-booting only the unresponsive assigned emulator, the current full suite passes 35/35 without skips or suppression. | Owner: Android test infrastructure maintainer. Retain this historical stability warning; if it recurs, capture lifecycle callbacks and UI-thread state in the full-order run before changing timeouts or suppressing errors. The current local gate is green, but recovery alone does not prove a root-cause fix. | v0.3.0 Phase 4 T025, final-validation.json (WN); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G46 | An earlier full emulator run failed in BridgeFixtureTest teardown: ActivityScenario.close could not reach DESTROYED and last saw PAUSED. The exact case passed alone; no root cause is confirmed. After cold-booting only the unresponsive assigned emulator, the current full suite passes 35/35 without skips or suppression. | Owner: Android test infrastructure maintainer. Retain this historical stability warning; if it recurs, capture lifecycle callbacks and UI-thread state in the full-order run before changing timeouts or suppressing errors. The current local gate is green, but recovery alone does not prove a root-cause fix. | v0.3.0 Phase 4 T025, final-validation.json (WN); carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-28 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -1034,7 +1048,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G41 | Leaving MileStone during a refresh stops it: on 2026-11-12 a refresh whose balance was already read lost its benefits read after 16.8 s (`read=0 ... stop=budget`), and another stopped right after the automatic sign-in; the tile then showed the old update time with no message. | Keep a started refresh running when the app goes to the background (a foreground service or WorkManager work that owns the hidden WebView), or show that it stopped and offer to resume. | v0.3.0 Phase 4 owner check (BG); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G41 | Leaving MileStone during a refresh stops it: on 2026-11-12 a refresh whose balance was already read lost its benefits read after 16.8 s (`read=0 ... stop=budget`), and another stopped right after the automatic sign-in; the tile then showed the old update time with no message. | Keep a started refresh running when the app goes to the background (a foreground service or WorkManager work that owns the hidden WebView), or show that it stopped and offer to resume. | v0.3.0 Phase 4 owner check (BG); carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-27 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -1069,7 +1083,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G08 | The portrait lock does not apply on unfolded foldable screens: Android 16 ignores orientation locks on screens 600 dp wide or more. | None; platform behavior. | Phase 4; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G08 | The portrait lock does not apply on unfolded foldable screens: Android 16 ignores orientation locks on screens 600 dp wide or more. | None; platform behavior. | Phase 4; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-9 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -1103,7 +1117,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G18 | Delta SkyMiles, Marriott Bonvoy, and United MileagePlus have no private capture, so `ExtractorFixtureTest` skips them by name (3 skips). Their selectors are checked by the synthetic fixtures `delta.html`, `marriott.html`, and `united.html`, and by live reads on a device. Live reads were chosen as the evidence over another capture session. | A capture of each balance page from the capture build, if a selector ever needs rework. | Decision; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G18 | Delta SkyMiles, Marriott Bonvoy, and United MileagePlus have no private capture, so `ExtractorFixtureTest` skips them by name (3 skips). Their selectors are checked by the synthetic fixtures `delta.html`, `marriott.html`, and `united.html`, and by live reads on a device. Live reads were chosen as the evidence over another capture session. | A capture of each balance page from the capture build, if a selector ever needs rework. | Decision; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-13 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -1137,7 +1151,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G25 | Task T005 (the capture session) is done, but the completion checker can never mark it met: its plan line ends in `(gitignored)`, which the checker reads as the task's file path. Kept by the owner's decision (2026-11-12) rather than editing the frozen plan. | Future plans name a tracked file as the path of an owner step. | v0.2.0 Phase 2 (QG); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G25 | Task T005 (the capture session) is done, but the completion checker can never mark it met: its plan line ends in `(gitignored)`, which the checker reads as the task's file path. Kept by the owner's decision (2026-11-12) rather than editing the frozen plan. | Future plans name a tracked file as the path of an owner step. | v0.2.0 Phase 2 (QG); carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-20 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -1171,7 +1185,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G26 | Task T025 (CI/CD reconciliation) names `.github/workflows/ci.yml` as its path; the comparison found no change needed, so no commit touches that file and the checker cannot mark T025 met. | Future plans name the evidence file as the path of a comparison that may change nothing. | v0.2.0 Phase 6 (QG); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G26 | Task T025 (CI/CD reconciliation) names `.github/workflows/ci.yml` as its path; the comparison found no change needed, so no commit touches that file and the checker cannot mark T025 met. | Future plans name the evidence file as the path of a comparison that may change nothing. | v0.2.0 Phase 6 (QG); carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-21 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -1200,7 +1214,7 @@
 #### DF-47 - Legacy G17: Amex stopped as "Password refused"
 
 - **Source phase**: Split from DF-9 (Legacy G17) in v0.11.0 Phase 1
-- **Plan reference**: docs/releases/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, 1.1
+- **Plan reference**: docs/archives/v0/v0.11/plans/v0.11.0-gap-cleanup-and-fixes.md, 1.1
 - **Reason**: Amex stopped as `Password refused` although the saved sign-in worked from the tile menu. The full history stays in the legacy row under DF-9.
 - **Suggested next step**: None.
 - **Resolution**: Closed 2026-12-22. On the owner's phone Amex signed in by itself on 2026-12-17, with no program showing "Password refused", and its automatic sign-ins finished with `outcome=success` on 2026-12-19 and 2026-12-20 (`docs/archives/v0/v0.9/development/sign-in-robustness/last-phase-evidence.md`, owner acceptance).
@@ -1237,7 +1251,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G21 | A real balance drop of more than 90% (spending nearly all points) is never accepted by a background or manual refresh: `checkPlausible` keeps the old balance as `Implausible`, and only an attended sign-in applies it. | Accept a repeated identical low read, or show the new value with a confirm action. | Tier 3 review; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G21 | A real balance drop of more than 90% (spending nearly all points) is never accepted by a background or manual refresh: `checkPlausible` keeps the old balance as `Implausible`, and only an attended sign-in applies it. | Accept a repeated identical low read, or show the new value with a confirm action. | Tier 3 review; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-16 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -1272,7 +1286,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G22 | Sign-in edge cases from the Tier 3 hostile review, not reproduced: a refusal the site shows only in a plain element or on the username box is not recognized, so the password may be pressed again and stops as unfinished (blocked on the third); a refusal whose diagnostics callback never returns can end as a retryable timeout without blocking; a standing alert on the page after a sign-in can count as refused; a transient Keystore error deletes the saved sign-in; the opening summary can list a program whose refresh was cancelled. | Watch the diagnostics file for these shapes; fix each with a fixture when one appears on a live site. | Tier 3 review; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G22 | Sign-in edge cases from the Tier 3 hostile review, not reproduced: a refusal the site shows only in a plain element or on the username box is not recognized, so the password may be pressed again and stops as unfinished (blocked on the third); a refusal whose diagnostics callback never returns can end as a retryable timeout without blocking; a standing alert on the page after a sign-in can count as refused; a transient Keystore error deletes the saved sign-in; the opening summary can list a program whose refresh was cancelled. | Watch the diagnostics file for these shapes; fix each with a fixture when one appears on a live site. | Tier 3 review; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **v0.9.0 Phase 8 (2026-12-16)**: three of the five cases are fixed with fixtures.
   - A refusal shown only as plain text or under the username box now counts as refused when it appeared after the sign-in was typed: `refused-plain-text.html` and `refused-username-box.html`, with `standing-help-text-signin.html` proving that standing text never counts.
@@ -1312,7 +1326,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G34 | During an all-programs refresh on 2026-11-12, Marriott Bonvoy and Hilton Honors stopped as `Timed out`; one or two manual refreshes then read them. A timed-out read is not retried by itself, and the owner expects it to be. | Read the diagnostics lines of the next such stop, then retry a timed-out read once within the same refresh if the cause is transient. | v0.3.0 Phase 1 owner session (BG); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G34 | During an all-programs refresh on 2026-11-12, Marriott Bonvoy and Hilton Honors stopped as `Timed out`; one or two manual refreshes then read them. A timed-out read is not retried by itself, and the owner expects it to be. | Read the diagnostics lines of the next such stop, then retry a timed-out read once within the same refresh if the cause is transient. | v0.3.0 Phase 1 owner session (BG); carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-24 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -1377,7 +1391,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G31 | A benefit reminder opens its card page by starting the app fresh (the intent clears the task), because `MainActivity` does not pass new intents on and was outside v0.2.0's write paths. | Handle `onNewIntent` in `MainActivity` and route to the card page without a restart. | v0.2.0 Phase 5 (NI); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G31 | A benefit reminder opens its card page by starting the app fresh (the intent clears the task), because `MainActivity` does not pass new intents on and was outside v0.2.0's write paths. | Handle `onNewIntent` in `MainActivity` and route to the card page without a restart. | v0.2.0 Phase 5 (NI); carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-22 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -1448,7 +1462,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G38 | The capture build no longer saves a balance after a read: to keep the window open it holds back the read events, because `SignInViewModel` saves and closes in one step and is outside v0.3.0's write paths. The capture build is uninstalled after each session, so no stored data depends on it. | Split the save from the close in `SignInViewModel` in a plan that owns `ui/auth/`. | v0.3.0 Phase 1 T001 (NI); carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G38 | The capture build no longer saves a balance after a read: to keep the window open it holds back the read events, because `SignInViewModel` saves and closes in one step and is outside v0.3.0's write paths. The capture build is uninstalled after each session, so no stored data depends on it. | Split the save from the close in `SignInViewModel` in a plan that owns `ui/auth/`. | v0.3.0 Phase 1 T001 (NI); carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-26 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4
@@ -1539,7 +1553,7 @@
 - **Reason**: Existing condition carried into v0.4, outside the delivered Global Search change; preserve its original condition and source.
 - **Suggested next step**: Follow the original Action or condition in the preserved legacy row.
 
-| G05 | Delta SkyMiles needed a sync approach other than manual entry, which was rejected as a decision. Its page went blank after sign-in. Root cause found for United (G06): MileStone's WebViews laid pages out with a zero viewport height, so every `vh` length was 0. Fixed in `WebViewConfig`. Signing in over Site check then showed that Delta asks for a personal or business account and afterward shows its home page with the miles in the header, and the catalog now reads them (`DELTA_XPATH`, synthetic fixture `delta.html`). The first Add program attempt timed out because the hidden browser stayed on the signed-out home page, which shows no form; a headless session with a saved sign-in now opens the program's sign-in page once when its balance page times out signed out. The hidden sign-in then reached the personal or business choice and stopped there (a page with 5 buttons and no fields); after Personal was chosen in the sign-in window, Delta read its miles on every refresh. The hidden sign-in now presses Personal when a page offers Personal and Business. A later remove and re-add of Delta still ended in the sign-in window after 2 to 3 minutes of hidden sign-in, and the stop reason was lost because the phone's log had rotated; since then MileStone keeps its own diagnostics file (hosts, page shapes, stop reasons only). Its first record: the hidden sign-in submitted, landed on a page with 5 buttons and no fields, and waited 2 minutes before stopping as unfinished; the in-run retry then read the miles in 3 s, so the sign-in had worked. Since then, a page after the password that asks for nothing opens the balance page once (unit test in `AutoSignInSessionTest`). Delta's session ends within about 30 minutes, so every keep-alive after that lands signed out; since the quiet keep-alive clarification of [ADR-0005](../../../decisions/0005-sign-in-only-on-open-with-stop-reasons.md), those misses leave the tile unchanged. A manual Refresh took about 98 s; a hidden sign-in now starts at Delta's sign-in page and skips the session read once a read has found the session ended (same ADR, faster sign-in clarification). | One Add program sign-in that finishes without anyone using the phone. | Feasibility record; carried from [v0.3](../../../archives/v0/v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
+| G05 | Delta SkyMiles needed a sync approach other than manual entry, which was rejected as a decision. Its page went blank after sign-in. Root cause found for United (G06): MileStone's WebViews laid pages out with a zero viewport height, so every `vh` length was 0. Fixed in `WebViewConfig`. Signing in over Site check then showed that Delta asks for a personal or business account and afterward shows its home page with the miles in the header, and the catalog now reads them (`DELTA_XPATH`, synthetic fixture `delta.html`). The first Add program attempt timed out because the hidden browser stayed on the signed-out home page, which shows no form; a headless session with a saved sign-in now opens the program's sign-in page once when its balance page times out signed out. The hidden sign-in then reached the personal or business choice and stopped there (a page with 5 buttons and no fields); after Personal was chosen in the sign-in window, Delta read its miles on every refresh. The hidden sign-in now presses Personal when a page offers Personal and Business. A later remove and re-add of Delta still ended in the sign-in window after 2 to 3 minutes of hidden sign-in, and the stop reason was lost because the phone's log had rotated; since then MileStone keeps its own diagnostics file (hosts, page shapes, stop reasons only). Its first record: the hidden sign-in submitted, landed on a page with 5 buttons and no fields, and waited 2 minutes before stopping as unfinished; the in-run retry then read the miles in 3 s, so the sign-in had worked. Since then, a page after the password that asks for nothing opens the balance page once (unit test in `AutoSignInSessionTest`). Delta's session ends within about 30 minutes, so every keep-alive after that lands signed out; since the quiet keep-alive clarification of [ADR-0005](../../../decisions/0005-sign-in-only-on-open-with-stop-reasons.md), those misses leave the tile unchanged. A manual Refresh took about 98 s; a hidden sign-in now starts at Delta's sign-in page and skips the session read once a read has found the session ended (same ADR, faster sign-in clarification). | One Add program sign-in that finishes without anyone using the phone. | Feasibility record; carried from [v0.3](../v0.3/known-gaps.md) by v0.3.1 on 2026-11-13. |
 
 - **Migrated from**: v0.4.0#DF-5 on 2026-11-20 (reason: user-deferred)
 - **Migration evidence**: left open by v0.4.0, the last plan of v0.4

@@ -146,8 +146,9 @@ The current version is v0.11.0. It is recorded as the `0.11.0` heading in `CHANG
 | `docs/todos.md` | Living progress tracker |
 | `docs/handbooks/` | Living technical overview |
 | `docs/decisions/` | Architecture decision records, added when a decision is made |
-| `docs/releases/v0/v0.11/` | Active v0.11 known gaps, carried from v0.9 and v0.10 |
+| `docs/releases/v0/v0.12/` | Active v0.12 known gaps, carried from v0.11 |
 | `docs/archives/README.md` | Closed minor archive index |
+| `docs/archives/v0/v0.11/` | Closed v0.11 plans, evidence, and known gaps |
 | `docs/archives/v0/v0.10/` | Closed v0.10 plans, evidence, and known gaps |
 | `docs/archives/v0/v0.9/` | Closed v0.9 plans, evidence, and known gaps |
 | `docs/archives/v0/v0.8/` | Closed v0.8 plans, evidence, and known gaps |

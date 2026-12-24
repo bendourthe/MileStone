@@ -24,7 +24,7 @@ develop+main. `main` is the release branch. `develop` is the integration branch.
 
 ## Docs
 
-Living docs stay in `docs/handbooks/`, `docs/decisions/`, `docs/README.md`, and `docs/todos.md`. Active work goes in `docs/releases/v0/v0.11/`, which holds the open gaps carried from v0.9 and v0.10; released v0.1 to v0.10 records are archived in `docs/archives/v0/`, indexed by `docs/archives/README.md`.
+Living docs stay in `docs/handbooks/`, `docs/decisions/`, `docs/README.md`, and `docs/todos.md`. Active work goes in `docs/releases/v0/v0.12/`, which holds the open gaps carried from v0.11; released v0.1 to v0.11 records are archived in `docs/archives/v0/`, indexed by `docs/archives/README.md`.
 
 ## Implementation Continuity
 
