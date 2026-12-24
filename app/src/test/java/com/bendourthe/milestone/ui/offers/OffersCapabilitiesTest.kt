@@ -2,12 +2,11 @@ package com.bendourthe.milestone.ui.offers
 
 import app.cash.turbine.test
 import com.bendourthe.milestone.domain.*
+import com.bendourthe.milestone.testing.MainDispatcherRule
 import com.bendourthe.milestone.ui.*
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.*
-import org.junit.After
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.*
 
@@ -16,8 +15,7 @@ class OffersCapabilitiesTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val accounts = FakeAccounts()
     private val cards = FakeCards()
-    @Before fun setup() = Dispatchers.setMain(dispatcher)
-    @After fun teardown() = Dispatchers.resetMain()
+    @get:Rule val main = MainDispatcherRule(dispatcher)
 
     @Test fun defaultCoverageShowsBothIssuersAndRetainsAmexWhenChaseIsRemoved() = runTest(dispatcher) {
         accounts.addAccount("amex", AccountStatus.CONNECTED, 1)

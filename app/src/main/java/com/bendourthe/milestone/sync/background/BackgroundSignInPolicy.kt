@@ -4,6 +4,7 @@ import com.bendourthe.milestone.DiagnosticLog
 import com.bendourthe.milestone.data.session.ReSignInClaim
 import com.bendourthe.milestone.data.session.SessionStore
 import com.bendourthe.milestone.domain.AccountRepository
+import com.bendourthe.milestone.domain.FailureReason
 import com.bendourthe.milestone.domain.SyncResult
 import java.time.LocalDateTime
 
@@ -47,15 +48,17 @@ class BackgroundSignInPolicy(
         val time = now()
         if (isQuietHour(time.hour)) return Decision.Refused("quiet-hours")
         if (!runMayStartSignIns()) return Decision.Refused("run-window")
+        var reused = false
         when (val claim = sessions.claimReSignIn(programId)) {
             ReSignInClaim.NoSession -> return Decision.Refused("no-session")
             is ReSignInClaim.AlreadyTried -> when (claim.outcome) {
-                null -> {
+                null, OUTCOME_STARTED -> {
                     sessions.recordReSignInOutcome(programId, OUTCOME_INTERRUPTED)
                     return Decision.Interrupted
                 }
-                // A claim that never started a sign-in (capped, or late at admission) still holds this session end.
-                OUTCOME_CAPPED, OUTCOME_LATE -> Unit
+                // A claim that never typed anything (capped, late at admission, or the saved sign-in could not be opened)
+                // still holds this session end.
+                OUTCOME_CAPPED, OUTCOME_LATE, FailureReason.VaultUnavailable.code -> reused = true
                 else -> return Decision.Refused("already-tried")
             }
             ReSignInClaim.Claimed -> Unit
@@ -64,6 +67,8 @@ class BackgroundSignInPolicy(
             sessions.recordReSignInOutcome(programId, OUTCOME_CAPPED)
             return Decision.Refused("daily-cap")
         }
+        // The old outcome would allow yet another attempt if this one is cut off after typing the password.
+        if (reused) sessions.recordReSignInOutcome(programId, OUTCOME_STARTED)
         return Decision.Allowed
     }
 
@@ -98,6 +103,7 @@ class BackgroundSignInPolicy(
         /** How long after a keep-alive run starts it may still start a sign-in, below the service time limit. */
         const val RUN_SIGN_IN_WINDOW_MS = 20 * 60_000L
         const val OUTCOME_INTERRUPTED = "interrupted"
+        const val OUTCOME_STARTED = "started"
         const val OUTCOME_CAPPED = "daily-cap"
         const val OUTCOME_LATE = "late-at-admission"
 

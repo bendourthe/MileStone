@@ -67,6 +67,8 @@ import java.io.File
 
 private val Context.settingsStore by preferencesDataStore(DataStoreSettingsRepository.STORE_NAME)
 private val Context.syncRunLogStore by preferencesDataStore(com.bendourthe.milestone.sync.DataStoreSyncRunLog.STORE_NAME)
+private val Context.heldBalanceStore by preferencesDataStore(com.bendourthe.milestone.sync.DataStoreHeldBalances.STORE_NAME,
+    corruptionHandler = androidx.datastore.core.handlers.ReplaceFileCorruptionHandler { androidx.datastore.preferences.core.emptyPreferences() })
 private val Context.pendingRefreshStore by preferencesDataStore(com.bendourthe.milestone.sync.PendingPageRefreshStore.STORE_NAME)
 
 /** Builds the app's data and sync objects once; created in [MileStoneApplication.onCreate]. */
@@ -134,7 +136,13 @@ class AppContainer(context: Context) {
     private val vaultLoad = scope.async(start = CoroutineStart.LAZY) { vault.load() }
 
     /** Waits until saved sign-in statuses are read, so a refresh knows which programs can sign themselves in. */
-    suspend fun vaultReady() = vaultLoad.await()
+    suspend fun vaultReady() {
+        vaultLoad.await()
+        vault.reloadUnavailable()
+    }
+
+    /** Large drops waiting for a second read, and when a confirmed one was applied (ADR-0014). */
+    val heldBalances by lazy { com.bendourthe.milestone.sync.DataStoreHeldBalances(appContext.heldBalanceStore) }
 
     val codeInbox = OneTimeCodeInbox()
 
@@ -297,12 +305,13 @@ class AppContainer(context: Context) {
     internal suspend fun preparePageRefresh(page: com.bendourthe.milestone.sync.RefreshPage,
         target: com.bendourthe.milestone.sync.RefreshTarget): Set<String> {
         vaultReady()
+        val current = accounts.observeAccounts().first()
         val pauses = com.bendourthe.milestone.sync.PagePauses.of(page, syncManager.refreshProgramIds(page, target),
-            vault.statuses.value.filterValues { it.blocked }.keys, accounts.observeAccounts().first())
+            vault.statuses.value.filterValues { it.blocked }.keys, current)
         pauses.lift.forEach { vault.unblock(it) }
         if (pauses.skip.isNotEmpty()) {
-            pauses.skip.forEach { DiagnosticLog.i("MileStoneSync", "$it skipped by the ${page.name} refresh: password refused") }
-            pageNotices.tryEmit(com.bendourthe.milestone.sync.PagePauses.REFUSED_NOTICE)
+            pauses.skip.forEach { DiagnosticLog.i("MileStoneSync", "$it skipped by the ${page.name} refresh: sign-in paused") }
+            pageNotices.tryEmit(com.bendourthe.milestone.sync.PagePauses.notice(pauses.skip, current))
         }
         return pauses.skip
     }
@@ -384,6 +393,7 @@ class AppContainer(context: Context) {
             ),
             onUserJoinedSignIn = { approvalPresence.recordTap(it) },
             signInPaused = { id -> vault.statuses.value[id]?.let { it.saved && it.blocked } == true },
+            heldBalances = heldBalances,
             onResult = ::onSyncResult,
             scheduledBefore = { now -> settings.refreshInterval.first().lastAt(now) },
             benefitsSource = AdapterBenefitsSource(
@@ -497,7 +507,7 @@ class AppContainer(context: Context) {
         when (result) {
             is SyncResult.Success -> {
                 Notifications.clearNeedsYou(appContext, programId)
-                if (reason == null) scope.launch { vault.unblock(programId) }
+                if (reason == null) scope.launch { vault.unblock(programId); vault.dismissLost(programId) }
             }
             SyncResult.NeedsReconnect -> if (reason == RefreshReason.KEEP_ALIVE && !canSignInAutomatically(programId)) {
                 catalog.program(programId)?.let { Notifications.needsYou(appContext, it) }
@@ -512,6 +522,7 @@ class AppContainer(context: Context) {
         syncManager.stop(programId)
         sessionProfiles.signOut(programId)
         vault.delete(programId)
+        heldBalances.forget(programId)
         accounts.clearSignInState(programId)
         // With other sign-ins of this program, only the cards the legacy sign-in alone reached are removed.
         if (!connectionSessions.afterLegacySignOut(programId)) syncManager.clearCards(programId)

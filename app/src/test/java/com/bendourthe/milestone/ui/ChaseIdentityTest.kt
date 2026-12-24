@@ -7,28 +7,21 @@ import com.bendourthe.milestone.domain.SearchRevision
 import com.bendourthe.milestone.domain.SearchTarget
 import com.bendourthe.milestone.domain.SyncResult
 import com.bendourthe.milestone.sync.extract.BridgeEvent
+import com.bendourthe.milestone.testing.MainDispatcherRule
 import com.bendourthe.milestone.ui.auth.SignInViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 /** Additional sign-ins and local card ids in sign-in and Search (ADR-0009). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChaseIdentityTest {
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
+    @get:Rule
+    val main = MainDispatcherRule()
 
     private val catalog = StaticCatalogRepository()
 

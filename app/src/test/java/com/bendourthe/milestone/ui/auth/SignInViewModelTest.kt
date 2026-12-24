@@ -10,17 +10,15 @@ import com.bendourthe.milestone.domain.SyncCapability
 import com.bendourthe.milestone.domain.SyncResult
 import com.bendourthe.milestone.domain.testProgram
 import com.bendourthe.milestone.sync.extract.BridgeEvent
-import kotlinx.coroutines.Dispatchers
+import com.bendourthe.milestone.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Before
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 
@@ -36,11 +34,8 @@ class SignInViewModelTest {
     private val signedOut = mutableListOf<String>()
     private var applyResult: (SyncResult) -> SyncResult = { it }
 
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
+    @get:Rule
+    val main = MainDispatcherRule()
 
     private val statuses = MutableStateFlow<Map<String, AutoSignInStatus>>(emptyMap())
     private val saved = mutableListOf<String>()
@@ -54,11 +49,25 @@ class SignInViewModelTest {
         sharedSession = shared,
         locale = Locale.US,
         autoSignInStatuses = statuses,
-        saveSignIn = { id, _, _ -> saved += id },
+        saveSignIn = { id, _, _ -> saveFault?.let { throw it }; saved += id },
         allowAutoSignIn = { allowed += it },
         connectHidden = { connected += it; hiddenResult },
         updateTextReading = { id, enabled -> textUpdates += id to enabled; true },
     )
+
+    private var saveFault: Exception? = null
+
+    @Test
+    fun aSignInThatCannotBeSavedShowsAMessageAndDoesNotSignIn() = runTest {
+        saveFault = java.security.ProviderException("busy")
+        val vm = viewModel()
+        vm.messages.test {
+            vm.connect("hilton")
+            vm.saveAutoSignIn("owner", "secret", readTexts = false)
+            assertEquals("Couldn't save the Hilton Honors sign-in on this phone. Try again later.", awaitItem().text)
+        }
+        assertEquals(emptyList<String>(), connected)
+    }
 
     private val connected = mutableListOf<String>()
     private var hiddenResult: SyncResult = SyncResult.Success(1_234)
@@ -89,6 +98,34 @@ class SignInViewModelTest {
         assertEquals(listOf("hilton"), connected)
         assertEquals(emptyList<String>(), saved)
         assertEquals(emptyList<String>(), allowed)
+    }
+
+    @Test
+    fun theCaptureBuildSavesABalanceAndKeepsTheWindowOpen() = runTest {
+        val vm = viewModel()
+        val read = BridgeEvent.Extracted(82_410)
+        assertFalse(forwardsInBuild("capture", read))
+        vm.saveWithoutClosing(hilton, read)
+        assertTrue("nothing is open yet", applied.isEmpty())
+        vm.open("hilton")
+        vm.messages.test {
+            vm.saveWithoutClosing(hilton, read)
+            assertEquals(listOf<Pair<String, SyncResult>>("hilton" to SyncResult.Success(82_410)), applied)
+            assertEquals(hilton, vm.active.value)
+            expectNoEvents()
+            applyResult = { SyncResult.NeedsReconnect }
+            vm.saveWithoutClosing(hilton, read)
+            assertFalse(awaitItem().returnToDashboard)
+            assertEquals(hilton, vm.active.value)
+        }
+    }
+
+    @Test
+    fun anAdditionalSignInsBalanceIsNeverSavedAsTheProgramsOwn() = runTest {
+        val vm = viewModel()
+        vm.openConnection("hilton", "hilton_2")
+        vm.saveWithoutClosing(hilton, BridgeEvent.Extracted(5))
+        assertTrue(applied.isEmpty())
     }
 
     @Test

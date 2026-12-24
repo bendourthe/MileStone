@@ -7,6 +7,7 @@ import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +24,7 @@ import com.bendourthe.milestone.sync.RefreshReason
 import com.bendourthe.milestone.sync.RefreshTarget
 import com.bendourthe.milestone.sync.background.ManualPageRefreshService
 import com.bendourthe.milestone.ui.components.UnfinishedRefreshChoice
+import com.bendourthe.milestone.sync.background.CardLinks
 import com.bendourthe.milestone.sync.background.Notifications
 import com.bendourthe.milestone.sync.webview.ActivityWebViewHost
 import com.bendourthe.milestone.sync.webview.AutoSignInSupport
@@ -34,6 +36,7 @@ import com.bendourthe.milestone.ui.dashboard.DashboardViewModel
 import com.bendourthe.milestone.ui.settings.SettingsViewModel
 import com.bendourthe.milestone.ui.theme.MileStoneTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
@@ -48,6 +51,7 @@ import androidx.compose.runtime.setValue
 
 class MainActivity : ComponentActivity() {
     private lateinit var factory: ViewModelProvider.Factory
+    private val cardLinks: CardLinkViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,6 +104,8 @@ class MainActivity : ComponentActivity() {
                     },
                     savedSignIns = container.vault.statuses.map { statuses -> statuses.filterValues { it.saved }.keys },
                     textReadingOn = container.vault.statuses.map { statuses -> statuses.filterValues { it.saved && it.readTexts }.keys },
+                    lostSignIns = container.vault.statuses.map { statuses -> statuses.filterValues { it.lost }.keys },
+                    appliedDrops = container.heldBalances.appliedAt,
                     requestReadAgain = { programId -> container.syncManager.readAgain(programId) },
                     recordPresence = { programId -> container.approvalPresence.recordTap(programId) },
                 )
@@ -109,7 +115,8 @@ class MainActivity : ComponentActivity() {
             initializer {
                 SignInViewModel(
                     container.catalog,
-                    applyInteractive = container.syncManager::applyInteractive,
+                    applyInteractive = { id, result -> container.syncManager.applyInteractive(id, result) },
+                    applyCaptured = { id, result -> container.syncManager.applyInteractive(id, result, readBenefits = false) },
                     signOutProgram = { container.signOut(it) },
                     sharedSession = !container.profiles.supportsProfiles,
                     autoSignInStatuses = container.vault.statuses,
@@ -173,17 +180,34 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         connections = viewModel<ConnectionsViewModel>(factory = factory),
+                        pendingCard = cardLinks.pending,
+                        onCardOpened = cardLinks::opened,
                     )
                 }
                 AnimatedVisibility(opening, enter = EnterTransition.None, exit = fadeOut(tween(450))) { OpeningScreen() }
             }
         }
         openRequestedSignIn(intent)
+        // Only a fresh start reads the intent: a recreated activity still holds the one it already answered.
+        if (coldStart) openRequestedCard(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         openRequestedSignIn(intent)
+        openRequestedCard(intent)
+    }
+
+    /** A benefit reminder opens its card's page, when that card is still stored (see [CardLinks]). */
+    private fun openRequestedCard(intent: Intent?) {
+        val container = (application as MileStoneApplication).container
+        // Reopened from Recents, Android sends the last intent again; that reminder was already answered.
+        if (intent != null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val card = CardLinks.cardOf(this, intent) { container.catalog.program(it) != null } ?: return
+        lifecycleScope.launch {
+            if (container.cards.observeCards(card.programId).first().any { it.key == card }) cardLinks.open(card)
+        }
     }
 
     /**
@@ -208,8 +232,9 @@ class MainActivity : ComponentActivity() {
 
     private fun openRequestedSignIn(intent: Intent?) {
         if (intent?.action != Notifications.ACTION_SIGN_IN) return
-        val programId = intent.getStringExtra(EXTRA_PROGRAM_ID) ?: return
-        intent.removeExtra(EXTRA_PROGRAM_ID)
+        // Another app's unreadable extra throws below Android 13; such an intent is ignored.
+        val programId = runCatching { intent.getStringExtra(EXTRA_PROGRAM_ID)?.also { intent.removeExtra(EXTRA_PROGRAM_ID) } }
+            .getOrNull() ?: return
         ViewModelProvider(this, factory)[SignInViewModel::class.java].connect(programId, liftPause = false)
     }
 

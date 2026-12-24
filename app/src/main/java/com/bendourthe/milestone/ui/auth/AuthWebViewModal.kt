@@ -60,6 +60,8 @@ fun AuthWebViewModal(
     program: Program,
     createBridge: (Context, Program) -> LoginBridge,
     onEvent: (BridgeEvent) -> Unit,
+    /** Capture build only: a read balance to save while the window stays open. */
+    onSaveOnly: (BridgeEvent.Extracted) -> Unit,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -84,6 +86,7 @@ fun AuthWebViewModal(
         bridge.events.collect { event ->
             // The capture build keeps the page open after any read so the user can open and capture more pages.
             if (forwardsInBuild(BuildConfig.BUILD_TYPE, event)) onEvent(event)
+            else if (event is BridgeEvent.Extracted) onSaveOnly(event)
         }
     }
     if (BuildConfig.BUILD_TYPE == CAPTURE_BUILD) {
@@ -187,8 +190,8 @@ private const val PAGE_LABEL_POLL_MS = 500L
 /**
  * Whether the sign-in window passes [event] on. The capture build holds back the events that close the window
  * (a read, successful or failed) so the user can keep browsing and capturing; every other event still passes.
+ * A successful read is saved without closing instead.
  */
-// DEVIATION: the view model saves the balance and closes in one step, so the capture build also skips the save.
 internal fun forwardsInBuild(buildType: String, event: BridgeEvent): Boolean =
     buildType != CAPTURE_BUILD || (event !is BridgeEvent.Extracted && event !is BridgeEvent.Failed)
 

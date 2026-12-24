@@ -9,10 +9,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.bendourthe.milestone.data.RoomAccountRepository
 import com.bendourthe.milestone.data.db.*
 import com.bendourthe.milestone.data.catalog.StaticCatalogRepository
+import com.bendourthe.milestone.testing.MainDispatcherRule
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.test.resetMain
+import org.junit.Rule
 import org.junit.runner.RunWith
 import java.util.concurrent.atomic.AtomicInteger
 import com.bendourthe.milestone.domain.*
@@ -24,6 +24,7 @@ import java.util.Locale
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class OfferSearchProjectionTest {
+    @get:Rule val main = MainDispatcherRule(Dispatchers.Unconfined)
     private val program = StaticCatalogRepository().program("chase")!!
     private val first = Card("chase", "1008", "Fixture first", 0, null, null, cardId = "c_0000000000000001")
     private val second = Card("chase", "1008", "Fixture second", 1, null, null, cardId = "c_0000000000000002")
@@ -78,7 +79,6 @@ class OfferSearchProjectionTest {
         assertEquals(0, factory.build(original.copy(cards = emptyMap())).entries.count { it.kind == SearchKind.OFFER })
     }
     @Test fun realSearchReusesCollectedOfferBatchAndValidatesWithOneFreshBatch(): Unit = runBlocking {
-        Dispatchers.setMain(Dispatchers.Unconfined)
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), MileStoneDatabase::class.java)
             .allowMainThreadQueries().build()
         val models = ViewModelStore()
@@ -139,7 +139,6 @@ class OfferSearchProjectionTest {
             models.clear()
             modelJob?.join()
             db.close()
-            Dispatchers.resetMain()
         }
     }
 

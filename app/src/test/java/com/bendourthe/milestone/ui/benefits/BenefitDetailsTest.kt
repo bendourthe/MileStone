@@ -104,7 +104,7 @@ class BenefitDetailsTest {
         assertFalse(read.canLoadTerms)
         val other = open(listOf(BenefitTerms(key, "lounge", "Other terms", now)))
         assertNull(other.terms)
-        assertEquals("American Express does not publish terms for this benefit", other.termsNote)
+        assertEquals("No terms found for this benefit on American Express's terms page", other.termsNote)
         assertFalse("The card's terms were read: nothing to load", other.canLoadTerms)
         val none = open(emptyList())
         assertEquals(BenefitDetailsUi.TERMS_NOT_READ, none.termsNote)

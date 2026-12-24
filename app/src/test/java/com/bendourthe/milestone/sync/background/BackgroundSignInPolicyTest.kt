@@ -39,6 +39,17 @@ class BackgroundSignInPolicyTest {
     }
 
     @Test
+    fun aSavedSignInThePhoneCouldNotOpenLeavesTheSessionEndToALaterRun() = runTest {
+        newSession(1)
+        assertEquals(Decision.Allowed, policy.decide("amex"))
+        policy.finished("amex", SyncResult.Failure(FailureReason.VaultUnavailable))
+        assertEquals(Decision.Allowed, policy.decide("amex"))
+        // The process ended during that second attempt: the password may have been typed, so there is no third.
+        assertEquals(Decision.Interrupted, policy.decide("amex"))
+        assertEquals(Decision.Refused("already-tried"), policy.decide("amex"))
+    }
+
+    @Test
     fun anAttemptThatNeverFinishedIsShownAsInterruptedOnceAndNeverTriedAgain() = runTest {
         newSession(1)
         assertEquals(Decision.Allowed, policy.decide("amex"))

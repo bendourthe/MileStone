@@ -12,9 +12,11 @@ data class BenefitAlertUi(val id: String, val generation: Long, val message: Str
 /** Alert generations belong to their source section; failed reads cannot advance them. */
 object BenefitsAlerts {
     fun listFreshness(card: Card, benefits: List<Benefit>, prefs: BenefitsDisplayPreferences): String? {
+        // A card with no listed entries has nothing old to warn about.
+        if (benefits.none { it.section == BenefitSection.LISTED }) return null
         val state = prefs.readState
         if (state.generation == 0L || (state.readEpochMs != card.benefitsReadEpochMs || state.cardGeneration != card.benefitsReadGeneration)) {
-            return if (benefits.any { it.section == BenefitSection.LISTED }) "Listed benefits freshness is unavailable until the next successful refresh." else null
+            return "Listed benefits freshness is unavailable until the next successful refresh."
         }
         return if (state.generationOf(BenefitSection.LISTED) != state.generation) "Listed benefits did not refresh. Previously saved entries are shown." else null
     }
@@ -26,7 +28,7 @@ object BenefitsAlerts {
         BenefitsViewModel.staleNote(card, now, zone, locale)?.let {
             alerts += BenefitAlertUi("stale", state.generation, it)
         }
-        if (state.generation > 0 && state.readEpochMs == card.benefitsReadEpochMs && state.cardGeneration == card.benefitsReadGeneration && state.generationOf(BenefitSection.LISTED) != state.generation) {
+        if (benefits.any { it.section == BenefitSection.LISTED } && state.generation > 0 && state.readEpochMs == card.benefitsReadEpochMs && state.cardGeneration == card.benefitsReadGeneration && state.generationOf(BenefitSection.LISTED) != state.generation) {
             alerts += BenefitAlertUi("listed-refresh", state.generationOf(BenefitSection.LISTED), "Listed benefits did not refresh. Previously saved entries are shown.")
         }
         BenefitsPresentation.presented(benefits).forEach { presented ->

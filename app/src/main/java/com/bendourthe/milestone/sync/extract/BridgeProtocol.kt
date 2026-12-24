@@ -171,9 +171,11 @@ sealed interface BridgeMessage {
         val expanded: Int = 0,
         /** "skipTag=.. noAmount=.. noPage=.. noGauge=.. unsteady=..": why rows got no visit and why visits gave up. */
         val visitFacts: String = "",
+        /** How many page panels held the terms blocks (log only): above 1 could mean another card's terms are in the page. */
+        val termsPanels: Int = 0,
     ) : BridgeMessage {
         override fun toString() = "ChaseBenefits(control=<redacted>, drafts=${drafts.size}, rows=$rows, trackers=$trackers, " +
-            "credits=$credits, used=$used, opened=$opened, missed=$missed, expanded=$expanded, $visitFacts)"
+            "credits=$credits, used=$used, opened=$opened, missed=$missed, expanded=$expanded, $visitFacts, termsPanels=$termsPanels)"
     }
 
     /** Chase benefits mode: the page could not be read; [why] and [step] are from fixed sets. */
@@ -476,6 +478,7 @@ object BridgeProtocol {
                     control, drafts, rows, trackers, visitCount("credits"), visitCount("used"),
                     visitCount("opened"), visitCount("missed"), visitCount("expanded", PageDiagnostics.MAX_EXPANDED.toInt()),
                     VISIT_FACTS.joinToString(" ") { "$it=${visitCount(it, ChaseBenefitsReader.MAX_ROWS)}" },
+                    visitCount("termsPanels", MAX_TERMS_HEADINGS),
                 )
             }
         }

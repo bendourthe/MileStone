@@ -232,7 +232,7 @@ class ChaseBenefitsSource(
                     else target?.let(failed::add)
                     pendingTerms.clear()
                     report(cards?.firstOrNull { it.control == message.control }?.name, if (known && expected) "read" else "failed")
-                    DiagnosticLog.i(TAG, "${program.programId} benefits card: outcome=${if (known && expected) "read" else "mismatch"} rows=${message.rows} trackers=${message.trackers} credits=${message.credits} used=${message.used} opened=${message.opened} missed=${message.missed} expanded=${message.expanded} ${message.visitFacts}")
+                    DiagnosticLog.i(TAG, "${program.programId} benefits card: outcome=${if (known && expected) "read" else "mismatch"} rows=${message.rows} trackers=${message.trackers} credits=${message.credits} used=${message.used} opened=${message.opened} missed=${message.missed} expanded=${message.expanded} ${message.visitFacts} termsPanels=${message.termsPanels}")
                     cardsLogged++
                     // Chase shows a card's benefits on one page, so there is never a second page to report.
                     if (BuildConfig.DEBUG) DiagnosticLog.i(TAG, BenefitsCoverage.of(program.programId, cardsLogged, readCounter,

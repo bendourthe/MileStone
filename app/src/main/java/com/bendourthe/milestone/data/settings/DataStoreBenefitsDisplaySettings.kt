@@ -116,7 +116,7 @@ class DataStoreBenefitsDisplaySettings(private val store: DataStore<Preferences>
         }
     }
     override suspend fun recordReadOutcome(card: CardKey, readEpochMs: Long, cardGeneration: Long, sections: Set<BenefitSection>) {
-        if (sections.isEmpty()) return
+        // A read that stored only a cut page's trackers covers no section: it still counts, so every section reads as missed.
         store.edit { prefs ->
             val next = Math.addExact(prefs[generation(card)] ?: 0, 1)
             prefs[generation(card)] = next

@@ -40,6 +40,33 @@ class BenefitsAlertLifecycleTest {
         mapOf(card.cardId to drafts.filter { it.section in sections }), sections = mapOf(card.cardId to sections),
     )
 
+    @Test fun aCutFirstReadKeepsItsTrackersButSaysTheyWereNotUpdated() = runTest(UnconfinedTestDispatcher()) {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), MileStoneDatabase::class.java).build()
+        try {
+            val cards = RoomCardRepository(db)
+            val accounts = RoomAccountRepository(db)
+            accounts.addAccount("amex", AccountStatus.CONNECTED, now)
+            val sessions = FakeSessions().apply { markConnected("amex", now) }
+            val settings = DataStoreBenefitsDisplaySettings(PreferenceDataStoreFactory.create(
+                scope = CoroutineScope(coroutineContext + SupervisorJob())) { files.root.resolve("cut.preferences_pb") })
+            SyncManager(accounts, sessions, StaticCatalogRepository(), { _, _, _, _ -> SyncResult.Success(0) }, backgroundScope,
+                clock = { now }, host = { null }, cards = cards, onCardBenefitsStored = settings::recordReadOutcome,
+            ).applyBenefits("amex", read(emptySet()).copy(partialTrackers = mapOf(key.cardId to drafts.take(1))))
+
+            val card = cards.observeCards("amex").first().first { it.key == key }
+            val stored = cards.observeBenefits(key).first()
+            val prefs = settings.observe(key).first()
+            assertEquals(listOf("Shopping Credit"), stored.map { it.title })
+            assertEquals("Spending and credit trackers were not updated.",
+                BenefitsViewModel.tile(card, stored, now, ZoneOffset.UTC, Locale.US, prefs).staleNote)
+            assertTrue(BenefitsViewModel.missingAmountsContext(card, prefs, ZoneOffset.UTC, Locale.US).notReadDate != null)
+            assertEquals("no list was ever stored", null, BenefitsAlerts.listFreshness(card, stored, prefs))
+            assertTrue(BenefitsAlerts.active(card, stored, prefs, now, ZoneOffset.UTC, Locale.US).none { it.id == "listed-refresh" })
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun acknowledgementSurvivesFailuresRestartAndUnrelatedReadsThenRelevantSuccessReturnsIt() = runTest(UnconfinedTestDispatcher()) {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), MileStoneDatabase::class.java).build()
         try {

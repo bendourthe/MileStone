@@ -103,7 +103,8 @@ class DashboardScreenTest {
 
     @Test
     fun aRefusedPasswordKeepsItsChipThatOpensSignInAndLongPressExplains() {
-        accounts.accounts.value = listOf(LoyaltyAccount("hilton", 80_000, null, 1, 1, 1, 1, AccountStatus.ERROR, FailureReason.PasswordRefused))
+        accounts.accounts.value = listOf(LoyaltyAccount("hilton", 80_000, null, 1, 1, 1, 1, AccountStatus.ERROR, FailureReason.PasswordRefused,
+            signInStopReason = com.bendourthe.milestone.domain.SignInStopReason.REFUSED))
         show()
         rule.onNodeWithText("Retry").assertDoesNotExist()
         rule.onNodeWithText("Password refused").assertIsDisplayed().performClick()

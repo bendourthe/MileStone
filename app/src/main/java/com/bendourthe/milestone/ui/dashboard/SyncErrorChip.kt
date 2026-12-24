@@ -45,6 +45,7 @@ fun FailureReason.shortLabel(): String = when (this) {
     FailureReason.CodeRejected -> "Code rejected"
     FailureReason.ApprovalNeeded -> "Approval needed"
     FailureReason.Interrupted -> "Interrupted"
+    FailureReason.VaultUnavailable -> "Saved sign-in unavailable"
 }
 
 fun FailureReason.fullReason(): String = when (this) {
@@ -73,11 +74,20 @@ fun FailureReason.fullReason(): String = when (this) {
         "The site needs you to approve the sign-in in its own app. Tap Approve sign-in, then approve the request on your phone."
     FailureReason.Interrupted ->
         "A background sign-in was stopped before it finished. MileStone does not try again for this sign-out; Refresh signs in now."
+    FailureReason.VaultUnavailable ->
+        "This phone could not open the saved sign-in, so MileStone did not sign in. It tries again by itself. If this stays, save the sign-in again."
 }
 
-@Composable
-fun SyncErrorChip(reason: FailureReason, programName: String, onClick: () -> Unit) =
-    SyncErrorChip(reason.shortLabel(), reason.fullReason(), programName, onClick)
+/** What an error chip says. */
+data class ErrorNote(val label: String, val details: String)
+
+/** A pause stored without a reason is not known to be a refused password, so the chip does not claim one. */
+fun FailureReason.note(pauseReasonRecorded: Boolean): ErrorNote =
+    if (this == FailureReason.PasswordRefused && !pauseReasonRecorded) {
+        ErrorNote("Sign-in paused", "MileStone stopped signing in by itself, and the reason was not recorded. Choose Refresh to try again, or update the saved sign-in.")
+    } else {
+        ErrorNote(shortLabel(), fullReason())
+    }
 
 @Composable
 fun SyncErrorChip(label: String, details: String, programName: String, onClick: () -> Unit) {

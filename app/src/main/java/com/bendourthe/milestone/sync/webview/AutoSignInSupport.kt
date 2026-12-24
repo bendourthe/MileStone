@@ -2,15 +2,20 @@ package com.bendourthe.milestone.sync.webview
 
 import com.bendourthe.milestone.data.credentials.CredentialVault
 import com.bendourthe.milestone.data.credentials.Credentials
+import com.bendourthe.milestone.data.credentials.VaultRead
 import com.bendourthe.milestone.domain.Program
 import com.bendourthe.milestone.sync.ProgramSyncState
 import com.bendourthe.milestone.sync.mfa.CodeRequest
 import com.bendourthe.milestone.sync.mfa.CodeSource
 import com.bendourthe.milestone.sync.mfa.OneTimeCodeInbox
 
+/** The phone could not open the saved sign-in: the bridge reports it instead of a signed-out program. */
+class VaultUnavailableException : Exception("Saved sign-in unavailable")
+
 /** What a bridge needs to sign in for the user; the password is read only when a sign-in form appears. */
 class AutoSignInSupport(
     val plan: AutoSignInPlan,
+    /** The saved sign-in, or null when there is none to use; throws [VaultUnavailableException] when it cannot be opened. */
     val credentials: suspend () -> Credentials?,
     val awaitCode: suspend (request: CodeRequest) -> String?,
     /** Told when the sign-in starts waiting for an app approval, for the tile's status. */
@@ -54,7 +59,13 @@ class AutoSignInSupport(
                 // Emailed codes are never read (v0.9.0 decision 6.1): they could come only from mail notifications,
                 // which the owner keeps off, so readMail stays false and the router never chooses EMAIL_CODE.
                 AutoSignInPlan(canFill = true, readTexts = status.readTexts, readMail = false),
-                credentials = { vault.usable(program.programId) },
+                credentials = {
+                    when (val read = vault.usable(program.programId)) {
+                        is VaultRead.Available -> read.credentials
+                        VaultRead.None -> null
+                        VaultRead.Unavailable -> throw VaultUnavailableException()
+                    }
+                },
                 awaitCode = { request ->
                     if (request.source != CodeSource.SMS) null
                     else inbox.await(program.textKeywords, request.sinceEpochMs, request.timeoutMs, request.source)
